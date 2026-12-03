@@ -3,9 +3,50 @@ on:
   pull_request:
   push:
     branches: [main]
+
+# A newer push to the same PR branch cancels the run it supersedes. Runs on
+# main are never cancelled, so every merge commit gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# The job names below are the status checks that branch protection requires
+# on main (see docs/ci.md). Renaming a job means updating those settings.
 jobs:
-  test:
+  ruff:
+    name: ruff
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ruff check --output-format github .
+      - run: uv run ruff format --check --diff .
+
+  ty:
+    name: ty
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+          enable-cache: true
+      - run: uv sync --frozen
+      - run: uv run ty check --output-format github
+
+  pytest:
+    name: pytest
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:16
@@ -20,8 +61,18 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/cfb
+      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -32,9 +83,27 @@ jobs:
       - run: uv run python manage.py check --fail-level WARNING
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest
-  pre-commit:
-    # Runs every pre-commit hook on every file, so nothing skipped locally can merge.
+
+  frontend:
+    name: frontend
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  pre-commit:
+    # Runs the remaining pre-commit hooks on every file, so nothing skipped
+    # locally can merge.
+    name: pre-commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -48,16 +117,6 @@ jobs:
           key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
       - run: uv run pre-commit run --all-files --show-diff-on-failure --color always
         env:
-          # This hook blocks local commits to main; CI runs on main after merges.
-          SKIP: no-commit-to-branch
-  frontend:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run build
+          # ruff, ruff-format and ty have their own jobs above. The branch hook
+          # blocks local commits to main, and CI runs on main after merges.
+          SKIP: ruff,ruff-format,ty,no-commit-to-branch
