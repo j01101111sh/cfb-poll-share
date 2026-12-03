@@ -112,6 +112,10 @@ INSTALLED_APPS = [
     "predictions",
 ]
 
+# Set before the first migration, because Django cannot swap it afterwards.
+# Refer to it through this setting or get_user_model(), never auth.User.
+AUTH_USER_MODEL = "accounts.User"
+
 MIDDLEWARE = [
     # First, so every later layer logs with the request's id.
     "core.middleware.request_id.RequestIdMiddleware",
