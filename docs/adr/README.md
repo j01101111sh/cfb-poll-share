@@ -24,3 +24,4 @@ change a decision, write a new ADR, mark the old one
 | [0001](0001-frontend-build-with-vite.md) | Build the frontend with Vite | Proposed | #111 |
 | [0002](0002-static-checks-ruff-ty-django-types.md) | Static checks with ruff, strict ty and django-types | Proposed | #106 |
 | [0003](0003-task-backend-and-scheduler.md) | Task backend: django-tasks-db, with an in-house scheduler | Proposed | #109 |
+| [0004](0004-partial-updates-and-charts.md) | Partial page updates with htmx 4, charts with Chart.js | Proposed | #113 |
