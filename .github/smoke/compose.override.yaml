@@ -4,9 +4,17 @@
 #   SMOKE_IMAGE=<ref> docker compose -f compose.yaml -f .github/smoke/compose.override.yaml up
 
 services:
-  web: &smoke-app
-    image: ${SMOKE_IMAGE:?set SMOKE_IMAGE to the image to test}
-    # Never pull a tag in place of the exact image under test.
-    pull_policy: never
+  web:
+    <<: &smoke-app
+      image: ${SMOKE_IMAGE:?set SMOKE_IMAGE to the image to test}
+      # Never pull a tag in place of the exact image under test.
+      pull_policy: never
+    environment:
+      # Without an admin every page redirects to /setup/, so the login page
+      # would never render. The web start hook creates this throwaway account
+      # (the stack and its database are deleted after the run). Only web sets
+      # it, so the three roles do not race to create the same user.
+      ADMIN_USERNAME: smoke-admin
+      ADMIN_PASSWORD: smoke-test-only-Zq7-passphrase
   worker: *smoke-app
   scheduler: *smoke-app

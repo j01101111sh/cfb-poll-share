@@ -37,7 +37,9 @@ How a run works:
    `.github/scripts/smoke-test-image.sh` against it (E2-06). The script checks
    the image's architecture, starts the whole Compose stack (`compose.yaml`
    with `.github/smoke/compose.override.yaml` swapping in the image under
-   test), waits for `/readyz`, and then checks the login page, a
+   test, plus a throwaway admin from `ADMIN_USERNAME` and `ADMIN_PASSWORD` on
+   `web`, because with no admin every page redirects to `/setup/`), waits for
+   `/readyz`, and then checks the login page at `/accounts/login/`, a
    content-hashed static file with far-future `immutable` cache headers, and
    that `/admin/` redirects to the admin login. `/readyz` only passes once the
    database, Redis, migrations and the worker all work, so this proves the
