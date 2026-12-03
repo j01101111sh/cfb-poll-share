@@ -113,7 +113,7 @@ def test_environment_key_wins_over_an_existing_file(
 
 def test_blank_environment_value_counts_as_unset(environ: dict[str, str]) -> None:
     """An empty or whitespace-only variable is replaced by a generated key."""
-    environ["SECRET_KEY"] = "   "
+    environ["SECRET_KEY"] = "   "  # nosec B105  # blank means unset
     ensure_secret_keys(environ)
     assert len(environ["SECRET_KEY"]) == 67
 
