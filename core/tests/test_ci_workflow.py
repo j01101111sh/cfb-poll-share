@@ -152,3 +152,37 @@ def test_docker_job_builds_image_and_reports_size() -> None:
     check = next(cmd for cmd in commands if "command -v" in cmd)
     for tool in ("node", "uv", "gcc"):
         assert tool in check
+
+
+def test_security_job_checks_deployment_and_audits_dependencies() -> None:
+    """The security job runs ``check --deploy`` and both dependency audits."""
+    job = _jobs()["security"]
+    commands = "\n".join(_run_commands(job))
+    assert "manage.py check --deploy --fail-level WARNING" in commands
+    assert "pip-audit" in commands
+    assert "--no-dev" in commands
+    assert "npm audit --omit=dev" in commands
+
+
+def test_security_job_deploy_check_uses_https_settings() -> None:
+    """The deployment check runs on prod settings with every HTTPS option on."""
+    step = next(
+        s for s in _jobs()["security"]["steps"] if "check --deploy" in s.get("run", "")
+    )
+    env = step["env"]
+    assert env["DJANGO_SETTINGS_MODULE"] == "config.settings.prod"
+    assert env["APP_BASE_URL"].startswith("https://")
+    for name in (
+        "SECURE_HSTS_SECONDS",
+        "SECURE_HSTS_INCLUDE_SUBDOMAINS",
+        "SECURE_HSTS_PRELOAD",
+        "SECURE_SSL_REDIRECT",
+    ):
+        assert name in env
+
+
+def test_dependabot_covers_every_ecosystem() -> None:
+    """Dependabot opens update PRs for Python, npm, Actions and Docker."""
+    config = yaml.safe_load((BASE_DIR / ".github" / "dependabot.yml").read_text())
+    ecosystems = {update["package-ecosystem"] for update in config["updates"]}
+    assert ecosystems == {"uv", "npm", "github-actions", "docker"}
