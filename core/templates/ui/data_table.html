@@ -88,7 +88,9 @@ without JavaScript too.
                                         {% if cell.secondary %}
                                             <div>
                                                 <dt class="text-xs text-ink-muted">{{ cell.label }}</dt>
-                                                <dd class="tabular-nums">{{ cell.value }}</dd>
+                                                <dd class="tabular-nums">
+                                                    {{ cell.value }}
+                                                </dd>
                                             </div>
                                         {% endif %}
                                     {% endfor %}
