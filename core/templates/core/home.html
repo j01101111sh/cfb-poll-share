@@ -1,0 +1,92 @@
+{% extends "core/base.html" %}
+{% block title %}{{ site_name }}: college football stats, rankings and predictions{% endblock title %}
+{% block meta %}
+  <meta name="description"
+        content="Self-hosted college football stats: leaderboards, custom weighted rankings, and predictions that lock before kickoff and are graded against Vegas and the polls.">
+{% endblock meta %}
+{% block content %}
+  <section aria-labelledby="hero-heading"
+           class="relative overflow-hidden bg-emerald-900 text-white">
+    {# Yard lines: a purely decorative background drawn with Tailwind classes. #}
+    <div aria-hidden="true"
+         class="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%-2px),rgb(255_255_255/0.08)_calc(10%-2px),rgb(255_255_255/0.08)_10%)]">
+    </div>
+    <div class="relative mx-auto max-w-5xl px-4 py-16 sm:py-24">
+      <p class="text-sm font-semibold uppercase tracking-widest text-emerald-200">Self-hosted college football stats</p>
+      <h1 id="hero-heading"
+          class="mt-3 max-w-3xl text-4xl font-extrabold tracking-tight text-balance sm:text-5xl">
+        Rank teams your way. Prove it before kickoff.
+      </h1>
+      <p class="mt-5 max-w-2xl text-lg text-emerald-50">
+        {{ site_name }} turns CollegeFootballData into leaderboards, rankings you build yourself, and predictions that lock before every game and get graded against Vegas and the polls.
+      </p>
+      <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+        <a href="#features"
+           class="inline-flex min-h-11 items-center justify-center rounded-md bg-white px-5 font-semibold text-emerald-900 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">See what's inside</a>
+        <a href="#how-it-works"
+           class="inline-flex min-h-11 items-center justify-center rounded-md border border-white/40 px-5 font-semibold text-white hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">How it works</a>
+      </div>
+    </div>
+  </section>
+  <section id="features"
+           aria-labelledby="features-heading"
+           class="mx-auto max-w-5xl scroll-mt-4 px-4 py-16">
+    <h2 id="features-heading" class="text-2xl font-bold tracking-tight">What you can do</h2>
+    <ul class="mt-8 grid gap-6 md:grid-cols-3">
+      {% for item in features %}
+        <li id="feature-{{ item.feature.slug }}"
+            class="flex flex-col rounded-lg border border-slate-200 p-6 dark:border-slate-800">
+          <h3 class="text-lg font-semibold">{{ item.feature.title }}</h3>
+          <p class="mt-2 text-slate-700 dark:text-slate-300">{{ item.feature.summary }}</p>
+          <ul class="mt-4 flex-1 space-y-2 text-sm text-slate-600 dark:text-slate-400">
+            {% for point in item.feature.points %}
+              <li class="flex gap-2">
+                <span aria-hidden="true" class="text-emerald-600 dark:text-emerald-400">&#x2713;</span>
+                <span>{{ point }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <div class="mt-6">
+            {% if item.url %}
+              <a href="{{ item.url }}"
+                 class="inline-flex min-h-11 items-center rounded-md bg-emerald-700 px-4 font-semibold text-white hover:bg-emerald-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+                Open {{ item.feature.title|lower }}
+              </a>
+            {% else %}
+              <span class="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300">Coming soon</span>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section id="how-it-works"
+           aria-labelledby="how-heading"
+           class="scroll-mt-4 bg-slate-50 dark:bg-slate-900">
+    <div class="mx-auto max-w-5xl px-4 py-16">
+      <h2 id="how-heading" class="text-2xl font-bold tracking-tight">How it works</h2>
+      <ol class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        {% for step in steps %}
+          <li class="flex gap-4">
+            <span aria-hidden="true"
+                  class="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-700 font-bold text-white">{{ forloop.counter }}</span>
+            <div>
+              <h3 class="font-semibold">{{ step.title }}</h3>
+              <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ step.detail }}</p>
+            </div>
+          </li>
+        {% endfor %}
+      </ol>
+      <p class="mt-10 max-w-2xl text-sm text-slate-600 dark:text-slate-400">
+        Pages read only from your own database. Only background jobs call the CollegeFootballData API, so a normal instance stays within the free tier.
+      </p>
+    </div>
+  </section>
+{% endblock content %}
+{% block footer %}
+  <p>
+    {{ site_name }} is self-hosted. Data from
+    <a href="https://collegefootballdata.com"
+       class="inline-flex min-h-11 items-center font-medium text-emerald-700 underline underline-offset-2 hover:text-emerald-800 dark:text-emerald-400">CollegeFootballData.com</a>.
+  </p>
+{% endblock footer %}
