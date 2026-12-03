@@ -141,7 +141,7 @@ def test_prod_settings_log_json() -> None:
     child_env = {
         **os.environ,
         "SECRET_KEY": "test-only-not-secret",  # nosec B105  # dummy test value
-        "ALLOWED_HOSTS": "stats.example.com",
+        "APP_BASE_URL": "https://stats.example.com",
         "DATABASE_URL": "postgres://u:p@db:5432/app",
         "REDIS_URL": "redis://cache:6379/0",
         "DJANGO_SETTINGS_MODULE": "config.settings.prod",

@@ -16,13 +16,13 @@ BASE_DIR = Path(settings.BASE_DIR)
 # Variables the prod settings must refuse to start without.
 PROD_REQUIRED: tuple[str, ...] = (
     "SECRET_KEY",
-    "ALLOWED_HOSTS",
+    "APP_BASE_URL",
     "DATABASE_URL",
     "REDIS_URL",
 )
 VALID_PROD_ENV: dict[str, str] = {
     "SECRET_KEY": "test-only-not-secret",  # nosec B105  # dummy test value
-    "ALLOWED_HOSTS": "stats.example.com",
+    "APP_BASE_URL": "https://stats.example.com",
     "DATABASE_URL": "postgres://u:p@db:5432/app",
     "REDIS_URL": "redis://cache:6379/0",
 }
@@ -126,7 +126,7 @@ def test_prod_names_all_missing_variables_at_once() -> None:
     assert result.returncode != 0
     assert (
         "Missing required environment variables: "
-        "SECRET_KEY, ALLOWED_HOSTS, DATABASE_URL, REDIS_URL"
+        "SECRET_KEY, APP_BASE_URL, DATABASE_URL, REDIS_URL"
     ) in result.stderr
 
 

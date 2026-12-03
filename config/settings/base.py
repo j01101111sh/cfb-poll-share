@@ -10,6 +10,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 
+from config.base_url import BASE_URL_SCHEMES, DEFAULT_BASE_URL, derive_site_security
 from config.csp import csp_settings
 from config.database import POSTGRES_SCHEMES, database_from_url
 from config.env import env
@@ -65,19 +66,56 @@ FIELD_ENCRYPTION_KEY = env.get_str(
 
 DEBUG = False
 
-ALLOWED_HOSTS: list[str] = env.get_list(
-    "ALLOWED_HOSTS",
-    default=[],
-    description="Comma-separated host names this site serves. Required in production.",
+
+# Host, CSRF and proxy settings
+# Everything here follows from APP_BASE_URL (E3-01); see docs/base-url.md.
+
+APP_BASE_URL = env.get_url(
+    "APP_BASE_URL",
+    default=DEFAULT_BASE_URL,
+    description="The address people use to reach the site, such as "
+    "http://192.168.1.20:8000 or https://cfb.example.ts.net. Host, CSRF, cookie "
+    "and proxy settings follow from it. No sub-path. Required in production.",
+    schemes=BASE_URL_SCHEMES,
     required_in_prod=True,
 )
 
-CSRF_TRUSTED_ORIGINS: list[str] = env.get_list(
-    "CSRF_TRUSTED_ORIGINS",
+EXTRA_ALLOWED_HOSTS = env.get_list(
+    "EXTRA_ALLOWED_HOSTS",
     default=[],
-    description="Comma-separated origins (scheme and host) trusted for CSRF, "
-    "for example https://stats.example.com.",
+    description="Comma-separated extra host names or IPs (optionally with a "
+    "port) that also reach the site, such as a LAN IP next to a Tailscale name.",
 )
+
+TRUST_PROXY_HEADERS = env.get_bool(
+    "TRUST_PROXY_HEADERS",
+    default=True,
+    description="With an https APP_BASE_URL, trust X-Forwarded-Proto from the "
+    "reverse proxy. Set false only when the app terminates TLS itself.",
+)
+
+# Read under a private name: the Django setting of the same name is derived
+# below, because an http base URL must never send HSTS.
+_hsts_seconds = env.get_int(
+    "SECURE_HSTS_SECONDS",
+    default=0,
+    description="Seconds browsers should insist on HTTPS (HSTS). 0 leaves it "
+    "off. Only valid with an https APP_BASE_URL; hard to undo once sent.",
+)
+
+_site_security = derive_site_security(
+    APP_BASE_URL,
+    extra_hosts=EXTRA_ALLOWED_HOSTS,
+    trust_proxy_headers=TRUST_PROXY_HEADERS,
+    hsts_seconds=_hsts_seconds,
+)
+
+ALLOWED_HOSTS: list[str] = _site_security.allowed_hosts
+CSRF_TRUSTED_ORIGINS: list[str] = _site_security.csrf_trusted_origins
+SECURE_PROXY_SSL_HEADER = _site_security.secure_proxy_ssl_header
+SESSION_COOKIE_SECURE = _site_security.session_cookie_secure
+CSRF_COOKIE_SECURE = _site_security.csrf_cookie_secure
+SECURE_HSTS_SECONDS = _site_security.secure_hsts_seconds
 
 
 # Content Security Policy

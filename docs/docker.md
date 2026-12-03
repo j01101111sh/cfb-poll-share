@@ -36,7 +36,7 @@ with a short max-age.
 docker build -t cfb-poll-share:dev .
 docker run --rm -p 8000:8000 \
   -v cfb-data:/data \
-  -e ALLOWED_HOSTS=localhost \
+  -e APP_BASE_URL=http://localhost:8000 \
   -e DATABASE_URL=postgres://user:password@db-host:5432/cfb \
   -e REDIS_URL=redis://redis-host:6379/0 \
   cfb-poll-share:dev
@@ -44,7 +44,8 @@ docker run --rm -p 8000:8000 \
 
 The container migrates the database itself before it starts serving, and
 generates its secret keys into the `cfb-data` volume on first start (see
-[Secret keys](#secret-keys)). Add
+[Secret keys](#secret-keys)). Set `APP_BASE_URL` to the address people will
+use; [base-url.md](base-url.md) covers LAN, Tailscale and reverse proxies. Add
 `worker` or `scheduler` after the image name to run those roles instead.
 
 ## Entrypoint and roles

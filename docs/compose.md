@@ -95,7 +95,7 @@ These are read by Compose itself, not by Django, so they are not in
 | `POSTGRES_USER`            | `cfb`   | Database user.                                                                                |
 | `POSTGRES_PASSWORD`        | `cfb`   | Database password. Use URL-safe characters only, because it is placed into `DATABASE_URL`.    |
 | `WORKER_STOP_GRACE_PERIOD` | `5m`    | How long `docker compose stop` lets the running task finish.                                  |
-| `ALLOWED_HOSTS`            | `localhost,127.0.0.1` | Host names served. Add the server's LAN name or IP to reach it from other machines. |
+| `APP_BASE_URL`             | `http://localhost:8000` | Address people use to reach the app. Set it to the server's LAN address, Tailscale name or proxy URL to reach it from other machines; see [base-url.md](base-url.md). |
 
 PostgreSQL applies `POSTGRES_*` only when it creates the database, on the
 first start with an empty `postgres-data` volume. Changing them later does not
