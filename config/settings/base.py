@@ -6,6 +6,7 @@ which registers it for the configuration reference. Environment modules (``dev``
 """
 
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 
@@ -76,7 +77,8 @@ MIDDLEWARE = [
 
 ROOT_URLCONF = "config.urls"
 
-TEMPLATES = [
+# Typed loosely so environment modules can override single options.
+TEMPLATES: list[dict[str, Any]] = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
         "DIRS": [],
