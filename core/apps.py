@@ -1,6 +1,11 @@
 """App configuration for the core app."""
 
+from typing import override
+
 from django.apps import AppConfig
+from django.tasks.signals import task_finished, task_started
+
+from core.services.task_logging import log_task_finished, log_task_started
 
 
 class CoreConfig(AppConfig):
@@ -9,3 +14,9 @@ class CoreConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "core"
     verbose_name = "Core"
+
+    @override
+    def ready(self) -> None:
+        """Connect the task logging handlers to the ``django.tasks`` signals."""
+        task_started.connect(log_task_started, dispatch_uid="core.log_task_started")
+        task_finished.connect(log_task_finished, dispatch_uid="core.log_task_finished")
