@@ -35,14 +35,16 @@ with a short max-age.
 ```sh
 docker build -t cfb-poll-share:dev .
 docker run --rm -p 8000:8000 \
-  -e SECRET_KEY=change-me \
+  -v cfb-data:/data \
   -e ALLOWED_HOSTS=localhost \
   -e DATABASE_URL=postgres://user:password@db-host:5432/cfb \
   -e REDIS_URL=redis://redis-host:6379/0 \
   cfb-poll-share:dev
 ```
 
-The container migrates the database itself before it starts serving. Add
+The container migrates the database itself before it starts serving, and
+generates its secret keys into the `cfb-data` volume on first start (see
+[Secret keys](#secret-keys)). Add
 `worker` or `scheduler` after the image name to run those roles instead.
 
 ## Entrypoint and roles
@@ -62,7 +64,9 @@ On every start, for every role, the entrypoint:
 
 1. Runs the pre-setup hooks in `config.entrypoint.PRE_SETUP_HOOKS`, before
    Django reads its settings. A hook here may set environment variables, which
-   the settings and the role inherit. The secret key hook (E3-02) goes here.
+   the settings and the role inherit. The secret key hook (E3-02) runs here.
+   A hook that finds the configuration unusable stops the container with
+   exit code 2 and a one-line error.
 2. Waits for PostgreSQL, retrying with backoff (0.5 s, doubling, at most 5 s
    apart). If no connection succeeds within `DB_WAIT_SECONDS` (default 60), it
    logs one error line and exits with code 1. Retries are logged by error type
@@ -86,6 +90,60 @@ StatDefinition seed (E5-03), then the admin bootstrap (E4-03).
 Hooks log through the normal logging setup, which masks secrets. Anything that
 must reach the operator verbatim, such as a one-time setup token, has to be
 written to stderr directly instead of logged.
+
+### Secret keys
+
+Two keys must stay the same across restarts and upgrades:
+
+| Variable               | Protects                                                                            | File in `DATA_DIR`     |
+| ---------------------- | ----------------------------------------------------------------------------------- | ---------------------- |
+| `SECRET_KEY`           | Sessions, password reset links and other signed values                              | `secret_key`           |
+| `FIELD_ENCRYPTION_KEY` | Secrets stored encrypted in the database, such as a CFBD key set in the admin (E12-02) | `field_encryption_key` |
+
+When a variable is unset or empty, the first pre-setup hook
+(`config.secret_keys.ensure_secret_keys`) generates the key with `secrets`
+(`token_urlsafe(50)` for `SECRET_KEY`, 32 random bytes in URL-safe base64 for
+`FIELD_ENCRYPTION_KEY`), writes it to `DATA_DIR` (default `/data`) with mode
+0600, and exports it to the role. Every later start reads the file back, so
+the keys survive restarts and image upgrades as long as `/data` is a named
+volume. The image creates `/data` owned by the `app` user, so a new named
+volume mounted there is writable.
+
+- **An environment variable always wins.** When it is set, its file is
+  neither read nor written.
+- **Containers starting together agree.** The file is written in full and
+  then linked into place, so if `web`, `worker` and `scheduler` start at once
+  on one volume, exactly one key is kept and all three use it.
+- **Commands outside the entrypoint use the same keys.** The settings read
+  the files too (without ever creating them), so
+  `docker compose exec web python manage.py shell` works without
+  `SECRET_KEY` in the environment.
+- **Keys never reach the logs.** The hook logs only that it generated a key
+  and where it saved it. Keys read from files are registered as secrets, so
+  the log redaction filter masks them like any other secret variable.
+- **Failures are loud.** An unwritable `DATA_DIR` or an empty key file stops
+  the container with exit code 2 and says what to fix. An empty file is never
+  replaced silently. A key file that other users can read is narrowed to 0600
+  with a warning.
+
+Without a volume at `/data`, a recreated container (for example after
+`docker compose pull`) generates new keys. Back up the volume together with
+the database.
+
+#### Rotating SECRET_KEY
+
+Set a new `SECRET_KEY` in the environment, or stop every container, delete
+`secret_key` from the volume and start again to generate a new one. Either
+way, everything signed with the old key stops working at once: every user is
+logged out, and password reset and other signed links already sent stop
+working. Stored data, including encrypted secrets, is not affected. Rotate
+when the key may have leaked.
+
+#### FIELD_ENCRYPTION_KEY
+
+Do not delete or change this key. Values encrypted with it cannot be read
+with any other key, so losing it means entering those secrets again (for
+example the CFBD key in the admin). E12-02 documents how to rotate it.
 
 ### Stopping
 

@@ -27,6 +27,7 @@ from typing import NoReturn
 import django
 from django.apps import apps
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import connections
 from django.utils.module_loading import import_string
 
@@ -40,14 +41,20 @@ MANAGE_PY = BASE_DIR / "manage.py"
 ROLES: tuple[str, ...] = ("web", "worker", "scheduler")
 
 # Dotted paths of callables run before Django is set up, in order. They cannot
-# use settings or the database. E3-02 registers the secret key hook here.
-PRE_SETUP_HOOKS: tuple[str, ...] = ()
+# use settings or the database. A hook that finds the configuration unusable
+# raises ImproperlyConfigured, and the entrypoint exits with its message.
+PRE_SETUP_HOOKS: tuple[str, ...] = (
+    # Generates SECRET_KEY and FIELD_ENCRYPTION_KEY into DATA_DIR when unset.
+    "config.secret_keys.ensure_secret_keys",
+)
 
 # django-tasks-db rejects worker ids longer than this.
 MAX_WORKER_ID_LENGTH = 64
 
-# Exit codes: 1 when the database never answered, 128 + signal when stopped.
+# Exit codes: 1 when the database never answered, 2 when a pre-setup hook
+# rejected the configuration, 128 + signal when stopped.
 EXIT_DATABASE_UNAVAILABLE = 1
+EXIT_CONFIGURATION_ERROR = 2
 
 
 def role_command(role: str, extra: Sequence[str], *, hostname: str) -> list[str]:
@@ -149,7 +156,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     role, extra = parse_args(sys.argv[1:] if argv is None else argv)
     signal.signal(signal.SIGTERM, _exit_on_signal)
 
-    run_pre_setup_hooks(PRE_SETUP_HOOKS)
+    try:
+        run_pre_setup_hooks(PRE_SETUP_HOOKS)
+    except ImproperlyConfigured as error:
+        # The message says what to fix; a traceback would add nothing.
+        logger.error("%s Exiting.", error)
+        return EXIT_CONFIGURATION_ERROR
     setup_django()
 
     try:
