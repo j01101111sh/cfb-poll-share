@@ -97,6 +97,9 @@ class Env:
         """Create a reader over ``environ``, which defaults to ``os.environ``."""
         self._environ: Mapping[str, str] = os_environ if environ is None else environ
         self._registry: dict[str, EnvVar] = {}
+        # Parsers of the variables read through ``get_override``, so that
+        # ``override`` can read them again later without registering twice.
+        self._override_parsers: dict[str, Callable[[str], object]] = {}
 
     @property
     def variables(self) -> tuple[EnvVar, ...]:
@@ -209,6 +212,51 @@ class Env:
             secret=secret,
         )
 
+    def get_override[T](
+        self,
+        name: str,
+        parser: Callable[[str], T],
+        *,
+        type_name: str,
+        description: str,
+        secret: bool = False,
+    ) -> T | None:
+        """Read and register a variable that overrides a database-backed setting.
+
+        There is no default here: ``None`` means the variable is unset, and the
+        runtime settings (``core.services.runtime_settings``) then fall back to
+        the database and to their own defaults. Read it again later with
+        ``override``, because the value can change while the process runs.
+        """
+        self._override_parsers[name] = parser
+        return self._read(
+            name,
+            parser,
+            type_name=type_name,
+            default=None,
+            description=description,
+            required_in_prod=False,
+            secret=secret,
+        )
+
+    def override(self, name: str) -> object | None:
+        """Read a ``get_override`` variable again, returning ``None`` when unset.
+
+        Raises:
+            KeyError: If ``name`` was never registered with ``get_override``.
+            ImproperlyConfigured: If the current value cannot be parsed.
+        """
+        parser = self._override_parsers[name]
+        raw = self._raw(name)
+        if raw is None:
+            return None
+        try:
+            return parser(raw)
+        except ValueError as exc:
+            raise ImproperlyConfigured(
+                f"Environment variable {name} is invalid: {exc}"
+            ) from None
+
     def secret_values(self) -> list[str]:
         """Return the set values of variables registered as secret.
 
@@ -248,17 +296,17 @@ class Env:
             return None
         return value
 
-    def _read[T](
+    def _read[T, D](
         self,
         name: str,
         parser: Callable[[str], T],
         *,
         type_name: str,
-        default: T,
+        default: D,
         description: str,
         required_in_prod: bool,
         secret: bool,
-    ) -> T:
+    ) -> T | D:
         """Register ``name`` and return its parsed value, or ``default`` if unset.
 
         Raises:

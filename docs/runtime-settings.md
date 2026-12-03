@@ -1,0 +1,63 @@
+# Runtime settings
+
+Most settings are read once at startup. A few can change while the app runs,
+so the host can adjust them in the admin without a restart. Each one resolves
+in this order:
+
+1. **Environment variable.** If it is set (and not empty), it wins. The admin
+   shows the value as read-only, with the source "environment".
+2. **Database.** The value saved under *Core → Site settings* in the admin.
+3. **Default.** The setting's default for the instance profile, else its plain
+   default.
+
+An empty variable counts as unset, so the blank lines in `.env.example` leave
+every setting to the admin.
+
+| Key                                 | Type   | Default                      | Purpose                                                              |
+| ----------------------------------- | ------ | ---------------------------- | -------------------------------------------------------------------- |
+| `INSTANCE_PROFILE`                  | choice | `friends`                    | `friends` or `public`. Changes the defaults of other keys.           |
+| `REGISTRATION_MODE`                 | choice | `invite_only`                | `invite_only`, `open` or `disabled`. Enforced by E4-04.              |
+| `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
+| `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
+| `SYNC_ENABLED`                      | bool   | `true`                       | Turns scheduled CFBD syncs on or off.                                |
+| `SYNC_STATUS_INTERVAL_MINUTES`      | int    | `30`                         | Minutes between game-day status syncs.                               |
+
+An invalid environment value stops startup and names the variable. An invalid
+saved value cannot be saved through the admin; if one gets into the database
+some other way, it is ignored with a warning and the default applies.
+
+## Reading a setting in code
+
+```python
+from core.services import runtime_settings
+
+if runtime_settings.get_str("REGISTRATION_MODE") == "open":
+    ...
+threshold = runtime_settings.get_int("PREDICTIVE_LEADERBOARD_MIN_GRADED")
+```
+
+`get_str`, `get_int` and `get_bool` return the effective value and raise
+`TypeError` for a key of another type. `resolve(key)` also says where the value
+came from. Read the setting on each use instead of storing it in a module
+constant, or a change in the admin will not take effect.
+
+## Caching
+
+Saved rows are cached in Redis as one entry. Saving or deleting a
+`SiteSetting` drops it once the transaction commits, so every process sees a
+change on its next read. Bulk writes such as `QuerySet.update()` skip the
+signals; call `runtime_settings.invalidate_cache()` after one. The entry also
+expires after an hour. If Redis is unreachable, settings resolve straight from
+the database and a warning is logged.
+
+## Secrets
+
+`CFBD_API_KEY` is a secret: the admin never displays it, and the add form does
+not offer it. Until E12-02 stores it encrypted with `FIELD_ENCRYPTION_KEY`, set
+it with the environment variable. The resolver already reads a saved value, so
+E12-02 only needs to write one.
+
+## Adding a setting
+
+Add a `RuntimeSetting` to `RUNTIME_SETTINGS` in `config/runtime_settings.py`
+and a blank line for it in `.env.example`. No migration is needed.

@@ -1,0 +1,158 @@
+"""Definitions of the settings that resolve at runtime (E3-05).
+
+Most settings are read once at startup. The few listed here can change without
+a restart, so each one resolves in this order: an environment variable, then the
+``SiteSetting`` row an admin saved, then the default for the instance profile.
+``core.services.runtime_settings`` does the resolving; this module only says
+what the settings are, so it can run while Django settings load and so it never
+imports a model.
+"""
+
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Literal
+
+from config.env import Env, parse_bool, parse_int, parse_str
+
+type SettingValue = str | int | bool
+type SettingKind = Literal["str", "int", "bool", "choice"]
+
+PROFILE_KEY = "INSTANCE_PROFILE"
+PROFILE_FRIENDS = "friends"
+PROFILE_PUBLIC = "public"
+INSTANCE_PROFILES: tuple[str, ...] = (PROFILE_FRIENDS, PROFILE_PUBLIC)
+DEFAULT_PROFILE = PROFILE_FRIENDS
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RuntimeSetting:
+    """One runtime setting: its type, documentation and defaults."""
+
+    key: str
+    kind: SettingKind
+    description: str
+    default: SettingValue
+    # Defaults that replace ``default`` for a given INSTANCE_PROFILE.
+    profile_defaults: Mapping[str, SettingValue] = field(default_factory=dict)
+    choices: tuple[str, ...] = ()
+    # Secret values are masked in the admin and never stored by the admin form
+    # until E12-02 encrypts them with FIELD_ENCRYPTION_KEY.
+    secret: bool = False
+    min_value: int | None = None
+
+    def parse(self, raw: str) -> SettingValue:
+        """Parse ``raw`` (from the environment or the database) into this type.
+
+        Raises:
+            ValueError: If ``raw`` is not valid for this setting.
+        """
+        match self.kind:
+            case "bool":
+                return parse_bool(raw)
+            case "int":
+                number = parse_int(raw)
+                if self.min_value is not None and number < self.min_value:
+                    raise ValueError(
+                        f"expected an integer of at least {self.min_value}"
+                    )
+                return number
+            case "choice":
+                value = parse_str(raw).lower()
+                if value not in self.choices:
+                    allowed = ", ".join(self.choices)
+                    raise ValueError(f"expected one of {allowed}")
+                return value
+            case "str":
+                return parse_str(raw)
+
+    def default_for(self, profile: str) -> SettingValue:
+        """Return the default when the instance runs with ``profile``."""
+        return self.profile_defaults.get(profile, self.default)
+
+    def serialize(self, value: SettingValue) -> str:
+        """Return ``value`` as the text stored in the database."""
+        if isinstance(value, bool):
+            return "true" if value else "false"
+        return str(value)
+
+    @property
+    def type_name(self) -> str:
+        """The type as the configuration reference names it."""
+        return "str" if self.kind == "choice" else self.kind
+
+
+RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
+    RuntimeSetting(
+        key=PROFILE_KEY,
+        kind="choice",
+        choices=INSTANCE_PROFILES,
+        default=DEFAULT_PROFILE,
+        description="Who the instance is for: friends (a small private group) or "
+        "public (an open site). It sets the defaults of other runtime settings, "
+        "such as a lower graded-game threshold for friends.",
+    ),
+    RuntimeSetting(
+        key="REGISTRATION_MODE",
+        kind="choice",
+        choices=("invite_only", "open", "disabled"),
+        default="invite_only",
+        description="Who can sign up: invite_only (needs an invite), open "
+        "(public signup page) or disabled (no signup, no invite redemption).",
+    ),
+    RuntimeSetting(
+        key="CFBD_API_KEY",
+        kind="str",
+        default="",
+        secret=True,
+        description="CollegeFootballData API key used by background syncs. "
+        "Page requests never call the API.",
+    ),
+    RuntimeSetting(
+        key="PREDICTIVE_LEADERBOARD_MIN_GRADED",
+        kind="int",
+        min_value=1,
+        default=25,
+        profile_defaults={PROFILE_FRIENDS: 10, PROFILE_PUBLIC: 25},
+        description="Graded games a model needs to rank on the predictive "
+        "leaderboard; models below it are listed as provisional. Defaults to 10 "
+        "for the friends profile and 25 for public.",
+    ),
+    RuntimeSetting(
+        key="SYNC_ENABLED",
+        kind="bool",
+        default=True,
+        description="Whether scheduled CFBD syncs run. Turn off to stop all "
+        "scheduled API calls, for example when the monthly quota is spent.",
+    ),
+    RuntimeSetting(
+        key="SYNC_STATUS_INTERVAL_MINUTES",
+        kind="int",
+        min_value=1,
+        default=30,
+        description="Minutes between game-day status syncs (scores and kickoff "
+        "changes). Each sync is a billable CFBD call, so shorter intervals use "
+        "more of the monthly quota.",
+    ),
+)
+
+RUNTIME_SETTINGS_BY_KEY: Mapping[str, RuntimeSetting] = {
+    setting.key: setting for setting in RUNTIME_SETTINGS
+}
+
+
+def register_runtime_settings(env: Env) -> None:
+    """Register each setting's environment variable and check its current value.
+
+    Registering puts the variables in the configuration reference and
+    ``.env.example``, and an invalid value stops startup with a clear message.
+    """
+    for setting in RUNTIME_SETTINGS:
+        env.get_override(
+            setting.key,
+            setting.parse,
+            type_name=setting.type_name,
+            description=f"{setting.description} Overrides the value set in the "
+            "admin, which then becomes read-only there. Leave unset to manage "
+            "it in the admin.",
+            secret=setting.secret,
+        )
