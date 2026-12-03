@@ -10,6 +10,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 
+from config.csp import csp_settings
 from config.database import POSTGRES_SCHEMES, database_from_url
 from config.env import env
 from config.log_config import build_logging_config, parse_log_level
@@ -46,6 +47,19 @@ CSRF_TRUSTED_ORIGINS: list[str] = env.get_list(
 )
 
 
+# Content Security Policy
+# https://docs.djangoproject.com/en/6.1/ref/csp/ and docs/csp.md
+
+CSP_REPORT_ONLY = env.get_bool(
+    "CSP_REPORT_ONLY",
+    default=False,
+    description="Send the Content Security Policy as report-only, so browsers "
+    "log violations instead of blocking them. For troubleshooting only.",
+)
+
+SECURE_CSP, SECURE_CSP_REPORT_ONLY = csp_settings(report_only=CSP_REPORT_ONLY)
+
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -73,6 +87,8 @@ MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     # Serves collected static files straight after the security headers are set.
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    # Sets the CSP header on every page (see config/csp.py and docs/csp.md).
+    "django.middleware.csp.ContentSecurityPolicyMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -94,6 +110,8 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                # Puts the per-request CSP nonce in templates as `csp_nonce`.
+                "django.template.context_processors.csp",
             ],
         },
     },
