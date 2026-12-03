@@ -36,3 +36,7 @@ TASKS = {
 
 # django_coverage_plugin measures templates only when template debugging is on.
 TEMPLATES[0]["OPTIONS"]["debug"] = True  # noqa: F405  # defined in base
+
+# Nothing is collected into STATIC_ROOT in tests, so WhiteNoise looks files up
+# per request (as with DEBUG on) instead of warning that the directory is missing.
+WHITENOISE_AUTOREFRESH = True

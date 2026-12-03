@@ -7,6 +7,17 @@ from config.settings.base import LOG_LEVEL
 
 DEBUG = False
 
+# collectstatic writes content-hashed, gzipped copies of every static file, and
+# WhiteNoise serves the hashed names with far-future, immutable cache headers.
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+
 # One JSON object per line, for log collectors.
 LOGGING = build_logging_config(level=LOG_LEVEL, json_output=True)
 
