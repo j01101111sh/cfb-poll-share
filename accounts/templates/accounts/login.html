@@ -10,6 +10,13 @@
     Sign in
 {% endblock submit_label %}
 {% block page_links %}
+    {% if signup_open %}
+        <p class="text-sm">
+            New here?
+            <a href="{% url 'accounts:signup' %}"
+               class="inline-flex min-h-tap items-center">Create an account</a>
+        </p>
+    {% endif %}
     {% if email_reset_enabled %}
         <p class="text-sm">
             <a href="{% url 'accounts:password-reset' %}"

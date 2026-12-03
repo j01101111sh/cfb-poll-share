@@ -1,0 +1,20 @@
+"""The public signup form, used when registration is open."""
+
+from django.contrib.auth.forms import UserCreationForm, UsernameField
+
+from accounts.models import User
+
+
+class SignupForm(UserCreationForm):
+    """Username, display name and a confirmed password.
+
+    ``UserCreationForm`` runs the configured password validators and rejects
+    usernames that differ only by case or Unicode normalisation.
+    """
+
+    class Meta:
+        """Form options."""
+
+        model = User
+        fields = ("username", "display_name")
+        field_classes = {"username": UsernameField}  # noqa: RUF012  # Django's own Meta pattern
