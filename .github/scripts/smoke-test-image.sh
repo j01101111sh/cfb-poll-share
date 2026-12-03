@@ -30,7 +30,7 @@ docker run --detach --name smoke-db --network "$network" \
   --env POSTGRES_PASSWORD=smoke --env POSTGRES_DB=cfb postgres:16 > /dev/null
 docker run --detach --name smoke-redis --network "$network" redis:7 > /dev/null
 docker run --detach --name smoke-web --network "$network" --publish 8000:8000 \
-  --env ALLOWED_HOSTS=localhost \
+  --env APP_BASE_URL=http://localhost:8000 \
   --env DATABASE_URL=postgres://postgres:smoke@smoke-db:5432/cfb \
   --env REDIS_URL=redis://smoke-redis:6379/0 \
   "$image" > /dev/null

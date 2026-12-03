@@ -7,6 +7,9 @@ import pytest
 import yaml
 from django.conf import settings
 
+from config.env import env
+from config.secret_keys import PERSISTED_KEYS
+
 BASE_DIR = Path(settings.BASE_DIR)
 WORKFLOW = BASE_DIR / ".github" / "workflows" / "publish.yml"
 SMOKE_TEST = BASE_DIR / ".github" / "scripts" / "smoke-test-image.sh"
@@ -153,6 +156,20 @@ def test_smoke_test_checks_architecture_and_healthz() -> None:
     assert script.startswith("#!/usr/bin/env bash")
     assert "{{.Architecture}}" in script
     assert "/healthz" in script
+
+
+def test_smoke_test_sets_every_required_prod_variable() -> None:
+    """The smoke test passes each variable prod settings refuse to start without.
+
+    Keys the entrypoint generates into ``/data`` on first start are left out.
+    Regression test: E3-01 made ``APP_BASE_URL`` required and the first
+    publish run on main failed because the script did not set it.
+    """
+    generated = {key.env_name for key in PERSISTED_KEYS}
+    required = {var.name for var in env.variables if var.required_in_prod}
+    script = SMOKE_TEST.read_text()
+    for name in sorted(required - generated):
+        assert f"--env {name}=" in script, name
 
 
 def test_every_job_has_a_timeout() -> None:
