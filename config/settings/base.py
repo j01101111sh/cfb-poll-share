@@ -11,6 +11,7 @@ from dotenv import load_dotenv
 
 from config.database import POSTGRES_SCHEMES, database_from_url
 from config.env import env
+from config.log_config import build_logging_config, parse_log_level
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -62,6 +63,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First, so every later layer logs with the request's id.
+    "core.middleware.request_id.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -193,3 +196,19 @@ MAILERS = {
         "BACKEND": "django.core.mail.backends.console.EmailBackend",
     },
 }
+
+
+# Logging
+# https://docs.djangoproject.com/en/6.1/topics/logging/
+
+LOG_LEVEL = parse_log_level(
+    env.get_str(
+        "LOG_LEVEL",
+        default="INFO",
+        description="Minimum level written to the console log: DEBUG, INFO, "
+        "WARNING, ERROR or CRITICAL.",
+    )
+)
+
+# Plain text here; prod switches to one JSON object per line.
+LOGGING = build_logging_config(level=LOG_LEVEL, json_output=False)
