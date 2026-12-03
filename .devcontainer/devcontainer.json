@@ -1,0 +1,42 @@
+{
+  "name": "cfb-poll-share (Django 6)",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "username": "vscode",
+      "userUid": "1000",
+      "userGid": "1000"
+    }
+  },
+  "remoteUser": "vscode",
+  "postCreateCommand": "if [ -f pyproject.toml ]; then uv sync --frozen; fi",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/venv/bin/python",
+        "python-envs.defaultEnvManager": "ms-python.python:venv",
+        "python.terminal.activateEnvironment": true,
+        "editor.formatOnSave": true,
+        "python.testing.unittestEnabled": false,
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": [
+          "."
+        ]
+      },
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "batisteo.vscode-django",
+        "charliermarsh.ruff",
+        "esbenp.prettier-vscode",
+        "ms-python.debugpy",
+        "ms-python.vscode-python-envs",
+        "tamasfe.even-better-toml",
+        "astral-sh.ty"
+      ]
+    }
+  }
+}
