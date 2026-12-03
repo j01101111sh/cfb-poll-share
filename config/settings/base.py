@@ -14,6 +14,12 @@ from config.base_url import BASE_URL_SCHEMES, DEFAULT_BASE_URL, derive_site_secu
 from config.csp import csp_settings
 from config.database import POSTGRES_SCHEMES, database_from_url
 from config.env import env
+from config.hardening import (
+    DEFAULT_ADMIN_URL_PATH,
+    MIN_PASSWORD_LENGTH,
+    derive_transport_hardening,
+    normalise_admin_url_path,
+)
 from config.log_config import build_logging_config, parse_log_level
 from config.secret_keys import (
     DATA_DIR_DESCRIPTION,
@@ -116,6 +122,52 @@ SECURE_PROXY_SSL_HEADER = _site_security.secure_proxy_ssl_header
 SESSION_COOKIE_SECURE = _site_security.session_cookie_secure
 CSRF_COOKIE_SECURE = _site_security.csrf_cookie_secure
 SECURE_HSTS_SECONDS = _site_security.secure_hsts_seconds
+
+# Opt-in HTTPS extras (E3-04). Off by default because each is hard to undo or
+# depends on the proxy; docs/security.md says when to turn them on.
+_transport = derive_transport_hardening(
+    secure=_site_security.session_cookie_secure,
+    hsts_seconds=SECURE_HSTS_SECONDS,
+    include_subdomains=env.get_bool(
+        "SECURE_HSTS_INCLUDE_SUBDOMAINS",
+        default=False,
+        description="Apply HSTS to every subdomain of the site's host as well. "
+        "Needs SECURE_HSTS_SECONDS. Only when all subdomains serve HTTPS.",
+    ),
+    preload=env.get_bool(
+        "SECURE_HSTS_PRELOAD",
+        default=False,
+        description="Ask browsers to ship the host in their built-in HSTS list. "
+        "Needs SECURE_HSTS_INCLUDE_SUBDOMAINS. Very hard to undo.",
+    ),
+    ssl_redirect=env.get_bool(
+        "SECURE_SSL_REDIRECT",
+        default=False,
+        description="Redirect plain-HTTP requests to HTTPS inside the app. "
+        "Leave off when the reverse proxy already does it. Needs an https "
+        "APP_BASE_URL.",
+    ),
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _transport.secure_hsts_include_subdomains
+SECURE_HSTS_PRELOAD = _transport.secure_hsts_preload
+SECURE_SSL_REDIRECT = _transport.secure_ssl_redirect
+
+# Response headers. Django's defaults already match, but they are spelled out
+# so a change in Django's defaults cannot loosen them unnoticed (docs/security.md).
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+# Where the Django admin is served. A non-default path keeps scanners that probe
+# /admin/ away from the login form; it is not a substitute for a strong password.
+ADMIN_URL_PATH = normalise_admin_url_path(
+    env.get_str(
+        "ADMIN_URL_PATH",
+        default=DEFAULT_ADMIN_URL_PATH,
+        description="URL path the Django admin is served under, such as "
+        "manage-7f3k/. Letters, digits, hyphens and underscores.",
+    )
+)
 
 
 # Content Security Policy
@@ -342,6 +394,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": MIN_PASSWORD_LENGTH},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
