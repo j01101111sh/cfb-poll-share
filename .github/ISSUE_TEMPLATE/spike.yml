@@ -1,0 +1,89 @@
+name: Spike
+description: A time-boxed decision whose output is an ADR.
+title: "[E0-00] Spike: "
+labels: [type:spike]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title it `[E1-06] Spike: <decision to make>`. The output is an ADR in `docs/adr/`. Add `area:` and `priority:` labels.
+  - type: input
+    id: epic
+    attributes:
+      label: Epic
+      description: Parent epic issue and its name.
+      placeholder: "#91 · E1 Foundation & tooling"
+    validations:
+      required: true
+  - type: input
+    id: depends-on
+    attributes:
+      label: Depends on
+      description: Issues that must land first, as `#N (E1-01)`, or "None".
+      placeholder: "#104 (E1-01)"
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      description: Also apply the matching `size:` label.
+      options:
+        - XS (up to 2 hours)
+        - S (up to 1 day)
+        - M (2-3 days)
+        - L (about a week; split it if it grows)
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      description: Also set the GitHub milestone.
+      options:
+        - M0 Foundation
+        - M1 Data
+        - M2 Leaderboards
+        - M3 Rankings
+        - M4 Predictions
+        - M5 Analytics & ops
+        - M6 v1.0
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: The decision to make, the constraints, and any current leaning.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options to compare
+      description: The candidates the ADR must weigh, with links.
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: What the ADR must cover, plus any prototype.
+      value: |
+        - [ ] An ADR in `docs/adr/` records the decision and is linked from the index.
+        - [ ]
+    validations:
+      required: true
+  - type: checkboxes
+    id: flags
+    attributes:
+      label: Data protection
+      description: Tick each that applies and add the matching label.
+      options:
+        - label: "`model-integrity`: touches locking, immutability or grading; the PR needs a no-lookahead test."
+        - label: "`quota-impact`: changes CFBD call volume; the PR states calls per run and per month."
+        - label: "`mobile`: has mobile acceptance criteria; verify at 360 px wide."
+  - type: checkboxes
+    id: definition-of-done
+    attributes:
+      label: Definition of Done
+      options:
+        - label: Meets the global Definition of Done (`docs/definition-of-done.md`), including an accepted ADR
