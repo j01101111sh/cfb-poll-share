@@ -1,0 +1,4 @@
+{# Running image version and commit. Needs the `build_info` context variable. #}
+{% partialdef build_info %}
+<span data-build-info>Version {{ build_info.label }}</span>
+{% endpartialdef build_info %}

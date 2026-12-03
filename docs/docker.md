@@ -60,6 +60,14 @@ docker buildx imagetools inspect ghcr.io/j01101111sh/cfb-poll-share:edge \
   --format '{{ json .SBOM }}'
 ```
 
+### Version in the app
+
+The build passes the primary tag as `APP_VERSION` (`1.2.3`, `edge`, or `sha-<commit>` on pull requests)
+and the commit as `APP_COMMIT`. The Dockerfile stores both as environment
+variables and the footer and admin show them. A local `docker build` without
+`--build-arg` shows `dev`. The ops dashboard (E12-01) is not built yet; it
+should reuse `core.services.build_info.get_build_info`.
+
 ### Cutting a release
 
 ```sh

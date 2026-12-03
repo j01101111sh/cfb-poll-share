@@ -18,6 +18,15 @@ STORAGES = {
     },
 }
 
+# The app sends no email yet, and the console backend is development-only
+# (`check --deploy` rejects it). SMTP is Django's default, so say so here; the
+# first feature that sends mail adds its connection settings (host, login).
+MAILERS = {
+    "default": {
+        "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+    },
+}
+
 # One JSON object per line, for log collectors.
 LOGGING = build_logging_config(level=LOG_LEVEL, json_output=True)
 

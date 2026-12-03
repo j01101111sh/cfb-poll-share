@@ -80,6 +80,13 @@ RUN SECRET_KEY=collectstatic-build-only \
     REDIS_URL=redis://localhost:6379/0 \
     python manage.py collectstatic --noinput
 
+# Identify the build. Declared this late so a new version or commit does not
+# invalidate the layers above. The app shows them in the footer and admin.
+ARG APP_VERSION=dev
+ARG APP_COMMIT=
+ENV APP_VERSION=${APP_VERSION} \
+    APP_COMMIT=${APP_COMMIT}
+
 # Generated secret keys live here (E3-02). Mount a named volume at /data so
 # they survive container replacement; a new volume starts owned by `app`.
 RUN mkdir -m 0700 /data && chown app:app /data

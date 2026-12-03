@@ -193,3 +193,10 @@ def test_every_job_has_a_timeout() -> None:
     """A hung job fails instead of running for the six-hour default."""
     for job in _jobs().values():
         assert 0 < job["timeout-minutes"] <= 30
+
+
+def test_build_passes_version_and_commit_to_the_image() -> None:
+    """The image build bakes in the version and commit the app displays."""
+    build = _step(_jobs()["build"], "docker/build-push-action")["with"]["build-args"]
+    assert "APP_VERSION=${{ steps.meta.outputs.version }}" in build
+    assert "APP_COMMIT=" in build

@@ -93,6 +93,11 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Shown in the app's footer and admin. The version is the primary
+          # tag: 1.2.3, edge, or sha-<commit> on pull requests.
+          build-args: |
+            APP_VERSION=${{ steps.meta.outputs.version }}
+            APP_COMMIT=${{ github.event.pull_request.head.sha || github.sha }}
           # The docker exporter used on pull requests takes no annotations.
           annotations: ${{ github.event_name != 'pull_request' && steps.meta.outputs.annotations || '' }}
           # Pull requests load the image into the runner's Docker instead.
