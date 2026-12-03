@@ -7,7 +7,7 @@ A self-hosted Django app for college football stats: leaderboards, custom weight
 - Decisions: `docs/adr/`. Read the relevant ADR before working in its area, and follow it.
 
 ## Stack
-- Python 3.14, Django 6.0 (template partials, built-in CSP middleware, Tasks framework with an external worker), PostgreSQL, Redis, WhiteNoise
+- Python 3.14, Django 6.1 (template partials, built-in CSP middleware, Tasks framework with an external worker), PostgreSQL, Redis, WhiteNoise
 - TypeScript 7.0 and Tailwind, bundled into `static/dist/` at Docker build time. Nothing needs Node at runtime.
 - uv for dependencies (`pyproject.toml` + committed `uv.lock`). There is no `requirements.txt`. Add packages with `uv add`, and justify each new one in the PR description.
 - PostgreSQL everywhere, including dev and tests. Never SQLite.
