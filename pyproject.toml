@@ -6,7 +6,9 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "django~=6.1",
+    "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
+    "redis>=8.2.0",
     "whitenoise>=6.12.0",
 ]
 
@@ -111,7 +113,7 @@ indent_size = 2
 indent_size = 2
 
 [tool.pytest.ini_options]
-addopts = "--ds=config.settings --reuse-db --cov --cov-report=html --cov-report=xml"
+addopts = "--ds=config.settings.test --reuse-db --cov --cov-report=html --cov-report=xml"
 python_files = [
     "test_*.py",
 ]
@@ -130,7 +132,7 @@ omit = [
     "venv/*",
     ".venv/*",
     "requirements.txt",
-    "*/config/settings.py",
+    "config/settings/*",
 ]
 plugins = ["django_coverage_plugin"]
 

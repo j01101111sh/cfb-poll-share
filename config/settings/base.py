@@ -1,25 +1,47 @@
-"""
-Django settings for config project.
+"""Settings shared by every environment.
+
+Every value that varies between environments is read through ``config.env.env``,
+which registers it for the configuration reference. Environment modules (``dev``,
+``test``, ``prod``) import everything from here and override what they need.
 """
 
-import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 
+from config.database import POSTGRES_SCHEMES, database_from_url
+from config.env import env
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
-# Load environment variables from .env file
-load_dotenv(BASE_DIR / ".env")
+# A local .env file is a development convenience. Real environment variables
+# always win, and an empty value still counts as set (and therefore missing).
+load_dotenv(BASE_DIR / ".env", override=False)
 
-# Secret key setting from .env
-SECRET_KEY = os.getenv("SECRET_KEY")
+SECRET_KEY = env.get_str(
+    "SECRET_KEY",
+    default="django-insecure-dev-only-change-me",
+    description="Django secret key used for signing. Required in production.",
+    required_in_prod=True,
+    secret=True,
+)
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS: list[str] = env.get_list(
+    "ALLOWED_HOSTS",
+    default=[],
+    description="Comma-separated host names this site serves. Required in production.",
+    required_in_prod=True,
+)
+
+CSRF_TRUSTED_ORIGINS: list[str] = env.get_list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=[],
+    description="Comma-separated origins (scheme and host) trusted for CSRF, "
+    "for example https://stats.example.com.",
+)
 
 
 # Application definition
@@ -72,10 +94,44 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
+DATABASE_URL = env.get_url(
+    "DATABASE_URL",
+    default="postgres://postgres:postgres@localhost:5432/cfb",
+    description="PostgreSQL connection URL, for example "
+    "postgres://user:password@host:5432/name. Required in production.",
+    schemes=POSTGRES_SCHEMES,
+    required_in_prod=True,
+    secret=True,
+)
+
+DATABASE_CONN_MAX_AGE = env.get_int(
+    "DATABASE_CONN_MAX_AGE",
+    default=60,
+    description="Seconds to keep a database connection open between requests. "
+    "0 closes it after each request.",
+)
+
 DATABASES = {
+    "default": database_from_url(DATABASE_URL, conn_max_age=DATABASE_CONN_MAX_AGE),
+}
+
+
+# Cache
+# https://docs.djangoproject.com/en/6.1/topics/cache/#redis
+
+REDIS_URL = env.get_url(
+    "REDIS_URL",
+    default="redis://localhost:6379/0",
+    description="Redis connection URL for the cache. Required in production.",
+    schemes={"redis", "rediss"},
+    required_in_prod=True,
+    secret=True,
+)
+
+CACHES = {
     "default": {
-        "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "BACKEND": "django.core.cache.backends.redis.RedisCache",
+        "LOCATION": REDIS_URL,
     },
 }
 
