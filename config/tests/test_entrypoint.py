@@ -57,6 +57,16 @@ def test_scheduler_role_runs_run_scheduler() -> None:
     ]
 
 
+def test_runserver_role_listens_on_every_interface() -> None:
+    """``runserver`` (the dev stack's web role) binds port 8000 inside the container."""
+    assert role_command("runserver", [], hostname="x") == [
+        sys.executable,
+        str(MANAGE_PY),
+        "runserver",
+        "0.0.0.0:8000",
+    ]
+
+
 def test_extra_arguments_are_passed_on() -> None:
     """Arguments after the role reach the role's command unchanged."""
     assert role_command("scheduler", ["--once"], hostname="x")[-1] == "--once"

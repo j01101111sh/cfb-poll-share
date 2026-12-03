@@ -3,8 +3,8 @@
 One image runs every role: `web` (Gunicorn), `worker` (`manage.py db_worker`)
 and `scheduler` (`manage.py run_scheduler`). The `Dockerfile` at the repository
 root builds it, and every container starts through the entrypoint described
-below (E2-02). The Compose stack arrives in E2-03 and published multi-arch
-images in E2-05.
+below (E2-02). The Compose stack that runs it is described in
+[compose.md](compose.md) (E2-03); published multi-arch images arrive in E2-05.
 
 ## Build stages
 
@@ -60,6 +60,7 @@ command, for example `worker --batch` or `web --workers 4`.
 | `web`       | `python -m gunicorn --config python:config.gunicorn config.wsgi`          |
 | `worker`    | `manage.py db_worker --queue-name '*' --no-reload --worker-id <hostname>` |
 | `scheduler` | `manage.py run_scheduler`                                                 |
+| `runserver` | `manage.py runserver 0.0.0.0:8000`, for the dev stack only                |
 
 On every start, for every role, the entrypoint:
 
@@ -156,9 +157,9 @@ example the CFBD key in the admin). E12-02 documents how to rotate it.
   signal kills the task.
 - `scheduler`: finishes the current tick, then exits.
 
-Docker's default stop timeout is 10 seconds, after which it sends SIGKILL. Set
-the Compose `stop_grace_period` above 30 s for `web` and above the longest task
-for `worker` (E2-03). SIGTERM during steps 1 to 3 exits at once with code 143;
+Docker's default stop timeout is 10 seconds, after which it sends SIGKILL.
+`compose.yaml` sets `stop_grace_period` to 40 s for `web` and 5 minutes for
+`worker` (see [compose.md](compose.md)). SIGTERM during steps 1 to 3 exits at once with code 143;
 a migration cut off this way rolls back, because each runs in a transaction.
 
 The build arguments `PYTHON_VERSION`, `NODE_VERSION` and `UV_VERSION` pin the
