@@ -24,7 +24,7 @@ def _client_for(caller: str, django_user_model: type[AbstractBaseUser]) -> Clien
     client = Client()
     if caller != "anonymous":
         user = django_user_model.objects.create_user(
-            username=caller, password="unused", is_staff=caller == "staff"
+            username=caller, is_staff=caller == "staff"
         )
         client.force_login(user)
     return client
