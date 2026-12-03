@@ -1,7 +1,7 @@
 [project]
 name = "cfb-poll-share"
 version = "0.1.0"
-description = "Add your description here"
+description = "A Django web application that provides team and player stat leaderboards, a normalized custom-weighted ranking builder, and automated forward accuracy tracking for locked predictive models benchmarked against Vegas and official poll baselines."
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
