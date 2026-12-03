@@ -54,7 +54,7 @@ def _child_env(data_dir: Path, **overrides: str) -> dict[str, str]:
         "DJANGO_SETTINGS_MODULE": "config.settings.prod",
         "DATA_DIR": str(data_dir),
         "SECRET_KEY": "entrypoint-test-only",  # nosec B105  # placeholder for a test process
-        "ALLOWED_HOSTS": "localhost",
+        "APP_BASE_URL": "http://localhost:8000",
         "REDIS_URL": "redis://localhost:6379/0",
         "DATABASE_URL": _database_url(),
         "PYTHONUNBUFFERED": "1",

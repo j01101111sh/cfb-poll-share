@@ -73,7 +73,7 @@ COPY --from=frontend /src/static/dist static/dist
 # variables, so placeholders are passed to this one command only; nothing
 # connects to a database or cache here.
 RUN SECRET_KEY=collectstatic-build-only \
-    ALLOWED_HOSTS=localhost \
+    APP_BASE_URL=http://localhost:8000 \
     DATABASE_URL=postgres://build@localhost:5432/build \
     REDIS_URL=redis://localhost:6379/0 \
     python manage.py collectstatic --noinput

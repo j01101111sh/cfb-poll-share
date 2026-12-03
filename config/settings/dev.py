@@ -5,5 +5,5 @@ from config.settings.base import ALLOWED_HOSTS
 
 DEBUG = True
 
-# Always serve the usual local names, plus anything set in ALLOWED_HOSTS.
-ALLOWED_HOSTS = [*ALLOWED_HOSTS, "localhost", "127.0.0.1", "[::1]"]
+# Always serve the usual local names, plus the hosts APP_BASE_URL derives.
+ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, "localhost", "127.0.0.1", "[::1]"]))
