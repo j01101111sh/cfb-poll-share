@@ -29,3 +29,9 @@ def test_binds_inside_container_without_control_socket() -> None:
     assert module.control_socket_disable is True
     assert module.accesslog is None
     assert module.worker_tmp_dir == "/dev/shm"  # nosec B108  # asserting the value
+
+
+def test_sigterm_lets_requests_finish_for_thirty_seconds() -> None:
+    """A graceful stop waits up to 30 seconds for in-flight requests."""
+    module = importlib.reload(config.gunicorn)
+    assert module.graceful_timeout == 30
