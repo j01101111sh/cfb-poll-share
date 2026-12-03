@@ -1,6 +1,13 @@
 """factory_boy factories for the accounts app, one module per model."""
 
+from accounts.tests.factories.invite import InviteFactory
+from accounts.tests.factories.invite_redemption import InviteRedemptionFactory
 from accounts.tests.factories.password_reset_link import PasswordResetLinkFactory
 from accounts.tests.factories.user import UserFactory
 
-__all__ = ["PasswordResetLinkFactory", "UserFactory"]
+__all__ = [
+    "InviteFactory",
+    "InviteRedemptionFactory",
+    "PasswordResetLinkFactory",
+    "UserFactory",
+]
