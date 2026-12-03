@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("accounts", "0002_password_reset_link"),
+        ("accounts", "0003_invite"),
     ]
 
     operations = [

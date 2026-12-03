@@ -70,3 +70,22 @@ address. Passwords, tokens, reset URLs and typed usernames are never logged.
   deactivated user cannot sign in and their sessions stop working, but the
   account and all their models stay. Staff cannot deactivate themselves, and
   only superusers can (de)activate superusers.
+
+## Invites
+
+An `Invite` is a bearer secret, stored like a password:
+
+- the token is `secrets.token_urlsafe(32)`, shown once by `create_invite`, and
+  only its SHA-256 is saved;
+- `max_uses` is `1` (single-use), `N`, or blank for unlimited; `use_count`
+  counts accounts created; `expires_at` and `revoked_at` end it;
+- `redeem_invite` locks the invite row with `select_for_update`, validates the
+  new user's details and password, creates the account (with `invited_by` set
+  to the invite's creator) and writes an `InviteRedemption` row, all in one
+  transaction. Rejected details do not spend a use;
+- an unknown, expired, revoked or used-up token raises `InvalidInviteError`,
+  which carries one message for all four;
+- `find_usable_invite` is the read-only check for showing the sign-up page.
+
+`Invite.created_by` and `User.invited_by` are cleared if the creator is
+deleted, so invitees keep their accounts and the history stays.
