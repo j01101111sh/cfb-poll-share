@@ -72,7 +72,6 @@ select = [
     "B",    # flake8-bugbear: Finds likely bugs and design problems
     "SIM",  # flake8-simplify: Suggests ways to rewrite code so it's simpler/more readable
     "C4",   # flake8-comprehensions: Encourages better list/set/dict comprehensions
-    "COM",  # flake8-commas: Checks for trailing commas (often used with Black/Ruff formatter)
     "LOG",  # flake8-logging: Validates logging setup and usage patterns
     "G",    # flake8-logging-format: Validates logging string formatting (e.g., avoid f-strings in logs)
     "Q",    # flake8-quotes: Enforces consistent string quoting (single vs double)
