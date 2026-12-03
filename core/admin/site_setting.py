@@ -12,8 +12,8 @@ from config.runtime_settings import RUNTIME_SETTINGS
 from core.models import SiteSetting
 from core.services import runtime_settings
 
-SECRET_MASK = "(set)"
-EMPTY_SECRET = "(not set)"
+MASKED_VALUE = "(set)"
+UNSET_VALUE = "(not set)"
 
 
 class SiteSettingForm(forms.ModelForm):
@@ -100,5 +100,5 @@ class SiteSettingAdmin(admin.ModelAdmin[SiteSetting]):
 def _display_value(item: runtime_settings.ResolvedSetting) -> str:
     """Return the value as text, never revealing a secret."""
     if item.setting.secret:
-        return SECRET_MASK if item.value else EMPTY_SECRET
+        return MASKED_VALUE if item.value else UNSET_VALUE
     return item.setting.serialize(item.value)
