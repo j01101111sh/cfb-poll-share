@@ -69,6 +69,8 @@ MIDDLEWARE = [
     # First, so every later layer logs with the request's id.
     "core.middleware.request_id.RequestIdMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Serves collected static files straight after the security headers are set.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -245,6 +247,10 @@ STATIC_URL = "static/"
 # `npm run build` writes hashed bundles to static/dist/ (see vite.config.ts).
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
+# `collectstatic` gathers every static file here; the Docker image runs it at
+# build time and WhiteNoise serves the result (see docs/docker.md).
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
 # Vite's manifest, read by the `frontend` template tags to find hashed files.
 # A relative path is resolved against BASE_DIR; an absolute one replaces it.
 FRONTEND_MANIFEST_PATH = BASE_DIR / env.get_str(
@@ -252,6 +258,17 @@ FRONTEND_MANIFEST_PATH = BASE_DIR / env.get_str(
     default="static/dist/manifest.json",
     description="Path of the Vite manifest that the frontend template tags read, "
     "relative to the project root unless absolute.",
+)
+
+
+# Web server
+# Gunicorn reads this through config/gunicorn.py; it lives here so the
+# variable is registered and documented with every other setting.
+
+WEB_CONCURRENCY = env.get_int(
+    "WEB_CONCURRENCY",
+    default=2,
+    description="Number of Gunicorn worker processes for the web role.",
 )
 
 
