@@ -41,7 +41,8 @@ To add an entry point, add its path to `entries` in `vite.config.ts`.
 
 ## Rules
 
-- No inline `<script>`, `<style>` or `style` attributes in templates or
+- Pages are served with a strict CSP (see [csp.md](csp.md)). No inline
+  `<script>`, `<style>` or `style` attributes in templates or
   output. The build fails if CSS contains a `data:` URL or a script uses `eval`
   or `new Function`.
 - Tailwind generates only classes it finds in `*/templates/**/*.html`,
