@@ -19,9 +19,9 @@ base=http://localhost:8000
 compose=(docker compose --file compose.yaml --file .github/smoke/compose.override.yaml)
 export SMOKE_IMAGE=$image
 
-# Where the login page lives. Move this to the real login URL when E4 adds it;
-# until then the admin's login page is the only one the image serves.
-login_path=/admin/login/
+# The site's login page. The smoke override creates the first admin from the
+# environment; without one every page redirects to /setup/.
+login_path=/accounts/login/
 
 cleanup() {
   mkdir -p "$log_dir"

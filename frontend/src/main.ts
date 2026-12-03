@@ -3,9 +3,11 @@
  *
  * It marks the document as scripted, so templates can style progressive
  * enhancements with `html.js` (Tailwind's `in-[.js]:` variant) without an
- * inline script, and wires the base layout's toasts and the data table's row drawers.
+ * inline script, and wires the base layout's toasts, copy buttons and the
+ * data table's row drawers.
  */
 
+import { initCopyButtons } from "./copy.ts";
 import { initTableDrawers } from "./table-drawers.ts";
 import { initToasts } from "./toasts.ts";
 
@@ -23,4 +25,5 @@ export function markScripted(doc: Document = document): void {
 
 markScripted();
 initToasts();
+initCopyButtons();
 initTableDrawers();

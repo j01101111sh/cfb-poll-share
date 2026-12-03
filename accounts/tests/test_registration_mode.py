@@ -143,7 +143,7 @@ def test_invite_only_mode_refuses_signup_posts(client: Client) -> None:
 
 
 def test_invite_only_mode_lets_invite_links_through(client: Client) -> None:
-    """Invite links are the way in, so the page is reachable (no invite is valid yet)."""
+    """Invite links are the way in, so the page is reachable (an unknown token gets 404)."""
     response = client.get(INVITE_URL)
     assert response.status_code == 404
     assert "invite link" in response.content.decode()

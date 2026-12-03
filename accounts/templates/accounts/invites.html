@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Invites · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <section class="mx-auto flex w-full max-w-2xl flex-col gap-6">
+        <h1 class="text-2xl font-bold">Invites</h1>
+        {% if redemption_closed %}
+            <div role="note"
+                 class="rounded-md border border-l-4 border-line border-l-warning p-3 text-sm">
+                Signup is closed on this site, so invite links do not work until the registration mode changes.
+            </div>
+        {% endif %}
+        {% if issued %}
+            <div role="status"
+                 class="flex flex-col gap-2 rounded-lg border border-l-4 border-line border-l-success bg-surface p-4">
+                <h2 class="font-semibold">Invite created</h2>
+                <p class="text-sm text-ink-muted">
+                    Copy the link now. For safety it is shown only once and cannot be recovered later.
+                </p>
+                <label for="invite-link" class="sr-only">Invite link</label>
+                <input id="invite-link"
+                       type="text"
+                       readonly
+                       value="{{ issued.url }}"
+                       class="font-mono text-sm"
+                       autocomplete="off" />
+                <button type="button"
+                        class="btn btn-primary hidden self-start in-[.js]:inline-flex"
+                        data-copy-target="invite-link"
+                        data-copied-label="Copied">Copy link</button>
+            </div>
+        {% endif %}
+        <form method="post"
+              class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+            <h2 class="text-lg font-semibold">New invite</h2>
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="flex flex-col gap-1 text-sm font-medium">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text }}</div>{% endif %}
+                    {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary self-start">Create invite</button>
+        </form>
+        <div class="flex flex-col gap-3">
+            <h2 class="text-lg font-semibold">All invites</h2>
+            {% if rows %}
+                <ul class="flex flex-col gap-3">
+                    {% for row in rows %}
+                        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span class="rounded-full border border-line px-3 py-1 text-sm font-semibold">{{ row.status.value }}</span>
+                                {% if row.status.value == "Active" %}
+                                    <form method="post"
+                                          action="{% url 'accounts:invite-revoke' row.invite.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-secondary text-danger">Revoke</button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                                <dt class="text-ink-muted">Uses</dt>
+                                <dd>
+                                    {{ row.invite.use_count }}
+                                    of
+                                    {{ row.invite.max_uses|default:"unlimited" }}
+                                </dd>
+                                <dt class="text-ink-muted">Expires</dt>
+                                <dd>
+                                    {% if row.never %}
+                                        Never
+                                    {% else %}
+                                        {{ row.invite.expires_at|date:"M j, Y, H:i" }}
+                                    {% endif %}
+                                </dd>
+                                <dt class="text-ink-muted">Created</dt>
+                                <dd>
+                                    {{ row.invite.created_at|date:"M j, Y, H:i" }} by
+                                    {% if row.invite.created_by %}
+                                        {{ row.invite.created_by.public_name }}
+                                    {% else %}
+                                        a former member
+                                    {% endif %}
+                                </dd>
+                                {% if row.invite.note %}
+                                    <dt class="text-ink-muted">Note</dt>
+                                    <dd class="break-words">
+                                        {{ row.invite.note }}
+                                    </dd>
+                                {% endif %}
+                            </dl>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                {% include "ui/empty_state.html#empty_state" with empty_title="No invites yet" empty_message="Create one above and send the link to the person you want to join." only %}
+
+            {% endif %}
+        </div>
+    </section>
+{% endblock content %}

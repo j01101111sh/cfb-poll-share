@@ -1,6 +1,6 @@
 # CFBD Ranker
 
-> **Status: in planning.** Nothing below is built yet. This README describes what v1.0 will do. Work is tracked as GitHub issues (epics E1–E13), and the target is a v1.0 release before Week 0 of the 2027 season.
+> **Status: M0 Foundation is done; M1 Data is next.** The project scaffolding, CI, Docker image, configuration, security settings and accounts with invites are built. The features described below (data sync, leaderboards, rankings, predictions) are not built yet. Work is tracked as GitHub issues (epics E1–E13), and the target is a v1.0 release before Week 0 of the 2027 season.
 
 CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
 
@@ -99,15 +99,17 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 
 ## Roadmap
 
-| Milestone | What it delivers |
-| --- | --- |
-| M0 Foundation | Repo, CI, Docker image, configuration, security, user model |
-| M1 Data | CFBD sync, API usage tracking, accounts and invites |
-| M2 Leaderboards | Team and player leaderboards, including on mobile |
-| M3 Rankings | Ranking builder, poll comparisons, sharing |
-| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard |
-| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups |
-| M6 v1.0 | Docs, end-to-end and accessibility testing, release |
+| Milestone | What it delivers | Status |
+| --- | --- | --- |
+| M0 Foundation | Repo, CI, Docker image, configuration, security, user model | Done |
+| M1 Data | CFBD sync, API usage tracking, accounts and invites | Accounts and invites done; CFBD sync not started |
+| M2 Leaderboards | Team and player leaderboards, including on mobile | Not started |
+| M3 Rankings | Ranking builder, poll comparisons, sharing | Not started |
+| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | Not started |
+| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Not started |
+| M6 v1.0 | Docs, end-to-end and accessibility testing, release | Not started |
+
+Epic status: E1 (tooling), E2 (Docker), E3 (security) and E4 (accounts and invites) are closed. E5 (CFBD ingestion) and E6 (tables and mobile UI) have their first pull requests open. E7 to E13 have not started, apart from one E12 issue that is done.
 
 The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PLAN.md). Acceptance criteria live in each issue.
 

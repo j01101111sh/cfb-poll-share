@@ -90,8 +90,18 @@ refused as well as a GET.
 | `disabled` | 403, "signup is closed" | 403, "signup is closed" |
 
 Changes made in the admin apply on the next request. The sign-in page links to
-signup only in `open` mode. Until the invite model lands (E4-05, E4-07) no
-token is valid, so an allowed invite URL answers 404.
+signup only in `open` mode. Open signup has no rate limit and no email
+verification; add both before hosting publicly.
+
+### Invite page
+
+`/accounts/invite/<token>/` shows username, display name, optional email and
+password fields for a usable invite. The POST calls `redeem_invite` and signs
+the new user in. Bad tokens and signed-in members never spend a use; an
+unknown, expired, revoked or used-up token gets one 404 page. Rejected details
+(taken username, weak password) show on the form and spend nothing. Responses
+carry `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and the
+log redaction filter masks `/invite/<token>/` paths.
 
 ## Logging
 
@@ -132,6 +142,27 @@ An `Invite` is a bearer secret, stored like a password:
 - an unknown, expired, revoked or used-up token raises `InvalidInviteError`,
   which carries one message for all four;
 - `find_usable_invite` is the read-only check for showing the sign-up page.
+
+### Invite management page
+
+`/accounts/invites/` (nav drawer: "Invites") lets hosts create and revoke
+invites without the admin. It needs the `accounts.manage_invites` permission;
+superusers have it, and others get it from the admin (user or group
+permissions). Staff status alone is not enough. Signed-out visitors go to
+sign-in; signed-in users without the permission get a 403.
+
+- The form offers an expiry preset (1 day, 7 days, never), a number of uses
+  (1 to 1,000) and a note. "Never" is stored as a date 100 years out, because
+  `expires_at` is required.
+- The new link is built from `APP_BASE_URL` via `reverse("accounts:invite")` and
+  shown once, in the response to the create POST, with a copy button
+  (`frontend/src/copy.ts`). The response is `no-store`. Reloading or opening
+  the list later cannot show the token again, since only its hash is saved.
+- The list shows status (Active, Used up, Expired, Revoked), uses, expiry and
+  note. Revoke is a POST that sets `revoked_at`; it never removes accounts
+  already created from the invite.
+- Permission checks live in `accounts/services/invite_management.py`, not only
+  in the views.
 
 `Invite.created_by` and `User.invited_by` are cleared if the creator is
 deleted, so invitees keep their accounts and the history stays.
