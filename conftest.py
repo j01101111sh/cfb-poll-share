@@ -14,6 +14,7 @@ from pytest_django.fixtures import Settings
 
 from core.tests.support.cfbd_fixtures import JSONValue, load_cfbd_fixture
 from core.tests.support.clock import DEFAULT_FROZEN_AT, frozen_clock
+from core.tests.support.layout import FRONTEND_MANIFEST
 from core.tests.support.task_backends import (
     DUMMY_BACKEND,
     default_backend,
@@ -57,3 +58,12 @@ def enqueued_tasks(settings: Settings) -> list[Any]:
         "default": {"BACKEND": DUMMY_BACKEND, "QUEUES": settings.TASK_QUEUES}
     }
     return dummy_results(default_backend())
+
+
+@pytest.fixture
+def recorded_manifest(settings: Settings) -> None:
+    """Point the ``frontend`` template tags at the recorded Vite manifest.
+
+    Pages that extend the base layout then render without ``npm run build``.
+    """
+    settings.FRONTEND_MANIFEST_PATH = FRONTEND_MANIFEST

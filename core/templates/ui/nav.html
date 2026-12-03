@@ -1,0 +1,29 @@
+{% comment %}
+Primary navigation links, from the `primary_nav` context variable
+(core.services.navigation). Two layouts: a row in the desktop header and a
+column in the mobile drawer.
+{% endcomment %}
+{% partialdef nav_links %}
+<ul class="flex items-center gap-1">
+    {% for item in primary_nav %}
+        <li>
+            <a href="{{ item.url }}"
+               class="inline-flex min-h-tap items-center rounded-md px-3 text-sm font-medium no-underline {% if item.current %}bg-brand-soft text-brand{% else %}text-ink-muted hover:bg-surface-muted hover:text-ink{% endif %}"
+               {% if item.current %}aria-current="page"{% endif %}>{{ item.label }}</a>
+        </li>
+    {% endfor %}
+</ul>
+{% endpartialdef %}
+{% partialdef drawer_nav %}
+<nav aria-label="Primary">
+    <ul class="flex flex-col gap-1">
+        {% for item in primary_nav %}
+            <li>
+                <a href="{{ item.url }}"
+                   class="flex min-h-tap w-full items-center rounded-md px-3 font-medium no-underline {% if item.current %}bg-brand-soft text-brand{% else %}text-ink hover:bg-surface-muted{% endif %}"
+                   {% if item.current %}aria-current="page"{% endif %}>{{ item.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>
+{% endpartialdef %}

@@ -1,10 +1,12 @@
 /**
  * Main entry point, loaded as a module on every page.
  *
- * Page behaviour is added in later issues. For now it only marks the document
- * as scripted, so templates can style progressive enhancements with
- * `html.js` without an inline script.
+ * It marks the document as scripted, so templates can style progressive
+ * enhancements with `html.js` (Tailwind's `in-[.js]:` variant) without an
+ * inline script, and wires the base layout's toasts.
  */
+
+import { initToasts } from "./toasts.ts";
 
 /** Class added to <html> once the bundle runs. */
 export const SCRIPTED_CLASS = "js";
@@ -19,3 +21,4 @@ export function markScripted(doc: Document = document): void {
 }
 
 markScripted();
+initToasts();

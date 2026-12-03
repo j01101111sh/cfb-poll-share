@@ -1,0 +1,61 @@
+"""Primary navigation shown in the base layout's header and mobile drawer."""
+
+import logging
+from dataclasses import dataclass
+
+from django.urls import NoReverseMatch, reverse
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NavEntry:
+    """One configured navigation link, before its URL is resolved."""
+
+    label: str
+    url_name: str
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class NavItem:
+    """One resolved navigation link, ready for a template."""
+
+    label: str
+    url: str
+    current: bool
+
+
+# The site's top-level sections, in display order. A section whose page has
+# not landed yet has no URL to reverse and is left out of the menu, so pages
+# only need to use these URL names for their links to appear.
+PRIMARY_NAV: tuple[NavEntry, ...] = (
+    NavEntry(label="Leaderboards", url_name="stats:leaderboards"),
+    NavEntry(label="Rankings", url_name="rankings:index"),
+    NavEntry(label="Predictions", url_name="predictions:index"),
+)
+
+
+def is_current(url: str, path: str) -> bool:
+    """Return whether ``path`` is the page at ``url`` or a page below it.
+
+    ``/`` only matches itself, otherwise it would mark every page current.
+    """
+    if url == "/":
+        return path == "/"
+    return path == url or path.startswith(url.rstrip("/") + "/")
+
+
+def build_nav(path: str, entries: tuple[NavEntry, ...] = PRIMARY_NAV) -> list[NavItem]:
+    """Resolve ``entries`` into links, marking the one that contains ``path``.
+
+    Entries whose URL name does not resolve are skipped.
+    """
+    items: list[NavItem] = []
+    for entry in entries:
+        try:
+            url = reverse(entry.url_name)
+        except NoReverseMatch:
+            logger.debug("Skipping nav entry %s: no URL yet", entry.url_name)
+            continue
+        items.append(NavItem(label=entry.label, url=url, current=is_current(url, path)))
+    return items

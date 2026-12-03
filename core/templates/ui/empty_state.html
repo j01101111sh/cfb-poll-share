@@ -1,0 +1,28 @@
+{% comment %}
+Shown in place of content that has nothing in it yet.
+
+Include with:
+  empty_title         short headline (required)
+  empty_message       one sentence on why, or what to do (optional)
+  empty_action_url    link for the next step (optional)
+  empty_action_label  text of that link (required with the URL)
+{% endcomment %}
+{% partialdef empty_state %}
+<div class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-line bg-surface px-6 py-10 text-center">
+    <svg aria-hidden="true"
+         class="size-10 text-ink-muted"
+         viewBox="0 0 24 24"
+         fill="none"
+         stroke="currentColor"
+         stroke-width="1.5"
+         stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M3 7h18M3 12h18M3 17h10" />
+    </svg>
+    <p class="text-lg font-semibold">{{ empty_title }}</p>
+    {% if empty_message %}<p class="max-w-prose text-sm text-ink-muted">{{ empty_message }}</p>{% endif %}
+    {% if empty_action_url %}
+        <a href="{{ empty_action_url }}" class="btn btn-primary mt-2">{{ empty_action_label }}</a>
+    {% endif %}
+</div>
+{% endpartialdef %}

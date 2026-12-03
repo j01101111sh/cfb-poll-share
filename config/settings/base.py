@@ -112,6 +112,8 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.contrib.messages.context_processors.messages",
                 # Puts the per-request CSP nonce in templates as `csp_nonce`.
                 "django.template.context_processors.csp",
+                # Site name and primary navigation for the base layout.
+                "core.context_processors.layout.layout",
             ],
         },
     },
@@ -285,6 +287,16 @@ FRONTEND_MANIFEST_PATH = BASE_DIR / env.get_str(
     default="static/dist/manifest.json",
     description="Path of the Vite manifest that the frontend template tags read, "
     "relative to the project root unless absolute.",
+)
+
+
+# Site
+# The product's display name lives here only; no code or module names it.
+
+SITE_NAME = env.get_str(
+    "SITE_NAME",
+    default="CFB Poll Share",
+    description="Display name shown in the page header and title.",
 )
 
 

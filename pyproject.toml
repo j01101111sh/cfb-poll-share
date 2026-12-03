@@ -133,6 +133,8 @@ blank_line_after_tag = "load,extends,include"
 close_void_tags = true
 format_css = true
 format_js = true
+# Meta keywords are ignored by search engines; pages set a meta description instead.
+ignore = "H031"
 
 [tool.djlint.css]
 indent_size = 2
