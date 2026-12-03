@@ -42,15 +42,17 @@ def _database_url() -> str:
     return f"postgres://{user}:{password}@{host}:{port}/{db['NAME']}"
 
 
-def _child_env(**overrides: str) -> dict[str, str]:
+def _child_env(data_dir: Path, **overrides: str) -> dict[str, str]:
     """Return the environment for an entrypoint process on the prod settings.
 
     Prod settings are what containers run, including the django-tasks-db backend
-    the worker needs. Nothing here contacts Redis.
+    the worker needs. Nothing here contacts Redis. Generated keys go to
+    ``data_dir``.
     """
     return {
         **os.environ,
         "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+        "DATA_DIR": str(data_dir),
         "SECRET_KEY": "entrypoint-test-only",  # nosec B105  # placeholder for a test process
         "ALLOWED_HOSTS": "localhost",
         "REDIS_URL": "redis://localhost:6379/0",
@@ -61,10 +63,10 @@ def _child_env(**overrides: str) -> dict[str, str]:
 
 
 @pytest.fixture
-def child_env() -> dict[str, str]:
+def child_env(tmp_path: Path) -> dict[str, str]:
     """Free the test database for the child, which needs its own connection."""
     connection.close()
-    return _child_env()
+    return _child_env(tmp_path / "data")
 
 
 def _start(args: list[str], env: dict[str, str]) -> subprocess.Popen[str]:
@@ -191,9 +193,10 @@ def test_web_role_serves_then_stops_cleanly_on_sigterm(
             process.wait()
 
 
-def test_exits_1_with_clear_error_when_database_never_answers() -> None:
+def test_exits_1_with_clear_error_when_database_never_answers(tmp_path: Path) -> None:
     """With nothing listening, the entrypoint gives up after DB_WAIT_SECONDS."""
     env = _child_env(
+        tmp_path / "data",
         DATABASE_URL="postgres://nobody:nothing@127.0.0.1:9/none",
         DB_WAIT_SECONDS="1",
     )
@@ -211,3 +214,35 @@ def test_exits_1_with_clear_error_when_database_never_answers() -> None:
     assert "PostgreSQL did not accept a connection within 1 seconds" in result.stderr
     assert "nothing" not in result.stderr
     assert time.monotonic() - started < TIMEOUT_SECONDS
+
+
+def test_first_start_generates_keys_without_logging_them(tmp_path: Path) -> None:
+    """With SECRET_KEY unset, the keys are saved with mode 0600 and never printed.
+
+    The database is unreachable, so the process stops right after the hook and
+    the settings have run, which is all this test needs.
+    """
+    data_dir = tmp_path / "data"
+    env = _child_env(
+        data_dir,
+        SECRET_KEY="",  # nosec B106  # empty means unset
+        DATABASE_URL="postgres://nobody:nothing@127.0.0.1:9/none",
+        DB_WAIT_SECONDS="1",
+    )
+    result = subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [sys.executable, "-m", "config.entrypoint", "web"],
+        cwd=BASE_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_SECONDS,
+        check=False,
+    )
+    # Past the hook and the prod settings' required-variable check.
+    assert result.returncode == 1, result.stderr
+    output = result.stdout + result.stderr
+    for name in ("secret_key", "field_encryption_key"):
+        path = data_dir / name
+        assert path.stat().st_mode & 0o777 == 0o600
+        assert path.read_text(encoding="ascii").strip() not in output
+    assert f"Generated SECRET_KEY and saved it to {data_dir / 'secret_key'}" in output

@@ -3,8 +3,10 @@
 import signal
 import sys
 from collections.abc import Iterator, Sequence
+from pathlib import Path
 
 import pytest
+from django.core.exceptions import ImproperlyConfigured
 from django.test import override_settings
 
 from config import entrypoint
@@ -111,8 +113,18 @@ def test_pre_setup_hooks_must_be_callable() -> None:
 
 
 @pytest.fixture
-def exec_calls(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[ExecCall]]:
-    """Record ``os.execv`` instead of replacing the test process, and keep signals."""
+def exec_calls(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> Iterator[list[ExecCall]]:
+    """Record ``os.execv`` instead of replacing the test process, and keep signals.
+
+    The secret key hook writes to a temporary ``DATA_DIR``, and the keys it
+    exports are removed from the environment again afterwards.
+    """
+    monkeypatch.setenv("DATA_DIR", str(tmp_path / "data"))
+    for name in ("SECRET_KEY", "FIELD_ENCRYPTION_KEY"):
+        # Empty counts as unset, and monkeypatch removes the exported key after.
+        monkeypatch.setenv(name, "")
     calls: list[ExecCall] = []
 
     def fake_execv(path: str, args: Sequence[str]) -> None:
@@ -162,3 +174,45 @@ def test_main_exits_1_with_clear_log_when_database_never_answers(
         "PostgreSQL did not accept a connection within 3 seconds; exiting. "
         "Check DATABASE_URL and that PostgreSQL is running."
     ]
+
+
+def test_secret_key_hook_is_registered() -> None:
+    """The first-run secret key hook runs before Django loads (E3-02)."""
+    assert "config.secret_keys.ensure_secret_keys" in entrypoint.PRE_SETUP_HOOKS
+
+
+def test_main_generates_missing_keys_before_preparing(
+    monkeypatch: pytest.MonkeyPatch, exec_calls: list[ExecCall], tmp_path: Path
+) -> None:
+    """With no keys set, ``main`` writes both key files before the database step."""
+    seen: list[bool] = []
+
+    def prepare(seconds: float) -> None:
+        """Record whether the key files exist by the time the database is prepared."""
+        seen.append((tmp_path / "data" / "secret_key").is_file())
+
+    monkeypatch.setattr(entrypoint, "prepare_database", prepare)
+    main(["web"])
+    assert seen == [True]
+    assert (tmp_path / "data" / "field_encryption_key").is_file()
+
+
+def test_main_exits_2_when_a_pre_setup_hook_rejects_the_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+    exec_calls: list[ExecCall],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A hook's ImproperlyConfigured ends startup with code 2 and its message."""
+
+    def reject() -> None:
+        """Fail as the secret key hook does on an unwritable volume."""
+        raise ImproperlyConfigured("Cannot save a generated key to /data/secret_key.")
+
+    prepared: list[float] = []
+    monkeypatch.setattr(entrypoint, "import_string", lambda path: reject)
+    monkeypatch.setattr(entrypoint, "prepare_database", prepared.append)
+    assert main(["web"]) == entrypoint.EXIT_CONFIGURATION_ERROR == 2
+    assert prepared == []
+    assert exec_calls == []
+    errors = [r.getMessage() for r in caplog.records if r.levelname == "ERROR"]
+    assert errors == ["Cannot save a generated key to /data/secret_key. Exiting."]
