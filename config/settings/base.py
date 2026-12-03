@@ -178,7 +178,9 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES: list[dict[str, Any]] = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # core's templates are searched before the admin's, so core can
+        # override admin/base_site.html (version footer).
+        "DIRS": [BASE_DIR / "core" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -189,6 +191,8 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.template.context_processors.csp",
                 # Site name and primary navigation for the base layout.
                 "core.context_processors.layout.layout",
+                # Running version and commit for the footer and admin.
+                "core.context_processors.build.build",
             ],
         },
     },
@@ -389,6 +393,25 @@ SITE_NAME = env.get_str(
     "SITE_NAME",
     default="CFB Poll Share",
     description="Display name shown in the page header and title.",
+)
+
+
+# Build identity
+# The Docker image bakes these in at build time (see the Dockerfile and
+# docs/docker.md); outside an image they keep their defaults.
+
+APP_VERSION = env.get_str(
+    "APP_VERSION",
+    default="dev",
+    description="Release version of the running image, such as 1.2.3 or edge. "
+    "Set by the image build, not by hosts.",
+)
+
+APP_COMMIT = env.get_str(
+    "APP_COMMIT",
+    default="",
+    description="Full git commit the running image was built from. "
+    "Set by the image build, not by hosts.",
 )
 
 
