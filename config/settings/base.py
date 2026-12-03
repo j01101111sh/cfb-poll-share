@@ -176,7 +176,13 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 # Vite's manifest, read by the `frontend` template tags to find hashed files.
-FRONTEND_MANIFEST_PATH = BASE_DIR / "static" / "dist" / "manifest.json"
+# A relative path is resolved against BASE_DIR; an absolute one replaces it.
+FRONTEND_MANIFEST_PATH = BASE_DIR / env.get_str(
+    "FRONTEND_MANIFEST_PATH",
+    default="static/dist/manifest.json",
+    description="Path of the Vite manifest that the frontend template tags read, "
+    "relative to the project root unless absolute.",
+)
 
 
 # Email

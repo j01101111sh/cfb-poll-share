@@ -6,6 +6,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from django.conf import settings
 from django.test import override_settings
 
 from core.services.frontend_manifest import (
@@ -93,7 +94,7 @@ def test_asset_url_returns_hashed_static_url(manifest_file: Path) -> None:
 
 def test_asset_url_unknown_entry_names_the_fix(manifest_file: Path) -> None:
     """An unknown name raises an error that points at ``vite.config.ts``."""
-    with pytest.raises(FrontendManifestError, match="vite.config.ts"):
+    with pytest.raises(FrontendManifestError, match=r"vite\.config\.ts"):
         asset_url("frontend/src/missing.ts")
 
 
@@ -140,5 +141,12 @@ def test_entry_assets_missing_import_raises(manifest_file: Path) -> None:
     manifest: Manifest = {
         "frontend/src/a.ts": {"file": "assets/a.js", "imports": ["_gone.js"]}
     }
-    with pytest.raises(FrontendManifestError, match="_gone.js"):
+    with pytest.raises(FrontendManifestError, match=r"_gone\.js"):
         entry_assets("frontend/src/a.ts", manifest=manifest)
+
+
+def test_default_manifest_path_is_under_static_dist() -> None:
+    """By default the manifest is read from ``static/dist/`` in the project."""
+    assert settings.FRONTEND_MANIFEST_PATH == (
+        settings.BASE_DIR / "static" / "dist" / "manifest.json"
+    )
