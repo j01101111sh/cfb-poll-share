@@ -17,6 +17,11 @@ workers = int(settings.WEB_CONCURRENCY)
 # every 30 seconds do not flood the log. Django still logs 4xx and 5xx responses.
 accesslog = None
 
+# On SIGTERM (docker stop), Gunicorn stops accepting connections and gives
+# in-flight requests this many seconds to finish before killing its workers.
+# The container's stop timeout (Compose stop_grace_period) must be longer.
+graceful_timeout = 30
+
 # Worker heartbeat files go to memory, not the container's overlay filesystem,
 # where a slow disk can make Gunicorn kill healthy workers.
 worker_tmp_dir = "/dev/shm"  # nosec B108  # tmpfs inside the container, not a shared /tmp

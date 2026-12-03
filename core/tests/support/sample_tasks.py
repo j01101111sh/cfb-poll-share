@@ -1,5 +1,7 @@
 """Module-level tasks for tests (Django only accepts module-level task functions)."""
 
+import time
+
 from django.tasks import task
 
 
@@ -27,3 +29,10 @@ def explode() -> None:
         RuntimeError: Always.
     """
     raise RuntimeError("boom")
+
+
+@task()
+def sleep_then_return(seconds: float) -> str:
+    """Sleep for ``seconds``, then return ``"done"``; an in-flight task for stop tests."""
+    time.sleep(seconds)
+    return "done"

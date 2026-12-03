@@ -144,6 +144,23 @@ DATABASES = {
     "default": database_from_url(DATABASE_URL, conn_max_age=DATABASE_CONN_MAX_AGE),
 }
 
+DB_WAIT_SECONDS = env.get_int(
+    "DB_WAIT_SECONDS",
+    default=60,
+    description="Seconds a container waits for PostgreSQL at startup before it "
+    "exits with an error.",
+)
+
+
+# Container startup
+# The entrypoint runs these after migrating, in order, under the same advisory
+# lock (see docs/docker.md). Each is a dotted path to a callable that takes no
+# arguments and must be idempotent, because it runs on every container start.
+# Expected order once they land: StatDefinition seed (E5-03), then admin
+# bootstrap (E4-03). The secret key hook (E3-02) runs before Django loads, so
+# it lives in config.entrypoint.PRE_SETUP_HOOKS instead.
+STARTUP_HOOKS: list[str] = []
+
 
 # Cache
 # https://docs.djangoproject.com/en/6.1/topics/cache/#redis

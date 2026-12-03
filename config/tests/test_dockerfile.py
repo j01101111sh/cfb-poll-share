@@ -131,12 +131,12 @@ def test_healthcheck_calls_healthz() -> None:
     assert "/healthz" in checks[0]
 
 
-def test_default_command_runs_gunicorn_with_project_config() -> None:
-    """The default command starts Gunicorn with ``config.gunicorn`` settings."""
+def test_entrypoint_prepares_then_runs_web_by_default() -> None:
+    """Every role starts through ``config.entrypoint``; with no command it is ``web``."""
+    entrypoints = [line for line in _runtime() if line.startswith("ENTRYPOINT ")]
     cmd = [line for line in _runtime() if line.startswith("CMD ")]
-    assert cmd == [
-        'CMD ["gunicorn", "--config", "python:config.gunicorn", "config.wsgi"]'
-    ]
+    assert entrypoints == ['ENTRYPOINT ["python", "-m", "config.entrypoint"]']
+    assert cmd == ['CMD ["web"]']
 
 
 @pytest.mark.parametrize(

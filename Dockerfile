@@ -86,4 +86,8 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=4)"]
 
-CMD ["gunicorn", "--config", "python:config.gunicorn", "config.wsgi"]
+# Every role starts through the entrypoint, which waits for PostgreSQL,
+# migrates under an advisory lock, runs the startup hooks and then execs the
+# role (E2-02). Compose picks the role with `command: worker` or `scheduler`.
+ENTRYPOINT ["python", "-m", "config.entrypoint"]
+CMD ["web"]
