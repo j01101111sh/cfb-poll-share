@@ -70,7 +70,7 @@ and everything in them. Back up `postgres-data` and `app-data` together.
 
 The image is referenced by a release tag (`IMAGE_TAG`, default the release
 this file ships with), so `docker compose pull` never jumps to a new version
-by itself. To upgrade, set `IMAGE_TAG` to the new release in `.env`, then:
+by itself. Back up first and read [UPGRADING.md](../UPGRADING.md). To upgrade, set `IMAGE_TAG` to the new release in `.env`, then:
 
 ```sh
 docker compose pull
