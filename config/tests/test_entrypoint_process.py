@@ -51,7 +51,7 @@ def _child_env(**overrides: str) -> dict[str, str]:
     return {
         **os.environ,
         "DJANGO_SETTINGS_MODULE": "config.settings.prod",
-        "SECRET_KEY": "entrypoint-test-only",
+        "SECRET_KEY": "entrypoint-test-only",  # nosec B105  # placeholder for a test process
         "ALLOWED_HOSTS": "localhost",
         "REDIS_URL": "redis://localhost:6379/0",
         "DATABASE_URL": _database_url(),
