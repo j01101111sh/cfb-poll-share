@@ -15,7 +15,12 @@ from core.log.context import (
     reset_request_id,
     set_request_id,
 )
-from core.log.filters import RequestIdFilter, SecretRedactionFilter, record_extras
+from core.log.filters import (
+    HealthCheckAccessFilter,
+    RequestIdFilter,
+    SecretRedactionFilter,
+    record_extras,
+)
 from core.log.formatters import JsonFormatter
 from core.log.redaction import REDACTED
 
@@ -161,3 +166,58 @@ def test_request_id_filter_falls_back_to_django_request() -> None:
     record = make_record("Not Found: /", extra={"request": request})
     RequestIdFilter().filter(record)
     assert getattr(record, "request_id", None) == "from-request"
+
+
+def _access_record(request_line: object, status_code: object) -> logging.LogRecord:
+    """Build a record as runserver's access log (``django.server``) does."""
+    record = logging.LogRecord(
+        "django.server",
+        logging.INFO,
+        __file__,
+        1,
+        '"%s" %s %s',
+        (request_line, str(status_code), "15"),
+        None,
+    )
+    record.status_code = status_code
+    return record
+
+
+@pytest.mark.parametrize(
+    "request_line",
+    ["GET /healthz HTTP/1.1", "HEAD /readyz HTTP/1.1", "GET /readyz?x=1 HTTP/1.1"],
+)
+def test_access_filter_drops_successful_probes(request_line: str) -> None:
+    """Successful health probes are not logged."""
+    assert not HealthCheckAccessFilter().filter(_access_record(request_line, 200))
+
+
+def test_access_filter_keeps_failed_probes() -> None:
+    """A 503 from ``/readyz`` is still logged."""
+    assert HealthCheckAccessFilter().filter(_access_record("GET /readyz HTTP/1.1", 503))
+
+
+@pytest.mark.parametrize(
+    ("request_line", "status_code"),
+    [
+        ("GET / HTTP/1.1", 200),
+        ("GET /healthz/ HTTP/1.1", 200),
+        ("garbage", 200),
+        (b"GET /healthz HTTP/1.1", 200),
+        ("GET /healthz HTTP/1.1", None),
+    ],
+)
+def test_access_filter_keeps_everything_else(
+    request_line: object, status_code: object
+) -> None:
+    """Other paths and records it cannot parse are kept."""
+    assert HealthCheckAccessFilter().filter(_access_record(request_line, status_code))
+
+
+def test_access_filter_keeps_records_without_arguments() -> None:
+    """A record with no request line is kept."""
+    record = logging.LogRecord(
+        "django.server", logging.INFO, __file__, 1, "hi", None, None
+    )
+    record.status_code = 200
+    assert HealthCheckAccessFilter().filter(record)

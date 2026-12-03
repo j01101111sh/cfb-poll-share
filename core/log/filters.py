@@ -1,4 +1,4 @@
-"""Logging filters attached to the console handler in ``LOGGING``."""
+"""Logging filters attached to the console handler and loggers in ``LOGGING``."""
 
 import logging
 from collections.abc import Iterable
@@ -7,6 +7,7 @@ from typing import override
 from django.http import HttpRequest
 
 from config.env import env
+from core.health_paths import HEALTH_CHECK_PATHS
 from core.log.context import NO_REQUEST_ID, REQUEST_ID_META_KEY, get_request_id
 from core.log.redaction import REDACTED, is_secret_name, redact, register_secrets
 
@@ -84,3 +85,31 @@ class SecretRedactionFilter(logging.Filter):
             elif isinstance(value, str):
                 setattr(record, key, redact(value))
         return True
+
+
+class HealthCheckAccessFilter(logging.Filter):
+    """Drop access-log lines for health probes that succeeded.
+
+    Compose and Docker probe ``/healthz`` and ``/readyz`` every few seconds, so
+    logging each success at INFO would bury real traffic. Failed probes (status
+    400 and up) are kept. Attach it to the ``django.server`` logger, whose
+    records carry the request line as their first argument.
+    """
+
+    @override
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Return False for a successful health probe, True for anything else."""
+        status_code = getattr(record, "status_code", None)
+        if not isinstance(status_code, int) or status_code >= 400:
+            return True
+        if not isinstance(record.args, tuple) or not record.args:
+            return True
+        request_line = record.args[0]
+        if not isinstance(request_line, str):
+            return True
+        # "GET /readyz?verbose=1 HTTP/1.1" -> "/readyz"
+        parts = request_line.split()
+        if len(parts) < 2:
+            return True
+        path = parts[1].split("?", 1)[0]
+        return path not in HEALTH_CHECK_PATHS

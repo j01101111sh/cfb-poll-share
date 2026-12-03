@@ -68,6 +68,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # First, so every later layer logs with the request's id.
     "core.middleware.request_id.RequestIdMiddleware",
+    # Second, so probes skip host validation, sessions and auth (see the class).
+    "core.middleware.health_checks.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -168,6 +170,13 @@ WORKER_HEARTBEAT_SECONDS = env.get_int(
     default=60,
     description="Seconds between worker heartbeat tasks, which readiness checks "
     "use to tell that a worker is alive.",
+)
+
+WORKER_HEARTBEAT_MAX_AGE_SECONDS = env.get_int(
+    "WORKER_HEARTBEAT_MAX_AGE_SECONDS",
+    default=180,
+    description="Seconds after the last worker heartbeat before /readyz reports "
+    "the worker as down. Keep it a few times WORKER_HEARTBEAT_SECONDS.",
 )
 
 # A task still RUNNING after its queue's timeout is treated as lost (its worker

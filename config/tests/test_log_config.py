@@ -163,3 +163,13 @@ def test_prod_settings_log_json() -> None:
     assert payload["message"] == "ready"
     assert payload["logger"] == "stats"
     assert settings.LOGGING["handlers"]["console"]["formatter"] == "text"
+
+
+def test_runserver_access_log_skips_successful_health_probes() -> None:
+    """The ``django.server`` logger drops successful ``/healthz`` and ``/readyz`` lines."""
+    config = build_logging_config(level="INFO", json_output=False)
+    assert config["loggers"]["django.server"]["filters"] == ["skip_health_checks"]
+    assert (
+        config["filters"]["skip_health_checks"]["()"]
+        == "core.log.filters.HealthCheckAccessFilter"
+    )
