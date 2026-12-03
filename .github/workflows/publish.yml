@@ -1,0 +1,212 @@
+name: Publish image
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  # Pull requests that touch the image build both platforms and run the smoke
+  # test, but push nothing.
+  pull_request:
+    paths:
+      - Dockerfile
+      - .dockerignore
+      - uv.lock
+      - package-lock.json
+      - .github/workflows/publish.yml
+      - .github/scripts/smoke-test-image.sh
+
+# Publishing runs are never cancelled, so every merge and release is pushed.
+# A newer push to a pull request cancels its older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # GHCR names must be lowercase; github.repository already is for this repo.
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build:
+    # Each platform builds natively on its own runner (no QEMU), pushes its
+    # image by digest only, then pulls that digest back and starts it.
+    name: build (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
+    env:
+      # OCI annotations on each platform manifest.
+      DOCKER_METADATA_ANNOTATIONS_LEVELS: manifest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            platform: linux/amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same inputs as in the publish job, so the version label baked into
+      # each platform image matches the tags on the manifest list.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          # v1.2.3 gives 1.2.3, 1.2 and 1 (no bare major while still on 0.x).
+          # latest marks the newest release; pre-releases such as v1.2.3-rc.1
+          # get only their full version. main gives edge. Every run is also
+          # tagged with its commit, e.g. sha-0ff8ff8.
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+            type=edge,branch=main
+            type=sha,prefix=sha-
+          labels: |
+            org.opencontainers.image.title=cfb-poll-share
+            org.opencontainers.image.licenses=MIT
+
+      - uses: docker/setup-buildx-action@v3
+
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ matrix.platform }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # The docker exporter used on pull requests takes no annotations.
+          annotations: ${{ github.event_name != 'pull_request' && steps.meta.outputs.annotations || '' }}
+          # Pull requests load the image into the runner's Docker instead.
+          outputs: >-
+            ${{ github.event_name == 'pull_request'
+              && 'type=docker,name=cfb-poll-share:smoke'
+              || format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) }}
+          # SBOM and SLSA provenance attestations. The docker exporter used on
+          # pull requests cannot store them.
+          provenance: ${{ github.event_name == 'pull_request' && 'false' || 'mode=max' }}
+          sbom: ${{ github.event_name != 'pull_request' }}
+          # Layer cache in the GitHub Actions cache, one scope per platform.
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-to: type=gha,scope=image-${{ matrix.arch }},mode=max
+
+      - name: Pull the pushed image
+        if: github.event_name != 'pull_request'
+        run: docker pull "$IMAGE@$DIGEST"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - name: Start the image on ${{ matrix.arch }}
+        run: .github/scripts/smoke-test-image.sh "$REF" "$ARCH"
+        env:
+          REF: >-
+            ${{ github.event_name == 'pull_request'
+              && 'cfb-poll-share:smoke'
+              || format('{0}@{1}', env.IMAGE, steps.build.outputs.digest) }}
+          ARCH: ${{ matrix.arch }}
+
+      - name: Save the digest
+        if: github.event_name != 'pull_request'
+        run: |
+          mkdir -p "$RUNNER_TEMP/digests"
+          touch "$RUNNER_TEMP/digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: digest-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    # Joins the per-platform digests into one manifest list and tags it.
+    name: publish
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      # OCI annotations on the manifest list itself.
+      DOCKER_METADATA_ANNOTATIONS_LEVELS: index
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/digests
+          pattern: digest-*
+          merge-multiple: true
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          # v1.2.3 gives 1.2.3, 1.2 and 1 (no bare major while still on 0.x).
+          # latest marks the newest release; pre-releases such as v1.2.3-rc.1
+          # get only their full version. main gives edge. Every run is also
+          # tagged with its commit, e.g. sha-0ff8ff8.
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') }}
+            type=edge,branch=main
+            type=sha,prefix=sha-
+          labels: |
+            org.opencontainers.image.title=cfb-poll-share
+            org.opencontainers.image.licenses=MIT
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create the manifest list
+        working-directory: ${{ runner.temp }}/digests
+        run: |
+          args=()
+          while IFS= read -r tag; do
+            args+=(--tag "$tag")
+          done < <(jq -r '.tags[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          # Index-level annotations make the labels visible on the list itself.
+          while IFS= read -r annotation; do
+            args+=(--annotation "$annotation")
+          done < <(jq -r '.annotations[]' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+          for digest in *; do
+            args+=("$IMAGE@sha256:$digest")
+          done
+          docker buildx imagetools create "${args[@]}"
+
+      - name: Inspect the published image
+        run: |
+          docker buildx imagetools inspect "$IMAGE:$VERSION"
+          {
+            echo "### Published image"
+            echo
+            jq -r '.tags[] | "- `" + . + "`"' <<< "$DOCKER_METADATA_OUTPUT_JSON"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}

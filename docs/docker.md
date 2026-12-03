@@ -4,13 +4,94 @@ One image runs every role: `web` (Gunicorn), `worker` (`manage.py db_worker`)
 and `scheduler` (`manage.py run_scheduler`). The `Dockerfile` at the repository
 root builds it, and every container starts through the entrypoint described
 below (E2-02). The Compose stack that runs it is described in
-[compose.md](compose.md) (E2-03); published multi-arch images arrive in E2-05.
+[compose.md](compose.md) (E2-03). Ready-made images for amd64 and arm64 are
+published to GHCR (see [Published images](#published-images)).
+
+## Published images
+
+`.github/workflows/publish.yml` publishes `ghcr.io/j01101111sh/cfb-poll-share`
+as one manifest list for `linux/amd64` and `linux/arm64`, so the same tag
+pulls the right image on an x86 server, a Raspberry Pi 4 or 5, or Apple
+Silicon.
+
+| Event                       | Tags                                                         |
+| --------------------------- | ------------------------------------------------------------ |
+| Push of tag `v1.2.3`        | `1.2.3`, `1.2`, `1`, `latest`, `sha-<commit>`                |
+| Push of tag `v0.4.0`        | `0.4.0`, `0.4`, `latest`, `sha-<commit>` (no bare `0`)       |
+| Push of tag `v1.3.0-rc.1`   | `1.3.0-rc.1`, `sha-<commit>` (pre-releases never move `latest` or `1.3`) |
+| Push to `main`              | `edge`, `sha-<commit>`                                       |
+| Pull request touching the image build | nothing; both platforms are built and started |
+
+Pin a full version (`1.2.3`) in production and use `1.2` or `1` to pick up
+fixes. `edge` follows `main` and may break.
+
+How a run works:
+
+1. Two `build` jobs run at once, `amd64` on `ubuntu-24.04` and `arm64` on
+   `ubuntu-24.04-arm`. Each builds natively (no QEMU emulation) and pushes its
+   image by digest only, with an SBOM and SLSA provenance (`mode=max`)
+   attached as attestations. Layers are cached in the GitHub Actions cache,
+   one scope per platform, so a run that changes only source files reuses
+   the dependency layers.
+2. Each build job pulls the digest it just pushed back from GHCR and runs
+   `.github/scripts/smoke-test-image.sh`: it checks the image's architecture,
+   starts the `web` role next to PostgreSQL 16 and Redis 7, and waits for
+   `/healthz`. The web role only answers after the entrypoint connected,
+   migrated and generated its keys, so this proves the image starts on that
+   architecture.
+3. The `publish` job joins the two digests into one manifest list and tags it.
+
+Every image carries the OCI labels `source`, `version`, `revision`,
+`licenses` (MIT), `title`, `description`, `url` and `created`, and the same
+values as annotations on the manifests and the list. Inspect them with:
+
+```sh
+docker buildx imagetools inspect ghcr.io/j01101111sh/cfb-poll-share:edge
+docker buildx imagetools inspect ghcr.io/j01101111sh/cfb-poll-share:edge \
+  --format '{{ json .Provenance }}'
+docker buildx imagetools inspect ghcr.io/j01101111sh/cfb-poll-share:edge \
+  --format '{{ json .SBOM }}'
+```
+
+### Cutting a release
+
+```sh
+git tag -a v0.1.0 -m "v0.1.0"
+git push origin v0.1.0
+```
+
+### Repository and package settings
+
+The workflow logs in with the job's `GITHUB_TOKEN` and asks for
+`packages: write` itself, so no secret or personal access token is needed.
+The first successful run on `main` creates the package. After that, an owner
+should check, on the package's page under **Package settings**:
+
+- **Manage Actions access** lists this repository with the **Write** role.
+  A package created by this repository's workflow gets that automatically.
+- **Danger Zone → Change visibility** is **Public** if anyone should pull
+  without logging in. GHCR may create the package as private.
+
+### Running a published image
+
+```sh
+docker pull ghcr.io/j01101111sh/cfb-poll-share:edge
+docker run --rm -p 8000:8000 -v cfb-data:/data \
+  -e ALLOWED_HOSTS=localhost \
+  -e DATABASE_URL=postgres://user:password@db-host:5432/cfb \
+  -e REDIS_URL=redis://redis-host:6379/0 \
+  ghcr.io/j01101111sh/cfb-poll-share:edge
+```
+
+Docker picks the image for the host's architecture. On Apple Silicon,
+`docker image inspect --format '{{.Architecture}}' ghcr.io/j01101111sh/cfb-poll-share:edge`
+prints `arm64`.
 
 ## Build stages
 
 | Stage      | Base                 | What it does                                                                                     |
 | ---------- | -------------------- | ------------------------------------------------------------------------------------------------ |
-| `frontend` | `node:24-slim`       | `npm ci` from `package-lock.json`, then `npm run build` into `static/dist/`                      |
+| `frontend` | `node:24-slim`       | `npm ci` from `package-lock.json`, then `npm run build` into `static/dist/`. Runs on the builder's own platform, since the bundle is the same for every architecture |
 | `python`   | `python:3.14-slim`   | `uv sync --frozen --no-dev` from `uv.lock` into the virtualenv at `/opt/venv`                    |
 | `runtime`  | `python:3.14-slim`   | copies `/opt/venv`, the source and `static/dist/`, runs `collectstatic`, and drops to user `app` |
 
