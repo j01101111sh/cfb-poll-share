@@ -90,8 +90,18 @@ refused as well as a GET.
 | `disabled` | 403, "signup is closed" | 403, "signup is closed" |
 
 Changes made in the admin apply on the next request. The sign-in page links to
-signup only in `open` mode. Until the invite model lands (E4-05, E4-07) no
-token is valid, so an allowed invite URL answers 404.
+signup only in `open` mode. Open signup has no rate limit and no email
+verification; add both before hosting publicly.
+
+### Invite page
+
+`/accounts/invite/<token>/` shows username, display name, optional email and
+password fields for a usable invite. The POST calls `redeem_invite` and signs
+the new user in. Bad tokens and signed-in members never spend a use; an
+unknown, expired, revoked or used-up token gets one 404 page. Rejected details
+(taken username, weak password) show on the form and spend nothing. Responses
+carry `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and the
+log redaction filter masks `/invite/<token>/` paths.
 
 ## Logging
 
