@@ -449,6 +449,39 @@ TASK_FAILED_RESULTS_KEEP_DAYS = env.get_int(
 )
 
 
+# CollegeFootballData client (the key itself is a runtime setting, CFBD_API_KEY)
+
+CFBD_BASE_URL = env.get_url(
+    "CFBD_BASE_URL",
+    default="https://api.collegefootballdata.com",
+    description="Base URL of the CollegeFootballData API. Change it only to "
+    "point the client at a mirror or a test double.",
+    schemes={"http", "https"},
+)
+
+CFBD_TIMEOUT_SECONDS = env.get_int(
+    "CFBD_TIMEOUT_SECONDS",
+    default=30,
+    description="Seconds the CFBD client waits for a response before it counts "
+    "as a network error and is retried.",
+)
+
+CFBD_MAX_RETRIES = env.get_int(
+    "CFBD_MAX_RETRIES",
+    default=3,
+    description="Retries after a 5xx response or network error on one CFBD "
+    "request. Every attempt counts against the monthly quota. A 429 is never "
+    "retried.",
+)
+
+CFBD_RETRY_BACKOFF_SECONDS = env.get_int(
+    "CFBD_RETRY_BACKOFF_SECONDS",
+    default=2,
+    description="Seconds before the first CFBD retry. Each later retry waits "
+    "twice as long as the one before.",
+)
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.1/ref/settings/#auth-password-validators
 
