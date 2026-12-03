@@ -16,7 +16,7 @@ def test_full_url_maps_to_django_settings() -> None:
         "ENGINE": "django.db.backends.postgresql",
         "NAME": "stats",
         "USER": "app",
-        "PASSWORD": "s@cret",
+        "PASSWORD": "s@cret",  # nosec B105  (parsed from a dummy test URL)
         "HOST": "db.internal",
         "PORT": "6543",
         "CONN_MAX_AGE": 60,

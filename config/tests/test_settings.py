@@ -2,7 +2,7 @@
 
 import importlib
 import os
-import subprocess
+import subprocess  # nosec B404  (runs only this repo's own interpreter)
 import sys
 from pathlib import Path
 
@@ -21,7 +21,7 @@ PROD_REQUIRED: tuple[str, ...] = (
     "REDIS_URL",
 )
 VALID_PROD_ENV: dict[str, str] = {
-    "SECRET_KEY": "test-only-not-secret",
+    "SECRET_KEY": "test-only-not-secret",  # nosec B105  (dummy test value)
     "ALLOWED_HOSTS": "stats.example.com",
     "DATABASE_URL": "postgres://u:p@db:5432/app",
     "REDIS_URL": "redis://cache:6379/0",
@@ -49,7 +49,7 @@ def _load_prod_settings(overrides: dict[str, str]) -> subprocess.CompletedProces
         **overrides,
         "DJANGO_SETTINGS_MODULE": "config.settings.prod",
     }
-    return subprocess.run(
+    return subprocess.run(  # nosec B603  (fixed interpreter and arguments)
         [
             sys.executable,
             "-c",

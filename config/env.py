@@ -277,5 +277,5 @@ class Env:
             ) from None
 
 
+# The process-wide reader that every settings module uses.
 env = Env()
-"""The process-wide reader that every settings module uses."""
