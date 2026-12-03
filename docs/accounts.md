@@ -69,3 +69,41 @@ token is valid, so an allowed invite URL answers 404.
 
 Sign-in, sign-out, failures and link events are logged by user id and client
 address. Passwords, tokens, reset URLs and typed usernames are never logged.
+
+## Profile, deletion and deactivation
+
+- `/accounts/profile/` lets a member edit their display name (shown on
+  leaderboards; blank falls back to the username) and a display time zone.
+  The zone only changes how templates render times, through
+  `UserTimeZoneMiddleware`; every datetime stays aware UTC in the database.
+- `/accounts/profile/delete/` deletes the account after a password check. The
+  last active superuser cannot be deleted.
+- **Owner rule for later models:** anything owned by a member (rankings,
+  predictive models, picks) must use
+  `ForeignKey(settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL)`
+  and show its owner with `accounts.services.member_names.member_name`, which
+  returns "Former member" for `None`. Deleting an account then never removes
+  or rewrites graded history. Never use `CASCADE` for an owner.
+- Staff deactivate or reactivate users from the user admin actions. A
+  deactivated user cannot sign in and their sessions stop working, but the
+  account and all their models stay. Staff cannot deactivate themselves, and
+  only superusers can (de)activate superusers.
+
+## Invites
+
+An `Invite` is a bearer secret, stored like a password:
+
+- the token is `secrets.token_urlsafe(32)`, shown once by `create_invite`, and
+  only its SHA-256 is saved;
+- `max_uses` is `1` (single-use), `N`, or blank for unlimited; `use_count`
+  counts accounts created; `expires_at` and `revoked_at` end it;
+- `redeem_invite` locks the invite row with `select_for_update`, validates the
+  new user's details and password, creates the account (with `invited_by` set
+  to the invite's creator) and writes an `InviteRedemption` row, all in one
+  transaction. Rejected details do not spend a use;
+- an unknown, expired, revoked or used-up token raises `InvalidInviteError`,
+  which carries one message for all four;
+- `find_usable_invite` is the read-only check for showing the sign-up page.
+
+`Invite.created_by` and `User.invited_by` are cleared if the creator is
+deleted, so invitees keep their accounts and the history stays.

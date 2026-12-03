@@ -1,0 +1,21 @@
+{% extends "accounts/form_page.html" %}
+
+{% block page_title %}
+    Delete account
+{% endblock page_title %}
+{% block heading %}
+    Delete account
+{% endblock heading %}
+{% block page_intro %}
+    <p class="text-ink-muted">
+        This cannot be undone. Your sign-in is removed, but your graded models stay on the leaderboards under "Former member".
+    </p>
+{% endblock page_intro %}
+{% block submit_label %}
+    Delete my account
+{% endblock submit_label %}
+{% block page_links %}
+    <p class="text-sm">
+        <a href="{% url 'accounts:profile' %}">Cancel</a>
+    </p>
+{% endblock page_links %}

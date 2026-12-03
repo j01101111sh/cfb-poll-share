@@ -15,6 +15,10 @@ link; signed-in users get a button that opens the account drawer.
 <p class="mb-4 text-sm text-ink-muted">Signed in as {{ user.public_name }}</p>
 <ul class="flex flex-col gap-1">
     <li>
+        <a href="{% url 'accounts:profile' %}"
+           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Profile settings</a>
+    </li>
+    <li>
         <a href="{% url 'accounts:password-change' %}"
            class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Change password</a>
     </li>
