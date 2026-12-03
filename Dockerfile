@@ -78,6 +78,10 @@ RUN SECRET_KEY=collectstatic-build-only \
     REDIS_URL=redis://localhost:6379/0 \
     python manage.py collectstatic --noinput
 
+# Generated secret keys live here (E3-02). Mount a named volume at /data so
+# they survive container replacement; a new volume starts owned by `app`.
+RUN mkdir -m 0700 /data && chown app:app /data
+
 USER app
 
 EXPOSE 8000

@@ -137,6 +137,39 @@ def test_prod_starts_with_required_variables_and_disables_debug() -> None:
     assert "DEBUG False" in result.stdout
 
 
+def test_prod_uses_the_key_saved_in_data_dir(tmp_path: Path) -> None:
+    """With SECRET_KEY unset, prod settings start on the key the entrypoint saved.
+
+    This is the ``docker compose exec web python manage.py ...`` case, which
+    does not inherit the environment the entrypoint exported.
+    """
+    (tmp_path / "secret_key").write_text("saved-by-the-entrypoint\n", encoding="ascii")
+    child_env = {
+        **os.environ,
+        **VALID_PROD_ENV,
+        "SECRET_KEY": "",  # nosec B105  # empty means unset
+        "DATA_DIR": str(tmp_path),
+        "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+    }
+    result = subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [
+            sys.executable,
+            "-c",
+            "import django; from django.conf import settings; django.setup(); "
+            "print(settings.SECRET_KEY == 'saved-by-the-entrypoint')",
+        ],
+        cwd=BASE_DIR,
+        env=child_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == "True"
+    # Settings only read; they never generate the other key.
+    assert not (tmp_path / "field_encryption_key").exists()
+
+
 def test_base_settings_use_the_database_task_backend() -> None:
     """Production-like settings run tasks through django-tasks-db on three queues."""
     base = importlib.import_module("config.settings.base")

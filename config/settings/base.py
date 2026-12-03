@@ -14,6 +14,11 @@ from config.csp import csp_settings
 from config.database import POSTGRES_SCHEMES, database_from_url
 from config.env import env
 from config.log_config import build_logging_config, parse_log_level
+from config.secret_keys import (
+    DATA_DIR_DESCRIPTION,
+    DEFAULT_DATA_DIR,
+    load_persisted_keys,
+)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -22,11 +27,39 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # always win, and an empty value still counts as set (and therefore missing).
 load_dotenv(BASE_DIR / ".env", override=False)
 
+DATA_DIR = Path(
+    env.get_str(
+        "DATA_DIR",
+        default=DEFAULT_DATA_DIR,
+        description=DATA_DIR_DESCRIPTION,
+    )
+)
+
+# Keys the container entrypoint generated on first run (E3-02) live in DATA_DIR.
+# Export them before they are read, so commands run outside the entrypoint
+# (`docker compose exec web python manage.py ...`) use the same keys. A set
+# environment variable always wins. See config/secret_keys.py.
+load_persisted_keys(DATA_DIR)
+
 SECRET_KEY = env.get_str(
     "SECRET_KEY",
     default="django-insecure-dev-only-change-me",
-    description="Django secret key used for signing. Required in production.",
+    description="Django secret key used for signing. Required in production; "
+    "when unset, the container generates one on first start and keeps it in "
+    "DATA_DIR. Changing it logs everyone out.",
     required_in_prod=True,
+    secret=True,
+)
+
+# Encrypts secrets stored in the database, such as the CFBD key (E12-02). Like
+# SECRET_KEY it is generated into DATA_DIR on first start when unset. Losing or
+# changing it makes those stored values unreadable.
+FIELD_ENCRYPTION_KEY = env.get_str(
+    "FIELD_ENCRYPTION_KEY",
+    default="",
+    description="Key that encrypts secrets stored in the database. When unset, "
+    "the container generates one on first start and keeps it in DATA_DIR. "
+    "Losing it makes those stored secrets unreadable.",
     secret=True,
 )
 
