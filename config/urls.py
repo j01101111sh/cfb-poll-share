@@ -9,8 +9,11 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
+from accounts.views.setup import SetupView
+
 urlpatterns = [
     path(settings.ADMIN_URL_PATH, admin.site.urls),
+    path("setup/", SetupView.as_view(), name="setup"),
     path("accounts/", include("accounts.urls")),
     path("", include("core.urls")),
 ]

@@ -4,6 +4,34 @@ Pages live under `/accounts/`: `login/`, `logout/` (POST only),
 `password/change/`, `password/reset/` (email flow) and `reset/<token>/`.
 Business logic is in `accounts/services/`; views only translate requests.
 
+## First admin
+
+A fresh install has exactly one way to claim the first admin. The startup hook
+`accounts.services.bootstrap.bootstrap_admin` runs on every container start:
+
+1. If an active superuser exists, it deletes any leftover setup token and stops.
+2. If `ADMIN_USERNAME` and `ADMIN_PASSWORD` are both set, it creates that
+   superuser (the password must pass the password validators). A start never
+   changes an existing account: if the username is taken by a non-admin the
+   hook warns and uses step 3.
+3. Otherwise it creates a `SetupToken` (`secrets.token_urlsafe(32)`) and
+   writes it, with the `/setup/` URL, **straight to stderr**. It does not use
+   `logging`, because the redaction filter would mask it. Find it with
+   `docker compose logs web`.
+
+While no admin exists, every page except `/setup/` (and the health probes and
+static files, which are answered earlier) redirects to `/setup/`. The page asks
+for the token, a username and a password, compares the token in constant time
+inside a transaction that locks the token row (so two visitors cannot both
+win), creates the superuser, signs them in and deletes the token. Wrong tokens
+count against the same per-IP limit as failed sign-ins. Once an admin exists,
+`/setup/` answers 404.
+
+The token is stored as written, not hashed, so that the web, worker and
+scheduler containers all print the same value and a restart does not void the
+one you copied. It is deleted the moment an admin exists. Remove
+`ADMIN_PASSWORD` from the environment after the first start.
+
 ## Rate limiting
 
 Failed sign-ins are counted in the cache, which is Redis in production, in a

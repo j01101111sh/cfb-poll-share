@@ -34,6 +34,10 @@ TASKS = {
     },
 }
 
+# Most tests load pages with no admin in the database, which the setup redirect
+# would send to /setup/. Tests of that redirect add the middleware back.
+MIDDLEWARE = [m for m in MIDDLEWARE if not m.endswith("SetupRedirectMiddleware")]  # noqa: F405  # defined in base
+
 # django_coverage_plugin measures templates only when template debugging is on.
 TEMPLATES[0]["OPTIONS"]["debug"] = True  # noqa: F405  # defined in base
 
