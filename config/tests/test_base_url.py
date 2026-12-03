@@ -299,9 +299,14 @@ def _login_post_status(client: Client, origin: str, headers: dict[str, str]) -> 
     """
     client.get("/admin/login/", headers=headers)
     token = client.cookies["csrftoken"].value
+    form = {
+        "username": "nobody",
+        "password": "wrong",  # nosec B105  # dummy test value
+        "csrfmiddlewaretoken": token,
+    }
     response = client.post(
         "/admin/login/",
-        {"username": "nobody", "password": "wrong", "csrfmiddlewaretoken": token},
+        form,
         headers={**headers, "Origin": origin},
     )
     return response.status_code

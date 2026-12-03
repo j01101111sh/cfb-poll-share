@@ -126,6 +126,14 @@ def test_roles_reach_backing_services_by_service_name(service: str) -> None:
 
 
 @pytest.mark.parametrize("service", APP_SERVICES)
+def test_roles_default_the_base_url_to_localhost(service: str) -> None:
+    """Prod settings require APP_BASE_URL, so the stack supplies a local default."""
+    environment = _services()[service]["environment"]
+    assert environment["APP_BASE_URL"] == "${APP_BASE_URL:-http://localhost:8000}"
+    assert "ALLOWED_HOSTS" not in environment
+
+
+@pytest.mark.parametrize("service", APP_SERVICES)
 def test_roles_share_the_app_data_volume(service: str) -> None:
     """Every role mounts the same named volume where generated keys live."""
     assert f"app-data:{DATA_DIR}" in _services()[service]["volumes"]

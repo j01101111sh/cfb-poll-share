@@ -20,8 +20,9 @@ x-app: &app
   environment:
     DATABASE_URL: postgres://${POSTGRES_USER:-cfb}:${POSTGRES_PASSWORD:-cfb}@postgres:5432/${POSTGRES_DB:-cfb}
     REDIS_URL: redis://redis:6379/0
-    # Until APP_BASE_URL (E3-01) derives this, serve the local names by default.
-    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+    # Host, CSRF and proxy settings follow from this (docs/base-url.md). Set it
+    # in .env to the address people use, such as http://192.168.1.20:8000.
+    APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8000}
   volumes:
     - app-data:/data
   depends_on:
