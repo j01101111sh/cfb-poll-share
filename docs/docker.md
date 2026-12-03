@@ -34,11 +34,18 @@ How a run works:
    one scope per platform, so a run that changes only source files reuses
    the dependency layers.
 2. Each build job pulls the digest it just pushed back from GHCR and runs
-   `.github/scripts/smoke-test-image.sh`: it checks the image's architecture,
-   starts the `web` role next to PostgreSQL 16 and Redis 7, and waits for
-   `/healthz`. The web role only answers after the entrypoint connected,
-   migrated and generated its keys, so this proves the image starts on that
-   architecture.
+   `.github/scripts/smoke-test-image.sh` against it (E2-06). The script checks
+   the image's architecture, starts the whole Compose stack (`compose.yaml`
+   with `.github/smoke/compose.override.yaml` swapping in the image under
+   test), waits for `/readyz`, and then checks the login page, a
+   content-hashed static file with far-future `immutable` cache headers, and
+   that `/admin/` redirects to the admin login. `/readyz` only passes once the
+   database, Redis, migrations and the worker all work, so this proves the
+   published artifact runs on that architecture, not just the source tree. It
+   runs the same way for release tags, natively on both architectures. If any
+   step fails, the logs of every service are uploaded as the workflow
+   artifact `smoke-logs-amd64` or `smoke-logs-arm64` (kept 7 days). Run it
+   locally with `.github/scripts/smoke-test-image.sh <image> amd64`.
 3. The `publish` job joins the two digests into one manifest list and tags it.
 
 Every image carries the OCI labels `source`, `version`, `revision`,

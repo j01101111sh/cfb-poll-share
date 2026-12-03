@@ -13,6 +13,8 @@ on:
       - package-lock.json
       - .github/workflows/publish.yml
       - .github/scripts/smoke-test-image.sh
+      - .github/smoke/**
+      - compose.yaml
 
 # Publishing runs are never cancelled, so every merge and release is pushed.
 # A newer push to a pull request cancels its older run.
@@ -30,7 +32,8 @@ env:
 jobs:
   build:
     # Each platform builds natively on its own runner (no QEMU), pushes its
-    # image by digest only, then pulls that digest back and starts it.
+    # image by digest only, then pulls that digest back and smoke-tests it with
+    # the Compose stack. The same runs happen for release tags.
     name: build (${{ matrix.arch }})
     runs-on: ${{ matrix.runner }}
     env:
@@ -111,7 +114,7 @@ jobs:
         env:
           DIGEST: ${{ steps.build.outputs.digest }}
 
-      - name: Start the image on ${{ matrix.arch }}
+      - name: Smoke-test the image on ${{ matrix.arch }}
         run: .github/scripts/smoke-test-image.sh "$REF" "$ARCH"
         env:
           REF: >-
@@ -119,6 +122,16 @@ jobs:
               && 'cfb-poll-share:smoke'
               || format('{0}@{1}', env.IMAGE, steps.build.outputs.digest) }}
           ARCH: ${{ matrix.arch }}
+
+      # Logs of every Compose service, written by the smoke test.
+      - name: Upload the smoke-test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-logs-${{ matrix.arch }}
+          path: smoke-logs/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Save the digest
         if: github.event_name != 'pull_request'

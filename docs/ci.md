@@ -51,7 +51,8 @@ A second workflow, `.github/workflows/publish.yml`, builds the image for
 `linux/amd64` and `linux/arm64` on native runners and pushes it to GHCR on
 pushes to `main` (tag `edge`) and on `v*.*.*` tags (SemVer tags and
 `latest`). Pull requests that change the `Dockerfile`, `.dockerignore`, a
-lockfile or the workflow build and start both platforms without pushing.
+lockfile, the Compose file, the smoke test or the workflow build and
+smoke-test both platforms without pushing.
 Its checks, `build (amd64)`, `build (arm64)` and `publish`, are not required.
 See [Published images](docker.md#published-images).
 
