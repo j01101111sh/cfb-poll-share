@@ -51,6 +51,10 @@ class Invite(models.Model):
     class Meta:
         """Model options."""
 
+        # Who may create and revoke invites on the management page.
+        permissions = [  # noqa: RUF012  # Django's own Meta pattern
+            ("manage_invites", "Can create and revoke invites"),
+        ]
         constraints = [  # noqa: RUF012  # Django's own Meta pattern
             models.CheckConstraint(
                 condition=models.Q(max_uses__isnull=True) | models.Q(max_uses__gte=1),

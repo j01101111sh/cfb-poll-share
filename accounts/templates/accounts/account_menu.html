@@ -22,6 +22,12 @@ link; signed-in users get a button that opens the account drawer.
         <a href="{% url 'accounts:password-change' %}"
            class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Change password</a>
     </li>
+    {% if perms.accounts.manage_invites %}
+        <li>
+            <a href="{% url 'accounts:invites' %}"
+               class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Invites</a>
+        </li>
+    {% endif %}
     <li>
         <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
