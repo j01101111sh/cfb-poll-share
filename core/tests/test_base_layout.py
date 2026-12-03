@@ -114,3 +114,36 @@ def test_base_without_nav_has_no_menu(rf: RequestFactory) -> None:
     assert "Open menu" not in html
     assert "nav-drawer" not in html
     assert "<nav" not in html
+
+
+@pytest.mark.django_db
+def test_anonymous_header_offers_sign_in_and_no_account_drawer(
+    rf: RequestFactory,
+) -> None:
+    """Signed-out visitors get a sign-in link, not the account menu."""
+    html = render_base(rf)
+    assert 'href="/accounts/login/"' in html
+    assert 'id="account-drawer"' not in html
+
+
+@pytest.mark.django_db
+def test_signed_in_header_has_account_drawer_with_post_sign_out(
+    client: Client,
+) -> None:
+    """Signed-in pages get an account button, a drawer and a POST sign-out form."""
+    user = UserFactory.create(display_name="Casey")
+    client.force_login(user)
+    html = squash(client.get("/accounts/password/change/").content.decode())
+    assert 'popovertarget="account-drawer"' in html
+    assert 'id="account-drawer"' in html
+    assert 'action="/accounts/logout/"' in html
+    assert "Change password" in html
+    assert "Casey" in html
+
+
+@pytest.mark.django_db
+def test_sign_in_link_is_hidden_on_the_sign_in_page(client: Client) -> None:
+    """The login page does not link to itself in the header."""
+    html = squash(client.get("/accounts/login/").content.decode())
+    header = html.split("</header>")[0]
+    assert "Sign in</a>" not in header

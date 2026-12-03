@@ -1,0 +1,21 @@
+{% extends "accounts/form_page.html" %}
+
+{% block page_title %}
+    Sign in
+{% endblock page_title %}
+{% block heading %}
+    Sign in
+{% endblock heading %}
+{% block submit_label %}
+    Sign in
+{% endblock submit_label %}
+{% block page_links %}
+    {% if email_reset_enabled %}
+        <p class="text-sm">
+            <a href="{% url 'accounts:password-reset' %}"
+               class="inline-flex min-h-tap items-center">Forgot your password?</a>
+        </p>
+    {% else %}
+        <p class="text-sm text-ink-muted">Forgot your password? Ask a site admin for a reset link.</p>
+    {% endif %}
+{% endblock page_links %}

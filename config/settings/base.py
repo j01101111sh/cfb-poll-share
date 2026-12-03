@@ -21,6 +21,7 @@ from config.hardening import (
     normalise_admin_url_path,
 )
 from config.log_config import build_logging_config, parse_log_level
+from config.mail import mailers_from_url
 from config.secret_keys import (
     DATA_DIR_DESCRIPTION,
     DEFAULT_DATA_DIR,
@@ -167,6 +168,42 @@ ADMIN_URL_PATH = normalise_admin_url_path(
         description="URL path the Django admin is served under, such as "
         "manage-7f3k/. Letters, digits, hyphens and underscores.",
     )
+)
+
+
+# Sign-in and password reset (E4-02); see docs/accounts.md
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
+# A password reset link, whether made by staff or emailed, works once and
+# expires after this many seconds.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
+LOGIN_MAX_FAILURES_PER_USERNAME = env.get_int(
+    "LOGIN_MAX_FAILURES_PER_USERNAME",
+    default=5,
+    description="Failed sign-ins allowed per username within the window before "
+    "that username is locked out. Counted whether or not the username exists.",
+)
+LOGIN_MAX_FAILURES_PER_IP = env.get_int(
+    "LOGIN_MAX_FAILURES_PER_IP",
+    default=20,
+    description="Failed sign-ins allowed per client IP address within the window.",
+)
+LOGIN_FAILURE_WINDOW_SECONDS = env.get_int(
+    "LOGIN_FAILURE_WINDOW_SECONDS",
+    default=900,
+    description="Length in seconds of the failed sign-in counting window, and "
+    "so of a lockout.",
+)
+TRUSTED_PROXY_HOPS = env.get_int(
+    "TRUSTED_PROXY_HOPS",
+    default=0,
+    description="Number of reverse proxies in front of the app that append to "
+    "X-Forwarded-For. 0 uses the connecting address. Set it so sign-in limits "
+    "count real clients, not the proxy; never set it higher than the truth.",
 )
 
 
@@ -482,11 +519,24 @@ WEB_CONCURRENCY = env.get_int(
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# Email is optional. With no EMAIL_URL, mail goes to the console log and the
+# "forgot your password?" flow stays off; staff hand out reset links instead.
+EMAIL_URL = env.get_str(
+    "EMAIL_URL",
+    default="",
+    description="SMTP server for outgoing mail, such as smtp://user:pass@host:587 "
+    "(STARTTLS) or smtps://user:pass@host:465 (TLS). Leave empty to send no "
+    "email; self-service password reset is then off.",
+    secret=True,
+)
+EMAIL_RESET_ENABLED = bool(EMAIL_URL)
+MAILERS = mailers_from_url(EMAIL_URL)
+
+DEFAULT_FROM_EMAIL = env.get_str(
+    "DEFAULT_FROM_EMAIL",
+    default="webmaster@localhost",
+    description="Sender address on outgoing email. Only used when EMAIL_URL is set.",
+)
 
 
 # Logging

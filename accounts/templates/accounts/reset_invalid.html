@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Link not valid · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <section class="mx-auto flex w-full max-w-md flex-col gap-4">
+        <h1 class="text-2xl font-bold">This link no longer works</h1>
+        <p>Reset links work once and expire after a day. Ask for a new one.</p>
+        <a href="{% url 'accounts:login' %}"
+           class="btn btn-secondary self-start">Go to sign in</a>
+    </section>
+{% endblock content %}

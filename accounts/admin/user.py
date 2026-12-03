@@ -3,6 +3,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
+from accounts.admin.reset_link_action import create_reset_link
 from accounts.models import User
 
 
@@ -26,6 +27,7 @@ class UserAdmin(DjangoUserAdmin):
         "is_active",
         "date_joined",
     )
+    actions = (create_reset_link,)
     search_fields = ("username", "display_name", "email")
     # A raw id input instead of a dropdown, so the change form stays fast however
     # many members there are.

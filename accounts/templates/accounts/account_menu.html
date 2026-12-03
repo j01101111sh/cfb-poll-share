@@ -1,0 +1,31 @@
+{% comment %}
+Account controls for the base layout's header. Anonymous visitors get a sign-in
+link; signed-in users get a button that opens the account drawer.
+{% endcomment %}
+{% partialdef account_button %}
+{% if user.is_authenticated %}
+    <button type="button"
+            class="btn btn-secondary"
+            popovertarget="account-drawer">{{ user.public_name|truncatechars:16 }}</button>
+{% elif request.resolver_match.url_name != "login" %}
+    <a href="{% url 'accounts:login' %}" class="btn btn-secondary">Sign in</a>
+{% endif %}
+{% endpartialdef %}
+{% partialdef account_drawer_body %}
+<p class="mb-4 text-sm text-ink-muted">Signed in as {{ user.public_name }}</p>
+<ul class="flex flex-col gap-1">
+    <li>
+        <a href="{% url 'accounts:password-change' %}"
+           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Change password</a>
+    </li>
+    <li>
+        <form method="post" action="{% url 'accounts:logout' %}">
+            {% csrf_token %}
+            <button type="submit"
+                    class="flex min-h-tap w-full items-center rounded-md px-3 text-left font-medium text-ink hover:bg-surface-muted">
+                Sign out
+            </button>
+        </form>
+    </li>
+</ul>
+{% endpartialdef %}
