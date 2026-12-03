@@ -209,6 +209,17 @@ class Env:
             secret=secret,
         )
 
+    def secret_values(self) -> list[str]:
+        """Return the set values of variables registered as secret.
+
+        The logging redaction filter masks these wherever they appear.
+        """
+        return [
+            raw
+            for var in self._registry.values()
+            if var.secret and (raw := self._raw(var.name)) is not None
+        ]
+
     def missing_required(self) -> list[str]:
         """Return the names of prod-required variables that are unset or empty."""
         return [

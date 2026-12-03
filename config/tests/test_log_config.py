@@ -1,0 +1,165 @@
+"""Tests for the ``LOGGING`` configuration and the ``LOG_LEVEL`` variable."""
+
+import io
+import json
+import logging
+import logging.config
+import os
+import secrets
+import subprocess  # nosec B404  # runs only this repo's own interpreter
+import sys
+from collections.abc import Iterator
+
+import pytest
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+from django.test import Client
+
+from config.env import env
+from config.log_config import LOG_LEVELS, build_logging_config, parse_log_level
+from core.log.redaction import register_secret
+from core.middleware.request_id import REQUEST_ID_HEADER
+
+
+@pytest.fixture
+def captured_logs(request: pytest.FixtureRequest) -> Iterator[io.StringIO]:
+    """Apply ``build_logging_config`` and capture the console handler's output.
+
+    The test's parameter, if any, chooses JSON output. Settings' ``LOGGING`` is
+    restored afterwards.
+    """
+    json_output = bool(getattr(request, "param", False))
+    logging.config.dictConfig(
+        build_logging_config(level="INFO", json_output=json_output)
+    )
+    buffer = io.StringIO()
+    handler = logging.getLogger().handlers[0]
+    assert isinstance(handler, logging.StreamHandler)
+    handler.setStream(buffer)
+    yield buffer
+    logging.config.dictConfig(settings.LOGGING)
+
+
+@pytest.mark.parametrize("raw", ["debug", " INFO ", "Warning", "ERROR", "critical"])
+def test_parse_log_level_accepts_standard_names(raw: str) -> None:
+    """Level names are accepted in any case and normalised to upper case."""
+    assert parse_log_level(raw) in LOG_LEVELS
+
+
+def test_parse_log_level_rejects_unknown_names() -> None:
+    """An unknown level fails at startup with a clear message."""
+    with pytest.raises(ImproperlyConfigured, match="LOG_LEVEL"):
+        parse_log_level("verbose")
+
+
+def test_log_level_is_registered() -> None:
+    """``LOG_LEVEL`` is registered with the env helper and defaults to INFO."""
+    names = {var.name: var for var in env.variables}
+    assert names["LOG_LEVEL"].default == "INFO"
+    assert names["LOG_LEVEL"].secret is False
+
+
+def test_settings_log_level_applies_to_root_and_django() -> None:
+    """``LOG_LEVEL`` sets the root and ``django`` logger levels."""
+    config = settings.LOGGING
+    assert config["root"]["level"] == settings.LOG_LEVEL
+    assert config["loggers"]["django"]["level"] == settings.LOG_LEVEL
+
+
+def test_text_and_json_formatters_are_chosen_by_flag() -> None:
+    """Text is the default; ``json_output`` switches the console to JSON."""
+    text = build_logging_config(level="INFO", json_output=False)
+    as_json = build_logging_config(level="INFO", json_output=True)
+    assert text["handlers"]["console"]["formatter"] == "text"
+    assert as_json["handlers"]["console"]["formatter"] == "json"
+
+
+def test_console_handler_adds_request_id_then_redacts() -> None:
+    """The console handler runs the request id filter, then redaction."""
+    config = build_logging_config(level="INFO", json_output=False)
+    assert config["handlers"]["console"]["filters"] == ["request_id", "redact_secrets"]
+
+
+def test_text_lines_carry_request_id(captured_logs: io.StringIO) -> None:
+    """A plain-text line outside a request shows the placeholder id."""
+    logging.getLogger("stats.sync").info("synced %d teams", 130)
+    assert (
+        captured_logs.getvalue()
+        .rstrip()
+        .endswith("INFO [-] stats.sync: synced 130 teams")
+    )
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("captured_logs", [False, True], indirect=True)
+def test_request_log_line_has_the_request_id(
+    captured_logs: io.StringIO, client: Client
+) -> None:
+    """Django's own log line for a request carries that request's id."""
+    response = client.get("/nowhere/")
+    assert response[REQUEST_ID_HEADER] in captured_logs.getvalue()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("captured_logs", [False, True], indirect=True)
+def test_no_secret_reaches_the_logs(captured_logs: io.StringIO, client: Client) -> None:
+    """The CFBD key, invite tokens and setup tokens never reach the log output.
+
+    Each secret is logged the ways real code is likely to: in the message, as
+    an argument, in an exception, as an ``extra``, and in a request path that
+    Django logs itself.
+    """
+    cfbd_key = secrets.token_urlsafe(32)
+    invite_token = secrets.token_urlsafe(32)
+    setup_token = secrets.token_urlsafe(32)
+    # The CFBD client registers the key it loads, as E5-02 will.
+    register_secret(cfbd_key)
+    logger = logging.getLogger("core.tests")
+
+    logger.info("calling CFBD with key %s", cfbd_key)
+    logger.info("headers: %s", {"Authorization": f"Bearer {cfbd_key}"})
+    logger.info(
+        "created invite %s", f"https://stats.example.com/invite/{invite_token}/"
+    )
+    logger.warning("redeem failed", extra={"invite_token": invite_token})
+    logger.info("setup token: %s", setup_token)
+    try:
+        raise ValueError(f"bad setup link /setup/{setup_token}/")
+    except ValueError:
+        logger.exception("setup failed")
+    client.get(f"/invite/{invite_token}/")
+    client.get(f"/setup/{setup_token}/?token={setup_token}")
+
+    output = captured_logs.getvalue()
+    assert "[REDACTED]" in output
+    for secret in (cfbd_key, invite_token, setup_token):
+        assert secret not in output
+
+
+def test_prod_settings_log_json() -> None:
+    """The prod settings write JSON lines; base (dev and test) writes text."""
+    child_env = {
+        **os.environ,
+        "SECRET_KEY": "test-only-not-secret",  # nosec B105  # dummy test value
+        "ALLOWED_HOSTS": "stats.example.com",
+        "DATABASE_URL": "postgres://u:p@db:5432/app",
+        "REDIS_URL": "redis://cache:6379/0",
+        "DJANGO_SETTINGS_MODULE": "config.settings.prod",
+    }
+    result = subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [
+            sys.executable,
+            "-c",
+            "import django, logging; django.setup(); "
+            "logging.getLogger('stats').warning('ready')",
+        ],
+        cwd=settings.BASE_DIR,
+        env=child_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    payload = json.loads(result.stderr.strip().splitlines()[-1])
+    assert payload["message"] == "ready"
+    assert payload["logger"] == "stats"
+    assert settings.LOGGING["handlers"]["console"]["formatter"] == "text"
