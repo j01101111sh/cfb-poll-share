@@ -1,0 +1,50 @@
+# Logging
+
+Everything logs through Python's `logging` to one console handler (stderr),
+which Docker and Compose collect. `print` is banned by ruff's `T20` rules.
+
+```python
+import logging
+
+logger = logging.getLogger(__name__)
+logger.info("Synced %d teams for %d", count, season)
+```
+
+Pass values as arguments, not f-strings (ruff's `G` rules enforce this), so
+that the redaction filter sees the rendered message.
+
+## Format and level
+
+- `LOG_LEVEL` sets the root and `django` logger levels (default `INFO`).
+- Dev and test write plain text:
+  `2026-12-03 06:19:37,109 WARNING [b7a0875e3fdf8c21] django.request: Not Found: /x/`
+- Prod writes one JSON object per line with `timestamp` (UTC), `level`,
+  `logger`, `request_id`, `message`, `exception` and `stack` when present, and
+  any scalar `extra=` values.
+
+## Request ids
+
+`RequestIdMiddleware` gives every request a fresh 16-character id and returns
+it in the `X-Request-ID` response header, so a user can quote it in a bug
+report. Every line logged while the request runs carries it. Lines logged
+outside a request (startup, the task worker, management commands) show `-`.
+
+## Secret redaction
+
+The console handler masks secrets as `[REDACTED]` before any formatter runs.
+It covers the message and its arguments, tracebacks, stack info and `extra=`
+values.
+
+- **Known values.** The values of every environment variable registered with
+  `secret=True` are masked wherever they appear. Code that loads a secret from
+  somewhere else, such as the CFBD key from the database, must call
+  `core.log.redaction.register_secret(value)` once it has it.
+- **Patterns.** Per-user secrets cannot be known in advance, so these are
+  masked by shape: the segment after `/invite/` and `/setup/`, `Bearer`,
+  `Basic` and `Token` credentials, URL passwords, and values after names that
+  mention `token`, `secret`, `password` or an API key (`token=…`,
+  `"password": "…"`, `X-Api-Key: …`). An `extra=` key with such a name is
+  masked whatever its value.
+
+Redaction is a safety net, not permission to log secrets. Never log them on
+purpose.
