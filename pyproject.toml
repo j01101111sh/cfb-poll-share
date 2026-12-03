@@ -99,11 +99,6 @@ ignore = [
 fixable = ["ALL"]
 unfixable = []
 
-[tool.ruff.lint.per-file-ignores]
-# The single settings module is replaced by config/settings/ in E1-02 (#105).
-# Remove this entry when that lands; the new modules must pass D rules.
-"config/settings.py" = ["D"]
-
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 

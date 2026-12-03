@@ -1,6 +1,6 @@
 """Settings for local development (``manage.py`` uses these by default)."""
 
-from config.settings.base import *  # noqa: F403  (settings modules extend base)
+from config.settings.base import *  # noqa: F403  # settings modules extend base
 from config.settings.base import ALLOWED_HOSTS
 
 DEBUG = True

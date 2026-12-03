@@ -1,6 +1,6 @@
 """Settings for the test suite (pytest uses these)."""
 
-from config.settings.base import *  # noqa: F403  (settings modules extend base)
+from config.settings.base import *  # noqa: F403  # settings modules extend base
 
 # Tests run against PostgreSQL from DATABASE_URL, but never need Redis.
 CACHES = {

@@ -82,7 +82,7 @@ def parse_url(raw: str, schemes: Collection[str] | None = None) -> str:
         _ = parts.port
     except ValueError:
         raise ValueError("expected a valid URL") from None
-    if not parts.scheme or not parts.hostname:
+    if not parts.scheme or parts.hostname is None or not parts.hostname:
         raise ValueError("expected an absolute URL with a scheme and host")
     if schemes is not None and parts.scheme not in schemes:
         allowed = ", ".join(sorted(schemes))
@@ -214,7 +214,7 @@ class Env:
         return [
             var.name
             for var in self._registry.values()
-            if var.required_in_prod and not self._raw(var.name)
+            if var.required_in_prod and self._raw(var.name) is None
         ]
 
     def check_required(self) -> None:
