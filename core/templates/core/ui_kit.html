@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}
+    UI kit · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-10">
+        <section aria-labelledby="ui-kit-title" class="flex flex-col gap-2">
+            <h1 id="ui-kit-title" class="text-2xl font-bold">UI kit</h1>
+            <p class="max-w-prose text-ink-muted">Every layout partial with sample data. Check it at 360, 768 and 1280 px wide.</p>
+        </section>
+        <section aria-labelledby="ui-kit-table" class="flex flex-col gap-3">
+            <h2 id="ui-kit-table" class="text-xl font-semibold">Filter bar, data table and pagination</h2>
+            {% include "ui/filter_bar.html#filter_bar" %}
+            {% include "ui/data_table.html#data_table" %}
+            {% include "ui/pagination.html#pagination" %}
+
+        </section>
+        <section aria-labelledby="ui-kit-empty" class="flex flex-col gap-3">
+            <h2 id="ui-kit-empty" class="text-xl font-semibold">Empty state</h2>
+            {% include "ui/data_table.html#data_table" with table=empty_table %}
+
+        </section>
+        <section aria-labelledby="ui-kit-drawer"
+                 class="flex flex-col items-start gap-3">
+            <h2 id="ui-kit-drawer" class="text-xl font-semibold">Drawer</h2>
+            <button type="button" class="btn btn-secondary" popovertarget="sample-drawer">Open drawer</button>
+            {% include "ui/drawer.html#drawer" with drawer_id="sample-drawer" drawer_title="Sample drawer" drawer_side="right" drawer_body="core/ui_kit.html#drawer_sample" %}
+
+        </section>
+        <section aria-labelledby="ui-kit-buttons" class="flex flex-col gap-3">
+            <h2 id="ui-kit-buttons" class="text-xl font-semibold">Buttons</h2>
+            <div class="flex flex-wrap gap-2">
+                <button type="button" class="btn btn-primary">Primary</button>
+                <button type="button" class="btn btn-secondary">Secondary</button>
+            </div>
+        </section>
+    </div>
+{% endblock content %}
+{% partialdef drawer_sample %}
+<p class="text-sm text-ink-muted">
+    Drawers hold secondary content such as filters on small screens. Close with the button, Escape or a tap outside.
+</p>
+{% endpartialdef %}

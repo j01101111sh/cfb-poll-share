@@ -1,0 +1,48 @@
+{% comment %}
+A table from core.services.tables.build_table(), or its empty state when it
+has no rows. Wide tables scroll sideways inside their own region, so the page
+never does.
+
+Include with:
+  table  a core.services.tables.Table (required)
+
+`data_table_rows` renders just the body rows, for partial page updates.
+{% endcomment %}
+{% partialdef data_table %}
+{% if table.rows %}
+    <div role="region"
+         aria-label="{{ table.caption }}"
+         tabindex="0"
+         class="overflow-x-auto rounded-lg border border-line bg-surface">
+        <table class="w-full border-collapse text-sm">
+            <caption class="sr-only">{{ table.caption }}</caption>
+            <thead class="bg-surface-muted">
+                <tr>
+                    {% for column in table.columns %}
+                        <th scope="col"
+                            class="px-3 py-2 font-semibold whitespace-nowrap {% if column.numeric %}text-right{% else %}text-left{% endif %}">
+                            {{ column.label }}
+                        </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% partialdef data_table_rows inline %}
+                {% for row in table.rows %}
+                    <tr class="border-t border-line">
+                        {% for cell in row %}
+                            <td class="px-3 py-2 {% if cell.numeric %}text-right whitespace-nowrap tabular-nums{% else %}text-left{% endif %}">
+                                {{ cell.value }}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            {% endpartialdef %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+{% include "ui/empty_state.html#empty_state" with empty_title=table.empty_title empty_message=table.empty_message only %}
+
+{% endif %}
+{% endpartialdef %}

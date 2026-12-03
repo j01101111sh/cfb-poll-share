@@ -1,0 +1,29 @@
+{% comment %}
+Previous and next links for a Django `Page`. Other query parameters (filters)
+are kept. Renders nothing when there is only one page.
+
+Include with:
+  page_obj  a django.core.paginator.Page (required)
+{% endcomment %}
+{% partialdef pagination %}
+{% if page_obj.paginator.num_pages > 1 %}
+    <nav aria-label="Pagination"
+         class="mt-4 flex items-center justify-between gap-2">
+        {% if page_obj.has_previous %}
+            <a href="{% querystring page=page_obj.previous_page_number %}"
+               rel="prev"
+               class="btn btn-secondary">Previous</a>
+        {% else %}
+            <span class="btn btn-secondary opacity-50" aria-hidden="true">Previous</span>
+        {% endif %}
+        <p class="text-sm text-ink-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</p>
+        {% if page_obj.has_next %}
+            <a href="{% querystring page=page_obj.next_page_number %}"
+               rel="next"
+               class="btn btn-secondary">Next</a>
+        {% else %}
+            <span class="btn btn-secondary opacity-50" aria-hidden="true">Next</span>
+        {% endif %}
+    </nav>
+{% endif %}
+{% endpartialdef %}

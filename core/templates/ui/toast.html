@@ -1,0 +1,37 @@
+{% comment %}
+Toasts for Django's messages framework.
+
+`toasts` is the live region; the base layout renders it on every page. `toast`
+renders one `message`, so later partial updates can append to the region.
+Without JavaScript the toasts sit at the top of the page; with it they float
+at the bottom and get a dismiss button (frontend/src/toasts.ts).
+{% endcomment %}
+{% partialdef toasts %}
+<div id="toasts"
+     role="status"
+     aria-live="polite"
+     class="flex flex-col gap-2 {% if messages %}mb-4 in-[.js]:mb-0{% endif %} in-[.js]:pointer-events-none in-[.js]:fixed in-[.js]:inset-x-0 in-[.js]:bottom-0 in-[.js]:z-40 in-[.js]:items-center in-[.js]:p-4 sm:in-[.js]:items-end">
+    {% for message in messages %}
+        {% partialdef toast inline %}
+        <div data-toast
+             class="pointer-events-auto flex w-full items-start gap-2 rounded-lg border border-l-4 border-line bg-surface py-1 pr-1 pl-4 shadow-lg sm:max-w-sm {% if message.level_tag == 'error' %}border-l-danger{% elif message.level_tag == 'warning' %}border-l-warning{% elif message.level_tag == 'success' %}border-l-success{% else %}border-l-info{% endif %}">
+            <p class="flex-1 py-2.5 text-sm">{{ message }}</p>
+            <button type="button"
+                    data-toast-dismiss
+                    class="btn-icon hidden shrink-0 in-[.js]:inline-flex"
+                    aria-label="Dismiss">
+                <svg aria-hidden="true"
+                     class="size-5"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round">
+                    <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+            </button>
+        </div>
+    {% endpartialdef %}
+{% endfor %}
+</div>
+{% endpartialdef %}

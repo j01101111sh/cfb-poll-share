@@ -1,0 +1,42 @@
+{% comment %}
+Off-canvas drawer built on the HTML popover attribute, so it opens, closes on
+Escape or an outside tap, and returns focus without any script.
+
+Open it with any button: <button type="button" popovertarget="ID">.
+
+Include with:
+  drawer_id     unique element id (required)
+  drawer_title  heading shown at the top (required)
+  drawer_body   template name to render inside, e.g. "page.html#filters" (required)
+  drawer_side   "left" (default) or "right"
+{% endcomment %}
+{% partialdef drawer %}
+<div id="{{ drawer_id }}"
+     popover
+     role="dialog"
+     aria-labelledby="{{ drawer_id }}-title"
+     class="fixed inset-y-0 m-0 h-dvh max-h-none w-drawer max-w-[85vw] flex-col overflow-y-auto border-line bg-surface p-0 text-ink shadow-xl backdrop:bg-black/50 open:flex {% if drawer_side == 'right' %}right-0 left-auto border-l{% else %}left-0 right-auto border-r{% endif %}">
+    <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
+        <h2 id="{{ drawer_id }}-title" class="text-lg font-semibold">{{ drawer_title }}</h2>
+        <button type="button"
+                class="btn-icon -mr-2"
+                popovertarget="{{ drawer_id }}"
+                popovertargetaction="hide"
+                aria-label="Close {{ drawer_title|lower }}">
+            <svg aria-hidden="true"
+                 class="size-6"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+        </button>
+    </div>
+    <div class="flex-1 p-4">
+        {% include drawer_body %}
+
+    </div>
+</div>
+{% endpartialdef %}
