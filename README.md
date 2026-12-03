@@ -109,7 +109,7 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 | M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups |
 | M6 v1.0 | Docs, end-to-end and accessibility testing, release |
 
-The full plan, with acceptance criteria for each issue, is in [`docs/PLAN.md`](docs/PLAN.md).
+The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PLAN.md). Acceptance criteria live in each issue.
 
 ## Contributing
 

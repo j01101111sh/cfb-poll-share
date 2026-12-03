@@ -32,3 +32,21 @@ jobs:
       - run: uv run python manage.py check --fail-level WARNING
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run pytest
+  pre-commit:
+    # Runs every pre-commit hook on every file, so nothing skipped locally can merge.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+          enable-cache: true
+      - run: uv sync --frozen
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ runner.os }}-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: uv run pre-commit run --all-files --show-diff-on-failure --color always
+        env:
+          # This hook blocks local commits to main; CI runs on main after merges.
+          SKIP: no-commit-to-branch

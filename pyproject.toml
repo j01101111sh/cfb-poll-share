@@ -23,9 +23,11 @@ dev = [
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
     "pytest-xdist>=3.8.0",
+    "pyyaml>=6.0.4",
     "ruff>=0.17.6",
     "ty>=1.0.0",
     "types-markdown>=3.11.4.20261128",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [tool.ruff]
@@ -80,6 +82,13 @@ select = [
     "RET",  # flake8-return: Checks for unnecessary return statements (e.g., unnecessary else after return)
     "PTH",  # flake8-use-pathlib: Enforces using pathlib over os.path
     "N",    # pep8-naming: Enforces standard PEP 8 naming conventions (e.g., class names, function names)
+    "D",    # pydocstyle: every module, class, function and method has a docstring, tests included
+    "ANN",  # flake8-annotations: every function signature is fully annotated so ty can check it
+    "PGH",  # pygrep-hooks: `type: ignore` and `noqa` must name the rule they suppress
+    "T20",  # flake8-print: no print(); use logging.getLogger(__name__)
+    "TID",  # flake8-tidy-imports: bans the APIs listed under banned-api below
+    "PT",   # flake8-pytest-style: consistent pytest idioms
+    "RUF",  # Ruff-specific rules, including RUF100 (unused noqa)
 ]
 
 ignore = [
@@ -90,6 +99,17 @@ ignore = [
 fixable = ["ALL"]
 unfixable = []
 
+[tool.ruff.lint.per-file-ignores]
+# The single settings module is replaced by config/settings/ in E1-02 (#105).
+# Remove this entry when that lands; the new modules must pass D rules.
+"config/settings.py" = ["D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"random".msg = "Use the secrets module for tokens, slugs and invite links."
+
 [tool.ruff.lint.pep8-naming]
 ignore-names = ["User", "setUp", "setUpTestData"]
 
@@ -98,6 +118,10 @@ quote-style = "double"
 indent-style = "space"
 skip-magic-trailing-comma = false
 line-ending = "auto"
+
+[tool.bandit.assert_used]
+# pytest tests assert by design; asserts elsewhere are still flagged.
+skips = ["*/tests/*"]
 
 [tool.djlint]
 profile = "django"
@@ -182,8 +206,15 @@ exclude = [
     "**/migrations/*.py",
 ]
 
+[tool.ty.analysis]
+# Only `ty: ignore[rule]` suppresses a diagnostic; bare `type: ignore` is not honoured.
+respect-type-ignore-comments = false
+
 [tool.ty.rules]
-import-not-found = "ignore"
-redundant-cast = "warn"
-unused-ignore-comment = "ignore"
-unused-type-ignore-comment = "ignore"
+# Strict: every rule is an error, including those ty leaves at warn or off by default.
+# This covers blanket-ignore-comment (a suppression must name its rule) and
+# unused-ignore-comment (stale suppressions fail the check).
+all = "error"
+
+[tool.ty.terminal]
+error-on-warning = true
