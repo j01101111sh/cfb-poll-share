@@ -1,6 +1,6 @@
 # 0003. Task backend: django-tasks-db, with an in-house scheduler
 
-- Status: Proposed
+- Status: Accepted (implemented in E1-07, #110)
 - Date: 2026-12-03
 - Issue: #109 (E1-06)
 - Deciders: `j01101111sh`
@@ -194,6 +194,25 @@ Per-game locks use `run_after` and are not driven by the scheduler.
 - Revisit this ADR if Django adds standard scheduling or retries to
   `django.tasks`, or if django-tasks-db stops tracking new Django releases.
 
+### As built (E1-07)
+
+- Recurring jobs are declared in each app's `schedules` module as a
+  `RECURRING_JOBS` tuple of `RecurringJob(name, task, schedule)`, with
+  `Every`, `Daily` or `Weekly` schedules (`core/services/schedules.py`).
+- `manage.py run_scheduler` is the `scheduler` role (`--once` for one tick).
+  State lives in `core.ScheduleState`; a new job waits for its first slot, and a
+  changed schedule is re-planned without firing.
+- `core` declares three jobs: `worker_heartbeat` (every
+  `WORKER_HEARTBEAT_SECONDS`, into `core.WorkerHeartbeat` for E2-04),
+  `fail_stale_tasks` (every 5 minutes, per-queue `TASK_TIMEOUT_*_MINUTES`) and
+  `prune_task_results` (daily, 09:00 UTC).
+- Every task's start, finish, duration and failure are logged with its id by
+  handlers on the `django.tasks` signals (`core/services/task_logging.py`).
+- django-types has no `django.tasks` stubs, so `typings/django-stubs/tasks/`
+  provides them for `ty`. Delete them when django-types catches up.
+- Tests run on `ImmediateBackend`; scheduler, reaper and prune tests switch to
+  django-tasks-db with `override_settings`.
+
 ## Validation
 
 A throwaway prototype (not committed) ran on Django 6.1.4, django-tasks-db
@@ -214,4 +233,6 @@ processes. It checked:
 
 Not yet covered: running the prototype task in the Compose `worker` service.
 The Dockerfile and Compose stack do not exist yet (E2-01, E2-03), so that check
-moves to E1-07 and E2-03.
+moves to E2-03. For E1-07, `run_scheduler` and `db_worker` were run side by
+side against a local PostgreSQL: the scheduler enqueued the heartbeat and the
+worker ran it and recorded its heartbeat row.

@@ -55,6 +55,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Third-party apps
+    "django_tasks_db",
     # Domain apps
     "core",
     "accounts",
@@ -139,6 +141,69 @@ CACHES = {
         "LOCATION": REDIS_URL,
     },
 }
+
+
+# Background tasks
+# https://docs.djangoproject.com/en/6.1/topics/tasks/ and docs/adr/0003
+
+# Queues: `sync` for CFBD syncs, `locks` for per-game lock follow-up work, and
+# `default` for everything else. The worker serves all of them.
+TASK_QUEUES: list[str] = ["default", "sync", "locks"]
+
+TASKS = {
+    "default": {
+        "BACKEND": "django_tasks_db.DatabaseBackend",
+        "QUEUES": TASK_QUEUES,
+    },
+}
+
+SCHEDULER_TICK_SECONDS = env.get_int(
+    "SCHEDULER_TICK_SECONDS",
+    default=5,
+    description="Seconds the scheduler waits between checks for due recurring jobs.",
+)
+
+WORKER_HEARTBEAT_SECONDS = env.get_int(
+    "WORKER_HEARTBEAT_SECONDS",
+    default=60,
+    description="Seconds between worker heartbeat tasks, which readiness checks "
+    "use to tell that a worker is alive.",
+)
+
+# A task still RUNNING after its queue's timeout is treated as lost (its worker
+# was killed) and marked FAILED. Keep each above the longest task on the queue.
+TASK_RUNNING_TIMEOUT_MINUTES: dict[str, int] = {
+    "default": env.get_int(
+        "TASK_TIMEOUT_DEFAULT_MINUTES",
+        default=30,
+        description="Minutes after which a task on the default queue that is "
+        "still running is marked failed.",
+    ),
+    "sync": env.get_int(
+        "TASK_TIMEOUT_SYNC_MINUTES",
+        default=180,
+        description="Minutes after which a CFBD sync task that is still running "
+        "is marked failed.",
+    ),
+    "locks": env.get_int(
+        "TASK_TIMEOUT_LOCKS_MINUTES",
+        default=15,
+        description="Minutes after which a game lock task that is still running "
+        "is marked failed.",
+    ),
+}
+
+TASK_RESULTS_KEEP_DAYS = env.get_int(
+    "TASK_RESULTS_KEEP_DAYS",
+    default=14,
+    description="Days to keep successful task results before the nightly prune.",
+)
+
+TASK_FAILED_RESULTS_KEEP_DAYS = env.get_int(
+    "TASK_FAILED_RESULTS_KEEP_DAYS",
+    default=30,
+    description="Days to keep failed task results before the nightly prune.",
+)
 
 
 # Password validation

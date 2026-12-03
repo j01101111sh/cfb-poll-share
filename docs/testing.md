@@ -82,6 +82,11 @@ def test_lock_is_scheduled_at_kickoff(enqueued_tasks):
     assert enqueued_tasks[0].task.run_after == game.kickoff
 ```
 
-django-types has no stubs for `django.tasks` yet, so test code imports backend
-helpers from `core.tests.support.task_backends`, which holds the one set of
-`ty` suppressions.
+Tests about django-tasks-db itself (the scheduler, the stale-task reaper, the
+prune) switch to it with `override_settings(TASKS=DATABASE_TASKS)` and can
+insert rows with `make_db_task_result()`, both from
+`core.tests.support.task_backends`. Test-only tasks live in
+`core.tests.support.sample_tasks`.
+
+django-types has no stubs for `django.tasks` yet; `typings/django-stubs/tasks/`
+provides them, so no `ty` suppressions are needed.

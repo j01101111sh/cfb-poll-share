@@ -53,5 +53,7 @@ def enqueued_tasks(settings: Settings) -> list[Any]:
     Tasks run immediately by default in tests. Use this fixture when a test
     asserts on what was enqueued (task, arguments, ``run_after``) instead.
     """
-    settings.TASKS = {"default": {"BACKEND": DUMMY_BACKEND}}
+    settings.TASKS = {
+        "default": {"BACKEND": DUMMY_BACKEND, "QUEUES": settings.TASK_QUEUES}
+    }
     return dummy_results(default_backend())
