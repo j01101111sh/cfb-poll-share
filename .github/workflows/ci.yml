@@ -142,8 +142,14 @@ jobs:
           '
       - name: Report the image size
         run: |
-          size=$(docker image inspect cfb-poll-share:ci --format '{{.Size}}')
-          compressed=$(docker save cfb-poll-share:ci | gzip -c | wc -c)
+          # Export the flattened filesystem: its size does not depend on which
+          # image store the runner's Docker uses (`docker image inspect` reports
+          # compressed bytes with the containerd store, unpacked bytes without).
+          container=$(docker create cfb-poll-share:ci)
+          docker export "$container" > image.tar
+          docker rm "$container" > /dev/null
+          size=$(wc -c < image.tar)
+          compressed=$(gzip -c image.tar | wc -c)
           {
             echo "### Docker image size"
             echo

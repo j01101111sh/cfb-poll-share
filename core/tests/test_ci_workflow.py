@@ -147,7 +147,7 @@ def test_docker_job_builds_image_and_reports_size() -> None:
     job = _jobs()["docker"]
     commands = _run_commands(job)
     assert any(cmd.startswith("docker build") for cmd in commands)
-    report = next(cmd for cmd in commands if "docker image inspect" in cmd)
+    report = next(cmd for cmd in commands if "docker export" in cmd)
     assert "$GITHUB_STEP_SUMMARY" in report
     check = next(cmd for cmd in commands if "command -v" in cmd)
     for tool in ("node", "uv", "gcc"):
