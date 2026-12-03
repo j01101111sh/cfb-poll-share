@@ -113,7 +113,7 @@ The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PL
 
 ## Contributing
 
-Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md).
+Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md). The TypeScript and Tailwind build is described in [`docs/frontend.md`](docs/frontend.md).
 
 ## Acknowledgements
 

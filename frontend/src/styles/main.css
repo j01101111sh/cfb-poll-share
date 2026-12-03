@@ -1,0 +1,9 @@
+/*
+ * Main stylesheet. Tailwind scans only the sources listed below, so classes
+ * used anywhere else are not generated. Design tokens arrive in E1-09.
+ */
+@import "tailwindcss" source(none);
+
+@source "../../../*/templates/**/*.html";
+@source "../../../templates/**/*.html";
+@source "../**/*.ts";

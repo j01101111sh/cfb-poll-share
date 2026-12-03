@@ -21,4 +21,5 @@ change a decision, write a new ADR, mark the old one
 | ADR | Title | Status | Issue |
 | --- | --- | --- | --- |
 | [0000](0000-template.md) | Template | n/a | #115 |
+| [0001](0001-frontend-build-with-vite.md) | Build the frontend with Vite | Proposed | #111 |
 | [0002](0002-static-checks-ruff-ty-django-types.md) | Static checks with ruff, strict ty and django-types | Proposed | #106 |
