@@ -1,1 +1,120 @@
-# cfb-poll-share
+# CFBD Ranker
+
+> **Status: in planning.** Nothing below is built yet. This README describes what v1.0 will do. Work is tracked as GitHub issues (epics E1–E13), and the target is a v1.0 release before Week 0 of the 2027 season.
+
+CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
+
+- browse team and player stat leaderboards
+- build your own weighted team rankings and compare them with the AP, Coaches and CFP polls
+- turn a ranking into a predictive model, which makes picks that lock before kickoff and get graded against Vegas and the polls
+
+All data comes from the [CollegeFootballData (CFBD) API](https://collegefootballdata.com) and is stored in a local PostgreSQL database. Pages never call the API directly, and the default settings stay within CFBD's free tier.
+
+"CFBD Ranker" is a working title.
+
+## Planned features
+
+### Stat leaderboards
+- Team and player leaderboards you can sort and page through, grouped into offense, defense, special teams and efficiency
+- Filters for season, conference, division (FBS/FCS), position and a minimum sample size, so a player with three carries can't top a per-carry leaderboard
+- The default sort direction follows each stat: higher is better for yards per play, lower is better for turnovers
+- Every filter and sort is stored in the URL, so you can share any view as a link
+- Built for phones: the rank and name columns stay fixed while the rest scrolls, secondary columns fold into an expandable drawer, and every control is at least 44×44 px
+
+### Custom weighted ranking builder
+- Choose any mix of stats, give each a weight, and rank teams across FBS, FBS plus FCS, or a single conference
+- Stats on different scales are made comparable with Z-scores or percentile ranks. Lower-is-better stats are inverted automatically before weighting.
+- Starter templates such as *Balanced efficiency*, *Offense first* and *Defense first*
+- Warnings when a ranking counts the same thing twice: duplicate stats, stats from the same family, highly correlated pairs, stats that cancel each other out, or stats missing for many teams
+- A live top-25 preview while you adjust weights
+- A results page that breaks down each team's score by stat and shows how far it sits above or below the AP, Coaches and CFP polls
+- Visibility settings: *public* (listed for everyone on the instance) or *link only* (unlisted, opened only by permalink)
+- Permanent share links, plus a gallery of public rankings that others can copy and build on
+
+### Predictive models and forward tracking
+- Turn any ranking into a predictive model with a home-field advantage in points. The advantage is dropped for neutral-site games.
+- Each model predicts a winner, a margin and a win probability for every game
+- **No hindsight:** a scheduled job locks every pick before kickoff, along with the betting line and poll ranks known at that moment. A pick can never be created or changed after kickoff.
+- **Models can't be edited once they start:** after a model's first pick locks, its recipe is frozen. Changing it creates a new version (v2, v3 and so on), and the old version keeps its record.
+- Picks are graded automatically after each data sync, and regraded if a final score is corrected
+- Cancelled and postponed games are handled, and every lock, void and regrade is recorded in an audit log that can't be edited
+
+### Evaluation and leaderboards for models
+- **Metrics:**
+  - straight-up accuracy
+  - straight-up accuracy in close games (Vegas spread of 7 points or fewer)
+  - record when disagreeing with Vegas
+  - optional calibration scores (Brier score, log loss, margin error)
+- **Baselines:** every model is measured against the Vegas favorite and against picking the higher-ranked AP or CFP team, using only the games both picked, so the comparison is fair
+- **Model scorecard:** summary numbers next to each baseline, a chart of cumulative accuracy by week, upcoming locked picks, and a log of every graded game
+- **Model leaderboard:** grouped by owner, with a minimum number of graded games to qualify. The minimum is lower on small friends-only instances and higher on public ones.
+- Optional backtests on past seasons, kept separate from forward results and never counted on the leaderboard
+
+### Profiles, matchups and exports
+- Team and player profile pages with percentile bars, game logs, home/away and conference splits, and weekly trend charts
+- A side-by-side comparison of any two teams, with an optional projection from one of your models
+- CSV and JSON exports of leaderboards, rankings and game logs, streamed so large exports don't load into memory
+- Search for teams and players
+
+### Accounts and sharing
+- Three registration modes: invite only (the default), open, or disabled
+- Hosts create single-use or multi-use invite links that can expire or be revoked
+- On a fresh install the host claims the admin account, either from environment variables or from a one-time setup screen
+- Nothing depends on email, so no mail server is needed
+
+### Running your own instance
+- One `docker compose up -d` starts everything. On startup the container waits for the database, runs migrations and loads its reference data with no manual steps.
+- Images are published to GitHub Container Registry for `linux/amd64` and `linux/arm64`, so it runs on a regular PC, a Raspberry Pi or an Apple Silicon Mac
+- Works on localhost, on a home network, over Tailscale, or behind Caddy, nginx or Traefik. You set one `APP_BASE_URL` variable and the security settings follow from it.
+- **Protecting the free tier:**
+  - by default only the current season syncs
+  - in-season updates run weekly, scheduled to use under 60% of the monthly limit
+  - pulling past seasons is optional and shows how many API calls it will cost before it runs
+  - an admin dashboard tracks the API calls you have left
+- **Admin dashboard:** API usage, sync history, background worker health and data-quality warnings
+- Optional daily database backups, and error reporting only if you turn it on
+
+## Planned setup
+
+Once v1.0 is released, setup will look roughly like this:
+
+```bash
+# Get compose.yaml from the release, then:
+echo "APP_BASE_URL=http://localhost:8000" > .env
+echo "CFBD_API_KEY=your-key-here" >> .env   # optional; you can also add it later in the admin
+docker compose up -d
+```
+
+Open `http://localhost:8000`, claim the admin account, and the first sync starts. You can get a free API key from [collegefootballdata.com](https://collegefootballdata.com).
+
+## Tech stack
+
+| Area | Choice |
+| --- | --- |
+| Backend | Python 3.14, Django 6.0 (template partials, built-in CSP, Tasks framework) |
+| Data | PostgreSQL, Redis |
+| Frontend | TypeScript 7.0 and Tailwind CSS, compiled into the image at build time |
+| Tooling | uv, ruff, ty (strict), pytest-django, Playwright for end-to-end tests |
+| Distribution | Multi-stage Docker image on GHCR, one image for the web, worker and scheduler roles |
+
+## Roadmap
+
+| Milestone | What it delivers |
+| --- | --- |
+| M0 Foundation | Repo, CI, Docker image, configuration, security, user model |
+| M1 Data | CFBD sync, API usage tracking, accounts and invites |
+| M2 Leaderboards | Team and player leaderboards, including on mobile |
+| M3 Rankings | Ranking builder, poll comparisons, sharing |
+| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard |
+| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups |
+| M6 v1.0 | Docs, end-to-end and accessibility testing, release |
+
+The full plan, with acceptance criteria for each issue, is in [`docs/PLAN.md`](docs/PLAN.md).
+
+## Contributing
+
+Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md).
+
+## Acknowledgements
+
+Data is provided by [CollegeFootballData.com](https://collegefootballdata.com). This project is not affiliated with CFBD, the AP, the Coaches Poll or the College Football Playoff.
