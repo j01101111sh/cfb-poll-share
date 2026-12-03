@@ -1,0 +1,57 @@
+"""Project-wide pytest fixtures and plugins.
+
+See ``docs/testing.md`` for how the suite is set up: PostgreSQL, no network,
+factories, recorded CFBD responses, the frozen clock and task backends.
+"""
+
+from collections.abc import Callable, Generator
+from datetime import datetime
+from typing import Any
+
+import pytest
+import time_machine
+from pytest_django.fixtures import Settings
+
+from core.tests.support.cfbd_fixtures import JSONValue, load_cfbd_fixture
+from core.tests.support.clock import DEFAULT_FROZEN_AT, frozen_clock
+from core.tests.support.task_backends import (
+    DUMMY_BACKEND,
+    default_backend,
+    dummy_results,
+)
+
+pytest_plugins = ["core.tests.support.coverage_gate"]
+
+
+@pytest.fixture
+def cfbd_fixture() -> Callable[[str], JSONValue]:
+    """Return a loader for recorded CFBD responses, by name without ``.json``."""
+    return load_cfbd_fixture
+
+
+@pytest.fixture
+def frozen_now() -> Generator[datetime]:
+    """Freeze the clock at ``DEFAULT_FROZEN_AT`` and yield that aware datetime."""
+    with frozen_clock(DEFAULT_FROZEN_AT):
+        yield DEFAULT_FROZEN_AT
+
+
+@pytest.fixture
+def clock() -> Generator[time_machine.Traveller]:
+    """Freeze the clock at ``DEFAULT_FROZEN_AT`` and yield the traveller.
+
+    Call ``clock.move_to(...)`` or ``clock.shift(...)`` to move time on.
+    """
+    with frozen_clock(DEFAULT_FROZEN_AT) as traveller:
+        yield traveller
+
+
+@pytest.fixture
+def enqueued_tasks(settings: Settings) -> list[Any]:
+    """Swap in ``DummyBackend`` and return the live list of enqueued tasks.
+
+    Tasks run immediately by default in tests. Use this fixture when a test
+    asserts on what was enqueued (task, arguments, ``run_after``) instead.
+    """
+    settings.TASKS = {"default": {"BACKEND": DUMMY_BACKEND}}
+    return dummy_results(default_backend())

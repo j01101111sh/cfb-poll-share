@@ -18,13 +18,16 @@ dev = [
     "diff-cover>=11.0.5",
     "django-coverage-plugin>=3.2.2",
     "django-types>=0.24.0",
+    "factory-boy>=3.3.3",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",
+    "pytest-socket>=0.8.1",
     "pytest-xdist>=3.8.0",
     "pyyaml>=6.0.4",
     "ruff>=0.17.6",
+    "time-machine>=3.6.0",
     "ty>=1.0.0",
     "types-markdown>=3.11.4.20261128",
     "types-pyyaml>=6.0.12.20261122",
@@ -132,7 +135,13 @@ indent_size = 2
 indent_size = 2
 
 [tool.pytest.ini_options]
-addopts = "--ds=config.settings.test --reuse-db --cov --cov-report=html --cov-report=xml"
+# --disable-socket blocks network access in tests; PostgreSQL still works because
+# psycopg connects through libpq, not Python's socket module.
+addopts = "--ds=config.settings.test --reuse-db --cov --cov-report=html --cov-report=xml --disable-socket --allow-unix-socket"
+# Business logic in services/ is held to a higher bar than the project total
+# (see core/tests/support/coverage_gate.py).
+services_cov_include = "*/services/*"
+services_cov_fail_under = "90"
 python_files = [
     "test_*.py",
 ]
@@ -158,7 +167,7 @@ plugins = ["django_coverage_plugin"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-fail_under = 10
+fail_under = 85
 exclude_lines = [
     "pragma: no cover",
     "except Exception",
