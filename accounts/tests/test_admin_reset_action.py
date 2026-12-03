@@ -76,7 +76,7 @@ def test_members_and_anonymous_cannot_use_the_admin(client: Client, who: str) ->
         CHANGELIST, {"action": "create_reset_link", "_selected_action": ["1"]}
     )
     assert response.status_code == 302
-    assert "/admin/login/" in response["Location"]
+    assert reverse("admin:login") in response["Location"]
     assert PasswordResetLink.objects.count() == 0
 
 
