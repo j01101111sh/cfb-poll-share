@@ -1,0 +1,56 @@
+{
+  "frontend/src/main.ts": {
+    "file": "assets/main-D26Jiqou.js",
+    "name": "main",
+    "src": "frontend/src/main.ts",
+    "isEntry": true,
+    "imports": [
+      "_shared-Bx1yQ2aZ.js"
+    ],
+    "dynamicImports": [
+      "frontend/src/chart.ts"
+    ],
+    "css": [
+      "assets/main-Cq9aA1bB.css"
+    ]
+  },
+  "_shared-Bx1yQ2aZ.js": {
+    "file": "assets/shared-Bx1yQ2aZ.js",
+    "name": "shared",
+    "imports": [
+      "_util-Q7r8S9tU.js"
+    ],
+    "css": [
+      "assets/shared-Kk2LmN3o.css"
+    ]
+  },
+  "_util-Q7r8S9tU.js": {
+    "file": "assets/util-Q7r8S9tU.js",
+    "name": "util",
+    "imports": [
+      "_shared-Bx1yQ2aZ.js"
+    ]
+  },
+  "frontend/src/chart.ts": {
+    "file": "assets/chart-Zz9yX8wV.js",
+    "name": "chart",
+    "src": "frontend/src/chart.ts",
+    "isDynamicEntry": true,
+    "css": [
+      "assets/chart-Pp4qR5sT.css"
+    ]
+  },
+  "frontend/src/styles/main.css": {
+    "file": "assets/main-BoNrWLly.css",
+    "name": "main",
+    "names": [
+      "main.css"
+    ],
+    "src": "frontend/src/styles/main.css",
+    "isEntry": true
+  },
+  "frontend/src/img/logo.svg": {
+    "file": "assets/logo-H1i2J3k4.svg",
+    "src": "frontend/src/img/logo.svg"
+  }
+}

@@ -172,6 +172,12 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 
+# `npm run build` writes hashed bundles to static/dist/ (see vite.config.ts).
+STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Vite's manifest, read by the `frontend` template tags to find hashed files.
+FRONTEND_MANIFEST_PATH = BASE_DIR / "static" / "dist" / "manifest.json"
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
