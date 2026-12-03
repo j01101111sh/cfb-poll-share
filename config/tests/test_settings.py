@@ -65,7 +65,7 @@ def _load_prod_settings(overrides: dict[str, str]) -> subprocess.CompletedProces
 
 
 def test_tests_use_test_settings() -> None:
-    """pytest runs on the test settings module."""
+    """The test suite runs on the test settings module."""
     assert os.environ["DJANGO_SETTINGS_MODULE"] == "config.settings.test"
 
 
