@@ -10,6 +10,7 @@ from django.conf import settings
 BASE_DIR = Path(settings.BASE_DIR)
 WORKFLOW = BASE_DIR / ".github" / "workflows" / "publish.yml"
 SMOKE_TEST = BASE_DIR / ".github" / "scripts" / "smoke-test-image.sh"
+SMOKE_OVERRIDE = BASE_DIR / ".github" / "smoke" / "compose.override.yaml"
 # Tag rules the issue asks for: SemVer, latest on releases, edge on main, SHA.
 EXPECTED_TAG_RULES: tuple[str, ...] = (
     "type=semver,pattern={{version}}",
@@ -146,13 +147,46 @@ def test_each_platform_image_is_started_after_the_build() -> None:
     assert any(r.startswith("docker pull") for r in runs)
 
 
-def test_smoke_test_checks_architecture_and_healthz() -> None:
-    """The smoke test is executable and checks the arch and ``/healthz``."""
+def test_smoke_test_runs_compose_and_checks_the_served_pages() -> None:
+    """The smoke test is executable and runs the Compose stack's checks."""
     assert SMOKE_TEST.stat().st_mode & 0o111
     script = SMOKE_TEST.read_text()
     assert script.startswith("#!/usr/bin/env bash")
     assert "{{.Architecture}}" in script
-    assert "/healthz" in script
+    assert "compose.override.yaml" in script
+    # Readiness, login page, hashed static file with cache headers, admin redirect.
+    for expected in ("/readyz", "login_path", "immutable", "/admin/"):
+        assert expected in script
+
+
+def test_smoke_override_swaps_the_image_in_every_application_service() -> None:
+    """The override tests the exact image under test and never pulls a tag."""
+    services = yaml.safe_load(SMOKE_OVERRIDE.read_text())["services"]
+    assert set(services) == {"web", "worker", "scheduler"}
+    for service in services.values():
+        assert service["image"].startswith("${SMOKE_IMAGE:?")
+        assert service["pull_policy"] == "never"
+
+
+def test_smoke_test_logs_are_uploaded_when_a_step_fails() -> None:
+    """Logs from every service become a workflow artifact on failure."""
+    step = next(
+        s
+        for s in _jobs()["build"]["steps"]
+        if s.get("uses", "").startswith("actions/upload-artifact")
+        and s.get("if") == "failure()"
+    )
+    assert step["with"]["name"] == "smoke-logs-${{ matrix.arch }}"
+    assert step["with"]["path"] == "smoke-logs/"
+    script = SMOKE_TEST.read_text()
+    assert "logs --no-color" in script
+
+
+def test_smoke_test_files_trigger_pull_request_runs() -> None:
+    """Changing the stack or the smoke test re-runs the test on a pull request."""
+    paths = _triggers()["pull_request"]["paths"]
+    for expected in ("compose.yaml", ".github/smoke/**"):
+        assert expected in paths
 
 
 def test_every_job_has_a_timeout() -> None:
