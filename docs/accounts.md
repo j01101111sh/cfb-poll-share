@@ -143,5 +143,26 @@ An `Invite` is a bearer secret, stored like a password:
   which carries one message for all four;
 - `find_usable_invite` is the read-only check for showing the sign-up page.
 
+### Invite management page
+
+`/accounts/invites/` (nav drawer: "Invites") lets hosts create and revoke
+invites without the admin. It needs the `accounts.manage_invites` permission;
+superusers have it, and others get it from the admin (user or group
+permissions). Staff status alone is not enough. Signed-out visitors go to
+sign-in; signed-in users without the permission get a 403.
+
+- The form offers an expiry preset (1 day, 7 days, never), a number of uses
+  (1 to 1,000) and a note. "Never" is stored as a date 100 years out, because
+  `expires_at` is required.
+- The new link is built from `APP_BASE_URL` via `reverse("accounts:invite")` and
+  shown once, in the response to the create POST, with a copy button
+  (`frontend/src/copy.ts`). The response is `no-store`. Reloading or opening
+  the list later cannot show the token again, since only its hash is saved.
+- The list shows status (Active, Used up, Expired, Revoked), uses, expiry and
+  note. Revoke is a POST that sets `revoked_at`; it never removes accounts
+  already created from the invite.
+- Permission checks live in `accounts/services/invite_management.py`, not only
+  in the views.
+
 `Invite.created_by` and `User.invited_by` are cleared if the creator is
 deleted, so invitees keep their accounts and the history stays.

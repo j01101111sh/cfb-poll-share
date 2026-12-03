@@ -9,6 +9,7 @@ from django.conf import settings
 from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.db.models import F
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Invite, InviteRedemption, User
@@ -39,7 +40,7 @@ class IssuedInvite:
     @property
     def path(self) -> str:
         """Return the site-relative path of the invite page."""
-        return f"/accounts/invite/{self.token}/"
+        return reverse("accounts:invite", kwargs={"token": self.token})
 
     @property
     def url(self) -> str:
