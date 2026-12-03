@@ -84,7 +84,7 @@ should check, on the package's page under **Package settings**:
 ```sh
 docker pull ghcr.io/j01101111sh/cfb-poll-share:edge
 docker run --rm -p 8000:8000 -v cfb-data:/data \
-  -e ALLOWED_HOSTS=localhost \
+  -e APP_BASE_URL=http://localhost:8000 \
   -e DATABASE_URL=postgres://user:password@db-host:5432/cfb \
   -e REDIS_URL=redis://redis-host:6379/0 \
   ghcr.io/j01101111sh/cfb-poll-share:edge
