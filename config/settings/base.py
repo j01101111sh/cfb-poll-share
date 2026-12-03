@@ -36,6 +36,12 @@ ALLOWED_HOSTS: list[str] = env.get_list(
     required_in_prod=True,
 )
 
+SITE_NAME = env.get_str(
+    "SITE_NAME",
+    default="CFBD Ranker",
+    description="Display name shown in page titles and the site header.",
+)
+
 CSRF_TRUSTED_ORIGINS: list[str] = env.get_list(
     "CSRF_TRUSTED_ORIGINS",
     default=[],
