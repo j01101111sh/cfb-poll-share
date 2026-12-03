@@ -1,7 +1,8 @@
 # Sign-in and passwords
 
 Pages live under `/accounts/`: `login/`, `logout/` (POST only),
-`password/change/`, `password/reset/` (email flow) and `reset/<token>/`.
+`password/change/`, `password/reset/` (email flow), `reset/<token>/`, `signup/` and
+`invite/<token>/`.
 Business logic is in `accounts/services/`; views only translate requests.
 
 ## Rate limiting
@@ -46,6 +47,23 @@ links" admin page lists who got one and when.
 which emails a link to active accounts using that address and always answers
 the same way. Requests are limited to 5 per client IP per window. With no
 `EMAIL_URL`, those pages answer 404 and mail goes to the console log.
+
+## Registration mode
+
+`REGISTRATION_MODE` (a runtime setting: env, then admin, then default) decides
+who can join. `accounts.services.registration` answers; views subclass
+`RegistrationGatedView`, which checks the mode on every method, so a POST is
+refused as well as a GET.
+
+| Mode | `signup/` | `invite/<token>/` |
+| --- | --- | --- |
+| `invite_only` (default) | 403, "you need an invite" | allowed |
+| `open` | public form, signs the new user in | allowed |
+| `disabled` | 403, "signup is closed" | 403, "signup is closed" |
+
+Changes made in the admin apply on the next request. The sign-in page links to
+signup only in `open` mode. Until the invite model lands (E4-05, E4-07) no
+token is valid, so an allowed invite URL answers 404.
 
 ## Logging
 
