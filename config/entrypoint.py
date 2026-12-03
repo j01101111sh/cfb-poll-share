@@ -1,7 +1,8 @@
 """Container entrypoint: prepare the database, then become the requested role.
 
 Run as ``python -m config.entrypoint <role> [extra arguments]``, where role is
-``web``, ``worker`` or ``scheduler``. Extra arguments are passed on to the
+``web``, ``worker`` or ``scheduler``, or ``runserver`` for the development
+stack (``compose.dev.yaml``). Extra arguments are passed on to the
 role's command. The steps, in order:
 
 1. Pre-setup hooks (``PRE_SETUP_HOOKS``) run before Django loads its settings,
@@ -38,7 +39,10 @@ logger = logging.getLogger("config.entrypoint")
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 MANAGE_PY = BASE_DIR / "manage.py"
-ROLES: tuple[str, ...] = ("web", "worker", "scheduler")
+ROLES: tuple[str, ...] = ("web", "worker", "scheduler", "runserver")
+
+# Where the development server listens inside its container.
+RUNSERVER_ADDRESS = "0.0.0.0:8000"  # nosec B104  # inside the container; Compose publishes the port
 
 # Dotted paths of callables run before Django is set up, in order. They cannot
 # use settings or the database. A hook that finds the configuration unusable
@@ -94,6 +98,10 @@ def role_command(role: str, extra: Sequence[str], *, hostname: str) -> list[str]
             ]
         case "scheduler":
             base = [python, str(MANAGE_PY), "run_scheduler"]
+        case "runserver":
+            # Development only: Django's autoreloading server, with DEBUG from
+            # the dev settings that compose.dev.yaml selects.
+            base = [python, str(MANAGE_PY), "runserver", RUNSERVER_ADDRESS]
         case _:
             raise ValueError(
                 f"Unknown role {role!r}; expected one of {', '.join(ROLES)}"
