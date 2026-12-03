@@ -40,6 +40,7 @@ def build_logging_config(*, level: str, json_output: bool) -> dict[str, Any]:
         "filters": {
             "request_id": {"()": "core.log.filters.RequestIdFilter"},
             "redact_secrets": {"()": "core.log.filters.SecretRedactionFilter"},
+            "skip_health_checks": {"()": "core.log.filters.HealthCheckAccessFilter"},
         },
         "formatters": {
             "text": {"format": TEXT_FORMAT},
@@ -59,8 +60,10 @@ def build_logging_config(*, level: str, json_output: bool) -> dict[str, Any]:
             # records go through the same filters as everything else.
             "django": {"handlers": ["console"], "level": level, "propagate": False},
             # runserver's access log, which includes paths such as invite links.
+            # Successful health probes are dropped (see HealthCheckAccessFilter).
             "django.server": {
                 "handlers": ["console"],
+                "filters": ["skip_health_checks"],
                 "level": "INFO",
                 "propagate": False,
             },
