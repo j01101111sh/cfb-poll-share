@@ -1,29 +1,40 @@
-{% load frontend %}<!DOCTYPE html>
+{% load frontend %}
+
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}{{ site_name }}{% endblock title %}</title>
-    {% block meta %}{% endblock meta %}
-    {% frontend_entry "frontend/src/styles/main.css" %}
-    {% frontend_entry "frontend/src/main.ts" %}
-  </head>
-  <body class="min-h-screen bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
-    <a href="#main"
-       class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-white focus:px-4 focus:text-slate-900 focus:shadow-lg">Skip to content</a>
-    <header class="border-b border-slate-200 dark:border-slate-800">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-4">
-        <a href="{% url 'core:home' %}"
-           class="inline-flex min-h-11 items-center text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{{ site_name }}</a>
-      </div>
-    </header>
-    <main id="main">
-      {% block content %}{% endblock content %}
-    </main>
-    <footer class="border-t border-slate-200 dark:border-slate-800">
-      <div class="mx-auto max-w-5xl px-4 py-8 text-sm text-slate-600 dark:text-slate-400">
-        {% block footer %}{% endblock footer %}
-      </div>
-    </footer>
-  </body>
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>
+            {% block title %}
+                {{ site_name }}
+            {% endblock title %}
+        </title>
+        <meta name="description"
+              content="{{ page_description|default:'Self-hosted college football stats, rankings and predictions.' }}" />
+        <meta name="keywords"
+              content="college football, stats, leaderboards, rankings, predictions" />
+        {% frontend_entry "frontend/src/styles/main.css" %}
+        {% frontend_entry "frontend/src/main.ts" %}
+    </head>
+    <body class="min-h-screen bg-white text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+        <a href="#main"
+           class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-md focus:bg-white focus:px-4 focus:text-slate-900 focus:shadow-lg">Skip to content</a>
+        <header class="border-b border-slate-200 dark:border-slate-800">
+            <div class="mx-auto flex max-w-5xl items-center justify-between px-4">
+                <a href="{% url 'core:home' %}"
+                   class="inline-flex min-h-11 items-center text-lg font-bold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">{{ site_name }}</a>
+            </div>
+        </header>
+        <main id="main">
+            {% block content %}
+            {% endblock content %}
+        </main>
+        <footer class="border-t border-slate-200 dark:border-slate-800">
+            <div class="mx-auto max-w-5xl px-4 py-8 text-sm text-slate-600 dark:text-slate-400">
+                {% block footer %}
+                {% endblock footer %}
+            </div>
+        </footer>
+    </body>
 </html>

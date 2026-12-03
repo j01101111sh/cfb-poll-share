@@ -9,7 +9,7 @@ from django.contrib.auth.models import User
 from django.test import Client, override_settings
 from django.urls import reverse
 
-from core.services.home_content import FEATURES, STEPS
+from core.services.home_content import DESCRIPTION, FEATURES, STEPS
 
 FIXTURE = Path(__file__).parent / "fixtures" / "frontend_manifest.json"
 
@@ -51,7 +51,7 @@ def test_anonymous_visitor_sees_home(client: Client) -> None:
 @pytest.mark.django_db
 def test_signed_in_user_sees_home(client: Client) -> None:
     """A signed-in user who owns nothing gets the same page."""
-    user = User.objects.create_user(username="owner", password="pw")
+    user = User.objects.create_user(username="owner")
     client.force_login(user)
     assert "What you can do" in get_home(client)
 
@@ -59,8 +59,8 @@ def test_signed_in_user_sees_home(client: Client) -> None:
 @pytest.mark.django_db
 def test_other_user_sees_home(client: Client) -> None:
     """A second, unrelated user gets the same page; nothing on it is per-user."""
-    User.objects.create_user(username="owner", password="pw")
-    other = User.objects.create_user(username="other", password="pw")
+    User.objects.create_user(username="owner")
+    other = User.objects.create_user(username="other")
     client.force_login(other)
     assert "What you can do" in get_home(client)
 
@@ -75,7 +75,9 @@ def test_staff_user_sees_home(admin_client: Client) -> None:
 def test_site_name_comes_from_setting(client: Client) -> None:
     """The title, header and copy use ``SITE_NAME``, not a hard-coded name."""
     html = get_home(client)
-    assert re.search(r"<title>Saturday Lab: [^<]+</title>", html)
+    title = re.search(r"<title>(.*?)</title>", html, flags=re.S)
+    assert title is not None
+    assert title.group(1).split()[:2] == ["Saturday", "Lab:"]
     assert html.count("Saturday Lab") >= 3
     assert "CFBD Ranker" not in html
 
@@ -114,3 +116,9 @@ def test_home_has_no_inline_script_or_style(client: Client) -> None:
     assert "<style" not in html
     assert not re.search(r"\sstyle=", html)
     assert not re.search(r"\son[a-z]+=", html)
+
+
+def test_home_has_meta_description(client: Client) -> None:
+    """The page describes itself for search results and link previews."""
+    pattern = rf'name="description"\s+content="{re.escape(DESCRIPTION)}"'
+    assert re.search(pattern, get_home(client))

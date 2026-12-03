@@ -57,6 +57,12 @@ class Step:
     detail: str
 
 
+# Shown in the page's meta description, for search results and link previews.
+DESCRIPTION = (
+    "Self-hosted college football stats: leaderboards, custom weighted rankings, "
+    "and predictions that lock before kickoff and are graded against Vegas and the polls."
+)
+
 FEATURES: tuple[Feature, ...] = (
     Feature(
         slug="leaderboards",
