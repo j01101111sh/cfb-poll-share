@@ -1,0 +1,61 @@
+# Continuous integration
+
+One GitHub Actions workflow, `.github/workflows/ci.yml`, gates every pull
+request and runs again on every push to `main`.
+
+## Jobs
+
+| Check (job name) | What it runs                                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `ruff`           | `ruff check` and `ruff format --check` over the whole repository                                                                 |
+| `ty`             | `ty check` in strict mode (settings in `pyproject.toml`)                                                                         |
+| `pytest`         | `manage.py check`, the migration check and `pytest`, with PostgreSQL 16 and Redis 7 service containers and the coverage gates    |
+| `frontend`       | `npm ci`, `npm run typecheck` and `npm run build`                                                                                |
+| `pre-commit`     | every other pre-commit hook on all files (ruff, ruff-format and ty are skipped because they have their own jobs)                 |
+
+The jobs run in parallel. Each has a timeout of 10 minutes (15 for
+`pytest`), and a clean-cache run is expected to finish in under 10 minutes.
+
+## Caching and cancellation
+
+- `astral-sh/setup-uv` caches uv downloads (`enable-cache: true`), keyed on
+  `uv.lock`. Every Python job installs with `uv sync --frozen`, so a stale
+  lockfile fails instead of resolving again.
+- `actions/setup-node` caches npm downloads, keyed on `package-lock.json`.
+- The `pre-commit` job caches hook environments, keyed on
+  `.pre-commit-config.yaml`.
+- A newer push to a pull request cancels that pull request's older run. Runs
+  on `main` are never cancelled, so every merge commit gets a full result.
+
+## Required status checks for `main`
+
+Branch protection is set by a repository admin under **Settings → Branches**
+(or **Settings → Rules → Rulesets**). Protect `main` with these settings:
+
+- Require a pull request before merging.
+- Require status checks to pass, and require branches to be up to date
+  before merging.
+- Required checks, from the "GitHub Actions" source:
+  - `ruff`
+  - `ty`
+  - `pytest`
+  - `frontend`
+  - `pre-commit`
+
+A check only appears in the picker after it has run once, so open or update
+a pull request first. The check names are the jobs' `name` values. Renaming
+a job removes its old check, and a required check that never reports blocks
+every merge, so update branch protection in the same change.
+`core/tests/test_ci_workflow.py` fails if a job listed here goes missing.
+
+## Running the same checks locally
+
+```sh
+uv run ruff check . && uv run ruff format --check .
+uv run ty check
+uv run python manage.py check
+uv run python manage.py makemigrations --check --dry-run
+uv run pytest
+npm run typecheck && npm run build
+uv run pre-commit run --all-files
+```

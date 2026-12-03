@@ -1,0 +1,142 @@
+"""Tests that the CI workflow keeps the jobs and settings E1-05 set up."""
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from django.conf import settings
+
+BASE_DIR = Path(settings.BASE_DIR)
+WORKFLOW = BASE_DIR / ".github" / "workflows" / "ci.yml"
+# Status checks that branch protection requires on main (docs/ci.md).
+REQUIRED_CHECKS: tuple[str, ...] = ("ruff", "ty", "pytest", "frontend", "pre-commit")
+# Hooks with a dedicated job, so the pre-commit job must not run them twice.
+HOOKS_WITH_OWN_JOB: tuple[str, ...] = ("ruff", "ruff-format", "ty")
+
+
+def _workflow() -> dict[str, Any]:
+    """Return the parsed CI workflow."""
+    return yaml.safe_load(WORKFLOW.read_text())
+
+
+def _jobs() -> dict[str, dict[str, Any]]:
+    """Return the workflow's jobs, keyed by job id."""
+    return _workflow()["jobs"]
+
+
+def _run_commands(job: dict[str, Any]) -> list[str]:
+    """Return the ``run`` command of every step in ``job``."""
+    return [step["run"] for step in job["steps"] if "run" in step]
+
+
+def _uses(job: dict[str, Any]) -> list[dict[str, Any]]:
+    """Return the steps of ``job`` that call an action."""
+    return [step for step in job["steps"] if "uses" in step]
+
+
+def _triggers() -> dict[str, Any]:
+    """Return the workflow triggers.
+
+    PyYAML reads the bare ``on`` key as the boolean ``True`` (YAML 1.1), so
+    both spellings are accepted.
+    """
+    workflow = _workflow()
+    return workflow.get("on", workflow.get(True))
+
+
+def test_runs_on_pull_requests_and_main() -> None:
+    """Every pull request and every push to main is checked."""
+    triggers = _triggers()
+    assert "pull_request" in triggers
+    assert triggers["push"]["branches"] == ["main"]
+
+
+@pytest.mark.parametrize("check", REQUIRED_CHECKS)
+def test_required_check_is_a_job_name(check: str) -> None:
+    """Each documented required check is the display name of exactly one job."""
+    names = [job.get("name", job_id) for job_id, job in _jobs().items()]
+    assert names.count(check) == 1
+
+
+def test_required_checks_are_documented() -> None:
+    """``docs/ci.md`` lists every required check for branch protection."""
+    doc = (BASE_DIR / "docs" / "ci.md").read_text()
+    for check in REQUIRED_CHECKS:
+        assert f"`{check}`" in doc
+
+
+def test_superseded_pull_request_runs_are_cancelled() -> None:
+    """A newer push to a PR cancels the older run, but runs on main finish."""
+    concurrency = _workflow()["concurrency"]
+    assert "github.ref" in concurrency["group"]
+    assert concurrency["cancel-in-progress"] == (
+        "${{ github.event_name == 'pull_request' }}"
+    )
+
+
+def test_every_job_has_a_timeout() -> None:
+    """A hung job fails instead of running for the six-hour default."""
+    for job in _jobs().values():
+        assert 0 < job["timeout-minutes"] <= 15
+
+
+def test_ruff_job_checks_lint_and_format() -> None:
+    """The ruff job runs the linter and the format check over the whole repo."""
+    commands = _run_commands(_jobs()["ruff"])
+    assert any(cmd.startswith("uv run ruff check") for cmd in commands)
+    assert any(cmd.startswith("uv run ruff format --check") for cmd in commands)
+
+
+def test_ty_job_runs_strict_type_check() -> None:
+    """The ty job runs ``ty check``; strictness comes from ``pyproject.toml``."""
+    assert any(
+        cmd.startswith("uv run ty check") for cmd in _run_commands(_jobs()["ty"])
+    )
+
+
+def test_pytest_job_has_postgres_and_redis() -> None:
+    """The test job runs against PostgreSQL and Redis service containers."""
+    job = _jobs()["pytest"]
+    images = {service["image"].split(":")[0] for service in job["services"].values()}
+    assert {"postgres", "redis"} <= images
+    assert job["env"]["DATABASE_URL"].startswith("postgres://")
+    assert job["env"]["REDIS_URL"].startswith("redis://")
+
+
+def test_pytest_job_runs_django_checks_and_tests() -> None:
+    """The test job runs the system check, migration check and pytest."""
+    commands = _run_commands(_jobs()["pytest"])
+    assert "uv run python manage.py makemigrations --check --dry-run" in commands
+    assert any(cmd.startswith("uv run python manage.py check") for cmd in commands)
+    assert "uv run pytest" in commands
+
+
+def test_frontend_job_type_checks_and_builds() -> None:
+    """The frontend job type-checks and builds the bundle with a cached npm."""
+    job = _jobs()["frontend"]
+    assert _run_commands(job) == ["npm ci", "npm run typecheck", "npm run build"]
+    node = next(s for s in _uses(job) if s["uses"].startswith("actions/setup-node"))
+    assert node["with"]["cache"] == "npm"
+
+
+def test_python_jobs_use_locked_cached_uv() -> None:
+    """Every job that installs Python packages uses the uv cache and the lockfile."""
+    for job_id, job in _jobs().items():
+        uv_steps = [s for s in _uses(job) if s["uses"].startswith("astral-sh/setup-uv")]
+        if not uv_steps:
+            continue
+        assert uv_steps[0]["with"]["enable-cache"] is True, job_id
+        assert "uv sync --frozen" in _run_commands(job), job_id
+
+
+def test_pre_commit_job_skips_hooks_with_own_job() -> None:
+    """The pre-commit job does not repeat the ruff and ty jobs."""
+    step = next(
+        s
+        for s in _jobs()["pre-commit"]["steps"]
+        if "pre-commit run" in s.get("run", "")
+    )
+    assert "--all-files" in step["run"]
+    skipped = set(step["env"]["SKIP"].split(","))
+    assert set(HOOKS_WITH_OWN_JOB) <= skipped
