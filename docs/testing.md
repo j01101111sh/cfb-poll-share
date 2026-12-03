@@ -1,0 +1,92 @@
+# Testing
+
+The suite runs with `uv run pytest`. It needs a PostgreSQL server reachable
+through `DATABASE_URL` (the default is
+`postgres://postgres:postgres@localhost:5432/cfb`); the dev Compose stack
+provides one. pytest-django creates and reuses a `test_` database, so the
+settings module is `config.settings.test` and nothing else needs configuring.
+
+## What every run enforces
+
+- **PostgreSQL, never SQLite.** `config/tests/test_settings.py` fails if the
+  test database is anything else.
+- **No network.** `addopts` passes `--disable-socket --allow-unix-socket` to
+  [pytest-socket](https://github.com/miketheman/pytest-socket). Opening an
+  internet socket or resolving a host name raises `SocketBlockedError`.
+  PostgreSQL still works because the test settings resolve the database host
+  once while loading (`config.database.pin_host_address`) and hand libpq the
+  address as `hostaddr`.
+- **Coverage.** The run fails below 85% of lines overall
+  (`[tool.coverage.report] fail_under`) or below 90% of lines in any
+  `services/` package (`services_cov_fail_under`, checked by
+  `core/tests/support/coverage_gate.py` after pytest-cov saves its data).
+  Running a subset of the tests will usually fail these gates; add `--no-cov`
+  while iterating.
+
+## Factories
+
+Every model has a [factory_boy](https://factoryboy.readthedocs.io/) factory in
+its app's `tests/factories/` package, one module per model, exported from the
+package `__init__`. `core/tests/test_factories.py` fails when a model in a
+domain app (or the user model) has no factory, and checks that each factory
+saves two distinct rows that pass `full_clean()`.
+
+```python
+from accounts.tests.factories import UserFactory
+
+owner = UserFactory.create()
+staff = UserFactory.create(staff=True)
+admin = UserFactory.create(superuser=True)
+```
+
+Factory users share the password in `accounts.tests.factories.user.DEFAULT_PASSWORD`,
+so `client.login(username=user.username, password=DEFAULT_PASSWORD)` works.
+
+## Recorded CFBD responses
+
+Tests never call the CollegeFootballData API. Recorded response bodies live in
+`core/tests/fixtures/cfbd/` as JSON, one file per response. Load one by name:
+
+```python
+def test_parses_games(cfbd_fixture):
+    games = cfbd_fixture("games_example")
+```
+
+or call `core.tests.support.cfbd_fixtures.load_cfbd_fixture` directly. The
+folder's README explains how to record a new response.
+
+## Frozen clock
+
+Locks, schedules and season boundaries are tested on a frozen clock, built on
+[time-machine](https://github.com/adamchainz/time-machine). Time does not tick
+while frozen.
+
+- `frozen_now` fixture: freezes at `DEFAULT_FROZEN_AT` (2026-09-05 16:00 UTC)
+  and yields that datetime.
+- `clock` fixture: freezes at the same instant and yields the traveller, so a
+  test can `clock.shift(timedelta(hours=3))` or `clock.move_to(kickoff)`.
+- `core.tests.support.clock.frozen_clock(at)`: a context manager for any aware
+  instant. Naive datetimes are refused.
+
+## Tasks
+
+The test settings run tasks with Django's `ImmediateBackend`, so `enqueue()`
+runs the task in-process and the result is available at once. When a test
+asserts on *what was enqueued* (task, arguments, `run_after`) instead, request
+the `enqueued_tasks` fixture: it swaps in `DummyBackend` for that test and
+returns the live list of results.
+
+```python
+def test_lock_is_scheduled_at_kickoff(enqueued_tasks):
+    schedule_lock(game)
+    assert enqueued_tasks[0].task.run_after == game.kickoff
+```
+
+Tests about django-tasks-db itself (the scheduler, the stale-task reaper, the
+prune) switch to it with `override_settings(TASKS=DATABASE_TASKS)` and can
+insert rows with `make_db_task_result()`, both from
+`core.tests.support.task_backends`. Test-only tasks live in
+`core.tests.support.sample_tasks`.
+
+django-types has no stubs for `django.tasks` yet; `typings/django-stubs/tasks/`
+provides them, so no `ty` suppressions are needed.

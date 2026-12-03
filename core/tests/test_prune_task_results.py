@@ -8,7 +8,11 @@ from django.test import override_settings
 from django_tasks_db.models import DBTaskResult
 
 from core.tasks.prune_task_results import prune_task_results
-from core.tests.db_tasks import DATABASE_TASKS, AnyDBTaskResult, make_db_task_result
+from core.tests.support.task_backends import (
+    DATABASE_TASKS,
+    AnyDBTaskResult,
+    make_db_task_result,
+)
 
 pytestmark = pytest.mark.django_db
 

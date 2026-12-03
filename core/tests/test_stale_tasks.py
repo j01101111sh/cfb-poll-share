@@ -8,7 +8,7 @@ from django.test import override_settings
 
 from core.services.stale_tasks import WORKER_LOST, fail_stale_running_tasks
 from core.tasks.fail_stale_tasks import fail_stale_tasks
-from core.tests.db_tasks import AnyDBTaskResult, make_db_task_result
+from core.tests.support.task_backends import AnyDBTaskResult, make_db_task_result
 
 pytestmark = pytest.mark.django_db
 

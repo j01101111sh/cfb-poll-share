@@ -17,8 +17,8 @@ from core.models import ScheduleState
 from core.services import scheduler
 from core.services.scheduler import run_forever, tick
 from core.services.schedules import Daily, Every, RecurringJob
-from core.tests.db_tasks import DATABASE_TASKS
-from core.tests.sample_tasks import noop, other_noop
+from core.tests.support.sample_tasks import noop, other_noop
+from core.tests.support.task_backends import DATABASE_TASKS
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("database_tasks")]
 
@@ -45,7 +45,7 @@ def _make_due(name: str, due_at: datetime) -> None:
     ScheduleState.objects.filter(name=name).update(next_run_at=due_at)
 
 
-def _enqueued(task_path: str = "core.tests.sample_tasks.noop") -> int:
+def _enqueued(task_path: str = "core.tests.support.sample_tasks.noop") -> int:
     """Count task rows enqueued for ``task_path``."""
     return DBTaskResult.objects.filter(task_path=task_path).count()
 
@@ -69,7 +69,9 @@ def test_due_job_is_enqueued_once_and_moves_to_next_slot() -> None:
     assert tick(jobs, due_at) == []
 
     state = ScheduleState.objects.get(name="test.noop")
-    task_row = DBTaskResult.objects.get(task_path="core.tests.sample_tasks.noop")
+    task_row = DBTaskResult.objects.get(
+        task_path="core.tests.support.sample_tasks.noop"
+    )
     assert state.next_run_at == datetime(2026, 12, 3, 6, 25, tzinfo=UTC)
     assert state.last_enqueued_at == due_at
     assert state.last_task_id == str(task_row.id)
@@ -144,7 +146,7 @@ def test_jobs_removed_from_code_are_ignored() -> None:
     tick(_jobs(NOOP_JOB, OTHER_JOB), NOW)
     _make_due("test.other", NOW)
     assert tick(_jobs(NOOP_JOB), NOW) == []
-    assert _enqueued("core.tests.sample_tasks.other_noop") == 0
+    assert _enqueued("core.tests.support.sample_tasks.other_noop") == 0
 
 
 def test_run_forever_ticks_until_stopped(monkeypatch: pytest.MonkeyPatch) -> None:

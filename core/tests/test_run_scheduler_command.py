@@ -10,7 +10,7 @@ from django.test import override_settings
 from core.management.commands import run_scheduler
 from core.models import ScheduleState
 from core.services.schedules import RecurringJob
-from core.tests.db_tasks import DATABASE_TASKS
+from core.tests.support.task_backends import DATABASE_TASKS
 
 
 @pytest.mark.django_db

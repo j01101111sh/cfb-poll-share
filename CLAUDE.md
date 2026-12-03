@@ -45,6 +45,7 @@ Run tests, ruff, ty and the migration check before every push. If a command does
 - Migrations and startup hooks (seeds, admin bootstrap) must be idempotent.
 
 ## Tests
+- Setup, fixtures and helpers (factories, recorded CFBD responses, frozen clock, task backends) are described in `docs/testing.md`.
 - Every feature ships with pytest-django tests in the same PR. Never delete, skip or weaken an existing test to make it pass.
 - Tests never touch the network. CFBD responses come from recorded JSON fixtures.
 - Time-dependent logic (locks, schedules, season boundaries) is tested on a frozen clock.

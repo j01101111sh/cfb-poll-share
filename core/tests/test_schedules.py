@@ -14,7 +14,7 @@ from core.services.schedules import (
     Weekly,
     load_recurring_jobs,
 )
-from core.tests.sample_tasks import noop
+from core.tests.support.sample_tasks import noop
 
 NEW_YORK = "America/New_York"
 
