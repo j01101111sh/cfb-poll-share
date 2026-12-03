@@ -135,3 +135,16 @@ def test_prod_starts_with_required_variables_and_disables_debug() -> None:
     result = _load_prod_settings(VALID_PROD_ENV)
     assert result.returncode == 0, result.stderr
     assert "DEBUG False" in result.stdout
+
+
+def test_base_settings_use_the_database_task_backend() -> None:
+    """Production-like settings run tasks through django-tasks-db on three queues."""
+    base = importlib.import_module("config.settings.base")
+    assert base.TASKS["default"]["BACKEND"] == "django_tasks_db.DatabaseBackend"
+    assert base.TASKS["default"]["QUEUES"] == ["default", "sync", "locks"]
+    assert "django_tasks_db" in base.INSTALLED_APPS
+
+
+def test_every_queue_has_a_running_timeout() -> None:
+    """The stale-task reaper knows a timeout for each configured queue."""
+    assert set(settings.TASK_RUNNING_TIMEOUT_MINUTES) == set(settings.TASK_QUEUES)
