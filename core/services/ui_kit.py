@@ -41,11 +41,14 @@ SAMPLE_NAV: tuple[NavEntry, ...] = (
 )
 
 COLUMNS: tuple[Column, ...] = (
-    Column(label="Rank", numeric=True),
-    Column(label="Team"),
-    Column(label="Conference"),
+    Column(label="Rank", numeric=True, frozen=True),
+    Column(label="Team", frozen=True),
     Column(label="Points per game", numeric=True),
     Column(label="Yards per play", numeric=True),
+    Column(label="Points allowed", numeric=True),
+    Column(label="Turnover margin", numeric=True),
+    Column(label="Conference", secondary=True),
+    Column(label="Third-down rate", numeric=True, secondary=True),
 )
 
 
@@ -74,9 +77,12 @@ def _sample_rows() -> list[tuple[object, ...]]:
         (
             rank,
             name,
-            conference.title(),
             f"{45 - rank * 0.7:.1f}",
             f"{7.4 - rank * 0.06:.2f}",
+            f"{14 + rank * 0.9:.1f}",
+            f"{12 - rank}",
+            conference.title(),
+            f"{52 - rank * 0.8:.1f}%",
         )
         for rank, (name, conference) in enumerate(_SAMPLE_TEAMS, start=1)
     ]
@@ -96,7 +102,7 @@ def build_samples(query: QueryDict, path: str) -> UiKitSamples:
             row
             for row in rows
             if search in str(row[1]).lower()
-            and (not conference or str(row[2]).lower() == conference)
+            and (not conference or str(row[6]).lower() == conference)
         ]
     page = Paginator(rows, PAGE_SIZE).get_page(query.get("page"))
     table = build_table(
@@ -105,6 +111,7 @@ def build_samples(query: QueryDict, path: str) -> UiKitSamples:
         rows=page.object_list,
         empty_title="No teams match",
         empty_message="Try a different search or conference.",
+        table_id="sample-teams",
     )
     empty_table = build_table(
         caption="Sample table with no rows",
@@ -112,6 +119,7 @@ def build_samples(query: QueryDict, path: str) -> UiKitSamples:
         rows=[],
         empty_title="No games yet",
         empty_message="Stats appear here after the first sync.",
+        table_id="sample-empty",
     )
     return UiKitSamples(
         filter_form=form,

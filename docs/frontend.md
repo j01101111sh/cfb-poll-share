@@ -73,7 +73,7 @@ Reusable partials live in `core/templates/ui/`. Include one with its
 
 | Partial | Use |
 | --- | --- |
-| `ui/data_table.html#data_table` | A `Table` from `core.services.tables.build_table()`; scrolls sideways in its own region and shows the empty state when there are no rows. `#data_table_rows` renders only the body rows. |
+| `ui/data_table.html#data_table` | A `Table` from `core.services.tables.build_table()`; scrolls sideways in its own region, keeps frozen columns in view, tucks secondary columns into a row drawer, and shows the empty state when there are no rows. `#data_table_rows` renders only the body rows. See [Mobile table pattern](#mobile-table-pattern). |
 | `ui/pagination.html#pagination` | Previous and next links for a `Page` (`page_obj`), keeping other query parameters. |
 | `ui/filter_bar.html#filter_bar` | A GET form of filters (`filter_form`) with Apply and Reset. |
 | `ui/drawer.html#drawer` | An off-canvas drawer built on the `popover` attribute, so it needs no script. |
@@ -83,6 +83,34 @@ Reusable partials live in `core/templates/ui/`. Include one with its
 ```django
 {% include "ui/data_table.html#data_table" with table=table %}
 ```
+
+### Mobile table pattern
+
+Describe the columns with `Column` and pass a unique `table_id`:
+
+```python
+build_table(
+    caption="Team stats",
+    table_id="team-stats",
+    columns=(
+        Column(label="Rank", numeric=True, frozen=True),
+        Column(label="Team", frozen=True, sort_href="?sort=team"),
+        Column(label="Points per game", numeric=True),
+        Column(label="Conference", secondary=True),
+    ),
+    rows=rows,
+)
+```
+
+- `frozen`: at most two leading columns (rank, then name) stay put while the
+  rest scrolls sideways. They have fixed widths (`w-12` and `w-40`) so the
+  second can stick right after the first.
+- `secondary`: the column leaves the row and appears, with its label, in a
+  drawer row. The toggle button (44×44 px, `aria-expanded`, `aria-controls`)
+  sits in the last frozen cell. Without JavaScript the buttons are hidden and
+  every drawer is shown. `frontend/src/table-drawers.ts` handles the clicks.
+- `sort_href` and `sort_direction`: the heading becomes a plain link (at
+  least 44×44 px) and carries `aria-sort`. The view builds the URLs.
 
 ### Design tokens
 
