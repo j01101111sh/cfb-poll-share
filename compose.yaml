@@ -1,0 +1,110 @@
+# The stack that self-hosters run: `docker compose up -d`, then open
+# http://localhost:8000. See docs/compose.md for every variable used below.
+#
+# One image runs three roles (web, worker, scheduler) next to PostgreSQL and
+# Redis. Settings come from an optional .env file beside this one. The database
+# and cache addresses are fixed here, so a .env copied from .env.example for
+# local development cannot point the containers at localhost.
+
+name: cfb
+
+# Shared by the three application services.
+x-app: &app
+  # A fixed release tag, so `docker compose pull` never upgrades by surprise.
+  # Set IMAGE_TAG=latest in .env to opt in to every new release.
+  image: ghcr.io/j01101111sh/cfb-poll-share:${IMAGE_TAG:-0.1.0}
+  restart: unless-stopped
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    DATABASE_URL: postgres://${POSTGRES_USER:-cfb}:${POSTGRES_PASSWORD:-cfb}@postgres:5432/${POSTGRES_DB:-cfb}
+    REDIS_URL: redis://redis:6379/0
+    # Until APP_BASE_URL (E3-01) derives this, serve the local names by default.
+    ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+  volumes:
+    - app-data:/data
+  depends_on:
+    postgres:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "3"
+
+services:
+  web:
+    <<: *app
+    command: web
+    ports:
+      - ${HTTP_PORT:-8000}:8000
+    # Gunicorn gives in-flight requests 30 s (graceful_timeout) after SIGTERM.
+    stop_grace_period: 40s
+    # The image's HEALTHCHECK requests /healthz, which needs no database.
+
+  worker:
+    <<: *app
+    command: worker
+    # SIGTERM lets the running task finish; Docker kills it after this long.
+    # A killed task is marked failed by the stale-task reaper and retried by
+    # its next scheduled run (docs/adr/0003-task-backend-and-scheduler.md).
+    stop_grace_period: ${WORKER_STOP_GRACE_PERIOD:-5m}
+    # The image's check requests the web port, which a worker does not serve.
+    # /readyz on the web service reports the worker's heartbeat instead.
+    healthcheck:
+      disable: true
+
+  scheduler:
+    <<: *app
+    command: scheduler
+    # The scheduler finishes its current tick, which takes well under a second.
+    stop_grace_period: 30s
+    healthcheck:
+      disable: true
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-cfb}
+      POSTGRES_USER: ${POSTGRES_USER:-cfb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cfb}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Checks the application database, not just the server, so the app
+      # services start only once initdb has created it.
+      test: ["CMD-SHELL", "pg_isready --username \"$$POSTGRES_USER\" --dbname \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    # PostgreSQL's fast shutdown can take a few seconds to checkpoint.
+    stop_grace_period: 30s
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # Redis holds only the cache, so a snapshot now and then is plenty.
+    command: ["redis-server", "--save", "300", "1", "--appendonly", "no"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+volumes:
+  # Survive `docker compose down` and image upgrades. `down --volumes`
+  # deletes them, and with them every synced season and every prediction.
+  postgres-data:
+  redis-data:
+  # Files the app writes itself (DATA_DIR), such as the secret keys that
+  # E3-02 generates on first start. Back it up with the database.
+  app-data:

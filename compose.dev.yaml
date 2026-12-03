@@ -1,0 +1,69 @@
+# Development override. Run the stack with:
+#
+#   docker compose -f compose.yaml -f compose.dev.yaml up
+#
+# It builds the image from this checkout, bind-mounts the source into every
+# application container, runs Django's runserver with DEBUG on, rebuilds the
+# frontend on every change, and publishes PostgreSQL on 127.0.0.1:5432 with the
+# credentials `uv run pytest` expects by default (docs/testing.md).
+#
+# Lists in an override (volumes, ports) are added to compose.yaml's; maps
+# (environment) are merged key by key, with this file winning.
+
+# A separate project, so the dev stack never shares containers or volumes
+# with a self-hosted stack started from compose.yaml alone.
+name: cfb-dev
+
+x-dev-app: &dev-app
+  build: .
+  # A local tag, so the build never overwrites a pulled release image.
+  image: cfb-poll-share:dev
+  restart: "no"
+  environment:
+    DJANGO_SETTINGS_MODULE: config.settings.dev
+    DATABASE_URL: postgres://postgres:postgres@postgres:5432/cfb
+  volumes:
+    - .:/app
+
+services:
+  web:
+    <<: *dev-app
+    # The entrypoint still waits for PostgreSQL and migrates first.
+    command: runserver
+    # runserver stops at once; there is no reason to wait.
+    stop_grace_period: 10s
+    depends_on:
+      frontend:
+        condition: service_started
+
+  worker:
+    <<: *dev-app
+    # db_worker never reloads mid-task. Restart it after changing task code:
+    # docker compose -f compose.yaml -f compose.dev.yaml restart worker
+    stop_grace_period: 10s
+
+  scheduler:
+    <<: *dev-app
+
+  frontend:
+    image: node:24-slim
+    working_dir: /src
+    # `npm run dev` is `vite build --watch`: it rewrites static/dist/ in the
+    # checkout, which runserver serves directly.
+    command: ["sh", "-c", "npm ci --no-audit --no-fund && exec npm run dev"]
+    volumes:
+      - .:/src
+      # Linux builds of the native packages, kept apart from the host's own.
+      - frontend-node-modules:/src/node_modules
+    init: true
+
+  postgres:
+    environment:
+      POSTGRES_DB: cfb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - 127.0.0.1:${DEV_POSTGRES_PORT:-5432}:5432
+
+volumes:
+  frontend-node-modules:
