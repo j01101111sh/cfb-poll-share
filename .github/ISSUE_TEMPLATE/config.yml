@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Plan and issue order
+    url: https://github.com/j01101111sh/cfb-poll-share/blob/main/docs/PLAN.md
+    about: Check the plan before opening an issue; most work already has one.
+  - name: Definition of Done
+    url: https://github.com/j01101111sh/cfb-poll-share/blob/main/docs/definition-of-done.md
+    about: The global checklist every issue and PR inherits.

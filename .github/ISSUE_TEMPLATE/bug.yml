@@ -1,0 +1,110 @@
+name: Bug
+description: A defect found after an issue closed.
+title: "[E0-00] Fix "
+labels: [type:bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title it with the ID of the epic the fix belongs to, e.g. `[E5-12] Fix ...`. Add `area:` and `priority:` labels.
+  - type: input
+    id: epic
+    attributes:
+      label: Epic
+      description: Parent epic issue and its name.
+      placeholder: "#91 · E1 Foundation & tooling"
+    validations:
+      required: false
+  - type: input
+    id: depends-on
+    attributes:
+      label: Depends on
+      description: Issues that must land first, as `#N (E1-01)`, or "None".
+      placeholder: "#104 (E1-01)"
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      description: Also apply the matching `size:` label.
+      options:
+        - XS (up to 2 hours)
+        - S (up to 1 day)
+        - M (2-3 days)
+        - L (about a week; split it if it grows)
+    validations:
+      required: true
+  - type: dropdown
+    id: milestone
+    attributes:
+      label: Milestone
+      description: Also set the GitHub milestone.
+      options:
+        - M0 Foundation
+        - M1 Data
+        - M2 Leaderboards
+        - M3 Rankings
+        - M4 Predictions
+        - M5 Analytics & ops
+        - M6 v1.0
+    validations:
+      required: true
+  - type: input
+    id: caused-by
+    attributes:
+      label: Introduced by
+      description: The closed issue or PR the defect came from, if known.
+      placeholder: "#150 (E5-07)"
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is wrong, in one or two sentences.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+      description: Include log lines or screenshots. Never paste the CFBD key, tokens or passwords.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] A regression test fails before the fix and passes after it.
+        - [ ]
+    validations:
+      required: true
+  - type: checkboxes
+    id: flags
+    attributes:
+      label: Data protection
+      description: Tick each that applies and add the matching label.
+      options:
+        - label: "`model-integrity`: touches locking, immutability or grading; the PR needs a no-lookahead test."
+        - label: "`quota-impact`: changes CFBD call volume; the PR states calls per run and per month."
+        - label: "`mobile`: has mobile acceptance criteria; verify at 360 px wide."
+  - type: checkboxes
+    id: definition-of-done
+    attributes:
+      label: Definition of Done
+      options:
+        - label: Meets the global Definition of Done (`docs/definition-of-done.md`)

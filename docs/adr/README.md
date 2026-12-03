@@ -1,0 +1,23 @@
+# Architecture decision records
+
+Each ADR records one decision that later work must follow. Read the relevant
+ADR before working in its area. `type:spike` issues produce an ADR as their
+output.
+
+## Writing an ADR
+
+1. Copy [`0000-template.md`](0000-template.md) to
+   `NNNN-short-slug.md`, using the next free number.
+2. Fill it in and set its status to `Proposed`.
+3. Add a row to the index below in the same PR.
+4. Set the status to `Accepted` when the PR merges.
+
+ADRs are not edited after they are accepted, apart from their status. To
+change a decision, write a new ADR, mark the old one
+`Superseded by NNNN` and update both rows in the index.
+
+## Index
+
+| ADR | Title | Status | Issue |
+| --- | --- | --- | --- |
+| [0000](0000-template.md) | Template | n/a | #115 |
