@@ -95,6 +95,10 @@ class SampleBasis(models.TextChoices):
     RETURNS = "returns", "Returns"
 
 
+# Fields below pass ``list(X.choices)``: django-upgrade would rewrite a bare
+# ``X.choices`` to ``X``, which the django-types stubs reject under ty.
+
+
 class StatDefinition(models.Model):
     """One stat's label, unit, polarity and qualifier rules.
 
@@ -116,9 +120,9 @@ class StatDefinition(models.Model):
     )
     label = models.CharField(max_length=100)
     short_label = models.CharField(max_length=24, help_text="A compact column heading.")
-    entity = models.CharField(max_length=10, choices=StatEntity.choices)
-    category = models.CharField(max_length=20, choices=StatCategory.choices)
-    unit = models.CharField(max_length=10, choices=StatUnit.choices)
+    entity = models.CharField(max_length=10, choices=list(StatEntity.choices))
+    category = models.CharField(max_length=20, choices=list(StatCategory.choices))
+    unit = models.CharField(max_length=10, choices=list(StatUnit.choices))
     higher_is_better = models.BooleanField(
         help_text="False for stats where a lower value is better, such as turnovers."
     )
@@ -138,7 +142,7 @@ class StatDefinition(models.Model):
         help_text="Decimal places shown. For fractions, places of the percentage.",
     )
     sample_basis = models.CharField(
-        max_length=20, choices=SampleBasis.choices, default=SampleBasis.NONE
+        max_length=20, choices=list(SampleBasis.choices), default=SampleBasis.NONE
     )
     default_qualifier_minimum = models.PositiveIntegerField(
         null=True,

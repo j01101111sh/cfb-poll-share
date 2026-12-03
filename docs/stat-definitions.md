@@ -7,7 +7,7 @@ so leaderboards, the ranking builder and the sync code read stats the same way.
 ## The definitions file
 
 `stats/data/stat_definitions.json` is the source of truth. It is versioned in
-git, has one entry per line, and is validated when it loads: unknown or missing
+git, is formatted by the `pretty-format-json` hook, and is validated when it loads: unknown or missing
 fields, wrong types, bad choices, duplicate keys, and two stats reading the same
 source field are all errors.
 
