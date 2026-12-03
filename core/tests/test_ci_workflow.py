@@ -140,3 +140,15 @@ def test_pre_commit_job_skips_hooks_with_own_job() -> None:
     assert "--all-files" in step["run"]
     skipped = set(step["env"]["SKIP"].split(","))
     assert set(HOOKS_WITH_OWN_JOB) <= skipped
+
+
+def test_docker_job_builds_image_and_reports_size() -> None:
+    """The docker job builds the image, checks its contents and reports its size."""
+    job = _jobs()["docker"]
+    commands = _run_commands(job)
+    assert any(cmd.startswith("docker build") for cmd in commands)
+    report = next(cmd for cmd in commands if "docker image inspect" in cmd)
+    assert "$GITHUB_STEP_SUMMARY" in report
+    check = next(cmd for cmd in commands if "command -v" in cmd)
+    for tool in ("node", "uv", "gcc"):
+        assert tool in check

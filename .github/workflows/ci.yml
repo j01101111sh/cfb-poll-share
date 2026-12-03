@@ -120,3 +120,35 @@ jobs:
           # ruff, ruff-format and ty have their own jobs above. The branch hook
           # blocks local commits to main, and CI runs on main after merges.
           SKIP: ruff,ruff-format,ty,no-commit-to-branch
+
+  docker:
+    # Builds the production image from the lockfiles, checks what it contains
+    # and reports its size. Publishing is a separate workflow (E2-05).
+    name: docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --tag cfb-poll-share:ci .
+      - name: Check the runtime image
+        run: |
+          docker run --rm --entrypoint sh cfb-poll-share:ci -c '
+            set -e
+            test "$(id -u)" != 0 || { echo "runs as root"; exit 1; }
+            for tool in node npm uv gcc cc; do
+              if command -v "$tool"; then echo "$tool is in the image"; exit 1; fi
+            done
+            test -f staticfiles/staticfiles.json || { echo "collectstatic did not run"; exit 1; }
+          '
+      - name: Report the image size
+        run: |
+          size=$(docker image inspect cfb-poll-share:ci --format '{{.Size}}')
+          compressed=$(docker save cfb-poll-share:ci | gzip -c | wc -c)
+          {
+            echo "### Docker image size"
+            echo
+            echo "| Measure | Size |"
+            echo "| --- | --- |"
+            echo "| Uncompressed | $((size / 1024 / 1024)) MiB |"
+            echo "| Compressed (gzip, roughly the pull size) | $((compressed / 1024 / 1024)) MiB |"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
