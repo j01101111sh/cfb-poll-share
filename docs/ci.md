@@ -12,6 +12,7 @@ request and runs again on every push to `main`.
 | `pytest`         | `manage.py check`, the migration check and `pytest`, with PostgreSQL 16 and Redis 7 service containers and the coverage gates    |
 | `frontend`       | `npm ci`, `npm run typecheck` and `npm run build`                                                                                |
 | `pre-commit`     | every other pre-commit hook on all files (ruff, ruff-format and ty are skipped because they have their own jobs)                 |
+| `security`       | `check --deploy` on the prod settings with every HTTPS option on, `pip-audit` on the exported lockfile and `npm audit --omit=dev` (see [security.md](security.md)) |
 | `docker`         | builds the production image, checks it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
 
 The jobs run in parallel. Each has a timeout of 10 minutes (15 for
@@ -43,7 +44,7 @@ Branch protection is set by a repository admin under **Settings → Branches**
   - `frontend`
   - `pre-commit`
 
-`docker` is not required yet; it reports the image size on every run.
+`security` and `docker` are not required yet. `security` can start failing when a new advisory is published, which should not block unrelated PRs, and `docker` reports the image size on every run.
 
 ## Publishing images
 
@@ -51,7 +52,8 @@ A second workflow, `.github/workflows/publish.yml`, builds the image for
 `linux/amd64` and `linux/arm64` on native runners and pushes it to GHCR on
 pushes to `main` (tag `edge`) and on `v*.*.*` tags (SemVer tags and
 `latest`). Pull requests that change the `Dockerfile`, `.dockerignore`, a
-lockfile or the workflow build and start both platforms without pushing.
+lockfile, the Compose file, the smoke test or the workflow build and
+smoke-test both platforms without pushing.
 Its checks, `build (amd64)`, `build (arm64)` and `publish`, are not required.
 See [Published images](docker.md#published-images).
 

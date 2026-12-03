@@ -98,6 +98,46 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
 
+  security:
+    # Deployment checks with every HTTPS setting on, and a vulnerability scan
+    # of both lockfiles' runtime dependencies (see docs/security.md).
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: '3.14'
+          enable-cache: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: uv sync --frozen
+      - name: Django deployment checks (HTTPS)
+        run: uv run python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          # Throwaway values, only so the prod settings load. SECRET_KEY must
+          # pass the check's strength rules, so it is long and not "insecure".
+          SECRET_KEY: ci-only-deploy-check-key-9f2b7d41c6e84a05b3d8e17f6a2c90d5b4e3f1a87c6d5e2f
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/cfb
+          REDIS_URL: redis://localhost:6379/0
+          APP_BASE_URL: https://cfb.example.com
+          SECURE_HSTS_SECONDS: '31536000'
+          SECURE_HSTS_INCLUDE_SUBDOMAINS: 'true'
+          SECURE_HSTS_PRELOAD: 'true'
+          SECURE_SSL_REDIRECT: 'true'
+      - name: Audit Python dependencies
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt \
+            --output-file "$RUNNER_TEMP/requirements.txt"
+          uv tool run pip-audit==2.9.0 --requirement "$RUNNER_TEMP/requirements.txt" \
+            --no-deps --disable-pip
+      - name: Audit npm dependencies
+        run: npm audit --omit=dev
+
   pre-commit:
     # Runs the remaining pre-commit hooks on every file, so nothing skipped
     # locally can merge.

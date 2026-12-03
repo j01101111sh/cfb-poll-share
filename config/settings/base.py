@@ -14,7 +14,14 @@ from config.base_url import BASE_URL_SCHEMES, DEFAULT_BASE_URL, derive_site_secu
 from config.csp import csp_settings
 from config.database import POSTGRES_SCHEMES, database_from_url
 from config.env import env
+from config.hardening import (
+    DEFAULT_ADMIN_URL_PATH,
+    MIN_PASSWORD_LENGTH,
+    derive_transport_hardening,
+    normalise_admin_url_path,
+)
 from config.log_config import build_logging_config, parse_log_level
+from config.mail import mailers_from_url
 from config.runtime_settings import register_runtime_settings
 from config.secret_keys import (
     DATA_DIR_DESCRIPTION,
@@ -118,6 +125,88 @@ SESSION_COOKIE_SECURE = _site_security.session_cookie_secure
 CSRF_COOKIE_SECURE = _site_security.csrf_cookie_secure
 SECURE_HSTS_SECONDS = _site_security.secure_hsts_seconds
 
+# Opt-in HTTPS extras (E3-04). Off by default because each is hard to undo or
+# depends on the proxy; docs/security.md says when to turn them on.
+_transport = derive_transport_hardening(
+    secure=_site_security.session_cookie_secure,
+    hsts_seconds=SECURE_HSTS_SECONDS,
+    include_subdomains=env.get_bool(
+        "SECURE_HSTS_INCLUDE_SUBDOMAINS",
+        default=False,
+        description="Apply HSTS to every subdomain of the site's host as well. "
+        "Needs SECURE_HSTS_SECONDS. Only when all subdomains serve HTTPS.",
+    ),
+    preload=env.get_bool(
+        "SECURE_HSTS_PRELOAD",
+        default=False,
+        description="Ask browsers to ship the host in their built-in HSTS list. "
+        "Needs SECURE_HSTS_INCLUDE_SUBDOMAINS. Very hard to undo.",
+    ),
+    ssl_redirect=env.get_bool(
+        "SECURE_SSL_REDIRECT",
+        default=False,
+        description="Redirect plain-HTTP requests to HTTPS inside the app. "
+        "Leave off when the reverse proxy already does it. Needs an https "
+        "APP_BASE_URL.",
+    ),
+)
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _transport.secure_hsts_include_subdomains
+SECURE_HSTS_PRELOAD = _transport.secure_hsts_preload
+SECURE_SSL_REDIRECT = _transport.secure_ssl_redirect
+
+# Response headers. Django's defaults already match, but they are spelled out
+# so a change in Django's defaults cannot loosen them unnoticed (docs/security.md).
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+
+# Where the Django admin is served. A non-default path keeps scanners that probe
+# /admin/ away from the login form; it is not a substitute for a strong password.
+ADMIN_URL_PATH = normalise_admin_url_path(
+    env.get_str(
+        "ADMIN_URL_PATH",
+        default=DEFAULT_ADMIN_URL_PATH,
+        description="URL path the Django admin is served under, such as "
+        "manage-7f3k/. Letters, digits, hyphens and underscores.",
+    )
+)
+
+
+# Sign-in and password reset (E4-02); see docs/accounts.md
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "accounts:login"
+
+# A password reset link, whether made by staff or emailed, works once and
+# expires after this many seconds.
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
+LOGIN_MAX_FAILURES_PER_USERNAME = env.get_int(
+    "LOGIN_MAX_FAILURES_PER_USERNAME",
+    default=5,
+    description="Failed sign-ins allowed per username within the window before "
+    "that username is locked out. Counted whether or not the username exists.",
+)
+LOGIN_MAX_FAILURES_PER_IP = env.get_int(
+    "LOGIN_MAX_FAILURES_PER_IP",
+    default=20,
+    description="Failed sign-ins allowed per client IP address within the window.",
+)
+LOGIN_FAILURE_WINDOW_SECONDS = env.get_int(
+    "LOGIN_FAILURE_WINDOW_SECONDS",
+    default=900,
+    description="Length in seconds of the failed sign-in counting window, and "
+    "so of a lockout.",
+)
+TRUSTED_PROXY_HOPS = env.get_int(
+    "TRUSTED_PROXY_HOPS",
+    default=0,
+    description="Number of reverse proxies in front of the app that append to "
+    "X-Forwarded-For. 0 uses the connecting address. Set it so sign-in limits "
+    "count real clients, not the proxy; never set it higher than the truth.",
+)
+
 
 # Content Security Policy
 # https://docs.djangoproject.com/en/6.1/ref/csp/ and docs/csp.md
@@ -179,7 +268,9 @@ ROOT_URLCONF = "config.urls"
 TEMPLATES: list[dict[str, Any]] = [
     {
         "BACKEND": "django.template.backends.django.DjangoTemplates",
-        "DIRS": [],
+        # core's templates are searched before the admin's, so core can
+        # override admin/base_site.html (version footer).
+        "DIRS": [BASE_DIR / "core" / "templates"],
         "APP_DIRS": True,
         "OPTIONS": {
             "context_processors": [
@@ -190,6 +281,8 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.template.context_processors.csp",
                 # Site name and primary navigation for the base layout.
                 "core.context_processors.layout.layout",
+                # Running version and commit for the footer and admin.
+                "core.context_processors.build.build",
             ],
         },
     },
@@ -339,6 +432,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": MIN_PASSWORD_LENGTH},
     },
     {
         "NAME": "django.contrib.auth.password_validation.CommonPasswordValidator",
@@ -401,6 +495,25 @@ SITE_NAME = env.get_str(
 register_runtime_settings(env)
 
 
+# Build identity
+# The Docker image bakes these in at build time (see the Dockerfile and
+# docs/docker.md); outside an image they keep their defaults.
+
+APP_VERSION = env.get_str(
+    "APP_VERSION",
+    default="dev",
+    description="Release version of the running image, such as 1.2.3 or edge. "
+    "Set by the image build, not by hosts.",
+)
+
+APP_COMMIT = env.get_str(
+    "APP_COMMIT",
+    default="",
+    description="Full git commit the running image was built from. "
+    "Set by the image build, not by hosts.",
+)
+
+
 # Web server
 # Gunicorn reads this through config/gunicorn.py; it lives here so the
 # variable is registered and documented with every other setting.
@@ -415,11 +528,24 @@ WEB_CONCURRENCY = env.get_int(
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# Email is optional. With no EMAIL_URL, mail goes to the console log and the
+# "forgot your password?" flow stays off; staff hand out reset links instead.
+EMAIL_URL = env.get_str(
+    "EMAIL_URL",
+    default="",
+    description="SMTP server for outgoing mail, such as smtp://user:pass@host:587 "
+    "(STARTTLS) or smtps://user:pass@host:465 (TLS). Leave empty to send no "
+    "email; self-service password reset is then off.",
+    secret=True,
+)
+EMAIL_RESET_ENABLED = bool(EMAIL_URL)
+MAILERS = mailers_from_url(EMAIL_URL)
+
+DEFAULT_FROM_EMAIL = env.get_str(
+    "DEFAULT_FROM_EMAIL",
+    default="webmaster@localhost",
+    description="Sender address on outgoing email. Only used when EMAIL_URL is set.",
+)
 
 
 # Logging

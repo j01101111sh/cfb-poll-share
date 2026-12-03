@@ -1,0 +1,14 @@
+{% extends "accounts/form_page.html" %}
+
+{% block page_title %}
+    Choose a new password
+{% endblock page_title %}
+{% block heading %}
+    Choose a new password
+{% endblock heading %}
+{% block page_intro %}
+    <p class="text-ink-muted">Setting a password for {{ form.user.public_name }}. This link works once.</p>
+{% endblock page_intro %}
+{% block submit_label %}
+    Set password
+{% endblock submit_label %}

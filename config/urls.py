@@ -5,10 +5,12 @@ See https://docs.djangoproject.com/en/6.1/topics/http/urls/ for how
 ``include()``.
 """
 
+from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    path("admin/", admin.site.urls),
+    path(settings.ADMIN_URL_PATH, admin.site.urls),
+    path("accounts/", include("accounts.urls")),
     path("", include("core.urls")),
 ]

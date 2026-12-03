@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% comment %}
+Shared shell for the account pages: a narrow card with a heading, a form and
+optional links. Child templates fill:
+  page_title    block, the <title> text
+  heading       block, the visible <h1> text
+  page_intro    block, one sentence under the heading (optional)
+  submit_label  block, text of the submit button
+  page_links    block, extra links under the form (optional)
+The form comes from the view's context as `form`.
+{% endcomment %}
+{% block title %}
+    {% block page_title %}
+    {% endblock page_title %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <section class="mx-auto flex w-full max-w-md flex-col gap-4">
+        <h1 class="text-2xl font-bold">
+            {% block heading %}
+            {% endblock heading %}
+        </h1>
+        {% block page_intro %}
+        {% endblock page_intro %}
+        <form method="post"
+              class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+            {% csrf_token %}
+            {% if next %}<input type="hidden" name="next" value="{{ next }}" />{% endif %}
+            {% if form.non_field_errors %}
+                <div role="alert"
+                     class="rounded-md border border-l-4 border-line border-l-danger p-3 text-sm">
+                    {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+            {% for field in form %}
+                <div class="flex flex-col gap-1 text-sm font-medium">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text|safe }}</div>{% endif %}
+                    {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary">
+                {% block submit_label %}
+                    Save
+                {% endblock submit_label %}
+            </button>
+        </form>
+        {% block page_links %}
+        {% endblock page_links %}
+    </section>
+{% endblock content %}

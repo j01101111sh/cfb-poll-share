@@ -1,0 +1,12 @@
+# Points the Compose stack at the image a CI run just built, for
+# .github/scripts/smoke-test-image.sh. Used on top of compose.yaml:
+#
+#   SMOKE_IMAGE=<ref> docker compose -f compose.yaml -f .github/smoke/compose.override.yaml up
+
+services:
+  web: &smoke-app
+    image: ${SMOKE_IMAGE:?set SMOKE_IMAGE to the image to test}
+    # Never pull a tag in place of the exact image under test.
+    pull_policy: never
+  worker: *smoke-app
+  scheduler: *smoke-app

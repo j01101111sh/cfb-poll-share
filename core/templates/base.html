@@ -52,11 +52,17 @@
                 <div class="ml-auto flex items-center gap-2">
                     {% block header_actions %}
                     {% endblock header_actions %}
+                    {% include "accounts/account_menu.html#account_button" %}
+
                 </div>
             </div>
         </header>
         {% if primary_nav %}
             {% include "ui/drawer.html#drawer" with drawer_id="nav-drawer" drawer_title="Menu" drawer_body="ui/nav.html#drawer_nav" %}
+
+        {% endif %}
+        {% if user.is_authenticated %}
+            {% include "ui/drawer.html#drawer" with drawer_id="account-drawer" drawer_title="Account" drawer_side="right" drawer_body="accounts/account_menu.html#account_drawer_body" %}
 
         {% endif %}
         <main id="main"
@@ -70,7 +76,11 @@
         <footer class="border-t border-line bg-surface">
             <div class="mx-auto w-full max-w-page px-gutter py-4 text-sm text-ink-muted md:px-6">
                 {% block footer %}
-                    <p>{{ site_name }} · Data from CollegeFootballData</p>
+                    <p>
+                        {{ site_name }} · Data from CollegeFootballData ·
+                        {% include "ui/build_info.html#build_info" %}
+
+                    </p>
                 {% endblock footer %}
             </div>
         </footer>
