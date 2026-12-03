@@ -1,12 +1,20 @@
 """The project's custom user model."""
 
 from typing import TYPE_CHECKING, override
+from zoneinfo import available_timezones
 
 from django.contrib.auth.models import AbstractUser
+from django.core.exceptions import ValidationError
 from django.db import models
 
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
+
+
+def validate_time_zone(value: str) -> None:
+    """Reject anything that is not an IANA time zone name such as ``Europe/Paris``."""
+    if value not in available_timezones():
+        raise ValidationError(f"{value!r} is not a known time zone.", code="invalid")
 
 
 class User(AbstractUser):
@@ -22,6 +30,13 @@ class User(AbstractUser):
         max_length=150,
         blank=True,
         help_text="Name shown to other members. Falls back to the username.",
+    )
+    # Display only: kickoffs and every other datetime stay stored as UTC.
+    time_zone = models.CharField(
+        max_length=64,
+        default="UTC",
+        validators=[validate_time_zone],
+        help_text="Times on the site are shown in this zone.",
     )
     # Who sent the invite this account was created from. Null for the first
     # admin and for accounts made by staff, and kept null if the inviter is
