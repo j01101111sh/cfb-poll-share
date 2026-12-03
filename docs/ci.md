@@ -45,6 +45,16 @@ Branch protection is set by a repository admin under **Settings → Branches**
 
 `docker` is not required yet; it reports the image size on every run.
 
+## Publishing images
+
+A second workflow, `.github/workflows/publish.yml`, builds the image for
+`linux/amd64` and `linux/arm64` on native runners and pushes it to GHCR on
+pushes to `main` (tag `edge`) and on `v*.*.*` tags (SemVer tags and
+`latest`). Pull requests that change the `Dockerfile`, `.dockerignore`, a
+lockfile or the workflow build and start both platforms without pushing.
+Its checks, `build (amd64)`, `build (arm64)` and `publish`, are not required.
+See [Published images](docker.md#published-images).
+
 A check only appears in the picker after it has run once, so open or update
 a pull request first. The check names are the jobs' `name` values. Renaming
 a job removes its old check, and a required check that never reports blocks

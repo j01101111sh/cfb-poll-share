@@ -14,7 +14,11 @@ BASE_DIR = Path(settings.BASE_DIR)
 DOCKERFILE = BASE_DIR / "Dockerfile"
 DOCKERIGNORE = BASE_DIR / ".dockerignore"
 STAGE_ORDER: tuple[str, ...] = ("frontend", "python", "runtime")
-_FROM = re.compile(r"^FROM\s+(?P<image>\S+)(?:\s+AS\s+(?P<name>\S+))?$", re.IGNORECASE)
+_FROM = re.compile(
+    r"^FROM\s+(?:--platform=(?P<platform>\S+)\s+)?(?P<image>\S+)"
+    r"(?:\s+AS\s+(?P<name>\S+))?$",
+    re.IGNORECASE,
+)
 
 
 def _instructions() -> list[str]:
@@ -81,6 +85,13 @@ def test_frontend_installs_from_lockfile() -> None:
     assert "npm ci" in runs
     assert "npm install" not in runs
     assert "npm run build" in runs
+
+
+def test_frontend_builds_on_the_build_platform() -> None:
+    """The arch-independent bundle is built natively, never under emulation."""
+    froms = [match for line in _instructions() if (match := _FROM.match(line))]
+    frontend = next(match for match in froms if match["name"] == "frontend")
+    assert frontend["platform"] == "$BUILDPLATFORM"
 
 
 def test_python_installs_locked_runtime_dependencies() -> None:

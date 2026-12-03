@@ -14,7 +14,9 @@ FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
 
 # --- frontend: npm ci and vite build into static/dist/ ----------------------
-FROM node:${NODE_VERSION}-slim AS frontend
+# The bundle is the same on every platform, so it is always built on the
+# builder's own platform, even when cross-building with QEMU.
+FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-slim AS frontend
 
 WORKDIR /src
 
