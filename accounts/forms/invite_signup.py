@@ -69,8 +69,8 @@ class InviteSignupForm(forms.Form):
         password field. Model errors for fields the form lacks become general
         errors.
         """
-        if hasattr(error, "error_dict"):
-            for name, errors in error.error_dict.items():
+        if (error_dict := getattr(error, "error_dict", None)) is not None:
+            for name, errors in error_dict.items():
                 for item in errors:
                     self.add_error(name if name in self.fields else None, item)
         else:
