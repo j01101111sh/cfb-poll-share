@@ -37,7 +37,9 @@ How a run works:
    `.github/scripts/smoke-test-image.sh` against it (E2-06). The script checks
    the image's architecture, starts the whole Compose stack (`compose.yaml`
    with `.github/smoke/compose.override.yaml` swapping in the image under
-   test), waits for `/readyz`, and then checks the login page, a
+   test, plus a throwaway admin from `ADMIN_USERNAME` and `ADMIN_PASSWORD` on
+   `web`, because with no admin every page redirects to `/setup/`), waits for
+   `/readyz`, and then checks the login page at `/accounts/login/`, a
    content-hashed static file with far-future `immutable` cache headers, and
    that `/admin/` redirects to the admin login. `/readyz` only passes once the
    database, Redis, migrations and the worker all work, so this proves the
@@ -182,8 +184,9 @@ On every start, for every role, the entrypoint:
 A startup hook is a callable that takes no arguments, named by its dotted path
 in `STARTUP_HOOKS` (`config/settings/base.py`). Hooks run after migrations, in
 list order, on every container start, so each must be idempotent: a second
-start on the same database must change nothing. The planned order is the
-StatDefinition seed (E5-03), then the admin bootstrap (E4-03).
+start on the same database must change nothing. The admin bootstrap (E4-03,
+`accounts.services.bootstrap.bootstrap_admin`) is registered; the
+StatDefinition seed (E5-03) goes before it.
 
 Hooks log through the normal logging setup, which masks secrets. Anything that
 must reach the operator verbatim, such as a one-time setup token, has to be

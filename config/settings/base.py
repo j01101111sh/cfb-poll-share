@@ -208,6 +208,24 @@ TRUSTED_PROXY_HOPS = env.get_int(
 )
 
 
+# First admin (E4-03); see docs/accounts.md
+
+ADMIN_USERNAME = env.get_str(
+    "ADMIN_USERNAME",
+    default="",
+    description="Username of the first admin. With ADMIN_PASSWORD, the admin is "
+    "created at startup if no admin exists. Leave both empty to use the setup "
+    "token printed to the container log instead.",
+)
+ADMIN_PASSWORD = env.get_str(
+    "ADMIN_PASSWORD",
+    default="",
+    description="Password of the first admin, used once to create the account. "
+    "Later starts never change an existing password. Remove it after first start.",
+    secret=True,
+)
+
+
 # Content Security Policy
 # https://docs.djangoproject.com/en/6.1/ref/csp/ and docs/csp.md
 
@@ -258,8 +276,12 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # After auth, so a signed-in member sees times in their own zone.
+    "accounts.middleware.user_time_zone.UserTimeZoneMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Last, so everything above (CSP, sessions) has run on the redirect too.
+    "accounts.middleware.setup_redirect.SetupRedirectMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -330,7 +352,11 @@ DB_WAIT_SECONDS = env.get_int(
 # Expected order once they land: StatDefinition seed (E5-03), then admin
 # bootstrap (E4-03). The secret key hook (E3-02) runs before Django loads, so
 # it lives in config.entrypoint.PRE_SETUP_HOOKS instead.
-STARTUP_HOOKS: list[str] = []
+STARTUP_HOOKS: list[str] = [
+    # Creates the first admin from ADMIN_USERNAME/ADMIN_PASSWORD, or prints a
+    # setup token to stderr. The StatDefinition seed (E5-03) goes before it.
+    "accounts.services.bootstrap.bootstrap_admin",
+]
 
 
 # Cache
