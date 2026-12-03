@@ -1,5 +1,6 @@
 """Tests for the invite link page: validation, signup, headers and the gate."""
 
+import secrets
 from collections.abc import Callable
 from datetime import timedelta
 
@@ -19,8 +20,6 @@ from core.log.redaction import REDACTED, redact
 from core.tests.factories import SiteSettingFactory
 
 pytestmark = pytest.mark.django_db
-
-TOKEN = "good-token-for-tests"
 
 
 @pytest.fixture(autouse=True)
@@ -84,7 +83,7 @@ def test_bad_tokens_all_get_the_same_404(client: Client, state: str) -> None:
     """Unknown, expired, revoked and used-up tokens look identical."""
     token, invite = issue()
     if state == "unknown":
-        token = "nope"
+        token = secrets.token_urlsafe(8)
     elif state == "expired":
         Invite.objects.filter(pk=invite.pk).update(
             expires_at=timezone.now() - timedelta(minutes=1)
@@ -174,7 +173,10 @@ def test_signed_in_member_is_sent_to_their_profile(client: Client) -> None:
 def test_token_stays_out_of_referer_and_caches(client: Client) -> None:
     """Every response carries ``no-referrer`` and ``no-store``."""
     token, _ = issue()
-    for response in (client.get(url_for(token)), client.get(url_for("nope"))):
+    for response in (
+        client.get(url_for(token)),
+        client.get(url_for(secrets.token_urlsafe(8))),
+    ):
         assert response["Referrer-Policy"] == "no-referrer"
         assert response["Cache-Control"] == "no-store"
 
