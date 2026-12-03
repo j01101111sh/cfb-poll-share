@@ -129,6 +129,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Validate the Compose files
+        run: |
+          docker compose -f compose.yaml config --quiet
+          docker compose -f compose.yaml -f compose.dev.yaml config --quiet
       - run: docker build --tag cfb-poll-share:ci .
       - name: Check the runtime image
         run: |
