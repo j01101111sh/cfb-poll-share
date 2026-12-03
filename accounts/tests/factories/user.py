@@ -1,8 +1,9 @@
 """Factory for the project's user model."""
 
 import factory
-from django.contrib.auth.models import User
 from factory.django import DjangoModelFactory, Password
+
+from accounts.models import User
 
 # Every factory-made user shares this password so tests can log in with it.
 DEFAULT_PASSWORD = "test-password"  # nosec B105  # fixed test-only password
@@ -24,6 +25,10 @@ class UserFactory(DjangoModelFactory[User]):
     email = factory.LazyAttribute(lambda user: f"{user.username}@example.com")
     first_name = factory.Faker("first_name")
     last_name = factory.Faker("last_name")
+    display_name = factory.LazyAttribute(
+        lambda user: f"{user.first_name} {user.last_name}"
+    )
+    invited_by = None
     is_active = True
     password = Password(DEFAULT_PASSWORD)
 
