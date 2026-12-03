@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "django~=6.1",
+    "django-tasks-db>=0.13,<0.14",
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "redis>=8.2.0",
@@ -98,6 +99,10 @@ ignore = [
 # Allow fix for all enabled rules (when `--fix`) is provided.
 fixable = ["ALL"]
 unfixable = []
+
+[tool.ruff.lint.per-file-ignores]
+# Local stubs mirror Django's own names, such as TaskException.
+"typings/**" = ["N818"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -195,6 +200,8 @@ ignore-files = [
 
 [tool.ty.environment]
 python-version = "3.14"
+# Local stubs for APIs django-types does not cover yet (see typings/README.md).
+extra-paths = ["typings"]
 
 [tool.ty.src]
 exclude = [
