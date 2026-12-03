@@ -113,7 +113,7 @@ The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PL
 
 ## Contributing
 
-Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md). The TypeScript and Tailwind build is described in [`docs/frontend.md`](docs/frontend.md), and the CI jobs and required checks in [`docs/ci.md`](docs/ci.md). Choosing `APP_BASE_URL` for a LAN, Tailscale or a reverse proxy is covered in [`docs/base-url.md`](docs/base-url.md), and the security settings, expected `check --deploy` messages and dependency audit in [`docs/security.md`](docs/security.md).
+Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md). The TypeScript and Tailwind build is described in [`docs/frontend.md`](docs/frontend.md), and the CI jobs and required checks in [`docs/ci.md`](docs/ci.md). Choosing `APP_BASE_URL` for a LAN, Tailscale or a reverse proxy is covered in [`docs/base-url.md`](docs/base-url.md), and the security settings, expected `check --deploy` messages and dependency audit in [`docs/security.md`](docs/security.md). The settings the host can change in the admin are in [`docs/runtime-settings.md`](docs/runtime-settings.md).
 
 ## Acknowledgements
 

@@ -22,6 +22,7 @@ from config.hardening import (
 )
 from config.log_config import build_logging_config, parse_log_level
 from config.mail import mailers_from_url
+from config.runtime_settings import register_runtime_settings
 from config.secret_keys import (
     DATA_DIR_DESCRIPTION,
     DEFAULT_DATA_DIR,
@@ -484,6 +485,14 @@ SITE_NAME = env.get_str(
     default="CFB Poll Share",
     description="Display name shown in the page header and title.",
 )
+
+
+# Runtime settings
+# Environment variables that override settings an admin can change without a
+# restart (E3-05). Registered here so they are documented and checked at startup;
+# core.services.runtime_settings resolves them. See docs/runtime-settings.md.
+
+register_runtime_settings(env)
 
 
 # Build identity
