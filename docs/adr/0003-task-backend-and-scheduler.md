@@ -231,8 +231,11 @@ processes. It checked:
 4. Two scheduler ticks run at the same moment against a schedule three days
    overdue enqueued exactly one task, and moved `next_run_at` into the future.
 
-Not yet covered: running the prototype task in the Compose `worker` service.
-The Dockerfile and Compose stack do not exist yet (E2-01, E2-03), so that check
-moves to E2-03. For E1-07, `run_scheduler` and `db_worker` were run side by
+Running a task in the Compose `worker` service was deferred to E2-03. There,
+`docker compose up -d` on the built image started all five services; the
+`scheduler` container enqueued `worker_heartbeat` and `fail_stale_tasks`, the
+`worker` container ran both (`status=SUCCESSFUL` in its log), and `/readyz`
+reported the worker as up. `docker compose stop` then stopped the worker
+gracefully on SIGTERM. For E1-07, `run_scheduler` and `db_worker` were run side by
 side against a local PostgreSQL: the scheduler enqueued the heartbeat and the
 worker ran it and recorded its heartbeat row.
