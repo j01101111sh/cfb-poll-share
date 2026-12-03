@@ -12,9 +12,10 @@ request and runs again on every push to `main`.
 | `pytest`         | `manage.py check`, the migration check and `pytest`, with PostgreSQL 16 and Redis 7 service containers and the coverage gates    |
 | `frontend`       | `npm ci`, `npm run typecheck` and `npm run build`                                                                                |
 | `pre-commit`     | every other pre-commit hook on all files (ruff, ruff-format and ty are skipped because they have their own jobs)                 |
+| `docker`         | builds the production image, checks it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
 
 The jobs run in parallel. Each has a timeout of 10 minutes (15 for
-`pytest`), and a clean-cache run is expected to finish in under 10 minutes.
+`pytest` and `docker`), and a clean-cache run is expected to finish in under 10 minutes.
 
 ## Caching and cancellation
 
@@ -41,6 +42,8 @@ Branch protection is set by a repository admin under **Settings → Branches**
   - `pytest`
   - `frontend`
   - `pre-commit`
+
+`docker` is not required yet; it reports the image size on every run.
 
 A check only appears in the picker after it has run once, so open or update
 a pull request first. The check names are the jobs' `name` values. Renaming

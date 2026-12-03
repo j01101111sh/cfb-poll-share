@@ -1,0 +1,38 @@
+# Keep the build context small and free of secrets and local state.
+# Only what the image needs is sent to the Docker daemon.
+
+# Version control and editor state
+.git
+.github
+.devcontainer
+.vscode
+.idea
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python environments, caches and reports
+.venv
+venv
+env
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+.coverage.*
+coverage.xml
+htmlcov
+
+# Node and build output; the frontend stage installs and builds its own
+node_modules
+static/dist
+staticfiles
+
+# Docker files themselves
+Dockerfile
+.dockerignore
+compose*.yaml
