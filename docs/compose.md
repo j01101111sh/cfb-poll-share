@@ -24,15 +24,11 @@ set there: `DATABASE_URL` and `REDIS_URL` always point at the `postgres` and
 `redis` services, so a `.env` copied from `.env.example` for local development
 cannot send the containers to `localhost`.
 
-Until E3-02 (generated secret key) merges, the prod settings refuse to start
-without `SECRET_KEY`, so `.env` needs one line:
-
-```sh
-echo "SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_urlsafe(50))')" > .env
-```
-
-After E3-02, an empty `.env` is enough: the key is generated into the
-`app-data` volume on first start.
+An empty `.env` is enough. On first start the entrypoint generates
+`SECRET_KEY` and `FIELD_ENCRYPTION_KEY` into the `app-data` volume, and every
+role reads the same files from then on (see "Secret keys" in
+[docker.md](docker.md)). Keep that volume: losing it logs everyone out and
+makes encrypted settings unreadable.
 
 ## Services
 
