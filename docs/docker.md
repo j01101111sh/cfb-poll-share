@@ -68,6 +68,7 @@ still logs 4xx and 5xx responses.
 
 ## Image size
 
-The CI `docker` job builds the image on every pull request and writes its
-uncompressed and gzipped sizes of the exported filesystem to the job summary. At the time of writing the
-image is about 180 MiB uncompressed and 57 MiB compressed.
+The CI `docker` job builds the image on every pull request, exports its
+filesystem and writes the uncompressed and gzipped sizes to the job summary.
+At the time of writing the image is about 180 MiB uncompressed and 57 MiB
+compressed.
