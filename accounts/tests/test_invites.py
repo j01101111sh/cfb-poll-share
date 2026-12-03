@@ -148,11 +148,12 @@ def test_revoked_invite_cannot_be_used() -> None:
 def test_every_failure_gives_the_same_message() -> None:
     """Unknown, expired, revoked and used-up tokens are indistinguishable."""
     now = timezone.now()
-    InviteFactory.create(token="expired", expires_at=now - timedelta(days=1))
-    InviteFactory.create(token="revoked", revoked_at=now)
-    InviteFactory.create(token="used-up", use_count=1)
+    tokens = {name: new_password() for name in ("expired", "revoked", "used-up")}
+    InviteFactory.create(token=tokens["expired"], expires_at=now - timedelta(days=1))
+    InviteFactory.create(token=tokens["revoked"], revoked_at=now)
+    InviteFactory.create(token=tokens["used-up"], use_count=1)
     messages = set()
-    for token in ("unknown", "expired", "revoked", "used-up"):
+    for token in (new_password(), *tokens.values()):
         with pytest.raises(InvalidInviteError) as caught:
             join(token)
         messages.add(str(caught.value))
@@ -170,9 +171,13 @@ def test_rejected_details_do_not_spend_the_invite() -> None:
             email="a@example.com",
             password=new_password(),
         )
+    weak_password = "1" * 3  # too short and numeric for the validators
     with pytest.raises(ValidationError):
         redeem_invite(
-            issued.token, username="fresh", email="b@example.com", password="123"
+            issued.token,
+            username="fresh",
+            email="b@example.com",
+            password=weak_password,
         )
     issued.invite.refresh_from_db()
     assert issued.invite.use_count == 0
