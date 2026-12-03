@@ -23,7 +23,7 @@ from core.tests.factories import SiteSettingFactory
 pytestmark = pytest.mark.django_db
 
 SIGNUP_URL = reverse("accounts:signup")
-INVITE_URL = reverse("accounts:invite", kwargs={"token": "some-token"})
+INVITE_URL = reverse("accounts:invite", kwargs={"token": "abc123"})
 LOGIN_URL = reverse("accounts:login")
 
 
