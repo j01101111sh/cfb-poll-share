@@ -11,7 +11,7 @@ from django.template.loader import render_to_string
 from django.test import RequestFactory
 
 from core.forms.ui_kit_filters import UiKitFilterForm
-from core.services.tables import Column, build_table
+from core.services.tables import Column, Table, build_table
 from core.tests.support.layout import squash
 
 
@@ -190,3 +190,83 @@ def test_empty_state_renders_optional_message_and_action() -> None:
     bare = squash_render("ui/empty_state.html#empty_state", {"empty_title": "No picks"})
     assert "No picks" in bare
     assert "<a " not in bare
+
+
+def _drawer_table() -> Table:
+    """Return a table with two frozen columns and one secondary column."""
+    return build_table(
+        caption="Teams",
+        columns=(
+            Column(label="Rank", numeric=True, frozen=True),
+            Column(label="Team", frozen=True, sort_href="?sort=team"),
+            Column(
+                label="Wins",
+                numeric=True,
+                sort_href="?sort=-wins",
+                sort_direction="descending",
+            ),
+            Column(label="Conference", secondary=True),
+        ),
+        rows=[(1, "Ashford", 9, "East"), (2, "Bramble", 8, "West")],
+        table_id="teams",
+    )
+
+
+def test_data_table_freezes_rank_and_name_with_opaque_backgrounds() -> None:
+    """Frozen headings and cells are sticky, opaque and stacked above the rest."""
+    html = squash_render("ui/data_table.html#data_table", {"table": _drawer_table()})
+    frozen_headings = re.findall(
+        r'<th scope="col"[^>]*class="bg-surface-muted[^"]*sticky z-30[^"]*"', html
+    )
+    assert len(frozen_headings) == 2
+    assert re.search(r'<td class="[^"]*sticky z-10 bg-surface left-0[^"]*">', html)
+    assert re.search(r'<td class="[^"]*sticky z-10 bg-surface left-12[^"]*">', html)
+
+
+def test_data_table_moves_secondary_columns_into_a_drawer() -> None:
+    """A secondary column leaves the row and appears in the drawer row."""
+    html = squash_render("ui/data_table.html#data_table", {"table": _drawer_table()})
+    assert html.count(">Conference</th>") == 0
+    assert html.count('<tr id="teams-drawer-') == 2
+    assert re.search(r"<dt[^>]*>Conference</dt><dd[^>]*>East</dd>", html)
+
+
+def test_data_table_drawer_button_controls_its_row() -> None:
+    """The toggle is a button with aria-expanded pointing at its drawer row."""
+    html = squash_render("ui/data_table.html#data_table", {"table": _drawer_table()})
+    button = re.search(r'<button type="button"[^>]*>', html)
+    assert button
+    tag = button.group(0)
+    assert 'aria-expanded="false"' in tag
+    assert 'aria-controls="teams-drawer-1"' in tag
+    assert 'aria-label="Show details for Ashford"' in tag
+    assert "btn-icon" in tag
+    assert 'id="teams-drawer-1"' in html
+
+
+def test_data_table_without_secondary_columns_has_no_drawer() -> None:
+    """Tables with nothing to tuck away render no buttons or drawer rows."""
+    table = build_table(
+        caption="Teams", columns=(Column(label="Team"),), rows=[("Ashford",)]
+    )
+    html = squash_render("ui/data_table.html#data_table", {"table": table})
+    assert "<button" not in html
+    assert "drawer" not in html
+
+
+def test_data_table_sort_headings_are_tap_sized_links() -> None:
+    """Sortable headings are links at least 44 px tall and wide, with aria-sort."""
+    html = squash_render("ui/data_table.html#data_table", {"table": _drawer_table()})
+    assert re.search(
+        r'<a href="\?sort=team" class="inline-flex min-h-tap min-w-tap[^"]*">', html
+    )
+    assert re.search(r'<th scope="col" aria-sort="descending"', html)
+    assert "▼" in html
+
+
+def test_drawer_toggle_needs_no_inline_script_or_style() -> None:
+    """The strict CSP forbids inline script and style in the markup."""
+    html = squash_render("ui/data_table.html#data_table", {"table": _drawer_table()})
+    assert "<script" not in html
+    assert "style=" not in html
+    assert "onclick" not in html

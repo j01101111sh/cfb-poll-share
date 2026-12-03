@@ -120,4 +120,25 @@
   .btn-icon {
     @apply inline-flex size-tap items-center justify-center rounded-md text-ink hover:bg-surface-muted;
   }
+
+  /*
+   * Data table row drawers. Without JavaScript every drawer row is shown and
+   * the toggle buttons are hidden; once the bundle adds `.js` to <html>, rows
+   * start closed and open when the script sets `data-open`.
+   */
+  .table-drawer-toggle {
+    @apply hidden;
+  }
+
+  .js .table-drawer-toggle {
+    @apply inline-flex;
+  }
+
+  .js .table-drawer-toggle[aria-expanded="true"] svg {
+    @apply rotate-180;
+  }
+
+  .js .table-drawer-row:not([data-open]) {
+    @apply hidden;
+  }
 }
