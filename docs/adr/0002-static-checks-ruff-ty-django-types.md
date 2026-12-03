@@ -1,4 +1,4 @@
-# 0001. Static checks with ruff, strict ty and django-types
+# 0002. Static checks with ruff, strict ty and django-types
 
 - Status: Proposed
 - Date: 2026-12-03
