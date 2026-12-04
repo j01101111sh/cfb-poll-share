@@ -11,7 +11,7 @@ from core.services.runtime_settings import SettingSource
 pytestmark = pytest.mark.django_db
 
 KEY = "CFBD_API_KEY"
-SECRET = "abcdefghijklmnop1234"
+SECRET = "abcdefghijklmnop1234"  # nosec B105  # a fake key for tests
 
 
 @pytest.fixture(autouse=True)

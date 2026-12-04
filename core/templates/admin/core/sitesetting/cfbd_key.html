@@ -7,16 +7,21 @@
         CFBD API key
     </div>
 {% endblock breadcrumbs %}
-
 {% block content %}
     <div class="module">
         <h2>Current key</h2>
         <p>
-            {% if masked %}<code>{{ masked }}</code>{% else %}Not set.{% endif %}
+            {% if masked %}
+                <code>{{ masked }}</code>
+            {% else %}
+                Not set.
+            {% endif %}
             {% if source %}Source: {{ source|capfirst }}.{% endif %}
         </p>
         {% if read_only %}
-            <p>The key is set by the <code>CFBD_API_KEY</code> environment variable, so it is read-only here. Remove the variable to manage the key in the admin.</p>
+            <p>
+                The key is set by the <code>CFBD_API_KEY</code> environment variable, so it is read-only here. Remove the variable to manage the key in the admin.
+            </p>
         {% endif %}
     </div>
     {% if can_change %}
@@ -45,7 +50,9 @@
                 {% csrf_token %}
                 <div class="module">
                     <h2>Test key</h2>
-                    <p>Calls CFBD <code>/info</code> once, which uses one call of the monthly quota.</p>
+                    <p>
+                        Calls CFBD <code>/info</code> once, which uses one call of the monthly quota.
+                    </p>
                     <button type="submit" name="action" value="test">Test key</button>
                 </div>
             </form>
