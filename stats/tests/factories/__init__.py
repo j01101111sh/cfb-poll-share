@@ -3,5 +3,11 @@
 from stats.tests.factories.api_call_log import ApiCallLogFactory
 from stats.tests.factories.cfbd_quota_state import CfbdQuotaStateFactory
 from stats.tests.factories.stat_definition import StatDefinitionFactory
+from stats.tests.factories.sync_run import SyncRunFactory
 
-__all__ = ["ApiCallLogFactory", "CfbdQuotaStateFactory", "StatDefinitionFactory"]
+__all__ = [
+    "ApiCallLogFactory",
+    "CfbdQuotaStateFactory",
+    "StatDefinitionFactory",
+    "SyncRunFactory",
+]

@@ -33,8 +33,14 @@ class ApiCallLog(models.Model):
     duration_ms = models.PositiveIntegerField()
     response_bytes = models.PositiveIntegerField(default=0)
     error = models.CharField(max_length=200, blank=True)
-    # Becomes a foreign key to SyncRun when E5-12 adds that model.
-    sync_run_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+    # Kept when the run is pruned: these rows still count against the quota.
+    sync_run = models.ForeignKey(
+        "stats.SyncRun",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="api_calls",
+    )
 
     class Meta:
         """Model options."""

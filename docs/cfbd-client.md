@@ -17,8 +17,7 @@ registered for log redaction, and never stored.
 ## Ledger
 
 Every HTTP attempt writes an `ApiCallLog` row: endpoint, query params, status,
-outcome, attempt number, duration, response bytes and the sync run id (a plain
-number until E5-12 adds `SyncRun`). Retries are separate rows because each one
+outcome, attempt number, duration, response bytes and the `SyncRun` it belongs to (a nullable foreign key, kept as null if the run is pruned). Retries are separate rows because each one
 counts against the quota. `cfbd_quota.calls_this_month(now)` counts them.
 
 ## Failure rules
