@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ config.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="ranking-title" class="flex flex-col gap-2">
+            <h1 id="ranking-title" class="text-2xl font-bold">{{ config.title }}</h1>
+            <p class="text-ink-muted">By {{ owner_name }}</p>
+            {% if credit %}
+                <p class="text-sm text-ink-muted">
+                    Forked from
+                    {% if credit.url_slug %}
+                        <a href="{% url 'rankings:detail' credit.url_slug %}" class="underline">{{ credit.title }}</a>
+                    {% else %}
+                        {{ credit.title }}
+                    {% endif %}
+                    by {{ credit.owner_name }}
+                </p>
+            {% endif %}
+            <p class="text-sm text-ink-muted">
+                {{ fork_count }} fork{{ fork_count|pluralize }} ·
+                {% if config.visibility == "instance_public" %}Shared with everyone on this instance{% else %}Only people with the link{% endif %}
+            </p>
+            {% if config.hidden_by_staff %}<p class="font-semibold text-danger">Hidden by staff: only its owner and staff can open this.</p>{% endif %}
+        </section>
+        <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
+            <h2 id="recipe-title" class="text-xl font-semibold">Recipe</h2>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div>
+                    <dt class="text-xs text-ink-muted">Cohort</dt>
+                    <dd>
+                        {{ config.get_cohort_display }}{% if config.conference %}: {{ config.conference }}{% endif %}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Season</dt>
+                    <dd>
+                        {{ config.season|default:"Current season" }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Normalization</dt>
+                    <dd>
+                        {{ config.get_normalization_display }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Missing values</dt>
+                    <dd>
+                        {{ config.get_missing_policy_display }}
+                    </dd>
+                </div>
+            </dl>
+            <ul class="flex flex-col gap-1">
+                {% for component in components %}
+                    <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
+                        <span>{{ component.stat.label }}</span>
+                        <span class="tabular-nums">× {{ component.weight|floatformat:"-4" }}</span>
+                    </li>
+                {% empty %}
+                    <li class="text-ink-muted">No stats yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
+        <div class="flex flex-wrap gap-2">
+            {% if not is_owner %}
+                <form method="post" action="{% url 'rankings:fork' config.slug %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">Fork this ranking</button>
+                </form>
+            {% endif %}
+            <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Back to the gallery</a>
+        </div>
+    </div>
+{% endblock content %}

@@ -7,17 +7,17 @@ out of every list, search and export, whoever asks.
 
 import logging
 
+from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.core.exceptions import PermissionDenied
 from django.db.models import QuerySet
 
-from accounts.models import User
 from rankings.models import RankingConfig, Visibility
 
 logger = logging.getLogger(__name__)
 
 # Views pass ``request.user``, which is an ``AnonymousUser`` before sign-in.
-type Actor = User | AnonymousUser | None
+type Actor = AbstractBaseUser | AnonymousUser | None
 
 
 def _signed_in(user: Actor) -> bool:

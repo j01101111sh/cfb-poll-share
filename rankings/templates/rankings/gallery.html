@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Rankings · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section class="flex flex-col gap-2">
+            <h1 class="text-2xl font-bold">Rankings</h1>
+            <p class="max-w-prose text-ink-muted">
+                Rankings that members shared with everyone on this instance. Open one to see its recipe, or fork it to build on it.
+            </p>
+        </section>
+        <div id="gallery" aria-live="polite">
+            {% partialdef gallery_list inline %}
+            <nav aria-label="Sort rankings" class="mb-4 flex flex-wrap gap-2">
+                {% for value, label in sorts %}
+                    <a href="{% querystring sort=value page=None %}"
+                       hx-get="{% querystring sort=value page=None %}"
+                       hx-target="#gallery"
+                       hx-push-url="true"
+                       {% if sort == value %}aria-current="true"{% endif %}
+                       class="btn {% if sort == value %}btn-primary{% else %}btn-secondary{% endif %}">{{ label }}</a>
+                {% endfor %}
+            </nav>
+            {% if entries %}
+                <ul class="flex flex-col gap-3">
+                    {% for entry in entries %}
+                        <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                            <a href="{% url 'rankings:detail' entry.config.slug %}"
+                               class="inline-flex min-h-tap items-center text-lg font-semibold">{{ entry.config.title }}</a>
+                            <p class="text-sm text-ink-muted">
+                                By {{ entry.owner_name }} · {{ entry.config.created_at|date:"M j, Y" }} · {{ entry.fork_count }} fork{{ entry.fork_count|pluralize }}
+                            </p>
+                            {% if entry.credit %}
+                                <p class="text-sm text-ink-muted">
+                                    Forked from
+                                    {% if entry.credit.url_slug %}
+                                        <a href="{% url 'rankings:detail' entry.credit.url_slug %}" class="underline">{{ entry.credit.title }}</a>
+                                    {% else %}
+                                        {{ entry.credit.title }}
+                                    {% endif %}
+                                    by {{ entry.credit.owner_name }}
+                                </p>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% include "ui/pagination.html#pagination" %}
+
+            {% else %}
+                {% include "ui/empty_state.html#empty_state" with empty_title="No shared rankings yet" empty_message="Rankings appear here once a member makes one visible to everyone on this instance." %}
+
+            {% endif %}
+        {% endpartialdef %}
+    </div>
+</div>
+{% endblock content %}
