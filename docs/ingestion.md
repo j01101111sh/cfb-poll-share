@@ -98,6 +98,7 @@ flowchart TD
 | Betting lines | Planned | E5-11 |
 | First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
 | Weekly schedule, backfill | Planned | E5-14, E5-15 |
+| Post-sync data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
 ## Rules the flow depends on

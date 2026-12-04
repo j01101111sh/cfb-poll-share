@@ -16,7 +16,11 @@ from core.services.ops_dashboard import (
 from core.tests.factories import ScheduleStateFactory, WorkerHeartbeatFactory
 from core.tests.support.layout import squash
 from stats.models import SyncRun
-from stats.tests.factories import QuotaSnapshotFactory, SyncRunFactory
+from stats.tests.factories import (
+    DataQualityFindingFactory,
+    QuotaSnapshotFactory,
+    SyncRunFactory,
+)
 
 pytestmark = pytest.mark.django_db
 
@@ -60,7 +64,7 @@ def test_inactive_staff_and_anonymous_are_refused_by_the_access_rule() -> None:
 @pytest.mark.usefixtures("recorded_manifest")
 @pytest.mark.parametrize("traits", [{"staff": True}, {"superuser": True}])
 def test_staff_see_every_panel(client: Client, traits: dict[str, bool]) -> None:
-    """Staff and superusers get all four panels, with empty-state text on a fresh install."""
+    """Staff and superusers get every panel, with empty-state text on a fresh install."""
     client = _staff_client(client, **traits)
     response = client.get(URL)
     assert response.status_code == 200
@@ -70,6 +74,7 @@ def test_staff_see_every_panel(client: Client, traits: dict[str, bool]) -> None:
     assert "No sync runs yet" in html
     assert "No worker heartbeat yet" in html
     assert "No snapshot yet" in html
+    assert "No checks have run yet" in html
     assert "Locking has not been built yet" in html
     assert 'hx-get="/ops/panels/quota/"' in html
 
@@ -93,7 +98,7 @@ def test_panels_show_recorded_data(client: Client) -> None:
 
 
 @pytest.mark.usefixtures("recorded_manifest")
-@pytest.mark.parametrize("panel", ["quota", "runs", "worker", "locks"])
+@pytest.mark.parametrize("panel", ["quota", "runs", "quality", "worker", "locks"])
 def test_partial_request_returns_only_that_panel(client: Client, panel: str) -> None:
     """An htmx swap gets the one section, not the page, and the cache is told to vary."""
     client = _staff_client(client)
@@ -141,3 +146,18 @@ def test_worker_panel_without_heartbeat() -> None:
     panel = build_worker_panel(NOW)
     assert panel.age_seconds is None
     assert not panel.alive
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_quality_panel_lists_findings(client: Client) -> None:
+    """Findings and per-check counts of the latest checked run appear."""
+    run = SyncRunFactory.create(
+        quality_checked_at=NOW,
+        quality_summary={"completed_without_score": 1, "duplicate_game": 0},
+    )
+    DataQualityFindingFactory.create(sync_run=run, subject="Game 4242")
+    client = _staff_client(client)
+    html = squash(client.get(URL).content.decode())
+    assert "1 issue found" in html
+    assert "Game 4242" in html
+    assert "Completed without score" in html

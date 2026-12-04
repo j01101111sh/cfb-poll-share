@@ -3,6 +3,7 @@
 from stats.models.api_call_log import ApiCallLog
 from stats.models.cfbd_quota_state import CfbdQuotaState
 from stats.models.conference import Classification, Conference
+from stats.models.data_quality_finding import DataQualityFinding
 from stats.models.game import Game, SeasonType
 from stats.models.kickoff_change import KickoffChange
 from stats.models.player import Player
@@ -29,6 +30,7 @@ __all__ = [
     "CfbdQuotaState",
     "Classification",
     "Conference",
+    "DataQualityFinding",
     "Game",
     "KickoffChange",
     "Player",
