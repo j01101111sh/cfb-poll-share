@@ -62,7 +62,7 @@ flowchart TD
         SD["StatDefinition<br/>seeded at start"]:::built
         REF["Reference data<br/>Season, Team, TeamSeason,<br/>Player, Game"]:::planned
         PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::built
-        BL["BettingLine<br/>append-only"]:::planned
+        BL["BettingLine<br/>append-only"]:::built
         DIFF --> FACTS
         SD --> FACTS
         DIFF --> REF
