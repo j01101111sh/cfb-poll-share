@@ -1,0 +1,53 @@
+[
+  {
+    "id": 401752700,
+    "season": 2025,
+    "week": 2,
+    "seasonType": "regular",
+    "startDate": "2025-09-06T16:00:00.000Z",
+    "startTimeTBD": true,
+    "completed": false,
+    "neutralSite": false,
+    "conferenceGame": false,
+    "homeId": 1001,
+    "homeTeam": "Home State",
+    "homeConference": "Example Conference",
+    "homeClassification": "fbs",
+    "homePoints": null,
+    "awayId": 2001,
+    "awayTeam": "Small Valley",
+    "awayConference": "Valley Conference",
+    "awayClassification": "fcs",
+    "awayPoints": null
+  },
+  {
+    "id": 401752701,
+    "season": 2025,
+    "week": 2,
+    "seasonType": "regular",
+    "startDate": "2025-09-06T23:00:00",
+    "startTimeTBD": false,
+    "completed": false,
+    "neutralSite": false,
+    "conferenceGame": false,
+    "status": "canceled",
+    "homeId": 1002,
+    "homeTeam": "Away Tech",
+    "homeConference": "Another Conference",
+    "homeClassification": "fbs",
+    "homePoints": null,
+    "awayId": 3001,
+    "awayTeam": "Tiny College",
+    "awayConference": null,
+    "awayClassification": "iii",
+    "awayPoints": null
+  },
+  {
+    "id": null,
+    "week": 2,
+    "homeId": 1001,
+    "homeTeam": "Home State",
+    "awayId": 1002,
+    "awayTeam": "Away Tech"
+  }
+]

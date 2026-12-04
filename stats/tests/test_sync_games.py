@@ -1,0 +1,329 @@
+"""Tests for the games sync, kickoff changes and feed flags."""
+
+from collections.abc import Callable
+from contextlib import AbstractContextManager
+from datetime import UTC, datetime
+from typing import Any
+
+import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from core.tests.support.cfbd_fixtures import JSONValue
+from stats.models import Classification, Game, KickoffChange, SeasonType, TeamSeason
+from stats.services.sync_games import (
+    parse_games,
+    parse_start_date,
+    sync_games,
+)
+from stats.services.sync_registry import GAMES, TEAMS, SyncContext, SyncResult, registry
+from stats.signals import kickoff_changed
+from stats.tests.factories import (
+    SeasonFactory,
+    SyncRunFactory,
+    TeamFactory,
+    TeamSeasonFactory,
+)
+
+pytestmark = pytest.mark.django_db
+
+KICKOFF = datetime(2025, 8, 30, 19, 30, tzinfo=UTC)
+
+
+class FakeClient:
+    """Answers ``/games`` requests per season type and records the calls."""
+
+    def __init__(self, bodies: dict[str, JSONValue]) -> None:
+        """Remember the body to return for each season type."""
+        self.bodies = bodies
+        self.calls: list[tuple[str, dict[str, Any]]] = []
+
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+        """Record the call and return the body for its season type."""
+        assert params is not None
+        self.calls.append((endpoint, params))
+        return self.bodies.get(params["seasonType"], [])
+
+
+@pytest.fixture(autouse=True)
+def fbs_teams() -> None:
+    """Store the four FBS teams in ``games_example`` for 2025."""
+    season = SeasonFactory.create(year=2025)
+    for cfbd_id in (1001, 1002, 1003, 1004):
+        TeamSeasonFactory.create(
+            team=TeamFactory.create(cfbd_id=cfbd_id), season=season
+        )
+
+
+@pytest.fixture
+def regular(cfbd_fixture: Callable[[str], JSONValue]) -> list[JSONValue]:
+    """Return the two ``games_example`` rows as a mutable list."""
+    body = cfbd_fixture("games_example")
+    assert isinstance(body, list)
+    return body
+
+
+def _run(client: FakeClient, season: int = 2025, week: int | None = None) -> SyncResult:
+    """Run the sync once."""
+    context = SyncContext(
+        run=SyncRunFactory.create(season=season),
+        client=client,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=season,
+        week=week,
+    )
+    return sync_games(context)
+
+
+def _row(body: list[JSONValue], index: int) -> dict[str, JSONValue]:
+    """Return row ``index`` of a fixture body as a dict."""
+    row = body[index]
+    assert isinstance(row, dict)
+    return row
+
+
+def test_registered_after_teams() -> None:
+    """The games resource depends on teams so memberships exist first."""
+    spec = registry.get(GAMES)
+    assert spec.sync is sync_games
+    assert spec.depends_on == (TEAMS,)
+    assert registry.names().index(TEAMS) < registry.names().index(GAMES)
+
+
+def test_full_season_makes_two_calls_and_stores_utc_games(
+    regular: list[JSONValue],
+) -> None:
+    """A full season asks for regular and postseason and stores aware UTC times."""
+    client = FakeClient({"regular": regular})
+    result = _run(client)
+    assert [c[1] for c in client.calls] == [
+        {"year": 2025, "seasonType": "regular"},
+        {"year": 2025, "seasonType": "postseason"},
+    ]
+    assert result.rows_upserted == 2
+    assert result.weeks == {1}
+    game = Game.objects.get(cfbd_id=401752677)
+    assert game.start_date == KICKOFF
+    assert game.start_date is not None
+    assert game.start_date.utcoffset() is not None
+    assert game.season_id == 2025
+    assert (game.week, game.season_type) == (1, SeasonType.REGULAR)
+    assert (game.home_points, game.away_points, game.completed) == (31, 17, True)
+    assert game.home_team_season.team.cfbd_id == 1001
+    other = Game.objects.get(cfbd_id=401752678)
+    assert (other.neutral_site, other.conference_game, other.completed) == (
+        True,
+        True,
+        False,
+    )
+    assert other.home_points is None
+
+
+def test_week_run_makes_one_regular_season_call(regular: list[JSONValue]) -> None:
+    """Narrowing to a week asks only for that week of the regular season."""
+    client = FakeClient({"regular": regular})
+    _run(client, week=1)
+    assert [c[1] for c in client.calls] == [
+        {"year": 2025, "seasonType": "regular", "week": 1}
+    ]
+
+
+def test_resync_of_unchanged_feed_writes_nothing(regular: list[JSONValue]) -> None:
+    """Re-running on an unchanged feed writes no rows and no kickoff changes."""
+    client = FakeClient({"regular": regular})
+    _run(client)
+    with CaptureQueriesContext(connection) as queries:
+        result = _run(client)
+    assert result == SyncResult()
+    assert KickoffChange.objects.count() == 0
+    writes = [q["sql"] for q in queries if q["sql"].startswith(("INSERT", "UPDATE"))]
+    # Only the SyncRun-free test setup row; no Game writes.
+    assert not [sql for sql in writes if "stats_game" in sql]
+
+
+def test_changed_kickoff_is_logged_and_announced(
+    regular: list[JSONValue],
+    django_capture_on_commit_callbacks: Callable[
+        ..., AbstractContextManager[list[Callable[[], None]]]
+    ],
+) -> None:
+    """A moved kickoff writes a KickoffChange and sends ``kickoff_changed``."""
+    client = FakeClient({"regular": regular})
+    _run(client)
+    received: list[KickoffChange] = []
+
+    def receiver(sender: object, *, change: KickoffChange, **kwargs: object) -> None:
+        """Collect the change sent with the signal."""
+        received.append(change)
+
+    kickoff_changed.connect(receiver)
+    try:
+        _row(regular, 1)["startDate"] = "2025-08-30T20:00:00.000Z"
+        with django_capture_on_commit_callbacks(execute=True):
+            with_commit = _run(client)
+    finally:
+        kickoff_changed.disconnect(receiver)
+    change = KickoffChange.objects.get()
+    assert change.game.cfbd_id == 401752678
+    assert change.previous_start_date == datetime(2025, 8, 30, 23, 0, tzinfo=UTC)
+    assert change.new_start_date == datetime(2025, 8, 30, 20, 0, tzinfo=UTC)
+    assert change.sync_run is not None
+    assert [c.pk for c in received] == [change.pk]
+    assert with_commit.weeks == {1}
+    assert Game.objects.get(cfbd_id=401752678).start_date == datetime(
+        2025, 8, 30, 20, 0, tzinfo=UTC
+    )
+
+
+def test_tbd_flag_change_is_a_kickoff_change(regular: list[JSONValue]) -> None:
+    """A time becoming known (TBD to not TBD) is recorded, even at the same instant."""
+    _row(regular, 1)["startTimeTBD"] = True
+    client = FakeClient({"regular": regular})
+    _run(client)
+    _row(regular, 1)["startTimeTBD"] = False
+    _run(client)
+    change = KickoffChange.objects.get()
+    assert (change.previous_start_time_tbd, change.new_start_time_tbd) == (True, False)
+
+
+def test_score_change_alone_is_not_a_kickoff_change(regular: list[JSONValue]) -> None:
+    """Finishing a game updates it without logging a kickoff change."""
+    client = FakeClient({"regular": regular})
+    _run(client)
+    row = _row(regular, 1)
+    row.update({"completed": True, "homePoints": 10, "awayPoints": 7})
+    _run(client)
+    assert KickoffChange.objects.count() == 0
+    game = Game.objects.get(cfbd_id=401752678)
+    assert (game.completed, game.home_points, game.away_points) == (True, 10, 7)
+
+
+def test_lower_division_opponents_get_team_seasons(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """FCS and Division III opponents are linked, not dropped."""
+    client = FakeClient({"regular": cfbd_fixture("games_divisions")})
+    _run(client)
+    assert Game.objects.count() == 2
+    fcs = TeamSeason.objects.get(team__cfbd_id=2001, season_id=2025)
+    small = TeamSeason.objects.get(team__cfbd_id=3001, season_id=2025)
+    assert fcs.classification == Classification.FCS
+    assert small.classification == Classification.OTHER
+    assert Game.objects.get(cfbd_id=401752700).away_team_season == fcs
+    assert Game.objects.get(cfbd_id=401752701).away_team_season == small
+
+
+def test_existing_team_season_is_not_overwritten(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """A team the teams sync already stored keeps its row and classification."""
+    stored = TeamSeasonFactory.create(
+        team=TeamFactory.create(cfbd_id=2001, school="Small Valley State"),
+        season_id=2025,
+        classification=Classification.FBS,
+    )
+    _run(FakeClient({"regular": cfbd_fixture("games_divisions")}))
+    stored.refresh_from_db()
+    assert stored.classification == Classification.FBS
+    assert stored.team.school == "Small Valley State"
+
+
+def test_malformed_rows_are_skipped_and_dates_parsed(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """The row with no id is dropped; a TBD flag and offset-less time are kept."""
+    records = parse_games(cfbd_fixture("games_divisions"), SeasonType.REGULAR)
+    assert [r.cfbd_id for r in records] == [401752700, 401752701]
+    assert records[0].start_time_tbd is True
+    assert records[1].start_date == datetime(2025, 9, 6, 23, 0, tzinfo=UTC)
+    assert [r.cancelled for r in records] == [False, True]
+
+
+def test_cancelled_status_flags_the_game(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """A game CFBD reports as canceled is flagged for E8-06."""
+    _run(FakeClient({"regular": cfbd_fixture("games_divisions")}))
+    assert Game.objects.get(cfbd_id=401752701).cancelled is True
+    assert Game.objects.get(cfbd_id=401752700).cancelled is False
+
+
+def test_game_missing_from_feed_is_flagged_then_cleared(
+    regular: list[JSONValue],
+) -> None:
+    """A scheduled game that drops out is flagged, and unflagged when it returns."""
+    client = FakeClient({"regular": list(regular)})
+    _run(client)
+    dropped = regular[1]
+    client.bodies["regular"] = [regular[0]]
+    result = _run(client)
+    game = Game.objects.get(cfbd_id=401752678)
+    assert game.missing_from_feed is True
+    assert Game.objects.get(cfbd_id=401752677).missing_from_feed is False
+    assert result.weeks == {1}
+    client.bodies["regular"] = [regular[0], dropped]
+    _run(client)
+    game.refresh_from_db()
+    assert game.missing_from_feed is False
+
+
+def test_completed_game_missing_from_feed_is_not_flagged(
+    regular: list[JSONValue],
+) -> None:
+    """Finished games are history, so dropping out of the feed is not flagged."""
+    client = FakeClient({"regular": list(regular)})
+    _run(client)
+    client.bodies["regular"] = [regular[1]]
+    _run(client)
+    assert Game.objects.get(cfbd_id=401752677).missing_from_feed is False
+
+
+def test_empty_feed_flags_nothing(regular: list[JSONValue]) -> None:
+    """An empty response is treated as a CFBD problem, not a cleared schedule."""
+    client = FakeClient({"regular": list(regular)})
+    _run(client)
+    client.bodies["regular"] = []
+    _run(client)
+    assert not Game.objects.filter(missing_from_feed=True).exists()
+
+
+def test_week_run_only_flags_that_week(regular: list[JSONValue]) -> None:
+    """A week-narrowed run never flags games from other weeks."""
+    client = FakeClient({"regular": list(regular)})
+    _run(client)
+    later = Game.objects.get(cfbd_id=401752678)
+    Game.objects.filter(pk=later.pk).update(week=5)
+    client.bodies["regular"] = [regular[0]]
+    _run(client, week=1)
+    later.refresh_from_db()
+    assert later.missing_from_feed is False
+
+
+def test_postseason_games_do_not_flag_regular_season_games(
+    regular: list[JSONValue],
+) -> None:
+    """Each season type is checked against its own feed only."""
+    client = FakeClient({"regular": list(regular), "postseason": [regular[0]]})
+    _run(client)
+    assert not Game.objects.filter(missing_from_feed=True).exists()
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("2025-08-30T19:30:00.000Z", KICKOFF),
+        ("2025-08-30T15:30:00-04:00", KICKOFF),
+        ("2025-08-30T19:30:00", KICKOFF),
+        ("not a date", None),
+        ("", None),
+        (None, None),
+        (5, None),
+    ],
+)
+def test_parse_start_date(value: JSONValue, expected: datetime | None) -> None:
+    """Dates become aware UTC datetimes; anything unusable becomes None."""
+    assert parse_start_date(value) == expected
+
+
+def test_non_list_payload_stores_nothing() -> None:
+    """A body that is not a list is logged and ignored."""
+    assert parse_games({"error": "x"}, SeasonType.REGULAR) == []

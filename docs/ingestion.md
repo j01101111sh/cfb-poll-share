@@ -27,7 +27,7 @@ flowchart TD
 
     subgraph syncs["3. Resource syncs"]
         TEAMS["E5-04 Teams and conferences"]:::planned
-        GAMES["E5-05 Games"]:::planned
+        GAMES["E5-05 Games"]:::built
         PLAYERS["E5-06 Players"]:::planned
         STATS["E5-07 to E5-09 Stats"]:::planned
         POLLS["E5-10 Polls"]:::planned
@@ -90,7 +90,7 @@ flowchart TD
 | `SyncRun`, orchestrator, advisory lock | Planned | E5-12 |
 | `RawResponse` archive and retention | Planned | Designed in ADR 0005, owned by E5-12 |
 | Diff-then-upsert helper, teams, `TeamSeason` | Planned | E5-04 |
-| Games, kickoff changes | Planned | E5-05, E5-06 |
+| Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md). Players are E5-06. |
 | Stat syncs into the fact tables | Planned | E5-07, E5-08, E5-09 |
 | Polls | Planned | E5-10 |
 | Betting lines | Planned | E5-11 |
