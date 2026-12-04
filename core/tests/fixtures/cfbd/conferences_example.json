@@ -1,6 +1,30 @@
 [
-  {"id": 1, "name": "Metro Conference", "shortName": "Metro", "abbreviation": "MET", "classification": "fbs"},
-  {"id": 2, "name": "Coastal Conference", "shortName": "Coastal", "abbreviation": "CST", "classification": "fbs"},
-  {"id": 3, "name": "Valley Conference", "shortName": "Valley", "abbreviation": "VAL", "classification": "fcs"},
-  {"id": 4, "name": "Small College Conference", "shortName": "SCC", "abbreviation": "SCC", "classification": "iii"}
+  {
+    "id": 1,
+    "name": "Metro Conference",
+    "shortName": "Metro",
+    "abbreviation": "MET",
+    "classification": "fbs"
+  },
+  {
+    "id": 2,
+    "name": "Coastal Conference",
+    "shortName": "Coastal",
+    "abbreviation": "CST",
+    "classification": "fbs"
+  },
+  {
+    "id": 3,
+    "name": "Valley Conference",
+    "shortName": "Valley",
+    "abbreviation": "VAL",
+    "classification": "fcs"
+  },
+  {
+    "id": 4,
+    "name": "Small College Conference",
+    "shortName": "SCC",
+    "abbreviation": "SCC",
+    "classification": "iii"
+  }
 ]

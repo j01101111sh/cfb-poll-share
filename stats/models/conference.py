@@ -27,7 +27,7 @@ class Conference(models.Model):
     abbreviation = models.CharField(max_length=20, blank=True)
     # Blank when CFBD gives no (or an unrecognised) classification.
     classification = models.CharField(
-        max_length=10, choices=Classification.choices, blank=True
+        max_length=10, choices=list(Classification.choices), blank=True
     )
 
     class Meta:

@@ -29,7 +29,9 @@ class TeamSeason(models.Model):
         on_delete=models.PROTECT,
         related_name="team_seasons",
     )
-    classification = models.CharField(max_length=10, choices=Classification.choices)
+    classification = models.CharField(
+        max_length=10, choices=list(Classification.choices)
+    )
 
     class Meta:
         """Model options."""
