@@ -87,6 +87,38 @@ services:
     stop_grace_period: 30s
     logging: *logging
 
+  # Optional daily backups: `docker compose --profile backup up -d`. Not part of
+  # the default stack. The script is below under `configs`; docs/backup.md
+  # explains the settings and the restore.
+  backup:
+    profiles: [backup]
+    # Same major version as `postgres`, so pg_dump and pg_restore match the server.
+    image: postgres:16-alpine
+    restart: unless-stopped
+    init: true
+    entrypoint: ["sh", "/backup.sh"]
+    command: ["loop"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER:-cfb}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-cfb}
+      PGDATABASE: ${POSTGRES_DB:-cfb}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+      BACKUP_INTERVAL: ${BACKUP_INTERVAL:-86400}
+    configs:
+      - source: backup-script
+        target: /backup.sh
+    volumes:
+      # The backup only reads /data; `restore` writes it, so it is not read-only.
+      - app-data:/data
+      # A named volume by default. BACKUP_PATH may be a host directory instead
+      # (an absolute path), such as a mounted NAS share.
+      - ${BACKUP_PATH:-backups}:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+
   redis:
     image: redis:7-alpine
     restart: unless-stopped
@@ -109,3 +141,93 @@ volumes:
   # Files the app writes itself (DATA_DIR), such as the secret keys that
   # E3-02 generates on first start. Back it up with the database.
   app-data:
+  # Where the `backup` profile writes unless BACKUP_PATH names a host directory.
+  backups:
+
+configs:
+  backup-script:
+    content: |
+      # Backs up PostgreSQL and /data (secret keys, cached media) to /backups.
+      #
+      #   loop            back up now, then every BACKUP_INTERVAL seconds (default)
+      #   once            back up once and exit
+      #   list            print the saved backups, oldest first
+      #   restore [NAME]  replace the database and /data with a backup (default: latest)
+      #
+      # Each backup is a directory named by its UTC time, holding database.dump
+      # (pg_dump custom format) and data.tar.gz. It appears under /backups only when
+      # complete, and only the newest BACKUP_KEEP are kept.
+      set -eu
+      umask 077
+
+      backups=/backups
+      keep=$${BACKUP_KEEP:-7}
+      interval=$${BACKUP_INTERVAL:-86400}
+      pattern='^[0-9]{8}T[0-9]{6}Z$$'
+
+      log() { echo "backup: $$*"; }
+      die() { log "error: $$*" >&2; exit 1; }
+
+      case $$keep in ''|*[!0-9]*|0) die "BACKUP_KEEP must be a whole number of at least 1" ;; esac
+      case $$interval in ''|*[!0-9]*|0) die "BACKUP_INTERVAL must be a whole number of seconds" ;; esac
+
+      # Saved backup names, oldest first.
+      names() { ls -1 "$$backups" | grep -E "$$pattern" | sort || true; }
+
+      take() {
+        name=$$(date -u +%Y%m%dT%H%M%SZ)
+        partial=$$backups/.$$name.partial
+        rm -rf "$$partial"
+        mkdir "$$partial"
+        if ! { pg_dump --format=custom --no-owner --file="$$partial/database.dump" \
+               && tar -czf "$$partial/data.tar.gz" -C /data . ; }; then
+          rm -rf "$$partial"
+          log "backup failed"
+          return 1
+        fi
+        mv "$$partial" "$$backups/$$name"
+        log "saved $$name"
+        count=$$(names | wc -l)
+        if [ "$$count" -gt "$$keep" ]; then
+          names | head -n "$$((count - keep))" | while read -r old; do
+            rm -rf "$${backups:?}/$$old"
+            log "removed $$old (keeping $$keep)"
+          done
+        fi
+      }
+
+      restore() {
+        name=$${1:-latest}
+        [ "$$name" != latest ] || name=$$(names | tail -n 1)
+        [ -n "$$name" ] || die "no backups in $$backups"
+        printf '%s\n' "$$name" | grep -qE "$$pattern" || die "not a backup name: $$name"
+        dir=$$backups/$$name
+        [ -f "$$dir/database.dump" ] && [ -f "$$dir/data.tar.gz" ] || die "$$name is incomplete or missing"
+        # Prove both files are readable before anything is deleted.
+        pg_restore --list "$$dir/database.dump" > /dev/null || die "$$name has a damaged database dump"
+        tar -tzf "$$dir/data.tar.gz" > /dev/null || die "$$name has a damaged data archive"
+        log "restoring $$name; stop web, worker and scheduler first"
+        psql --quiet -v ON_ERROR_STOP=1 \
+          -c 'DROP SCHEMA IF EXISTS public CASCADE' -c 'CREATE SCHEMA public'
+        pg_restore --no-owner --exit-on-error --single-transaction \
+          --dbname="$$PGDATABASE" "$$dir/database.dump"
+        find /data -mindepth 1 -delete
+        # Running as root, tar restores the owner and mode of every file.
+        tar -xzpf "$$dir/data.tar.gz" -C /data
+        log "restored $$name"
+      }
+
+      case $${1:-loop} in
+        once) take ;;
+        list) names ;;
+        restore) restore "$${2:-latest}" ;;
+        loop)
+          trap 'exit 0' TERM INT
+          log "every $$interval s, keeping the newest $$keep"
+          while true; do
+            take || true
+            sleep "$$interval" & wait $$!
+          done
+          ;;
+        *) die "unknown command $$1 (use loop, once, list or restore)" ;;
+      esac
