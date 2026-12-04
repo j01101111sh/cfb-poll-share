@@ -20,6 +20,8 @@ mkdir "$BACKUP_PATH"
 compose=(docker compose --project-name "$project" --file compose.yaml --profile backup)
 
 cleanup() {
+  # Root-owned files the host user cannot delete.
+  in_backups 'rm -rf /backups/* /backups/.[!.]*' > /dev/null 2>&1 || true
   "${compose[@]}" down --volumes --timeout 10 > /dev/null 2>&1 || true
   rm -rf "$work"
 }
@@ -34,6 +36,9 @@ sql() { "${compose[@]}" exec -T postgres psql --username cfb --dbname cfb --tupl
 # Run a shell command in a backup container, so it sees /data as the app does.
 in_data() { "${compose[@]}" run --rm --no-deps --entrypoint sh backup -c "$1"; }
 backup() { "${compose[@]}" run --rm backup "$@"; }
+# Backups are made by root in the container (mode 0700, umask 077), so a host
+# runner cannot look inside $BACKUP_PATH. Inspect it from a container instead.
+in_backups() { "${compose[@]}" run --rm --no-deps --entrypoint sh backup -c "$1"; }
 
 echo "== Original stack"
 "${compose[@]}" up --detach --wait postgres
@@ -51,9 +56,9 @@ for _ in 1 2 3; do
   sleep 1.1 # backups are named by the second
 done
 [ "$(backup list | wc -l)" -eq 2 ] || fail "retention did not leave exactly 2 backups"
-[ -z "$(find "$BACKUP_PATH" -name '*.partial')" ] || fail "a partial backup was left behind"
+[ -z "$(in_backups 'find /backups -name "*.partial"')" ] || fail "a partial backup was left behind"
 newest=$(backup list | tail -n 1)
-[ "$(stat -c %a "$BACKUP_PATH/$newest/database.dump")" = 600 ] || fail "dump is not private"
+[ "$(in_backups "stat -c %a /backups/$newest/database.dump")" = 600 ] || fail "dump is not private"
 
 echo "== Delete the stack and every volume"
 "${compose[@]}" down --volumes --timeout 10

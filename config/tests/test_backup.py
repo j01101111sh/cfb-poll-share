@@ -9,7 +9,7 @@ script on the host with stand-ins for the PostgreSQL tools. The real
 
 import os
 import re
-import subprocess
+import subprocess  # nosec B404  # runs only `sh` on this repo's own script
 from pathlib import Path
 from typing import Any
 
@@ -72,7 +72,7 @@ class Sandbox:
         self, *args: str, env: dict[str, str] | None = None
     ) -> subprocess.CompletedProcess[str]:
         """Run the script with ``args`` and return the finished process."""
-        return subprocess.run(
+        return subprocess.run(  # nosec B603 B607  # fixed `sh`, script and arguments
             ["sh", str(self.script), *args],
             env={**self.env, **(env or {})},
             capture_output=True,
@@ -116,7 +116,7 @@ def test_backup_retention_and_interval_have_defaults() -> None:
 
 def test_backup_script_is_valid_shell() -> None:
     """``sh -n`` parses the script without running it."""
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603 B607  # fixed `sh -n` on the repo's script
         ["sh", "-n"], input=_script(), capture_output=True, text=True, check=False
     )
     assert result.returncode == 0, result.stderr
