@@ -12,6 +12,8 @@
                 {{ site_name }}
             {% endblock title %}
         </title>
+        {# htmx config lives here, not in a script; indicator CSS stays in our bundle (ADR 0004). #}
+        <meta name="htmx-config" content='{"includeIndicatorCSS": false}' />
         {% frontend_entry "frontend/src/styles/main.css" %}
         {% frontend_entry "frontend/src/main.ts" %}
         {% block head %}
