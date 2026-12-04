@@ -31,7 +31,7 @@ flowchart TD
         PLAYERS["E5-06 Players"]:::planned
         STATS["E5-07 to E5-09 Stats"]:::planned
         POLLS["E5-10 Polls"]:::planned
-        LINES["E5-11 Betting lines"]:::planned
+        LINES["E5-11 Betting lines"]:::built
         TEAMS --> GAMES --> PLAYERS
         GAMES --> POLLS
         GAMES --> LINES
@@ -94,7 +94,7 @@ flowchart TD
 | Team season stats into `TeamSeasonStat` | Built | E5-07 |
 | Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
 | Polls | Planned | E5-10 |
-| Betting lines | Planned | E5-11 |
+| Betting lines | Built | E5-11, [`betting-lines.md`](betting-lines.md). Sign convention still unverified against a live recording. |
 | First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
@@ -109,6 +109,7 @@ flowchart TD
   and is for backfills only.
 - **Lines.** A new `BettingLine` row is written only when the spread, total or
   moneyline changed. The spread sign and the live CFBD response shapes are
-  unverified until E5-11 records a fixture.
+  unverified until someone records a real `/lines` response; see
+  [`betting-lines.md`](betting-lines.md) for what to record.
 - **No lookahead.** Season stats are latest-value snapshots, so predictive
   models (E8) must not use them for picks.

@@ -1,0 +1,112 @@
+[
+  {
+    "id": 401752677,
+    "season": 2025,
+    "seasonType": "regular",
+    "week": 1,
+    "startDate": "2025-08-30T19:30:00.000Z",
+    "homeTeam": "Home State",
+    "homeConference": "Example Conference",
+    "homeClassification": "fbs",
+    "homeScore": null,
+    "awayTeam": "Away Tech",
+    "awayConference": "Example Conference",
+    "awayClassification": "fbs",
+    "awayScore": null,
+    "lines": [
+      {
+        "provider": "consensus",
+        "spread": -7.0,
+        "formattedSpread": "Home State -7",
+        "spreadOpen": -6.5,
+        "overUnder": 55.5,
+        "overUnderOpen": 54.5,
+        "homeMoneyline": -280,
+        "awayMoneyline": 230
+      },
+      {
+        "provider": "Book A",
+        "spread": -7.5,
+        "formattedSpread": "Home State -7.5",
+        "spreadOpen": -6.5,
+        "overUnder": 56.0,
+        "overUnderOpen": 54.5,
+        "homeMoneyline": -290,
+        "awayMoneyline": 240
+      },
+      {
+        "provider": "Book B",
+        "spread": -6.5,
+        "formattedSpread": "Home State -6.5",
+        "spreadOpen": -6.5,
+        "overUnder": 55.0,
+        "overUnderOpen": 54.5,
+        "homeMoneyline": null,
+        "awayMoneyline": null
+      }
+    ]
+  },
+  {
+    "id": 401752678,
+    "season": 2025,
+    "seasonType": "regular",
+    "week": 1,
+    "startDate": "2025-08-30T23:00:00.000Z",
+    "homeTeam": "North University",
+    "homeConference": null,
+    "homeClassification": "fbs",
+    "homeScore": null,
+    "awayTeam": "South College",
+    "awayConference": null,
+    "awayClassification": "fbs",
+    "awayScore": null,
+    "lines": [
+      {
+        "provider": "Book A",
+        "spread": 3.0,
+        "formattedSpread": "South College -3",
+        "spreadOpen": 2.5,
+        "overUnder": 47.5,
+        "overUnderOpen": 48.0,
+        "homeMoneyline": 135,
+        "awayMoneyline": -155
+      },
+      {
+        "provider": "Book B",
+        "spread": 0,
+        "formattedSpread": "EVEN",
+        "spreadOpen": null,
+        "overUnder": 47.0,
+        "overUnderOpen": null,
+        "homeMoneyline": null,
+        "awayMoneyline": null
+      },
+      {
+        "provider": "Book C",
+        "spread": null,
+        "formattedSpread": null,
+        "spreadOpen": null,
+        "overUnder": 46.5,
+        "overUnderOpen": null,
+        "homeMoneyline": null,
+        "awayMoneyline": null
+      }
+    ]
+  },
+  {
+    "id": 999999999,
+    "season": 2025,
+    "seasonType": "regular",
+    "week": 1,
+    "homeTeam": "Unknown U",
+    "awayTeam": "Nowhere State",
+    "lines": [
+      {
+        "provider": "consensus",
+        "spread": -1.0,
+        "formattedSpread": "Unknown U -1",
+        "overUnder": 40.0
+      }
+    ]
+  }
+]

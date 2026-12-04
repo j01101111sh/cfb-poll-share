@@ -35,3 +35,9 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   They include an alternate school name, a stat name with no definition, a
   null metric and a team outside FBS/FCS. Replace them with real recordings
   when one is taken.
+- `lines_example.json`: `GET /lines?year=&seasonType=` rows with made-up data,
+  hand-written from the `cfbd-python` models, not recorded. It has a
+  `consensus` provider, a median-only game, a pick'em (`EVEN`), a provider with
+  a total but no spread, and a game the games sync has not stored. The spread
+  sign convention (negative = home favored) is **unverified**; see
+  `docs/betting-lines.md` for exactly what to record.
