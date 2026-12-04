@@ -623,3 +623,15 @@ LOG_LEVEL = parse_log_level(
 
 # Plain text here; prod switches to one JSON object per line.
 LOGGING = build_logging_config(level=LOG_LEVEL, json_output=False)
+
+
+# Error reporting
+# Off unless SENTRY_DSN is set; reports are scrubbed (docs/error-reporting.md).
+
+SENTRY_DSN = env.get_str(
+    "SENTRY_DSN",
+    default="",
+    description="Sentry DSN. Setting it turns on error reporting with personal "
+    "data and secrets scrubbed; nothing is sent while it is empty.",
+    secret=True,
+)

@@ -12,6 +12,7 @@ dependencies = [
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "redis>=8.2.0",
+    "sentry-sdk>=3.0.2",
     "whitenoise>=6.12.0",
 ]
 
