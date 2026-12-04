@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     initial = True
 
-    dependencies = []
+    dependencies = [("stats", "0001_stat_definition")]
 
     operations = [
         migrations.CreateModel(

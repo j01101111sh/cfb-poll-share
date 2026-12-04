@@ -349,12 +349,14 @@ DB_WAIT_SECONDS = env.get_int(
 # The entrypoint runs these after migrating, in order, under the same advisory
 # lock (see docs/docker.md). Each is a dotted path to a callable that takes no
 # arguments and must be idempotent, because it runs on every container start.
-# Expected order once they land: StatDefinition seed (E5-03), then admin
-# bootstrap (E4-03). The secret key hook (E3-02) runs before Django loads, so
-# it lives in config.entrypoint.PRE_SETUP_HOOKS instead.
+# Order: StatDefinition seed (E5-03), then admin bootstrap (E4-03). The secret
+# key hook (E3-02) runs before Django loads, so it lives in
+# config.entrypoint.PRE_SETUP_HOOKS instead.
 STARTUP_HOOKS: list[str] = [
+    # Upserts the stat definitions from stats/data/stat_definitions.json.
+    "stats.services.seed_stat_definitions.seed_stat_definitions",
     # Creates the first admin from ADMIN_USERNAME/ADMIN_PASSWORD, or prints a
-    # setup token to stderr. The StatDefinition seed (E5-03) goes before it.
+    # setup token to stderr.
     "accounts.services.bootstrap.bootstrap_admin",
 ]
 

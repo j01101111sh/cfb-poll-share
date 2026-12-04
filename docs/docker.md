@@ -184,9 +184,8 @@ On every start, for every role, the entrypoint:
 A startup hook is a callable that takes no arguments, named by its dotted path
 in `STARTUP_HOOKS` (`config/settings/base.py`). Hooks run after migrations, in
 list order, on every container start, so each must be idempotent: a second
-start on the same database must change nothing. The admin bootstrap (E4-03,
-`accounts.services.bootstrap.bootstrap_admin`) is registered; the
-StatDefinition seed (E5-03) goes before it.
+start on the same database must change nothing. The StatDefinition seed (E5-03, `stats.services.seed_stat_definitions.seed_stat_definitions`, see `docs/stat-definitions.md`) and the admin bootstrap (E4-03,
+`accounts.services.bootstrap.bootstrap_admin`) are registered, in that order.
 
 Hooks log through the normal logging setup, which masks secrets. Anything that
 must reach the operator verbatim, such as a one-time setup token, has to be
