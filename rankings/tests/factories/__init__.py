@@ -1,0 +1,6 @@
+"""factory_boy factories for the rankings app, one module per model."""
+
+from rankings.tests.factories.ranking_component import RankingComponentFactory
+from rankings.tests.factories.ranking_config import RankingConfigFactory
+
+__all__ = ["RankingComponentFactory", "RankingConfigFactory"]
