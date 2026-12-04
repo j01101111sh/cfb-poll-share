@@ -133,6 +133,40 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "changes). Each sync is a billable CFBD call, so shorter intervals use "
         "more of the monthly quota.",
     ),
+    RuntimeSetting(
+        key="CFBD_MONTHLY_LIMIT",
+        kind="int",
+        min_value=1,
+        default=1000,
+        description="Monthly CFBD call allowance used until a quota snapshot "
+        "reports the real limit. The free tier is 1,000 calls.",
+    ),
+    RuntimeSetting(
+        key="QUOTA_WARN_PERCENT",
+        kind="int",
+        min_value=1,
+        default=80,
+        description="Percent of the monthly CFBD quota used at which the budget "
+        "guard starts logging warnings.",
+    ),
+    RuntimeSetting(
+        key="QUOTA_PAUSE_PERCENT",
+        kind="int",
+        min_value=1,
+        default=95,
+        description="Percent of the monthly CFBD quota used at which the budget "
+        "guard pauses every sync except the essential game-status syncs. The "
+        "calls left above this percent are the reserve for those syncs.",
+    ),
+    RuntimeSetting(
+        key="QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES",
+        kind="int",
+        min_value=1,
+        default=360,
+        description="Fewest minutes between quota snapshots taken after syncs. "
+        "Each snapshot is a billable /info call, so a short interval spends "
+        "quota on checking it.",
+    ),
 )
 
 RUNTIME_SETTINGS_BY_KEY: Mapping[str, RuntimeSetting] = {

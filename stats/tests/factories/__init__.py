@@ -3,6 +3,7 @@
 from stats.tests.factories.api_call_log import ApiCallLogFactory
 from stats.tests.factories.cfbd_quota_state import CfbdQuotaStateFactory
 from stats.tests.factories.conference import ConferenceFactory
+from stats.tests.factories.quota_snapshot import QuotaSnapshotFactory
 from stats.tests.factories.season import SeasonFactory
 from stats.tests.factories.stat_definition import StatDefinitionFactory
 from stats.tests.factories.sync_run import SyncRunFactory
@@ -13,6 +14,7 @@ __all__ = [
     "ApiCallLogFactory",
     "CfbdQuotaStateFactory",
     "ConferenceFactory",
+    "QuotaSnapshotFactory",
     "SeasonFactory",
     "StatDefinitionFactory",
     "SyncRunFactory",
