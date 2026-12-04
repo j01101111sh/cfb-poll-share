@@ -8,6 +8,8 @@ from stats.models.kickoff_change import KickoffChange
 from stats.models.player import Player
 from stats.models.player_game_stat import PlayerGameStat
 from stats.models.player_season import PlayerSeason
+from stats.models.poll import Poll, PollType
+from stats.models.poll_entry import PollEntry
 from stats.models.quota_snapshot import QuotaSnapshot
 from stats.models.season import Season
 from stats.models.stat_definition import (
@@ -33,6 +35,9 @@ __all__ = [
     "Player",
     "PlayerGameStat",
     "PlayerSeason",
+    "Poll",
+    "PollEntry",
+    "PollType",
     "QuotaSnapshot",
     "SampleBasis",
     "Season",
