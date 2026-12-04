@@ -6,6 +6,7 @@ from pytest_django.fixtures import DjangoAssertNumQueries
 from stats.models import Classification, Season, StatDefinition, TeamSeason
 from stats.services.leaderboard import (
     MAX_PAGE_SIZE,
+    PLAYER_GAMES_KEY,
     InvalidLeaderboardQueryError,
     LeaderboardFilters,
     LeaderboardPage,
@@ -15,7 +16,9 @@ from stats.services.leaderboard import (
 )
 from stats.tests.factories import (
     ConferenceFactory,
+    GameFactory,
     PlayerFactory,
+    PlayerGameStatFactory,
     PlayerSeasonFactory,
     PlayerSeasonStatFactory,
     SeasonFactory,
@@ -72,7 +75,7 @@ def _team_query(stat: StatDefinition, **overrides: object) -> LeaderboardQuery:
     return LeaderboardQuery(**fields)  # ty: ignore[invalid-argument-type]  # test helper builds kwargs dynamically
 
 
-def _ranks(page: LeaderboardPage) -> list[int]:
+def _ranks(page: LeaderboardPage) -> list[int | None]:
     """Return the ranks in listed order."""
     return [row.rank for row in page.rows]
 
@@ -376,3 +379,114 @@ def test_invalid_requests_are_rejected(
     _player_stat("player.x")
     with pytest.raises(InvalidLeaderboardQueryError, match=message):
         run_leaderboard(_team_query(stat, **overrides))
+
+
+def _qualified_pair() -> tuple[StatDefinition, StatDefinition, list[TeamSeason]]:
+    """Create four teams where only the 30 and 10 rows meet a sample of 50."""
+    rate, sample = _stat("team.rate"), _stat("team.sample")
+    teams = _teams(rate, [10, 20, 30, 40])
+    for team_season, value in zip(teams, (100, 5, 60, 1), strict=True):
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=sample, value=value
+        )
+    return rate, sample, teams
+
+
+def test_show_all_lists_unqualified_rows_unranked_after_ranked_ones() -> None:
+    """Unqualified rows follow the ranked ones with no rank or percentile."""
+    rate, sample, _ = _qualified_pair()
+    page = run_leaderboard(
+        _team_query(
+            rate,
+            qualifier=QualifierFilter(stat_key=sample.key, minimum=50),
+            include_unqualified=True,
+        )
+    )
+    assert [(r.sort_value, r.rank, r.qualified) for r in page.rows] == [
+        (30, 1, True),
+        (10, 2, True),
+        (40, None, False),
+        (20, None, False),
+    ]
+    assert [r.percentile for r in page.rows] == [100.0, 0.0, None, None]
+    assert page.total == 4
+
+
+def test_ranks_ignore_unqualified_rows_whatever_the_direction() -> None:
+    """Qualified rows keep their ranks, and still come first, when re-sorted."""
+    rate, sample, _ = _qualified_pair()
+    page = run_leaderboard(
+        _team_query(
+            rate,
+            qualifier=QualifierFilter(stat_key=sample.key, minimum=50),
+            include_unqualified=True,
+            direction="ascending",
+        )
+    )
+    assert [(r.sort_value, r.rank) for r in page.rows] == [
+        (10, 2),
+        (30, 1),
+        (20, None),
+        (40, None),
+    ]
+
+
+def test_unqualified_rows_are_dropped_by_default() -> None:
+    """Without the show-all flag the total counts only qualified rows."""
+    rate, sample, _ = _qualified_pair()
+    page = run_leaderboard(
+        _team_query(rate, qualifier=QualifierFilter(stat_key=sample.key, minimum=50))
+    )
+    assert [r.qualified for r in page.rows] == [True, True]
+    assert page.total == 2
+
+
+def test_total_counts_a_page_past_the_end_with_a_qualifier() -> None:
+    """A page past the end still reports how many rows qualify."""
+    rate, sample, _ = _qualified_pair()
+    page = run_leaderboard(
+        _team_query(
+            rate, qualifier=QualifierFilter(stat_key=sample.key, minimum=50), page=9
+        )
+    )
+    assert page.rows == ()
+    assert page.total == 2
+
+
+def test_player_games_played_qualifier_counts_distinct_games() -> None:
+    """player.games_played counts the games a player has box-score rows for."""
+    rate, other = _player_stat("player.rate"), _player_stat("player.other")
+    season = SeasonFactory.create(year=YEAR)
+    games = [GameFactory.create(season=season) for _ in range(3)]
+    for value, played in ((9.0, 3), (11.0, 1)):
+        player_season = PlayerSeasonFactory.create(team_season__season=season)
+        PlayerSeasonStatFactory.create(
+            player_season=player_season, stat_definition=rate, value=value
+        )
+        for game in games[:played]:
+            # Two stats in one game must still count as one game.
+            for stat in (rate, other):
+                PlayerGameStatFactory.create(
+                    game=game, player_season=player_season, stat_definition=stat
+                )
+    page = run_leaderboard(
+        LeaderboardQuery(
+            entity="player",
+            season=YEAR,
+            sort_key=rate.key,
+            qualifier=QualifierFilter(stat_key=PLAYER_GAMES_KEY, minimum=2),
+        )
+    )
+    assert [row.sort_value for row in page.rows] == [9.0]
+
+
+def test_games_played_qualifier_is_rejected_for_teams() -> None:
+    """Only player leaderboards can qualify on player.games_played."""
+    stat = _stat()
+    _teams(stat, [1])
+    with pytest.raises(InvalidLeaderboardQueryError, match="player stat"):
+        run_leaderboard(
+            _team_query(
+                stat, qualifier=QualifierFilter(stat_key=PLAYER_GAMES_KEY, minimum=1)
+            )
+        )
