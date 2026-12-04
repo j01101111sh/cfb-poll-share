@@ -2,12 +2,20 @@
 
 from stats.tests.factories.api_call_log import ApiCallLogFactory
 from stats.tests.factories.cfbd_quota_state import CfbdQuotaStateFactory
+from stats.tests.factories.conference import ConferenceFactory
+from stats.tests.factories.season import SeasonFactory
 from stats.tests.factories.stat_definition import StatDefinitionFactory
 from stats.tests.factories.sync_run import SyncRunFactory
+from stats.tests.factories.team import TeamFactory
+from stats.tests.factories.team_season import TeamSeasonFactory
 
 __all__ = [
     "ApiCallLogFactory",
     "CfbdQuotaStateFactory",
+    "ConferenceFactory",
+    "SeasonFactory",
     "StatDefinitionFactory",
     "SyncRunFactory",
+    "TeamFactory",
+    "TeamSeasonFactory",
 ]

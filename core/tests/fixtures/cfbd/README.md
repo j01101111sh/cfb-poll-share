@@ -19,3 +19,9 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
 - `games_example.json`: two games in the shape of `GET /games`, with made-up
   teams and IDs. One is finished and one has not been played. It exists to test
   the loader; real client tests should add their own recordings.
+- `conferences_example.json` and `teams_example.json`: `GET /conferences` and
+  `GET /teams?year=` with made-up data, hand-written from the `cfbd-python`
+  models rather than recorded from the live API. They include an FCS and a
+  Division III team, a team in a conference `/conferences` does not list, and
+  logo URLs (one not https). Replace them with a real recording when one is
+  taken.
