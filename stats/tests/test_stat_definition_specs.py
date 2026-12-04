@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 from pathlib import Path
 from typing import Any
 
@@ -52,6 +53,30 @@ def test_unreadable_file_is_an_error(tmp_path: Path) -> None:
     bad.write_text("{not json", encoding="utf-8")
     with pytest.raises(StatDefinitionFileError, match="cannot read"):
         load_specs(bad)
+
+
+def test_load_is_cached_but_each_call_gets_its_own_list() -> None:
+    """Repeated loads share the validated specs without sharing the list."""
+    first = load_specs()
+    first.pop()
+    second = load_specs()
+    assert len(second) == len(first) + 1
+    assert second[0] is load_specs()[0]
+
+
+def test_edited_file_is_read_again(tmp_path: Path) -> None:
+    """A change to the file's modification time invalidates the cached specs."""
+    path = tmp_path / "defs.json"
+    document = _small_document()
+    path.write_text(json.dumps(document), encoding="utf-8")
+    assert len(load_specs(path)) == 2
+
+    document["definitions"] = document["definitions"][:1]
+    path.write_text(json.dumps(document), encoding="utf-8")
+    # Force a new modification time, since two writes can share a timestamp.
+    stat = path.stat()
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns + 1_000_000))
+    assert len(load_specs(path)) == 1
 
 
 def test_non_object_document_is_an_error() -> None:
