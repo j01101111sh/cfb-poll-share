@@ -1,0 +1,150 @@
+[
+  {
+    "season": 2025,
+    "playerId": "4000001",
+    "player": "Sam Rivers",
+    "team": "Home State",
+    "conference": "Metro",
+    "category": "passing",
+    "statType": "ATT",
+    "stat": "412"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000001",
+    "player": "Sam Rivers",
+    "team": "Home State",
+    "conference": "Metro",
+    "category": "passing",
+    "statType": "COMPLETIONS",
+    "stat": "271"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000001",
+    "player": "Sam Rivers",
+    "team": "Home State",
+    "conference": "Metro",
+    "category": "passing",
+    "statType": "YDS",
+    "stat": "3,204"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000001",
+    "player": "Sam Rivers",
+    "team": "Home State",
+    "conference": "Metro",
+    "category": "passing",
+    "statType": "PCT",
+    "stat": "0.658"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000001",
+    "player": "Sam Rivers",
+    "team": "Home State",
+    "conference": "Metro",
+    "category": "rushing",
+    "statType": "CAR",
+    "stat": "41"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000002",
+    "player": "Lee Park",
+    "team": "Home St",
+    "conference": "Metro",
+    "category": "receiving",
+    "statType": "REC",
+    "stat": "58"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000002",
+    "player": "Lee Park",
+    "team": "Home St",
+    "conference": "Metro",
+    "category": "receiving",
+    "statType": "YDS",
+    "stat": "1,012"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000002",
+    "player": "Lee Park",
+    "team": "Home St",
+    "conference": "Metro",
+    "category": "receiving",
+    "statType": "LONG",
+    "stat": "71"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000003",
+    "player": "Dre Stone",
+    "team": "Coastal Tech",
+    "conference": "Coast",
+    "category": "defensive",
+    "statType": "TOT",
+    "stat": "84"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000003",
+    "player": "Dre Stone",
+    "team": "Coastal Tech",
+    "conference": "Coast",
+    "category": "defensive",
+    "statType": "SACKS",
+    "stat": "6.5"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000003",
+    "player": "Dre Stone",
+    "team": "Coastal Tech",
+    "conference": "Coast",
+    "category": "defensive",
+    "statType": "BOGUS",
+    "stat": "3"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000003",
+    "player": "Dre Stone",
+    "team": "Coastal Tech",
+    "conference": "Coast",
+    "category": "defensive",
+    "statType": "PD",
+    "stat": null
+  },
+  {
+    "season": 2025,
+    "playerId": "9999999",
+    "player": "No Roster",
+    "team": "Home State",
+    "conference": "Metro",
+    "category": "rushing",
+    "statType": "YDS",
+    "stat": "100"
+  },
+  {
+    "season": 2025,
+    "playerId": "4000001",
+    "player": "Sam Rivers",
+    "team": "Valley A&M",
+    "conference": "Valley",
+    "category": "passing",
+    "statType": "ATT",
+    "stat": "20"
+  },
+  {
+    "season": 2025,
+    "player": "No Id",
+    "team": "Home State",
+    "category": "rushing",
+    "statType": "YDS",
+    "stat": "5"
+  }
+]
