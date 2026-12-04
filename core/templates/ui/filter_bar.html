@@ -3,13 +3,16 @@ A GET form of filters above a table. Applying it starts again at page one;
 Reset clears every filter.
 
 Include with:
-  filter_form  a Django form whose fields are the filters (required)
+  filter_form  a Django form whose fields are the filters (required); hidden
+               fields are kept as they are, without a label
+  reset_href   where Reset goes (optional, the current path by default)
 {% endcomment %}
 {% partialdef filter_bar %}
 <form method="get"
       action="{{ request.path }}"
       class="mb-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end">
-    {% for field in filter_form %}
+    {% for field in filter_form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in filter_form.visible_fields %}
         <div class="flex flex-col gap-1 text-sm font-medium sm:w-56">
             {{ field.label_tag }}
             {{ field }}
@@ -18,7 +21,7 @@ Include with:
     {% endfor %}
     <div class="flex gap-2">
         <button type="submit" class="btn btn-primary">Apply</button>
-        <a href="{{ request.path }}" class="btn btn-secondary">Reset</a>
+        <a href="{{ reset_href|default:request.path }}" class="btn btn-secondary">Reset</a>
     </div>
 </form>
 {% endpartialdef %}
