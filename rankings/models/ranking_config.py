@@ -1,0 +1,164 @@
+"""A saved ranking recipe: which stats, what weights and which cohort."""
+
+import secrets
+from typing import TYPE_CHECKING, override
+
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.db import models
+from django.db.models import Q
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
+
+    from rankings.models.ranking_component import RankingComponent
+
+# ``token_urlsafe(9)`` yields 12 URL-safe characters (72 bits of randomness).
+SLUG_BYTES = 9
+
+
+def new_slug() -> str:
+    """Return an unguessable slug for a share link."""
+    return secrets.token_urlsafe(SLUG_BYTES)
+
+
+class Cohort(models.TextChoices):
+    """Which teams a ranking ranks."""
+
+    FBS = "fbs", "FBS"
+    FBS_FCS = "fbs_fcs", "FBS and FCS"
+    CONFERENCE = "conference", "One conference"
+
+
+class Normalization(models.TextChoices):
+    """How each stat is put on a common scale before weighting."""
+
+    ZSCORE = "zscore", "Z-score"
+    PERCENTILE = "percentile", "Percentile"
+
+
+class MissingPolicy(models.TextChoices):
+    """What to do with a team that has no value for a stat."""
+
+    EXCLUDE = "exclude", "Leave the team out"
+    AVERAGE = "average", "Score it as average"
+    WORST = "worst", "Score it as the worst in the cohort"
+
+
+class Visibility(models.TextChoices):
+    """Who can open a ranking."""
+
+    INSTANCE_PUBLIC = "instance_public", "Everyone on this instance"
+    LINK_ONLY = "link_only", "Only people with the link"
+
+
+# Fields below pass ``list(X.choices)`` for the reason given in stat_definition.py.
+
+
+class RankingConfig(models.Model):
+    """One saved ranking recipe.
+
+    The scoring itself lives in ``rankings.services`` (E7-02). This row holds
+    the options and, through ``RankingComponent``, the weighted stats.
+    ``config_hash`` identifies the recipe's result: it changes whenever an option
+    or component that could change the ranking changes, and is not affected by
+    title, visibility or timestamps.
+    """
+
+    # Kept null if the owner is deleted so shared links keep working (ADR 0005).
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="ranking_configs",
+    )
+    title = models.CharField(max_length=120)
+    slug = models.SlugField(
+        max_length=16, unique=True, default=new_slug, editable=False
+    )
+    season = models.ForeignKey(
+        "stats.Season",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ranking_configs",
+        help_text="Blank means whichever season is current.",
+    )
+    cohort = models.CharField(
+        max_length=12, choices=list(Cohort.choices), default=Cohort.FBS
+    )
+    conference = models.ForeignKey(
+        "stats.Conference",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="ranking_configs",
+        help_text="Required when the cohort is one conference.",
+    )
+    normalization = models.CharField(
+        max_length=12,
+        choices=list(Normalization.choices),
+        default=Normalization.ZSCORE,
+    )
+    missing_policy = models.CharField(
+        max_length=10,
+        choices=list(MissingPolicy.choices),
+        default=MissingPolicy.EXCLUDE,
+    )
+    visibility = models.CharField(
+        max_length=16,
+        choices=list(Visibility.choices),
+        default=Visibility.LINK_ONLY,
+    )
+    forked_from = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="forks",
+    )
+    config_hash = models.CharField(max_length=64, blank=True, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    # Reverse side of ``RankingComponent.config``, declared for the type checker.
+    components: RelatedManager[RankingComponent]
+    forks: RelatedManager[RankingConfig]
+
+    class Meta:
+        """Ordering and integrity rules."""
+
+        ordering = ("-updated_at",)
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(cohort="conference", conference__isnull=False)
+                | ~Q(cohort="conference") & Q(conference__isnull=True),
+                name="ranking_config_conference_iff_cohort",
+            ),
+        )
+
+    @override
+    def __str__(self) -> str:
+        """Return the title."""
+        return str(self.title)
+
+    @override
+    def save(self, *args: object, **kwargs: object) -> None:
+        """Refresh ``config_hash`` so it always matches the saved options."""
+        # Imported here: the service imports this module for the choice classes.
+        from rankings.services.config_hash import compute_config_hash
+
+        self.config_hash = compute_config_hash(self)
+        super().save(*args, **kwargs)  # ty: ignore[invalid-argument-type]  # forwarded as received
+
+    @override
+    def clean(self) -> None:
+        """Explain the cohort and conference rule before the database does."""
+        super().clean()
+        if self.cohort == Cohort.CONFERENCE and self.conference_id is None:
+            raise ValidationError({"conference": "Choose a conference."})
+        if self.cohort != Cohort.CONFERENCE and self.conference_id is not None:
+            raise ValidationError(
+                {"conference": "Leave blank unless the cohort is one conference."}
+            )
