@@ -36,7 +36,8 @@
                                 <p class="text-sm text-ink-muted">
                                     Forked from
                                     {% if entry.credit.url_slug %}
-                                        <a href="{% url 'rankings:detail' entry.credit.url_slug %}" class="underline">{{ entry.credit.title }}</a>
+                                        <a href="{% url 'rankings:detail' entry.credit.url_slug %}"
+                                           class="underline">{{ entry.credit.title }}</a>
                                     {% else %}
                                         {{ entry.credit.title }}
                                     {% endif %}
