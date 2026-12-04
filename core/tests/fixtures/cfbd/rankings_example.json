@@ -1,0 +1,126 @@
+[
+  {
+    "season": 2025,
+    "seasonType": "regular",
+    "week": 1,
+    "polls": [
+      {
+        "poll": "AP Top 25",
+        "ranks": [
+          {
+            "rank": 1,
+            "teamId": 1001,
+            "school": "Home State",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 40,
+            "points": 1500
+          },
+          {
+            "rank": 2,
+            "teamId": 1002,
+            "school": "Visitor Tech",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 22,
+            "points": 1480
+          }
+        ]
+      },
+      {
+        "poll": "AFCA Coaches Poll",
+        "ranks": [
+          {
+            "rank": 1,
+            "school": "Visitor Tech",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 30,
+            "points": 1400
+          },
+          {
+            "rank": 2,
+            "school": "Home State",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 10,
+            "points": 1390
+          }
+        ]
+      },
+      {
+        "poll": "FCS Coaches Poll",
+        "ranks": [
+          {
+            "rank": 1,
+            "teamId": 9001,
+            "school": "Small College",
+            "conference": "Other",
+            "firstPlaceVotes": 5,
+            "points": 400
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "season": 2025,
+    "seasonType": "regular",
+    "week": 2,
+    "polls": [
+      {
+        "poll": "AP Top 25",
+        "ranks": [
+          {
+            "rank": 1,
+            "teamId": 1002,
+            "school": "Visitor Tech",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 35,
+            "points": 1490
+          },
+          {
+            "rank": 2,
+            "teamId": 1001,
+            "school": "Home State",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 27,
+            "points": 1470
+          },
+          {
+            "rank": 3,
+            "teamId": 7777,
+            "school": "Unknown U",
+            "conference": "Example Conference",
+            "firstPlaceVotes": 0,
+            "points": 1000
+          }
+        ]
+      },
+      {
+        "poll": "Playoff Committee Rankings",
+        "ranks": []
+      }
+    ]
+  },
+  {
+    "season": 2025,
+    "seasonType": "postseason",
+    "week": 1,
+    "polls": [
+      {
+        "poll": "Playoff Committee Rankings",
+        "ranks": [
+          {
+            "rank": 1,
+            "teamId": 1001,
+            "school": "Home State",
+            "conference": "Example Conference"
+          },
+          {
+            "rank": 2,
+            "teamId": 1002,
+            "school": "Visitor Tech",
+            "conference": "Example Conference"
+          }
+        ]
+      }
+    ]
+  }
+]
