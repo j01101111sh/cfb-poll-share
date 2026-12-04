@@ -76,8 +76,12 @@ def test_estimate_counts_every_registered_resource_and_the_snapshot() -> None:
 
 
 def test_real_registry_estimate_is_a_small_whole_number() -> None:
-    """The shipped resources cost a handful of calls per season."""
-    assert 4 <= first_sync.estimate_calls(1, registry) <= 30
+    """The shipped resources cost a bounded number of calls per season.
+
+    Game stats are about 32 of them (two per week); the cap guards against a
+    resource registering a runaway count.
+    """
+    assert 4 <= first_sync.estimate_calls(1, registry) <= 60
 
 
 def test_nothing_happens_without_a_key(

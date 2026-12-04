@@ -93,12 +93,13 @@ flowchart TD
 | Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md) |
 | Players and season rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
 | Team season stats into `TeamSeasonStat` | Built | E5-07 |
-| Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
+| Game-level team and player stats | Built | E5-08, [`game-stats.md`](game-stats.md) |
+| Player season stats into `PlayerSeasonStat` | Planned | E5-09 |
 | Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
 | Betting lines | Built | E5-11, [`betting-lines.md`](betting-lines.md). Sign convention still unverified against a live recording. |
 | First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
 | Weekly in-season schedule | Built | E5-14, [`weekly-sync.md`](weekly-sync.md) |
-| Backfill | Planned | E5-15 |
+| Historical backfill | Built | E5-15, [`backfill.md`](backfill.md) |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
 ## Rules the flow depends on

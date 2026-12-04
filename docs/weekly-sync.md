@@ -18,7 +18,7 @@ task runs these steps (kind `incremental`), each at most once per slot:
 
 When every regular-season game is finished, one season-wide run replaces the
 three (CFBD's week filter only reaches the regular season): games, polls, lines,
-season stats and game stats. Game stats (E5-08) are skipped until registered.
+season stats and game stats.
 
 A failed step stops the rest and is retried on later hourly ticks, resuming at
 the failed resource, up to 3 failures per slot. If the worker was down at the

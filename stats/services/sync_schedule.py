@@ -19,6 +19,7 @@ from django.db.models import Max, Min
 from core.services import runtime_settings
 from stats.models import Game, SeasonType, SyncRun
 from stats.services.season import current_season
+from stats.services.sync_game_stats import GAME_STATS
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_orchestrator import run_sync
 from stats.services.sync_player_season_stats import PLAYER_SEASON_STATS
@@ -32,9 +33,6 @@ from stats.services.sync_registry import (
 from stats.services.sync_team_season_stats import TEAM_SEASON_STATS
 
 logger = logging.getLogger(__name__)
-
-# Game-level stats (E5-08) register under this name; it is skipped until then.
-GAME_STATS = "game_stats"
 
 # The weekly sync starts this long before the first kickoff of the season, so
 # week 0 lines are in place, and stops this long after the last game.
@@ -102,9 +100,9 @@ def in_season(now: datetime, season: int) -> bool:
     bounds = Game.objects.filter(season_id=season, start_date__isnull=False).aggregate(
         first=Min("start_date"), last=Max("start_date")
     )
-    first: datetime | None = bounds["first"]
-    last: datetime | None = bounds["last"]
-    if first is None or last is None:
+    first = bounds["first"]
+    last = bounds["last"]
+    if not isinstance(first, datetime) or not isinstance(last, datetime):
         return False
     return first - SEASON_LEAD <= now <= last + SEASON_TAIL
 
