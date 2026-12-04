@@ -31,7 +31,7 @@ flowchart TD
         PLAYERS["E5-06 Players"]:::built
         STATS["E5-07 to E5-09 Stats"]:::planned
         POLLS["E5-10 Polls"]:::built
-        LINES["E5-11 Betting lines"]:::planned
+        LINES["E5-11 Betting lines"]:::built
         TEAMS --> GAMES --> PLAYERS
         GAMES --> POLLS
         GAMES --> LINES
@@ -62,7 +62,7 @@ flowchart TD
         SD["StatDefinition<br/>seeded at start"]:::built
         REF["Reference data<br/>Season, Team, TeamSeason,<br/>Player, Game"]:::planned
         PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::built
-        BL["BettingLine<br/>append-only"]:::planned
+        BL["BettingLine<br/>append-only"]:::built
         DIFF --> FACTS
         SD --> FACTS
         DIFF --> REF
@@ -93,11 +93,13 @@ flowchart TD
 | Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md) |
 | Players and season rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
 | Team season stats into `TeamSeasonStat` | Built | E5-07 |
-| Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
+| Game-level team and player stats | Built | E5-08, [`game-stats.md`](game-stats.md) |
+| Player season stats into `PlayerSeasonStat` | Planned | E5-09 |
 | Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
-| Betting lines | Planned | E5-11 |
+| Betting lines | Built | E5-11, [`betting-lines.md`](betting-lines.md). Sign convention still unverified against a live recording. |
 | First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
-| Weekly schedule, backfill | Planned | E5-14, E5-15 |
+| Weekly schedule | Planned | E5-14 |
+| Historical backfill | Built | E5-15, [`backfill.md`](backfill.md) |
 | Post-sync data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
@@ -112,6 +114,7 @@ flowchart TD
   and is for backfills only.
 - **Lines.** A new `BettingLine` row is written only when the spread, total or
   moneyline changed. The spread sign and the live CFBD response shapes are
-  unverified until E5-11 records a fixture.
+  unverified until someone records a real `/lines` response; see
+  [`betting-lines.md`](betting-lines.md) for what to record.
 - **No lookahead.** Season stats are latest-value snapshots, so predictive
   models (E8) must not use them for picks.

@@ -19,6 +19,10 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
 - `games_example.json`: two games in the shape of `GET /games`, with made-up
   teams and IDs. One is finished and one has not been played. It exists to test
   the loader; real client tests should add their own recordings.
+- `games_teams_example.json` and `games_players_example.json`: hand-written box
+  scores in the shape of `GET /games/teams` and `/games/players` for the
+  finished game in `games_example.json`, with one unmapped stat and one game id
+  that is not stored. Replace with real recordings.
 - `conferences_example.json` and `teams_example.json`: `GET /conferences` and
   `GET /teams?year=` with made-up data, hand-written from the `cfbd-python`
   models rather than recorded from the live API. They include an FCS and a
@@ -36,6 +40,12 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   They include an alternate school name, a stat name with no definition, a
   null metric and a team outside FBS/FCS. Replace them with real recordings
   when one is taken.
+- `lines_example.json`: `GET /lines?year=&seasonType=` rows with made-up data,
+  hand-written from the `cfbd-python` models, not recorded. It has a
+  `consensus` provider, a median-only game, a pick'em (`EVEN`), a provider with
+  a total but no spread, and a game the games sync has not stored. The spread
+  sign convention (negative = home favored) is **unverified**; see
+  `docs/betting-lines.md` for exactly what to record.
 - `stats_player_season_example.json`: `GET /stats/player/season?year=` with made-up numbers for the `roster_example.json` players, hand-written from the `cfbd-python` models. Includes thousands separators in `stat`, an alternate team name, an unknown `statType`, a null stat, a player with no roster row, a team the player has no roster row for, and a row with no `playerId`. Replace it with a real recording when one is taken.
 - `rankings_example.json`: `GET /rankings?year=` with made-up teams, hand-written from the
   `cfbd-python` models. It has AP, Coaches (no team id), an FCS poll to ignore,
