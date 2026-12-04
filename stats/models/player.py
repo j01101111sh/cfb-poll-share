@@ -2,6 +2,7 @@
 
 from typing import override
 
+from django.contrib.postgres.indexes import GinIndex
 from django.db import models
 
 
@@ -19,6 +20,12 @@ class Player(models.Model):
         """Model options."""
 
         ordering = ("name",)
+        # Serves the trigram search (E11-06); needs the pg_trgm extension.
+        indexes = (
+            GinIndex(
+                fields=["name"], name="player_name_trgm", opclasses=["gin_trgm_ops"]
+            ),
+        )
 
     @override
     def __str__(self) -> str:

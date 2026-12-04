@@ -1,0 +1,79 @@
+{% comment %}
+Grouped search hits, from a `SearchResults` named `results`. Each hit is an
+`option` the search script moves through with the arrow keys.
+{% endcomment %}
+{% partialdef result_groups %}
+<div class="flex flex-col gap-3 p-2">
+    {% if results.teams %}
+        <section aria-labelledby="{{ results_prefix|default:'sr' }}-teams">
+            <h2 id="{{ results_prefix|default:'sr' }}-teams"
+                class="px-3 py-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Teams</h2>
+            <ul role="listbox" aria-label="Teams" class="flex flex-col">
+                {% for hit in results.teams %}
+                    <li role="option"
+                        id="team-{{ hit.team.cfbd_id }}"
+                        class="rounded-md aria-selected:bg-brand-soft"
+                        data-search-option>
+                        {% if hit.url %}
+                            <a href="{{ hit.url }}"
+                               class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 no-underline hover:bg-surface-muted">
+                                {% include "stats/search_results.html#team_label" %}
+
+                            </a>
+                        {% else %}
+                            <span class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1">
+                                {% include "stats/search_results.html#team_label" %}
+
+                            </span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+    {% if results.players %}
+        <section aria-labelledby="{{ results_prefix|default:'sr' }}-players">
+            <h2 id="{{ results_prefix|default:'sr' }}-players"
+                class="px-3 py-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Players</h2>
+            <ul role="listbox" aria-label="Players" class="flex flex-col">
+                {% for hit in results.players %}
+                    <li role="option"
+                        id="player-{{ hit.player.cfbd_id }}"
+                        class="rounded-md aria-selected:bg-brand-soft"
+                        data-search-option>
+                        {% if hit.url %}
+                            <a href="{{ hit.url }}"
+                               class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 no-underline hover:bg-surface-muted">
+                                {% include "stats/search_results.html#player_label" %}
+
+                            </a>
+                        {% else %}
+                            <span class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1">
+                                {% include "stats/search_results.html#player_label" %}
+
+                            </span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+    {% endif %}
+</div>
+{% endpartialdef %}
+{% partialdef team_label %}
+<span class="flex min-w-0 flex-col">
+    <span class="truncate font-medium text-ink">{{ hit.team.school }}</span>
+    {% if hit.team.mascot %}<span class="truncate text-xs text-ink-muted">{{ hit.team.mascot }}</span>{% endif %}
+</span>
+{% endpartialdef %}
+{% partialdef player_label %}
+<span class="flex min-w-0 flex-col">
+    <span class="truncate font-medium text-ink">{{ hit.player.name }}</span>
+    {% if hit.latest %}
+        <span class="truncate text-xs text-ink-muted">
+            {% if hit.latest.position %}{{ hit.latest.position }} ·{% endif %}
+            {{ hit.latest.team_season.team.school }} · {{ hit.latest.season }}
+        </span>
+    {% endif %}
+</span>
+{% endpartialdef %}

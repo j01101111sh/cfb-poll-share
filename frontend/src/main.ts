@@ -3,13 +3,14 @@
  *
  * It marks the document as scripted, so templates can style progressive
  * enhancements with `html.js` (Tailwind's `in-[.js]:` variant) without an
- * inline script, and wires the base layout's toasts, copy buttons and the
- * data table's row drawers.
+ * inline script, and wires the base layout's toasts, copy buttons, the
+ * data table's row drawers and the search box.
  */
 
 import "htmx.org";
 
 import { initCopyButtons } from "./copy.ts";
+import { initSearchBoxes } from "./search.ts";
 import { initTableDrawers } from "./table-drawers.ts";
 import { initToasts } from "./toasts.ts";
 
@@ -29,3 +30,4 @@ markScripted();
 initToasts();
 initCopyButtons();
 initTableDrawers();
+initSearchBoxes();
