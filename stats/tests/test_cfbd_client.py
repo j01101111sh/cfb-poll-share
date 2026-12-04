@@ -15,8 +15,8 @@ import time_machine
 from django.test import override_settings
 
 from core.log.redaction import redact
-from core.models import SiteSetting
 from core.services.runtime_settings import invalidate_cache
+from core.services.secret_settings import set_secret
 from core.tests.support.cfbd_fixtures import JSONValue
 from stats.models import ApiCallLog, CfbdQuotaState
 from stats.services import cfbd_quota
@@ -254,7 +254,7 @@ def test_build_client_needs_a_saved_key() -> None:
 @override_settings(CFBD_BASE_URL="https://mirror.test", CFBD_MAX_RETRIES=0)
 def test_build_client_reads_the_key_and_settings() -> None:
     """The key comes from the runtime setting; the rest from Django settings."""
-    SiteSetting.objects.create(key="CFBD_API_KEY", value=API_KEY)
+    set_secret("CFBD_API_KEY", API_KEY)
     # Saves invalidate on commit, which a test transaction never reaches.
     invalidate_cache()
     recorder = Recorder(httpx.Response(500))

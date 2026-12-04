@@ -1,0 +1,54 @@
+{% extends "admin/base_site.html" %}
+
+{% block breadcrumbs %}
+    <div class="breadcrumbs">
+        <a href="{% url 'admin:index' %}">Home</a> &rsaquo;
+        <a href="{% url 'admin:core_sitesetting_changelist' %}">Site settings</a> &rsaquo;
+        CFBD API key
+    </div>
+{% endblock breadcrumbs %}
+
+{% block content %}
+    <div class="module">
+        <h2>Current key</h2>
+        <p>
+            {% if masked %}<code>{{ masked }}</code>{% else %}Not set.{% endif %}
+            {% if source %}Source: {{ source|capfirst }}.{% endif %}
+        </p>
+        {% if read_only %}
+            <p>The key is set by the <code>CFBD_API_KEY</code> environment variable, so it is read-only here. Remove the variable to manage the key in the admin.</p>
+        {% endif %}
+    </div>
+    {% if can_change %}
+        {% if not read_only %}
+            <form method="post">
+                {% csrf_token %}
+                <fieldset class="module aligned">
+                    <h2>Set or rotate the key</h2>
+                    {{ form.as_div }}
+                </fieldset>
+                <div class="submit-row">
+                    <button type="submit" name="action" value="save" class="default">Save key</button>
+                </div>
+            </form>
+            {% if source == "database" %}
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="submit-row">
+                        <button type="submit" name="action" value="clear" class="deletelink">Remove the saved key</button>
+                    </div>
+                </form>
+            {% endif %}
+        {% endif %}
+        {% if masked and source %}
+            <form method="post">
+                {% csrf_token %}
+                <div class="module">
+                    <h2>Test key</h2>
+                    <p>Calls CFBD <code>/info</code> once, which uses one call of the monthly quota.</p>
+                    <button type="submit" name="action" value="test">Test key</button>
+                </div>
+            </form>
+        {% endif %}
+    {% endif %}
+{% endblock content %}

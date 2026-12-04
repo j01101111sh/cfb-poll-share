@@ -44,3 +44,6 @@ TEMPLATES[0]["OPTIONS"]["debug"] = True  # noqa: F405  # defined in base
 # Nothing is collected into STATIC_ROOT in tests, so WhiteNoise looks files up
 # per request (as with DEBUG on) instead of warning that the directory is missing.
 WHITENOISE_AUTOREFRESH = True
+
+# A fixed key so encrypted settings work in tests. It protects nothing real.
+FIELD_ENCRYPTION_KEY = "dGVzdC1maWVsZC1lbmNyeXB0aW9uLWtleS0hISEhISE="

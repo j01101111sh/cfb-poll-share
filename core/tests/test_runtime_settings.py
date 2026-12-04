@@ -11,7 +11,7 @@ from redis.exceptions import RedisError
 
 from config.runtime_settings import RUNTIME_SETTINGS
 from core.models import SiteSetting
-from core.services import runtime_settings
+from core.services import runtime_settings, secret_settings
 from core.services.runtime_settings import SettingSource, UnknownSettingError
 from core.tests.factories import SiteSettingFactory
 
@@ -144,8 +144,8 @@ def test_cfbd_key_resolves_from_environment(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_cfbd_key_resolves_from_database_when_env_is_unset() -> None:
-    """A stored key is used while the variable is unset (E12-02 will encrypt it)."""
-    SiteSetting.objects.create(key="CFBD_API_KEY", value="stored-key-value")
+    """A stored key is used while the variable is unset (saved encrypted)."""
+    secret_settings.set_secret("CFBD_API_KEY", "stored-key-value")
     resolved = runtime_settings.resolve("CFBD_API_KEY")
     assert resolved.value == "stored-key-value"
     assert resolved.source is SettingSource.DATABASE

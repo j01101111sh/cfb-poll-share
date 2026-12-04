@@ -52,10 +52,23 @@ the database and a warning is logged.
 
 ## Secrets
 
-`CFBD_API_KEY` is a secret: the admin never displays it, and the add form does
-not offer it. Until E12-02 stores it encrypted with `FIELD_ENCRYPTION_KEY`, set
-it with the environment variable. The resolver already reads a saved value, so
-E12-02 only needs to write one.
+`CFBD_API_KEY` is a secret. Staff manage it on *Core → Site settings → Manage
+the CFBD API key* (`/admin/core/sitesetting/cfbd-key/`):
+
+- **Set or rotate.** The value is encrypted with `FIELD_ENCRYPTION_KEY` (a Fernet
+  key, see `config/secret_keys.py`) before it is saved, by
+  `core.services.secret_settings.set_secret`. The page only ever shows a mask
+  (the last four characters of long keys), and the change list hides secret rows.
+- **Environment wins.** A key from the environment shows its source and is
+  read-only; remove the variable to manage it in the admin.
+- **Test key.** Calls CFBD `/info` once (one call of the monthly quota, no
+  retries) and reports the tier and remaining calls.
+- **Lost encryption key.** If `FIELD_ENCRYPTION_KEY` changes, saved secrets cannot
+  be decrypted. They resolve as unset, a warning is logged and the page asks for
+  the key again.
+
+A secret row written by hand must hold a Fernet token; `SiteSetting.clean`
+rejects plaintext.
 
 ## Adding a setting
 

@@ -33,6 +33,7 @@ from config.runtime_settings import (
     SettingValue,
 )
 from core.models import SiteSetting
+from core.services import secret_values
 
 logger = logging.getLogger(__name__)
 
@@ -116,6 +117,8 @@ def _resolve(
         # Parsed by the registered parser, so it already has the right type.
         return ResolvedSetting(setting, _as_value(from_env), SettingSource.ENVIRONMENT)
     raw = stored.get(setting.key)
+    if raw is not None and setting.secret:
+        raw = _decrypt(setting, raw)
     if raw is not None:
         try:
             return ResolvedSetting(setting, setting.parse(raw), SettingSource.DATABASE)
@@ -131,6 +134,19 @@ def _resolve(
         else SettingSource.DEFAULT
     )
     return ResolvedSetting(setting, setting.default_for(profile), source)
+
+
+def _decrypt(setting: RuntimeSetting, token: str) -> str | None:
+    """Decrypt a saved secret, or return ``None`` if the key no longer fits it."""
+    try:
+        return secret_values.decrypt(token)
+    except secret_values.SecretDecryptionError:
+        logger.warning(
+            "Ignoring saved runtime setting %s: it cannot be decrypted with "
+            "FIELD_ENCRYPTION_KEY",
+            setting.key,
+        )
+        return None
 
 
 def _as_value(value: object) -> SettingValue:
