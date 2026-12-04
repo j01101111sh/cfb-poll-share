@@ -414,3 +414,11 @@ def test_deleting_a_run_keeps_its_call_log_rows(frozen_now: datetime) -> None:
 def test_sync_run_str_names_scope_and_status() -> None:
     """The string form is readable in the admin and logs."""
     assert str(SyncRunFactory.build(week=4)) == "full sync 2026 week 4 (succeeded)"
+
+
+def test_registry_sums_season_calls() -> None:
+    """Each resource declares its full-season calls; the registry totals them."""
+    fake = SyncRegistry()
+    fake.register(TEAMS, _noop(), season_calls=2)
+    fake.register(GAMES, _noop(), depends_on=[TEAMS])
+    assert fake.season_calls() == 3

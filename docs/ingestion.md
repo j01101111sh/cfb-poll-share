@@ -97,7 +97,8 @@ flowchart TD
 | Player season stats into `PlayerSeasonStat` | Planned | E5-09 |
 | Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
 | Betting lines | Planned | E5-11 |
-| First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |
+| First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
+| Weekly schedule, backfill | Planned | E5-14, E5-15 |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
 ## Rules the flow depends on
