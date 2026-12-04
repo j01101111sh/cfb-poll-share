@@ -17,6 +17,11 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
 - **Qualifier:** `QualifierFilter(stat_key, minimum)` drops entities below the
   minimum of a sample stat. Choosing the stat and minimum from a stat's
   `sample_basis` is E6-02.
-- **Limits:** only stored stats can be sorted by. Derived team stats can be
-  shown as columns but are computed in Python. Derived player stats (such as
-  `player.games_played`) have no stored inputs here and show as `None`.
+- **Derived stats:** derived team stats rank like stored ones. Each is defined
+  once, as an expression in `derived_team_stats.EXPRESSIONS`; Python evaluates
+  it for shown columns and `derived_sql.py` turns the same expression into SQL
+  for ranking. A test checks the two agree for every expression. A team season
+  with a missing input or a zero divisor has no value and is not ranked.
+- **Limits:** derived stats whose inputs are not stored per team season (points
+  per game, scoring margin, which come from game results) cannot be ranked yet.
+  Derived player stats (such as `player.games_played`) show as `None`.
