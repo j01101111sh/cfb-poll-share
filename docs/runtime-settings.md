@@ -21,6 +21,10 @@ every setting to the admin.
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `SYNC_ENABLED`                      | bool   | `true`                       | Turns scheduled CFBD syncs on or off.                                |
 | `SYNC_STATUS_INTERVAL_MINUTES`      | int    | `30`                         | Minutes between game-day status syncs.                               |
+| `CFBD_MONTHLY_LIMIT`                | int    | `1000`                       | Monthly call allowance until a snapshot reports the real limit.      |
+| `QUOTA_WARN_PERCENT`                | int    | `80`                         | Percent of the quota used at which the guard warns.                  |
+| `QUOTA_PAUSE_PERCENT`               | int    | `95`                         | Percent used at which non-essential syncs pause; the rest is the reserve. |
+| `QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES` | int  | `360`                        | Fewest minutes between post-sync `/info` snapshots.                  |
 
 An invalid environment value stops startup and names the variable. An invalid
 saved value cannot be saved through the admin; if one gets into the database

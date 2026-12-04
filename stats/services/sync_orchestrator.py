@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from django.utils import timezone
 
 from stats.models import ApiCallLog, SyncRun
+from stats.services import quota_monitor
 from stats.services.cfbd_client import CfbdClient, build_client
 from stats.services.sync_lock import sync_lock
 from stats.services.sync_registry import SyncContext, SyncRegistry, registry
@@ -114,7 +115,11 @@ def _execute(
                     logger.info("Sync run %s skips finished resource %s", run.pk, name)
                     continue
                 run.failed_resource = name
-                result = sync_registry.get(name).sync(context)
+                spec = sync_registry.get(name)
+                # Raises when the budget is at the pause threshold, so the run
+                # fails here and a later run resumes at this resource.
+                quota_monitor.ensure_budget(essential=spec.essential)
+                result = spec.sync(context)
                 run.failed_resource = ""
                 run.rows_upserted += result.rows_upserted
                 weeks |= result.weeks
@@ -132,6 +137,17 @@ def _execute(
     run.finished_at = timezone.now()
     _save(run)
     logger.info("Sync run %s finished: %s", run.pk, run)
+    _snapshot_quota(run, client_factory)
+
+
+def _snapshot_quota(run: SyncRun, client_factory: ClientFactory) -> None:
+    """Record the quota after a run; a failure here never changes the run."""
+    try:
+        with client_factory(run.pk) as client:
+            quota_monitor.snapshot_after_sync(client, run)
+    except Exception:
+        # Best effort: the quota may be spent or the key unset.
+        logger.warning("Quota snapshot after sync run %s failed", run.pk, exc_info=True)
 
 
 def _save(run: SyncRun) -> None:
