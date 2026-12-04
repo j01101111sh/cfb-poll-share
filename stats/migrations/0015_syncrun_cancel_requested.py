@@ -5,6 +5,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("stats", "0014_data_quality_findings"),
+        ("stats", "0014_sync_run_status_kind"),
     ]
 
     operations = [
