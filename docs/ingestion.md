@@ -98,7 +98,8 @@ flowchart TD
 | Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
 | Betting lines | Built | E5-11, [`betting-lines.md`](betting-lines.md). Sign convention still unverified against a live recording. |
 | First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
-| Weekly schedule, backfill | Planned | E5-14, E5-15 |
+| Weekly schedule | Planned | E5-14 |
+| Historical backfill | Built | E5-15, [`backfill.md`](backfill.md) |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
 ## Rules the flow depends on

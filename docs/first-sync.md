@@ -44,3 +44,5 @@ That is 7 calls for the default single season, about 0.7% of the free 1,000 a
 month. Each extra backfill season adds the same. Register a new resource with
 its real `season_calls` so the estimate stays honest. Page requests never call
 CFBD; only this task does.
+
+For seasons beyond `CFBD_BACKFILL_SEASONS`, see [`backfill.md`](backfill.md).
