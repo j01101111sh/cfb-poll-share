@@ -27,7 +27,7 @@ class Game(models.Model):
     cfbd_id = models.PositiveBigIntegerField(unique=True)
     season = models.ForeignKey(Season, on_delete=models.PROTECT, related_name="games")
     week = models.PositiveSmallIntegerField()
-    season_type = models.CharField(max_length=20, choices=SeasonType.choices)
+    season_type = models.CharField(max_length=20, choices=list(SeasonType.choices))
     start_date = models.DateTimeField(null=True, blank=True, db_index=True)
     start_time_tbd = models.BooleanField(default=False)
     neutral_site = models.BooleanField(default=False)
