@@ -47,6 +47,10 @@ class SyncRun(models.Model):
     failed_resource = models.CharField(max_length=50, blank=True)
     # Weeks whose data this run changed; sent with ``sync_completed``.
     weeks_touched = models.JSONField(default=list, blank=True)
+    # When the post-sync data quality checks last ran for this run (E5-17), and
+    # how many findings each check made, capped rows or not.
+    quality_checked_at = models.DateTimeField(null=True, blank=True)
+    quality_summary = models.JSONField(default=dict, blank=True)
     resumed_from = models.ForeignKey(
         "self",
         null=True,
