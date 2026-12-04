@@ -36,7 +36,7 @@
             </p>
             <div class="flex flex-col gap-2 transition-opacity group-has-[.htmx-request]:opacity-50">
                 {% if board.table %}
-                    <p class="text-sm text-ink-muted">{{ board.total }} team{{ board.total|pluralize }}, ranked by {{ board.sort_label }}.</p>
+                    <p class="text-sm text-ink-muted">{{ board.total }} team{{ board.total|pluralize }}, ranked by {{ board.sort_label }}.{% if board.qualifier_note %} {{ board.qualifier_note }}{% endif %}</p>
                     {% include "ui/data_table.html#data_table" with table=board.table %}
                     {% include "ui/pagination.html#pagination" with page_obj=board.page_obj %}
 

@@ -17,3 +17,7 @@ class TeamLeaderboardFilterForm(forms.Form):
     conference = forms.ChoiceField(label="Conference", required=False)
     division = forms.ChoiceField(label="Division", required=False)
     stat = forms.ChoiceField(label="Rank by", required=False)
+    minimum = forms.IntegerField(
+        label="Minimum sample", required=False, min_value=0, max_value=100_000
+    )
+    show_all = forms.BooleanField(label="Show teams below the minimum", required=False)

@@ -30,6 +30,13 @@ from stats.services.leaderboard import (
     run_leaderboard,
 )
 from stats.services.leaderboard_tabs import TABS, LeaderboardTab, get_tab
+from stats.services.qualifiers import (
+    ResolvedQualifier,
+    resolve_qualifier,
+    sample_stat_key,
+    scaled_minimum,
+    season_progress,
+)
 from stats.services.season import current_season
 from stats.services.stat_format import MISSING, format_stat_value
 
@@ -69,6 +76,7 @@ class TeamLeaderboardView:
     sort_label: str
     total: int
     reset_href: str
+    qualifier_note: str = ""
 
 
 def _int(value: str | None) -> int | None:
@@ -181,11 +189,11 @@ def _build_table(
     ]
     rows = [
         [
-            row.rank,
+            MISSING if row.rank is None else row.rank,
             row.name,
             *(format_stat_value(definitions[k], row.values.get(k)) for k in primary),
             row.conference or MISSING,
-            f"{row.percentile:g}",
+            MISSING if row.percentile is None else f"{row.percentile:g}",
             *(format_stat_value(definitions[k], row.values.get(k)) for k in drawer),
         ]
         for row in page.rows
@@ -198,6 +206,14 @@ def _build_table(
         empty_message="Try another season, conference or division.",
         table_id=TABLE_ID,
     )
+
+
+def _scaled_default(definition: StatDefinition, season: int) -> int | None:
+    """Return the stat's default minimum scaled to the games played so far."""
+    default = definition.default_qualifier_minimum
+    if default is None:
+        return None
+    return scaled_minimum(default, season_progress(season))
 
 
 def _set_choices(
@@ -220,6 +236,9 @@ def _build_form(
     conference: Conference | None,
     division: str,
     sort_key: str,
+    sort_stat: StatDefinition | None,
+    minimum: int | None,
+    show_all: bool,
 ) -> TeamLeaderboardFilterForm:
     """Return the filter bar form with its choices and current values."""
     form = TeamLeaderboardFilterForm(
@@ -229,6 +248,8 @@ def _build_form(
             "conference": str(conference.pk) if conference else "",
             "division": division,
             "stat": sort_key,
+            "minimum": minimum,
+            "show_all": show_all,
         }
     )
     _set_choices(form, "season", [(str(y), str(y)) for y in seasons])
@@ -243,6 +264,15 @@ def _build_form(
         "stat",
         [(k, definitions[k].label) for k in tab.stat_keys if k in definitions],
     )
+    if sort_stat is None or season is None or sample_stat_key(sort_stat) is None:
+        # A stat with no sample basis has no minimum to set.
+        del form.fields["minimum"], form.fields["show_all"]
+    else:
+        field = form.fields["minimum"]
+        field.label = f"Minimum {sort_stat.sample_basis.replace('_', ' ')}"
+        scaled = _scaled_default(sort_stat, season)
+        if scaled is not None:
+            field.widget.attrs["placeholder"] = str(scaled)
     return form
 
 
@@ -263,6 +293,15 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
     if sort_key not in definitions:
         # Fall back to the tab's first headline stat that is defined.
         sort_key = next((k for k in tab.stat_keys if k in definitions), "")
+    minimum = _int(params.get("minimum"))
+    if minimum is not None and minimum < 0:
+        minimum = None
+    show_all = params.get("show_all") in {"on", "1", "true"}
+    qualifier = (
+        resolve_qualifier(definitions[sort_key], season, minimum)
+        if season is not None and sort_key
+        else None
+    )
     form = _build_form(
         tab=tab,
         definitions=definitions,
@@ -272,6 +311,9 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
         conference=conference,
         division=division,
         sort_key=sort_key,
+        sort_stat=definitions.get(sort_key),
+        minimum=minimum,
+        show_all=show_all,
     )
     tabs = tuple(
         TabLink(
@@ -293,7 +335,9 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
             reset_href=reset,
         )
 
-    page = _run(params, definitions, season, sort_key, conference, division)
+    page = _run(
+        params, definitions, season, sort_key, conference, division, qualifier, show_all
+    )
     table = _build_table(params, tab, definitions, page)
     paginator = Paginator(range(page.total), PAGE_SIZE)
     return TeamLeaderboardView(
@@ -304,7 +348,18 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
         sort_label=page.sort_stat.label,
         total=page.total,
         reset_href=reset,
+        qualifier_note=_note(qualifier, show_all),
     )
+
+
+def _note(qualifier: ResolvedQualifier | None, show_all: bool) -> str:
+    """Describe the minimum sample in force, or return an empty string."""
+    if qualifier is None:
+        return ""
+    basis = qualifier.basis.replace("_", " ")
+    if show_all:
+        return f"Teams below {qualifier.minimum} {basis} are listed last and unranked."
+    return f"Only teams with at least {qualifier.minimum} {basis} are ranked."
 
 
 def _run(
@@ -314,6 +369,8 @@ def _run(
     sort_key: str,
     conference: Conference | None,
     division: str,
+    qualifier: ResolvedQualifier | None,
+    show_all: bool,
 ) -> LeaderboardPage:
     """Run the leaderboard query, stepping back when the page is past the end."""
     query = LeaderboardQuery(
@@ -325,6 +382,8 @@ def _run(
             conference_id=conference.pk if conference else None,
             classification=None if division == ALL else division,
         ),
+        qualifier=qualifier.qualifier if qualifier else None,
+        include_unqualified=show_all,
         direction=_direction(params.get("dir")),
         page=max(1, _int(params.get("page")) or 1),
         page_size=PAGE_SIZE,
