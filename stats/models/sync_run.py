@@ -47,6 +47,8 @@ class SyncRun(models.Model):
     failed_resource = models.CharField(max_length=50, blank=True)
     # Weeks whose data this run changed; sent with ``sync_completed``.
     weeks_touched = models.JSONField(default=list, blank=True)
+    # Set by staff from the ops page; the orchestrator stops before its next resource.
+    cancel_requested = models.BooleanField(default=False)
     resumed_from = models.ForeignKey(
         "self",
         null=True,

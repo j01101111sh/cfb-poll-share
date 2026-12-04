@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Confirm · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <section aria-labelledby="confirm-title"
+             class="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <h1 id="confirm-title" class="text-2xl font-bold">{{ confirmation.heading }}</h1>
+        <div class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <table class="w-full text-sm">
+                <caption class="pb-2 text-left font-semibold">CFBD calls this will make</caption>
+                <thead>
+                    <tr>
+                        <th scope="col" class="text-left">Item</th>
+                        <th scope="col" class="text-right">Calls</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in confirmation.rows %}
+                        <tr>
+                            <th scope="row" class="py-1 text-left font-normal">
+                                {{ row.label }}
+                                {% if row.note %}<span class="text-xs text-ink-muted">({{ row.note }})</span>{% endif %}
+                            </th>
+                            <td class="text-right tabular-nums">{{ row.calls }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th scope="row" class="pt-2 text-left">Total</th>
+                        <td class="pt-2 text-right font-semibold tabular-nums">{{ confirmation.total }}</td>
+                    </tr>
+                </tfoot>
+            </table>
+            <p class="text-sm tabular-nums">
+                Quota: {{ confirmation.used }} of {{ confirmation.limit }} used this month; {{ confirmation.spendable }} can be spent before the reserve.
+            </p>
+            {% if confirmation.message %}
+                <p role="status"
+                   class="text-sm {% if not confirmation.fits %}font-semibold text-danger{% endif %}">
+                    {{ confirmation.message }}
+                </p>
+            {% endif %}
+        </div>
+        <div class="flex flex-wrap gap-3">
+            {% if confirmation.can_confirm %}
+                <form method="post" action="{{ action }}">
+                    {% csrf_token %}
+                    {% for name, value in confirmation.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
+                    <input type="hidden" name="confirm" value="on" />
+                    <button type="submit" class="btn btn-primary">Confirm and start</button>
+                </form>
+            {% endif %}
+            <a href="{% url 'core:ops-sync' %}" class="btn btn-secondary">Back</a>
+        </div>
+    </section>
+{% endblock content %}

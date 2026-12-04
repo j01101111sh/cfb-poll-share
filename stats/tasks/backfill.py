@@ -10,9 +10,9 @@ logger = logging.getLogger(__name__)
 
 
 @task()
-def run_backfill(seasons: list[int]) -> None:
+def run_backfill(seasons: list[int], resources: list[str] | None = None) -> None:
     """Backfill ``seasons``; progress is on each season's ``SyncRun``."""
-    result = backfill.run_backfill(seasons)
+    result = backfill.run_backfill(seasons, resources)
     logger.info(
         "Backfill finished: %d runs, %s",
         len(result.ran),

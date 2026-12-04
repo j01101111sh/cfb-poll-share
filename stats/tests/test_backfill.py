@@ -51,9 +51,17 @@ def small_registry(monkeypatch: pytest.MonkeyPatch) -> SyncRegistry:
     monkeypatch.setattr(backfill, "registry", reg)
     monkeypatch.setattr(backfill, "build_plan", _bind(reg))
 
-    def run_with_fakes(kind: SyncRun.Kind, season: int) -> SyncRun:
+    def run_with_fakes(
+        kind: SyncRun.Kind, season: int, resources: list[str] | None = None
+    ) -> SyncRun:
         """Run through the real orchestrator with the small registry."""
-        return real_run_sync(kind, season, sync_registry=reg, client_factory=_client)
+        return real_run_sync(
+            kind,
+            season,
+            resources=resources,
+            sync_registry=reg,
+            client_factory=_client,
+        )
 
     monkeypatch.setattr(backfill, "run_sync", run_with_fakes)
     return reg
@@ -68,9 +76,13 @@ def _bind(reg: SyncRegistry):  # noqa: ANN202  # helper returning the original f
     """Return ``build_plan`` with its registry argument defaulted to ``reg``."""
     original = backfill.build_plan
 
-    def bound(seasons: list[int], sync_registry: SyncRegistry = reg):  # noqa: ANN202  # mirrors build_plan
+    def bound(  # noqa: ANN202  # mirrors build_plan
+        seasons: list[int],
+        sync_registry: SyncRegistry = reg,
+        resources: list[str] | None = None,
+    ):
         """Plan against ``reg``."""
-        return original(seasons, sync_registry)
+        return original(seasons, sync_registry, resources)
 
     return bound
 
@@ -286,3 +298,32 @@ def test_task_runs_the_backfill(small_registry: SyncRegistry) -> None:
     """The task takes JSON seasons and runs them."""
     run_backfill_task.enqueue(seasons=[2025])
     assert SyncRun.objects.get().season == 2025
+
+
+def test_partial_plan_prices_only_picked_resources(
+    small_registry: SyncRegistry,
+) -> None:
+    """Picking some resources prices just those and never calls a season loaded."""
+    SyncRunFactory.create(season=2024, kind=SyncRun.Kind.FULL)
+    plan = backfill.build_plan([2024], resources=["games"])
+    season = plan.seasons[0]
+    assert [cost.resource for cost in season.resources] == ["games"]
+    assert not season.loaded
+    assert season.calls == 2 + 1
+
+
+def test_picking_every_resource_is_a_full_backfill(
+    small_registry: SyncRegistry,
+) -> None:
+    """All resources ticked is the same as no choice: whole seasons, as backfill runs."""
+    result = backfill.run_backfill([2025], resources=["games", "teams"])
+    assert result.ran[0].kind == SyncRun.Kind.BACKFILL
+    assert result.ran[0].completed_resources == ["teams", "games"]
+
+
+def test_partial_backfill_runs_as_incremental(small_registry: SyncRegistry) -> None:
+    """A partial run does not mark the season loaded, so a full backfill still runs."""
+    result = backfill.run_backfill([2025], resources=["teams"])
+    assert result.ran[0].kind == SyncRun.Kind.INCREMENTAL
+    assert result.ran[0].completed_resources == ["teams"]
+    assert not backfill.build_plan([2025]).seasons[0].loaded

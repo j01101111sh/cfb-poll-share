@@ -1,0 +1,202 @@
+"""Tests for the staff-only manual sync and backfill wizard pages."""
+
+from typing import Any
+
+import pytest
+from django.test import Client
+
+from accounts.tests.factories import UserFactory
+from accounts.tests.factories.user import DEFAULT_PASSWORD
+from core.services import runtime_settings
+from core.tests.support.layout import squash
+from stats.models import SyncRun
+from stats.services.sync_registry import registry
+from stats.tests.factories import SyncRunFactory
+
+pytestmark = pytest.mark.django_db
+
+PAGE = "/ops/sync/"
+POSTS = [
+    "/ops/sync/manual/",
+    "/ops/sync/backfill/",
+    "/ops/sync/cancel/",
+]
+
+
+def _staff(client: Client) -> Client:
+    """Sign ``client`` in as staff and return it."""
+    user = UserFactory.create(staff=True)
+    client.login(username=user.username, password=DEFAULT_PASSWORD)
+    return client
+
+
+@pytest.mark.parametrize("path", [PAGE, "/ops/sync/running/"])
+def test_pages_are_invisible_to_anonymous_and_regular_users(
+    client: Client, path: str
+) -> None:
+    """Anonymous visitors and non-staff users get 404 (the pages have no owner)."""
+    assert client.get(path).status_code == 404
+    user = UserFactory.create()
+    client.login(username=user.username, password=DEFAULT_PASSWORD)
+    assert client.get(path).status_code == 404
+
+
+@pytest.mark.parametrize("path", POSTS)
+def test_actions_are_invisible_to_non_staff(
+    client: Client, path: str, enqueued_tasks: list[Any]
+) -> None:
+    """No one but staff can start, confirm or cancel anything."""
+    data = {
+        "season": "2025",
+        "seasons": "2025",
+        "resources": ["teams"],
+        "confirm": "on",
+    }
+    assert client.post(path, data).status_code == 404
+    user = UserFactory.create()
+    client.login(username=user.username, password=DEFAULT_PASSWORD)
+    assert client.post(path, data).status_code == 404
+    assert enqueued_tasks == []
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_staff_see_forms_and_idle_progress(client: Client) -> None:
+    """The page offers both forms and says nothing is running."""
+    html = squash(_staff(client).get(PAGE).content.decode())
+    assert "Sync now" in html
+    assert "Backfill wizard" in html
+    assert "No sync is running." in html
+    assert 'hx-get="/ops/sync/running/"' in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_running_panel_shows_progress_and_cancel(client: Client) -> None:
+    """A running sync shows resources finished and a cancel button; htmx gets only the panel."""
+    SyncRunFactory.create(
+        status=SyncRun.Status.RUNNING, completed_resources=["teams"], calls_used=2
+    )
+    response = _staff(client).get(
+        "/ops/sync/running/", **{"HTTP_HX_REQUEST_TYPE": "partial"}
+    )
+    html = squash(response.content.decode())
+    assert html.startswith('<section id="running"')
+    assert f"1 of {len(registry.names())}" in html
+    assert "Cancel running sync" in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_manual_sync_shows_the_estimate_before_starting(
+    client: Client, enqueued_tasks: list[Any]
+) -> None:
+    """The first step prices the sync and starts nothing."""
+    response = _staff(client).post("/ops/sync/manual/", {"season": "2025", "week": "3"})
+    html = squash(response.content.decode())
+    assert response.status_code == 200
+    assert "Sync season 2025 week 3" in html
+    assert f">{registry.season_calls() + 1}<" in html
+    assert "Confirm and start" in html
+    assert enqueued_tasks == []
+
+
+def test_manual_sync_starts_on_confirmation(
+    client: Client, enqueued_tasks: list[Any]
+) -> None:
+    """Confirming enqueues the sync and returns to the page."""
+    response = _staff(client).post(
+        "/ops/sync/manual/", {"season": "2025", "week": "", "confirm": "on"}
+    )
+    assert response.status_code == 302
+    assert response["Location"] == "/ops/sync/?notice=manual"
+    assert enqueued_tasks[0].kwargs == {"season": 2025, "week": None}
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+@pytest.mark.parametrize("data", [{"season": "1850"}, {"season": "2025", "week": "99"}])
+def test_manual_sync_rejects_bad_input(
+    client: Client, data: dict[str, str], enqueued_tasks: list[Any]
+) -> None:
+    """Out-of-range seasons and weeks re-show the form with an error."""
+    response = _staff(client).post("/ops/sync/manual/", data)
+    assert response.status_code == 400
+    assert 'role="alert"' in response.content.decode()
+    assert enqueued_tasks == []
+
+
+def test_manual_sync_refuses_while_another_runs(
+    client: Client, enqueued_tasks: list[Any]
+) -> None:
+    """A confirmed start while a run is going is turned away, not queued."""
+    SyncRunFactory.create(status=SyncRun.Status.RUNNING)
+    response = _staff(client).post(
+        "/ops/sync/manual/", {"season": "2025", "confirm": "on"}
+    )
+    assert response["Location"] == "/ops/sync/?notice=busy"
+    assert enqueued_tasks == []
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_backfill_plan_needs_confirmation(
+    client: Client, enqueued_tasks: list[Any]
+) -> None:
+    """The plan lists seasons and the quota, and nothing starts until confirmed."""
+    names = registry.names()
+    response = _staff(client).post(
+        "/ops/sync/backfill/", {"seasons": "2023-2024", "resources": names}
+    )
+    html = squash(response.content.decode())
+    assert response.status_code == 200
+    assert "Backfill 2024, 2023" in html
+    assert "can be spent before the reserve" in html
+    assert enqueued_tasks == []
+
+
+def test_backfill_starts_on_confirmation(
+    client: Client, enqueued_tasks: list[Any]
+) -> None:
+    """Confirming enqueues the seasons newest first with the chosen resources."""
+    names = registry.names()
+    response = _staff(client).post(
+        "/ops/sync/backfill/",
+        {"seasons": "2023-2024", "resources": names, "confirm": "on"},
+    )
+    assert response["Location"] == "/ops/sync/?notice=backfill"
+    assert enqueued_tasks[0].kwargs == {"seasons": [2024, 2023], "resources": names}
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_backfill_that_breaks_the_reserve_cannot_be_confirmed(
+    client: Client, enqueued_tasks: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An oversize plan shows no confirm button, and a forged confirm starts nothing."""
+    monkeypatch.setenv("CFBD_MONTHLY_LIMIT", "5")
+    runtime_settings.invalidate_cache()
+    data = {"seasons": "2020-2024", "resources": registry.names()}
+    staff = _staff(client)
+    html = squash(staff.post("/ops/sync/backfill/", data).content.decode())
+    assert "Pick fewer seasons" in html
+    assert "Confirm and start" not in html
+    forged = staff.post("/ops/sync/backfill/", data | {"confirm": "on"})
+    assert forged["Location"] == "/ops/sync/"
+    assert enqueued_tasks == []
+    runtime_settings.invalidate_cache()
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_backfill_rejects_bad_seasons(client: Client) -> None:
+    """A bad season spec shows its error."""
+    response = _staff(client).post(
+        "/ops/sync/backfill/",
+        {"seasons": "1999", "resources": registry.names()},
+    )
+    assert response.status_code == 400
+    assert "outside" in response.content.decode()
+
+
+def test_cancel_flags_running_syncs(client: Client) -> None:
+    """Cancel marks running runs and reports it; with none running it says so."""
+    staff = _staff(client)
+    assert staff.post("/ops/sync/cancel/")["Location"] == "/ops/sync/?notice=idle"
+    run = SyncRunFactory.create(status=SyncRun.Status.RUNNING)
+    assert staff.post("/ops/sync/cancel/")["Location"] == "/ops/sync/?notice=cancelled"
+    run.refresh_from_db()
+    assert run.cancel_requested
