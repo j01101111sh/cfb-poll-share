@@ -25,6 +25,10 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   Division III team, a team in a conference `/conferences` does not list, and
   logo URLs (one not https). Replace them with a real recording when one is
   taken.
+- `games_divisions.json`: `GET /games` rows with an FCS opponent and a Division
+  III opponent, a placeholder (TBD) kickoff, a time with no offset, a
+  `status` of `canceled` and a row without an id. Hand-written from the
+  `cfbd-python` models; `status` is unverified against the live API.
 - `stats_season_example.json` and `stats_season_advanced_example.json`:
   `GET /stats/season?year=` and `GET /stats/season/advanced?year=` with made-up
   numbers for the example teams, hand-written from the `cfbd-python` models.
