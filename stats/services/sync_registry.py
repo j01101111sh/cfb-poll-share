@@ -55,6 +55,9 @@ class ResourceSpec:
     # Essential resources (game status, for locking and grading) still run when
     # the budget guard has paused everything else.
     essential: bool = False
+    # CFBD calls one full-season run of this resource makes, for the first-sync
+    # estimate. Keep it in step with the "CFBD calls" section of the resource's doc.
+    season_calls: int = 1
 
 
 class SyncRegistry:
@@ -71,13 +74,17 @@ class SyncRegistry:
         *,
         depends_on: Iterable[str] = (),
         essential: bool = False,
+        season_calls: int = 1,
     ) -> None:
         """Register ``sync`` under ``name``, replacing any earlier one.
 
         ``essential`` keeps the resource running when the budget guard pauses
-        the rest; use it only for game-status syncs.
+        the rest; use it only for game-status syncs. ``season_calls`` is the
+        number of CFBD calls a full-season run makes, used for call estimates.
         """
-        self._specs[name] = ResourceSpec(name, sync, tuple(depends_on), essential)
+        self._specs[name] = ResourceSpec(
+            name, sync, tuple(depends_on), essential, season_calls
+        )
 
     def unregister(self, name: str) -> None:
         """Remove a resource; unknown names are ignored."""
@@ -114,6 +121,10 @@ class SyncRegistry:
         if unknown:
             raise KeyError(f"Unregistered sync resources: {', '.join(unknown)}")
         return [name for name in order if name in only]
+
+    def season_calls(self) -> int:
+        """Return the CFBD calls one full-season run of every resource makes."""
+        return sum(spec.season_calls for spec in self._specs.values())
 
     def get(self, name: str) -> ResourceSpec:
         """Return the spec for ``name``."""
