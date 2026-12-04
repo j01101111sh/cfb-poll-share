@@ -23,6 +23,21 @@ settings module is `config.settings.test` and nothing else needs configuring.
   Running a subset of the tests will usually fail these gates; add `--no-cov`
   while iterating.
 
+## Parallel runs
+
+`addopts` passes `-n auto`, so [pytest-xdist](https://pytest-xdist.readthedocs.io/)
+spreads tests across one worker per CPU. pytest-django gives each worker its
+own `test_cfb_gwN` database, and pytest-cov combines the workers' coverage, so
+the gates above still apply. On a 4-core machine the full suite took about 45s
+instead of 122s.
+
+- Use `-n 0` to run in one process, for example with a debugger or `-s`.
+- Tests must not depend on order or on another test's rows. Factory
+  `cfbd_id` sequences start at 9,000,000 (90,000,000 for players) so they
+  never collide with the small ids tests pass explicitly.
+- After a schema change, add `--create-db` once so every worker database is
+  rebuilt.
+
 ## Factories
 
 Every model has a [factory_boy](https://factoryboy.readthedocs.io/) factory in
