@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stats", "0005_quota_snapshot"),
+        ("stats", "0006_team_season_stat"),
     ]
 
     operations = [

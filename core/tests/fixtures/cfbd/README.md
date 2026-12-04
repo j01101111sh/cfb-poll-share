@@ -29,3 +29,9 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   III opponent, a placeholder (TBD) kickoff, a time with no offset, a
   `status` of `canceled` and a row without an id. Hand-written from the
   `cfbd-python` models; `status` is unverified against the live API.
+- `stats_season_example.json` and `stats_season_advanced_example.json`:
+  `GET /stats/season?year=` and `GET /stats/season/advanced?year=` with made-up
+  numbers for the example teams, hand-written from the `cfbd-python` models.
+  They include an alternate school name, a stat name with no definition, a
+  null metric and a team outside FBS/FCS. Replace them with real recordings
+  when one is taken.

@@ -91,7 +91,8 @@ flowchart TD
 | `RawResponse` archive and retention | Planned | Designed in ADR 0005, owned by E5-12 |
 | Diff-then-upsert helper, teams, `TeamSeason` | Planned | E5-04 |
 | Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md). Players are E5-06. |
-| Stat syncs into the fact tables | Planned | E5-07, E5-08, E5-09 |
+| Team season stats into `TeamSeasonStat` | Built | E5-07 |
+| Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
 | Polls | Planned | E5-10 |
 | Betting lines | Planned | E5-11 |
 | First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |
