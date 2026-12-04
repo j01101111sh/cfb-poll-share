@@ -5,7 +5,9 @@ warehouse and caches the scored result in the Django cache (Redis in
 production, local memory in tests).
 
 ```python
-ranking = compute_ranking(config)  # ComputedRanking(result=ScoringResult, from_cache=...)
+ranking = compute_ranking(
+    config
+)  # ComputedRanking(result=ScoringResult, from_cache=...)
 ```
 
 ## Cache key

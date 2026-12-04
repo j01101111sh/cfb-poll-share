@@ -73,11 +73,12 @@ def latest_sync_run_id(season: int) -> int | None:
     and score fields and never changes the team season stats a ranking reads,
     so counting it would drop the cache every few minutes on game days.
     """
-    return (
+    latest = (
         SyncRun.objects.filter(season=season)
         .exclude(kind=SyncRun.Kind.STATUS)
         .aggregate(latest=Max("id"))["latest"]
     )
+    return cast("int | None", latest)
 
 
 def cache_key(config_hash: str, season: int, sync_run_id: int | None) -> str:
