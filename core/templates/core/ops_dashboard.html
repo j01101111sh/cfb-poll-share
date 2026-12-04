@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Operations · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="ops-title" class="flex flex-col gap-2">
+            <h1 id="ops-title" class="text-2xl font-bold">Operations</h1>
+            <p class="max-w-prose text-ink-muted">
+                Data, quota and background jobs at a glance. Each panel refreshes by itself; times are UTC.
+            </p>
+        </section>
+        <div class="grid gap-6 lg:grid-cols-2">
+            {% partialdef quota_panel inline %}
+            <section id="quota"
+                     aria-labelledby="quota-title"
+                     hx-get="{% url 'core:ops-panel' 'quota' %}"
+                     hx-trigger="every 60s"
+                     hx-swap="outerHTML"
+                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+                <h2 id="quota-title" class="text-xl font-semibold">CFBD quota</h2>
+                <p class="font-semibold {% if quota.level == 'paused' %}text-danger{% elif quota.level == 'warning' %}text-warning{% else %}text-success{% endif %}">
+                    {% if quota.level == "paused" %}
+                        Paused: non-essential syncs are stopped
+                    {% elif quota.level == "warning" %}
+                        Warning: nearing the monthly limit
+                    {% else %}
+                        Within budget
+                    {% endif %}
+                </p>
+                <div class="flex items-center gap-3">
+                    <meter class="h-3 w-full"
+                           min="0"
+                           max="100"
+                           value="{{ quota.percent|floatformat:0 }}"
+                           aria-label="Share of the monthly quota used"></meter>
+                    <span class="text-sm whitespace-nowrap tabular-nums">{{ quota.percent|floatformat:0 }}%</span>
+                </div>
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                    <div>
+                        <dt class="text-xs text-ink-muted">Used this month</dt>
+                        <dd class="tabular-nums">
+                            {{ quota.used }} of {{ quota.limit }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Resets</dt>
+                        <dd>
+                            {{ quota.resets_at|date:"M j, H:i" }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Reported by CFBD</dt>
+                        <dd class="tabular-nums">
+                            {% if quota.snapshot and quota.snapshot.used is not None %}
+                                {{ quota.snapshot.used }}
+                                <span class="text-xs text-ink-muted">({{ quota.snapshot.taken_at|timesince:now }} ago)</span>
+                            {% elif quota.snapshot %}
+                                Not reported
+                            {% else %}
+                                No snapshot yet
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Our ledger estimate</dt>
+                        <dd class="tabular-nums">
+                            {{ quota.local_calls }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Burn rate</dt>
+                        <dd class="tabular-nums">
+                            {{ quota.calls_per_day|floatformat:1 }} calls a day
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Projected at month end</dt>
+                        <dd class="tabular-nums {% if quota.projected_over_limit %}font-semibold text-danger{% endif %}">
+                            {{ quota.projected_total }} of {{ quota.limit }}
+                        </dd>
+                    </div>
+                </dl>
+                {% if quota.exhausted_on %}
+                    <p class="text-sm text-danger">
+                        At this rate the quota runs out around {{ quota.exhausted_on|date:"M j" }}, before it resets.
+                    </p>
+                {% endif %}
+            </section>
+        {% endpartialdef %}
+        {% partialdef worker_panel inline %}
+        <section id="worker"
+                 aria-labelledby="worker-title"
+                 hx-get="{% url 'core:ops-panel' 'worker' %}"
+                 hx-trigger="every 30s"
+                 hx-swap="outerHTML"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+            <h2 id="worker-title" class="text-xl font-semibold">Worker and schedule</h2>
+            <p class="font-semibold {% if worker.alive %}text-success{% else %}text-danger{% endif %}">
+                {% if worker.alive %}
+                    Worker is up
+                {% elif worker.last_heartbeat_at %}
+                    Worker looks down
+                {% else %}
+                    No worker heartbeat yet
+                {% endif %}
+            </p>
+            {% if worker.last_heartbeat_at %}
+                <p class="text-sm text-ink-muted">
+                    Last heartbeat {{ worker.age_seconds }} s ago (the worker counts as down after {{ worker.max_age_seconds }} s).
+                </p>
+            {% endif %}
+            {% include "ui/data_table.html#data_table" with table=worker.jobs %}
+
+        </section>
+    {% endpartialdef %}
+</div>
+{% partialdef runs_panel inline %}
+<section id="runs"
+         aria-labelledby="runs-title"
+         hx-get="{% url 'core:ops-panel' 'runs' %}"
+         hx-trigger="every 30s"
+         hx-swap="outerHTML"
+         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+    <h2 id="runs-title" class="text-xl font-semibold">Sync runs</h2>
+    {% include "ui/data_table.html#data_table" with table=runs_table %}
+
+</section>
+{% endpartialdef %}
+{% partialdef locks_panel inline %}
+<section id="locks"
+         aria-labelledby="locks-title"
+         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+    <h2 id="locks-title" class="text-xl font-semibold">Pick locking</h2>
+    <p class="text-sm text-ink-muted">
+        Locking has not been built yet (issue E8-05). The last sweep and any missed locks this week will show here once it exists.
+    </p>
+</section>
+{% endpartialdef %}
+</div>
+{% endblock content %}

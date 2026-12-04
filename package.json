@@ -18,5 +18,8 @@
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.1"
+  },
+  "dependencies": {
+    "htmx.org": "4.0.2"
   }
 }
