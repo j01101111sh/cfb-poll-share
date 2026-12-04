@@ -53,47 +53,47 @@
                 <p class="text-ink-muted">No sync is running.</p>
             {% endfor %}
         </section>
-        {% endpartialdef %}
-        <div class="grid gap-6 lg:grid-cols-2">
-            <section aria-labelledby="manual-title"
-                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-                <h2 id="manual-title" class="text-xl font-semibold">Sync now</h2>
-                <p class="text-sm text-ink-muted">Pick a season for an incremental sync, or add a week to re-sync just that week.</p>
-                <form method="post"
-                      action="{% url 'core:ops-sync-manual' %}"
-                      class="flex flex-col gap-4">
-                    {% csrf_token %}
-                    {% for field in manual_form.visible_fields %}
-                        <div class="flex flex-col gap-1 text-sm font-medium">
-                            {{ field.label_tag }}
-                            {{ field }}
-                            {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
-                        </div>
-                    {% endfor %}
-                    <button type="submit" class="btn btn-primary">Review estimate</button>
-                </form>
-            </section>
-            <section aria-labelledby="backfill-title"
-                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-                <h2 id="backfill-title" class="text-xl font-semibold">Backfill wizard</h2>
-                <p class="text-sm text-ink-muted">
-                    Load earlier seasons. Backfills stop before the quota reserve kept for locking and grading.
-                </p>
-                <form method="post"
-                      action="{% url 'core:ops-sync-backfill' %}"
-                      class="flex flex-col gap-4">
-                    {% csrf_token %}
-                    {% for field in backfill_form.visible_fields %}
-                        <div class="flex flex-col gap-1 text-sm font-medium">
-                            {{ field.label_tag }}
-                            {{ field }}
-                            {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text }}</div>{% endif %}
-                            {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
-                        </div>
-                    {% endfor %}
-                    <button type="submit" class="btn btn-primary">Review plan</button>
-                </form>
-            </section>
-        </div>
+    {% endpartialdef %}
+    <div class="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="manual-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="manual-title" class="text-xl font-semibold">Sync now</h2>
+            <p class="text-sm text-ink-muted">Pick a season for an incremental sync, or add a week to re-sync just that week.</p>
+            <form method="post"
+                  action="{% url 'core:ops-sync-manual' %}"
+                  class="flex flex-col gap-4">
+                {% csrf_token %}
+                {% for field in manual_form.visible_fields %}
+                    <div class="flex flex-col gap-1 text-sm font-medium">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Review estimate</button>
+            </form>
+        </section>
+        <section aria-labelledby="backfill-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="backfill-title" class="text-xl font-semibold">Backfill wizard</h2>
+            <p class="text-sm text-ink-muted">
+                Load earlier seasons. Backfills stop before the quota reserve kept for locking and grading.
+            </p>
+            <form method="post"
+                  action="{% url 'core:ops-sync-backfill' %}"
+                  class="flex flex-col gap-4">
+                {% csrf_token %}
+                {% for field in backfill_form.visible_fields %}
+                    <div class="flex flex-col gap-1 text-sm font-medium">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Review plan</button>
+            </form>
+        </section>
     </div>
+</div>
 {% endblock content %}
