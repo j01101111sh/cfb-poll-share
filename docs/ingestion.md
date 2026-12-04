@@ -97,7 +97,8 @@ flowchart TD
 | Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
 | Betting lines | Planned | E5-11 |
 | First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
-| Weekly schedule, backfill | Planned | E5-14, E5-15 |
+| Weekly schedule | Planned | E5-14 |
+| Historical backfill | Built | E5-15, [`backfill.md`](backfill.md) |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
 ## Rules the flow depends on

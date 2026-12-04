@@ -1,0 +1,239 @@
+"""Plan and run an opt-in historical backfill.
+
+Extra seasons cost CFBD calls from the monthly quota, so a backfill is priced
+before it runs. ``build_plan`` lists the calls each resource makes for each
+season beside the quota left to spend; ``run_backfill`` runs the plan season by
+season and stops before the reserve kept for locking and grading (the calls
+above ``QUOTA_PAUSE_PERCENT``). The admin wizard reuses both.
+"""
+
+import logging
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from datetime import date
+
+from django.utils import timezone
+
+from core.services import runtime_settings
+from stats.models import SyncRun
+from stats.services import quota_monitor
+from stats.services.season import current_season
+from stats.services.sync_lock import SyncAlreadyRunningError
+from stats.services.sync_orchestrator import run_sync
+from stats.services.sync_registry import SyncRegistry, registry
+
+logger = logging.getLogger(__name__)
+
+# CFBD has no useful data before this; it also stops typos like 22 or 20222.
+MIN_SEASON = 2000
+# One ``/info`` quota snapshot may follow each season's run.
+SNAPSHOT_CALLS = 1
+
+_RANGE = re.compile(r"^(\d{4})-(\d{4})$")
+
+
+class SeasonSpecError(ValueError):
+    """The seasons argument is not a valid list of seasons."""
+
+
+@dataclass(frozen=True, slots=True)
+class ResourceCost:
+    """CFBD calls one resource makes for one season."""
+
+    resource: str
+    calls: int
+    # True when an interrupted earlier run already finished it.
+    done: bool
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonPlan:
+    """What a backfill does for one season."""
+
+    season: int
+    # True when a full or backfill run already loaded the whole season.
+    loaded: bool
+    resources: tuple[ResourceCost, ...]
+
+    @property
+    def calls(self) -> int:
+        """Calls still to make, including the quota snapshot; 0 if loaded."""
+        if self.loaded:
+            return 0
+        pending = sum(cost.calls for cost in self.resources if not cost.done)
+        return pending + SNAPSHOT_CALLS
+
+
+@dataclass(frozen=True, slots=True)
+class BackfillPlan:
+    """The priced plan: seasons newest first, and the quota it draws on."""
+
+    seasons: tuple[SeasonPlan, ...]
+    used: int
+    limit: int
+    # Calls usable before the reserve: ``limit * QUOTA_PAUSE_PERCENT / 100 - used``.
+    spendable: int
+
+    @property
+    def total_calls(self) -> int:
+        """Calls the whole plan makes."""
+        return sum(season.calls for season in self.seasons)
+
+    @property
+    def remaining(self) -> int:
+        """Calls left this month, reserve included."""
+        return max(self.limit - self.used, 0)
+
+    @property
+    def reserve(self) -> int:
+        """Calls kept back for locking and grading."""
+        return self.remaining - self.spendable
+
+    @property
+    def fits(self) -> bool:
+        """Whether every season can finish without touching the reserve."""
+        return self.total_calls <= self.spendable
+
+
+def parse_seasons(spec: str, today: date | None = None) -> list[int]:
+    """Parse ``2022-2025`` or ``2021,2023-2024`` into seasons, newest first.
+
+    Raises:
+        SeasonSpecError: For bad syntax, a season before ``MIN_SEASON``, or one
+            after the current season.
+    """
+    latest = current_season(today)
+    seasons: set[int] = set()
+    for part in (item.strip() for item in spec.split(",")):
+        if match := _RANGE.match(part):
+            low, high = int(match[1]), int(match[2])
+            if low > high:
+                raise SeasonSpecError(f"{part!r} runs backwards")
+            seasons.update(range(low, high + 1))
+        elif part.isdecimal() and len(part) == 4:
+            seasons.add(int(part))
+        else:
+            raise SeasonSpecError(f"{part!r} is not a season or a range like 2022-2025")
+    for season in seasons:
+        if not MIN_SEASON <= season <= latest:
+            raise SeasonSpecError(
+                f"{season} is outside {MIN_SEASON} to {latest} (the current season)"
+            )
+    return sorted(seasons, reverse=True)
+
+
+def _finished_state(season: int) -> tuple[bool, frozenset[str]]:
+    """Return ``(loaded, resources an interrupted backfill finished)``."""
+    runs = SyncRun.objects.filter(season=season, week__isnull=True)
+    kinds = (SyncRun.Kind.FULL, SyncRun.Kind.BACKFILL)
+    if runs.filter(kind__in=kinds, status=SyncRun.Status.SUCCEEDED).exists():
+        return True, frozenset()
+    latest = runs.filter(kind=SyncRun.Kind.BACKFILL).first()
+    if latest is not None and latest.status == SyncRun.Status.FAILED:
+        return False, frozenset(latest.completed_resources)
+    return False, frozenset()
+
+
+def build_plan(
+    seasons: Sequence[int], sync_registry: SyncRegistry = registry
+) -> BackfillPlan:
+    """Price a backfill of ``seasons`` against this month's quota.
+
+    Seasons already loaded cost nothing; a season whose backfill was
+    interrupted costs only the resources it has not finished.
+    """
+    now = timezone.now()
+    status = quota_monitor.budget_status(now)
+    pause = runtime_settings.get_int("QUOTA_PAUSE_PERCENT")
+    spendable = max(status.limit * pause // 100 - status.used, 0)
+    plans: list[SeasonPlan] = []
+    for season in sorted(set(seasons), reverse=True):
+        loaded, finished = _finished_state(season)
+        costs = tuple(
+            ResourceCost(name, sync_registry.get(name).season_calls, name in finished)
+            for name in sync_registry.names()
+        )
+        plans.append(SeasonPlan(season=season, loaded=loaded, resources=costs))
+    return BackfillPlan(
+        seasons=tuple(plans), used=status.used, limit=status.limit, spendable=spendable
+    )
+
+
+@dataclass(slots=True)
+class BackfillResult:
+    """How far a backfill got."""
+
+    ran: list[SyncRun] = field(default_factory=list)
+    skipped_loaded: list[int] = field(default_factory=list)
+    # Why it stopped early, or empty if every season finished.
+    stopped: str = ""
+
+
+def run_backfill(seasons: Sequence[int]) -> BackfillResult:
+    """Run the backfill, newest season first, stopping before the reserve.
+
+    Each season is priced again right before it starts, so calls made by other
+    syncs meanwhile count. A season that cannot finish within the spendable
+    quota is not started at all, which leaves its data whole rather than half
+    loaded. A failed run stops the rest; running again resumes it, skipping the
+    resources it finished.
+    """
+    result = BackfillResult()
+    for season in sorted(set(seasons), reverse=True):
+        plan = build_plan([season])
+        if plan.seasons[0].loaded:
+            result.skipped_loaded.append(season)
+            continue
+        if not plan.fits:
+            result.stopped = (
+                f"Season {season} needs {plan.total_calls} calls but only "
+                f"{plan.spendable} fit before the reserve"
+            )
+            logger.warning("Backfill stopped: %s", result.stopped)
+            break
+        try:
+            run = run_sync(SyncRun.Kind.BACKFILL, season)
+        except SyncAlreadyRunningError:
+            result.stopped = "Another sync is running; try again when it finishes"
+            logger.info("Backfill deferred: another sync is running")
+            break
+        result.ran.append(run)
+        if run.status != SyncRun.Status.SUCCEEDED:
+            result.stopped = f"Season {season} failed: {run.error}"
+            break
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class SeasonProgress:
+    """Where one season of a backfill stands."""
+
+    season: int
+    state: str
+    finished_resources: tuple[str, ...]
+    total_resources: int
+
+
+def progress(
+    seasons: Sequence[int], sync_registry: SyncRegistry = registry
+) -> list[SeasonProgress]:
+    """Report each season's state: loaded, running, failed (resumable) or pending."""
+    total = len(sync_registry.names())
+    rows: list[SeasonProgress] = []
+    for season in sorted(set(seasons), reverse=True):
+        loaded, finished = _finished_state(season)
+        latest = SyncRun.objects.filter(
+            kind=SyncRun.Kind.BACKFILL, season=season, week__isnull=True
+        ).first()
+        if loaded:
+            state = "loaded"
+        elif latest is not None and latest.status == SyncRun.Status.RUNNING:
+            state = "running"
+            finished = frozenset(latest.completed_resources)
+        elif finished:
+            state = "failed"
+        else:
+            state = "pending"
+        rows.append(SeasonProgress(season, state, tuple(sorted(finished)), total))
+    return rows
