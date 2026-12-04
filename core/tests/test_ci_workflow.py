@@ -186,3 +186,22 @@ def test_dependabot_covers_every_ecosystem() -> None:
     config = yaml.safe_load((BASE_DIR / ".github" / "dependabot.yml").read_text())
     ecosystems = {update["package-ecosystem"] for update in config["updates"]}
     assert ecosystems == {"uv", "npm", "github-actions", "docker"}
+
+
+def test_codeql_workflow_scans_every_language_on_a_schedule() -> None:
+    """CodeQL covers Python, JS/TS and Actions on PRs, main and weekly."""
+    workflow = yaml.safe_load(
+        (BASE_DIR / ".github" / "workflows" / "codeql.yml").read_text()
+    )
+    triggers = workflow.get("on", workflow.get(True))
+    assert {"pull_request", "push", "schedule"} <= set(triggers)
+    job = workflow["jobs"]["analyze"]
+    assert set(job["strategy"]["matrix"]["language"]) == {
+        "actions",
+        "javascript-typescript",
+        "python",
+    }
+    assert job["permissions"]["security-events"] == "write"
+    assert 0 < job["timeout-minutes"] <= 15
+    # CodeQL must not become a required check on main (docs/ci.md).
+    assert "CodeQL" not in "".join(REQUIRED_CHECKS)

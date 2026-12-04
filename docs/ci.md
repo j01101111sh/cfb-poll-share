@@ -47,6 +47,16 @@ Branch protection is set by a repository admin under **Settings → Branches**
 
 `security`, `docker` and `backup` are not required yet. `security` can start failing when a new advisory is published, which should not block unrelated PRs, and `docker` reports the image size on every run.
 
+## Code scanning
+
+A third workflow, `.github/workflows/codeql.yml`, runs CodeQL on pull
+requests, pushes to `main` and weekly (Mondays). It analyzes Python,
+JavaScript/TypeScript and the workflow files themselves, without a build.
+Results appear under **Security → Code scanning**. Its checks,
+`CodeQL (python)`, `CodeQL (javascript-typescript)` and `CodeQL (actions)`,
+are not required. Keep GitHub's "Default setup" for code scanning turned
+off, because GitHub rejects results from both setups.
+
 ## Publishing images
 
 A second workflow, `.github/workflows/publish.yml`, builds the image for
