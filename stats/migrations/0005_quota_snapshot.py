@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stats", "0003_sync_run"),
+        ("stats", "0004_season_conference_team_team_season"),
     ]
 
     operations = [

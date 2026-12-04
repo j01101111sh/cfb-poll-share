@@ -61,10 +61,12 @@ three files.
 | `postgres-data` | `/var/lib/postgresql/data`  | the database: synced seasons, users, rankings, predictions    |
 | `redis-data`    | `/data` in `redis`          | cache snapshots; safe to lose                                 |
 | `app-data`      | `/data` in every app role   | files the app writes itself, such as generated secret keys    |
+| `backups`       | `/backups` in `backup`      | backups, with the optional `backup` profile (unless `BACKUP_PATH` is a host directory) |
 
 The project is named `cfb`, so the volumes are `cfb_postgres-data` and so on.
 `docker compose down` keeps them; `docker compose down --volumes` deletes them
-and everything in them. Back up `postgres-data` and `app-data` together.
+and everything in them. Back up `postgres-data` and `app-data` together;
+the optional `backup` profile does it for you (see [backup.md](backup.md)).
 
 ## Image tags and upgrades
 
@@ -95,6 +97,7 @@ These are read by Compose itself, not by Django, so they are not in
 | `POSTGRES_USER`            | `cfb`   | Database user.                                                                                |
 | `POSTGRES_PASSWORD`        | `cfb`   | Database password. Use URL-safe characters only, because it is placed into `DATABASE_URL`.    |
 | `WORKER_STOP_GRACE_PERIOD` | `5m`    | How long `docker compose stop` lets the running task finish.                                  |
+| `BACKUP_KEEP`, `BACKUP_INTERVAL`, `BACKUP_PATH` | `7`, `86400`, `backups` | Settings of the optional `backup` profile; see [backup.md](backup.md). |
 | `APP_BASE_URL`             | `http://localhost:8000` | Address people use to reach the app. Set it to the server's LAN address, Tailscale name or proxy URL to reach it from other machines; see [base-url.md](base-url.md). |
 
 PostgreSQL applies `POSTGRES_*` only when it creates the database, on the

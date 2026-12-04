@@ -19,7 +19,15 @@ Release notes and tags are on the
 
 1. **Read the release notes** for every version between yours and the target.
 2. **Back up first.** Migrations run on their own and cannot be undone
-   (see below), so the backup is your only way back:
+   (see below), so the backup is your only way back. With the optional
+   `backup` profile (see [docs/backup.md](docs/backup.md)):
+
+   ```sh
+   docker compose --profile backup run --rm backup once
+   ```
+
+   It saves the database and `/data`, which holds the generated secret keys.
+   Without the profile, do the same by hand:
 
    ```sh
    docker compose exec postgres pg_dump -U cfb -Fc cfb > cfb-backup.dump
@@ -27,8 +35,7 @@ Release notes and tags are on the
      tar czf /backup/cfb-app-data.tar.gz -C /data .
    ```
 
-   Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them. The
-   second command saves `/data`, which holds the generated secret keys.
+   Use your own `POSTGRES_USER` and `POSTGRES_DB` if you changed them.
 3. **Set the new tag** in `.env`, for example `IMAGE_TAG=1.3.0`. Skip this if
    you run `IMAGE_TAG=latest`.
 4. **Pull and restart:**
@@ -61,11 +68,13 @@ fail or misread data. To go back, stop the stack, restore the database and
 again:
 
 ```sh
-docker compose down
-docker compose up -d postgres
-docker compose exec -T postgres pg_restore -U cfb -d cfb --clean --if-exists < cfb-backup.dump
-docker compose up -d
+docker compose --profile backup stop web worker scheduler backup
+docker compose --profile backup run --rm backup restore
+docker compose --profile backup up -d
 ```
+
+(`restore` takes the newest backup, or the name of one from `backup list`.
+Restoring a manual `pg_dump` is `pg_restore --clean --if-exists` as before.)
 
 If you did not take a backup, move forward to a fixed release instead.
 

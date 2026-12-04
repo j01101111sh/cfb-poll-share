@@ -68,8 +68,15 @@ def _project_version() -> str:
 
 
 def test_stack_has_three_roles_and_two_backing_services() -> None:
-    """``compose.yaml`` runs exactly web, worker, scheduler, Postgres and Redis."""
-    assert set(_services()) == {*APP_SERVICES, *BACKING_SERVICES}
+    """The default stack is web, worker, scheduler, Postgres and Redis.
+
+    Services that name a profile, such as ``backup``, are opt-in and do not run
+    on a plain ``docker compose up``.
+    """
+    default = {
+        name for name, service in _services().items() if "profiles" not in service
+    }
+    assert default == {*APP_SERVICES, *BACKING_SERVICES}
 
 
 @pytest.mark.parametrize("service", APP_SERVICES)
@@ -140,9 +147,14 @@ def test_roles_share_the_app_data_volume(service: str) -> None:
 
 
 def test_data_lives_in_named_volumes() -> None:
-    """Database, Redis and app data each have a named volume."""
+    """Database, Redis, app data and backups each have a named volume."""
     compose = _load(COMPOSE)
-    assert set(compose["volumes"]) == {"postgres-data", "redis-data", "app-data"}
+    assert set(compose["volumes"]) == {
+        "postgres-data",
+        "redis-data",
+        "app-data",
+        "backups",
+    }
     assert (
         "postgres-data:/var/lib/postgresql/data"
         in compose["services"]["postgres"]["volumes"]

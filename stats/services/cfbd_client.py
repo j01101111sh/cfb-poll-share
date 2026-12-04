@@ -259,10 +259,13 @@ def _reset_time(response: httpx.Response, now: datetime) -> datetime:
 def build_client(
     *,
     sync_run_id: int | None = None,
+    max_retries: int | None = None,
     transport: httpx.BaseTransport | None = None,
     sleep: Callable[[float], None] = time.sleep,
 ) -> CfbdClient:
     """Return a client configured from settings and the saved ``CFBD_API_KEY``.
+
+    ``max_retries`` overrides ``CFBD_MAX_RETRIES``; 0 sends each request once.
 
     Raises:
         CfbdNotConfiguredError: If no API key is set.
@@ -271,7 +274,7 @@ def build_client(
         api_key=runtime_settings.get_str("CFBD_API_KEY"),
         base_url=settings.CFBD_BASE_URL,
         timeout_seconds=settings.CFBD_TIMEOUT_SECONDS,
-        max_retries=settings.CFBD_MAX_RETRIES,
+        max_retries=settings.CFBD_MAX_RETRIES if max_retries is None else max_retries,
         backoff_seconds=settings.CFBD_RETRY_BACKOFF_SECONDS,
         sync_run_id=sync_run_id,
         transport=transport,

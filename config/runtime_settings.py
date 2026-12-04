@@ -35,8 +35,8 @@ class RuntimeSetting:
     # Defaults that replace ``default`` for a given INSTANCE_PROFILE.
     profile_defaults: Mapping[str, SettingValue] = field(default_factory=dict)
     choices: tuple[str, ...] = ()
-    # Secret values are masked in the admin and never stored by the admin form
-    # until E12-02 encrypts them with FIELD_ENCRYPTION_KEY.
+    # Secret values are masked in the admin and stored encrypted with
+    # FIELD_ENCRYPTION_KEY (see core.services.secret_settings).
     secret: bool = False
     min_value: int | None = None
 

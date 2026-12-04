@@ -1,5 +1,7 @@
 """App configuration for the stats app."""
 
+from typing import override
+
 from django.apps import AppConfig
 
 
@@ -9,3 +11,9 @@ class StatsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "stats"
     verbose_name = "Stats"
+
+    @override
+    def ready(self) -> None:
+        """Register the resource syncs with the sync registry."""
+        # Imported for its side effect: each module registers its resource.
+        from stats.services import sync_teams  # noqa: F401  # registers TEAMS

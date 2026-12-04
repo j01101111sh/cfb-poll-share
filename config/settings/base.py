@@ -528,6 +528,10 @@ STATICFILES_DIRS = [BASE_DIR / "static"]
 # build time and WhiteNoise serves the result (see docs/docker.md).
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Downloaded team logos live here, on the persistent data volume, and are served
+# by stats.views.team_logo so the CSP's `img-src 'self'` stays strict.
+MEDIA_ROOT = DATA_DIR / "media"
+
 # Vite's manifest, read by the `frontend` template tags to find hashed files.
 # A relative path is resolved against BASE_DIR; an absolute one replaces it.
 FRONTEND_MANIFEST_PATH = BASE_DIR / env.get_str(

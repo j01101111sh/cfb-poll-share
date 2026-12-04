@@ -2,7 +2,9 @@
 
 from stats.models.api_call_log import ApiCallLog
 from stats.models.cfbd_quota_state import CfbdQuotaState
+from stats.models.conference import Classification, Conference
 from stats.models.quota_snapshot import QuotaSnapshot
+from stats.models.season import Season
 from stats.models.stat_definition import (
     SampleBasis,
     StatCategory,
@@ -11,15 +13,22 @@ from stats.models.stat_definition import (
     StatUnit,
 )
 from stats.models.sync_run import SyncRun
+from stats.models.team import Team
+from stats.models.team_season import TeamSeason
 
 __all__ = [
     "ApiCallLog",
     "CfbdQuotaState",
+    "Classification",
+    "Conference",
     "QuotaSnapshot",
     "SampleBasis",
+    "Season",
     "StatCategory",
     "StatDefinition",
     "StatEntity",
     "StatUnit",
     "SyncRun",
+    "Team",
+    "TeamSeason",
 ]
