@@ -1,0 +1,89 @@
+[
+  {
+    "id": 401752677,
+    "teams": [
+      {
+        "teamId": 1001,
+        "team": "Home State",
+        "conference": "Example Conference",
+        "homeAway": "home",
+        "points": 31,
+        "stats": [
+          {
+            "category": "totalYards",
+            "stat": "412"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "250"
+          },
+          {
+            "category": "rushingYards",
+            "stat": "162"
+          },
+          {
+            "category": "completionAttempts",
+            "stat": "20-30"
+          },
+          {
+            "category": "thirdDownEff",
+            "stat": "6-12"
+          },
+          {
+            "category": "totalPenaltiesYards",
+            "stat": "5-45"
+          },
+          {
+            "category": "possessionTime",
+            "stat": "31:22"
+          },
+          {
+            "category": "turnovers",
+            "stat": "1"
+          },
+          {
+            "category": "yardsPerPass",
+            "stat": "8.3"
+          },
+          {
+            "category": "fourthDownEff",
+            "stat": "--"
+          }
+        ]
+      },
+      {
+        "teamId": 1002,
+        "team": "Away Tech",
+        "conference": "Another Conference",
+        "homeAway": "away",
+        "points": 17,
+        "stats": [
+          {
+            "category": "totalYards",
+            "stat": "301"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "-5"
+          },
+          {
+            "category": "completionAttempts",
+            "stat": "12-25"
+          },
+          {
+            "category": "possessionTime",
+            "stat": "28:38"
+          },
+          {
+            "category": "turnovers",
+            "stat": "3"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 999999999,
+    "teams": []
+  }
+]

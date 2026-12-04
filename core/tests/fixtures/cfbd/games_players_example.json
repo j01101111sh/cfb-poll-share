@@ -1,0 +1,93 @@
+[
+  {
+    "id": 401752677,
+    "teams": [
+      {
+        "team": "Home State",
+        "conference": "Example Conference",
+        "homeAway": "home",
+        "points": 31,
+        "categories": [
+          {
+            "name": "passing",
+            "types": [
+              {
+                "name": "C/ATT",
+                "athletes": [
+                  {
+                    "id": "5001",
+                    "name": "Quinn Back",
+                    "stat": "20/30"
+                  }
+                ]
+              },
+              {
+                "name": "YDS",
+                "athletes": [
+                  {
+                    "id": "5001",
+                    "name": "Quinn Back",
+                    "stat": "250"
+                  }
+                ]
+              },
+              {
+                "name": "QBR",
+                "athletes": [
+                  {
+                    "id": "5001",
+                    "name": "Quinn Back",
+                    "stat": "81.2"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "name": "rushing",
+            "types": [
+              {
+                "name": "YDS",
+                "athletes": [
+                  {
+                    "id": "5002",
+                    "name": "Rusty Runner",
+                    "stat": "88"
+                  },
+                  {
+                    "id": "5003",
+                    "name": "Walk On",
+                    "stat": "4"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "team": "Away Tech",
+        "conference": "Another Conference",
+        "homeAway": "away",
+        "points": 17,
+        "categories": [
+          {
+            "name": "kicking",
+            "types": [
+              {
+                "name": "FG",
+                "athletes": [
+                  {
+                    "id": "6001",
+                    "name": "Kick Ford",
+                    "stat": "1/2"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]
