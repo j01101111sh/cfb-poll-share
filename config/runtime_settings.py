@@ -134,6 +134,15 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "more of the monthly quota.",
     ),
     RuntimeSetting(
+        key="CFBD_BACKFILL_SEASONS",
+        kind="int",
+        min_value=1,
+        default=1,
+        description="Seasons the first sync loads, counting the current one: 1 "
+        "syncs only the current season, 3 adds the two before it. Each season "
+        "costs several CFBD calls from the monthly quota.",
+    ),
+    RuntimeSetting(
         key="CFBD_MONTHLY_LIMIT",
         kind="int",
         min_value=1,

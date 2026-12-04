@@ -360,4 +360,4 @@ def sync_games(context: SyncContext) -> SyncResult:
 
 # Essential: kickoff and cancellation changes must keep syncing even when the
 # quota guard has paused the other resources.
-registry.register(GAMES, sync_games, depends_on=[TEAMS], essential=True)
+registry.register(GAMES, sync_games, depends_on=[TEAMS], essential=True, season_calls=2)
