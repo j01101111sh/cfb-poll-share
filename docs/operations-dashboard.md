@@ -1,0 +1,37 @@
+# Operations dashboard
+
+Staff open `/ops/` to see the health of data, quota and background jobs on one
+page. Anyone else, signed in or not, gets a 404. Times are UTC.
+
+| Panel | URL | Shows | Refreshes |
+| --- | --- | --- | --- |
+| Quota | `/ops/panels/quota/` | The guard's usage against the limit, the latest `/info` figure, our ledger count, the reset date, the burn rate and a projection to month end | 60 s |
+| Sync runs | `/ops/panels/runs/` | The ten newest `SyncRun` rows: status, calls, rows, duration | 30 s |
+| Worker and schedule | `/ops/panels/worker/` | Worker heartbeat age against `WORKER_HEARTBEAT_MAX_AGE_SECONDS`, and the next scheduled jobs | 30 s |
+| Pick locking | none | A placeholder until E8-05 adds the lock sweep | none |
+
+The page never calls CFBD. It reads `QuotaSnapshot`, `ApiCallLog`, `SyncRun`,
+`ScheduleState` and `WorkerHeartbeat`.
+
+## Burn-rate projection
+
+`calls_per_day` is this month's usage (the guard's figure, which is the larger
+of the ledger and the latest snapshot plus calls since) divided by the days
+elapsed, measured over at least one day so a few early calls are not
+extrapolated from a few hours. The projection multiplies it by the month's
+length. If the budget would run out before the reset, the panel names the date.
+
+## Partial swaps
+
+Each panel is a template partial in `core/templates/core/ops_dashboard.html`
+and polls its own URL with htmx (`hx-trigger="every 30s"`, `outerHTML`).
+`HtmxTemplateView` (`core/views/htmx_partial.py`) renders the partial when
+`HX-Request-Type` is `partial` and the whole page otherwise, and always sends
+`Vary: HX-Request-Type` (ADR 0004). Without JavaScript the page still shows
+every panel; it just does not refresh.
+
+## Not built yet
+
+- Last lock sweep and missed locks this week: the locking job is E8-05.
+- Data quality findings: the checks are E5-17. Add a panel to `PANELS` and a
+  partial when they exist.

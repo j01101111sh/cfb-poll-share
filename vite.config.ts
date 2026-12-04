@@ -6,6 +6,7 @@
  * output goes to static/dist/ with hashed names and a manifest.json that the
  * Django `frontend` template tags read. See docs/adr/0001-frontend-build-with-vite.md.
  */
+import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -26,6 +27,9 @@ const forbidden: readonly { readonly pattern: RegExp; readonly reason: string }[
   { pattern: /\beval\s*\(/, reason: "a call to eval()" },
   { pattern: /\bnew\s+Function\s*\(/, reason: "a call to new Function()" },
 ];
+
+/** Gzipped size limit for the every-page script bundle (ADR 0004). */
+const MAIN_BUNDLE_BUDGET_BYTES = 20 * 1024;
 
 /**
  * Fails the build if any output would need an inline or unsafe CSP source.
@@ -48,6 +52,14 @@ function cspSafeOutput(): Plugin {
             : typeof output.source === "string"
               ? output.source
               : "";
+        if (output.type === "chunk" && output.isEntry && output.name === "main") {
+          const size = gzipSync(output.code).length;
+          if (size > MAIN_BUNDLE_BUDGET_BYTES) {
+            this.error(
+              `${output.fileName} is ${size} bytes gzipped, over the ${MAIN_BUNDLE_BUDGET_BYTES} byte budget (ADR 0004).`,
+            );
+          }
+        }
         for (const { pattern, reason } of forbidden) {
           if (pattern.test(source)) {
             this.error(`${output.fileName} contains ${reason}, which the CSP forbids.`);

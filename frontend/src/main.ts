@@ -7,6 +7,8 @@
  * data table's row drawers.
  */
 
+import "htmx.org";
+
 import { initCopyButtons } from "./copy.ts";
 import { initTableDrawers } from "./table-drawers.ts";
 import { initToasts } from "./toasts.ts";
