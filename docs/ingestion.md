@@ -30,7 +30,7 @@ flowchart TD
         GAMES["E5-05 Games"]:::built
         PLAYERS["E5-06 Players"]:::planned
         STATS["E5-07 to E5-09 Stats"]:::planned
-        POLLS["E5-10 Polls"]:::planned
+        POLLS["E5-10 Polls"]:::built
         LINES["E5-11 Betting lines"]:::planned
         TEAMS --> GAMES --> PLAYERS
         GAMES --> POLLS
@@ -93,7 +93,7 @@ flowchart TD
 | Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md). Players are E5-06. |
 | Team season stats into `TeamSeasonStat` | Built | E5-07 |
 | Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
-| Polls | Planned | E5-10 |
+| Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
 | Betting lines | Planned | E5-11 |
 | First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |

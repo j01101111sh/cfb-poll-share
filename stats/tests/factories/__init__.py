@@ -5,6 +5,8 @@ from stats.tests.factories.cfbd_quota_state import CfbdQuotaStateFactory
 from stats.tests.factories.conference import ConferenceFactory
 from stats.tests.factories.game import GameFactory
 from stats.tests.factories.kickoff_change import KickoffChangeFactory
+from stats.tests.factories.poll import PollFactory
+from stats.tests.factories.poll_entry import PollEntryFactory
 from stats.tests.factories.quota_snapshot import QuotaSnapshotFactory
 from stats.tests.factories.season import SeasonFactory
 from stats.tests.factories.stat_definition import StatDefinitionFactory
@@ -19,6 +21,8 @@ __all__ = [
     "ConferenceFactory",
     "GameFactory",
     "KickoffChangeFactory",
+    "PollEntryFactory",
+    "PollFactory",
     "QuotaSnapshotFactory",
     "SeasonFactory",
     "StatDefinitionFactory",
