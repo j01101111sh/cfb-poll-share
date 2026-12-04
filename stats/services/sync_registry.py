@@ -59,6 +59,9 @@ class ResourceSpec:
     # CFBD calls one full-season run of this resource makes, for the first-sync
     # estimate. Keep it in step with the "CFBD calls" section of the resource's doc.
     season_calls: int = 1
+    # CFBD calls a run narrowed to one regular-season week makes, for the
+    # weekly schedule's projection.
+    week_calls: int = 1
 
 
 class SyncRegistry:
@@ -76,16 +79,22 @@ class SyncRegistry:
         depends_on: Iterable[str] = (),
         essential: bool = False,
         season_calls: int = 1,
+        week_calls: int = 1,
     ) -> None:
         """Register ``sync`` under ``name``, replacing any earlier one.
 
         ``essential`` keeps the resource running when the budget guard pauses
         the rest; use it only for game-status syncs. ``season_calls`` is the
-        number of CFBD calls a full-season run makes, used for call estimates.
+        number of CFBD calls a full-season run makes, used for call estimates;
+        ``week_calls`` is the same for a run narrowed to one week.
         """
         self._specs[name] = ResourceSpec(
-            name, sync, tuple(depends_on), essential, season_calls
+            name, sync, tuple(depends_on), essential, season_calls, week_calls
         )
+
+    def has(self, name: str) -> bool:
+        """Return whether ``name`` is registered."""
+        return name in self._specs
 
     def unregister(self, name: str) -> None:
         """Remove a resource; unknown names are ignored."""

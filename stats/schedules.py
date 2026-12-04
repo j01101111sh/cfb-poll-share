@@ -5,6 +5,8 @@ from datetime import time, timedelta
 from core.services.schedules import Daily, Every, RecurringJob
 from stats.tasks.first_sync import first_sync
 from stats.tasks.snapshot_quota import snapshot_quota
+from stats.tasks.status_sync import status_sync
+from stats.tasks.weekly_sync import weekly_sync
 
 RECURRING_JOBS: tuple[RecurringJob, ...] = (
     RecurringJob(
@@ -16,6 +18,20 @@ RECURRING_JOBS: tuple[RecurringJob, ...] = (
         name="stats.first_sync",
         task=first_sync,
         # Costs nothing once any sync has run, so it can poll for a new key.
+        schedule=Every(timedelta(minutes=5)),
+    ),
+    RecurringJob(
+        name="stats.weekly_sync",
+        task=weekly_sync,
+        # Hourly so the weekday and hour are runtime settings; the task makes no
+        # call unless the weekly slot has come and the season is under way.
+        schedule=Every(timedelta(hours=1)),
+    ),
+    RecurringJob(
+        name="stats.status_sync",
+        task=status_sync,
+        # Checks the stored games each tick; the interval between syncs is the
+        # SYNC_STATUS_INTERVAL_MINUTES setting, rounded up to a multiple of this.
         schedule=Every(timedelta(minutes=5)),
     ),
 )

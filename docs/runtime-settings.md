@@ -21,6 +21,10 @@ every setting to the admin.
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `SYNC_ENABLED`                      | bool   | `true`                       | Turns scheduled CFBD syncs on or off.                                |
 | `SYNC_STATUS_INTERVAL_MINUTES`      | int    | `30`                         | Minutes between game-day status syncs.                               |
+| `SYNC_WEEKLY_WEEKDAY`               | int    | `2`                          | Weekday (0 Monday to 6 Sunday) of the weekly in-season sync. See docs/weekly-sync.md. |
+| `SYNC_WEEKLY_HOUR_UTC`              | int    | `9`                          | Hour (UTC) the weekly in-season sync starts.                         |
+| `SYNC_WEEKLY_WEEKDAY`               | int    | `2`                          | Weekday (0 Monday to 6 Sunday) of the weekly in-season sync. See docs/weekly-sync.md. |
+| `SYNC_WEEKLY_HOUR_UTC`              | int    | `9`                          | Hour (UTC) the weekly in-season sync starts.                         |
 | `CFBD_BACKFILL_SEASONS`             | int    | `1`                          | Seasons the first sync loads, current included. See docs/first-sync.md. |
 | `CFBD_MONTHLY_LIMIT`                | int    | `1000`                       | Monthly call allowance until a snapshot reports the real limit.      |
 | `QUOTA_WARN_PERCENT`                | int    | `80`                         | Percent of the quota used at which the guard warns.                  |

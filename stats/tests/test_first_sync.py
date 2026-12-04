@@ -13,6 +13,8 @@ from stats.services import first_sync
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_registry import SyncRegistry, SyncResult, registry
 from stats.tasks.first_sync import first_sync as first_sync_task
+from stats.tasks.status_sync import status_sync as status_sync_task
+from stats.tasks.weekly_sync import weekly_sync as weekly_sync_task
 from stats.tests.factories import SyncRunFactory
 
 pytestmark = pytest.mark.django_db
@@ -186,3 +188,5 @@ def test_task_is_scheduled_every_five_minutes() -> None:
 
     jobs = {job.name: job for job in RECURRING_JOBS}
     assert jobs["stats.first_sync"].task is first_sync_task
+    assert jobs["stats.weekly_sync"].task is weekly_sync_task
+    assert jobs["stats.status_sync"].task is status_sync_task

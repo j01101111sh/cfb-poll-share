@@ -87,3 +87,10 @@ def test_pause_level_is_reported() -> None:
     """Usage at the pause threshold shows as paused."""
     _log_calls(960)
     assert build_quota_panel(NOW).level is BudgetLevel.PAUSED
+
+
+def test_panel_includes_the_schedule_projection() -> None:
+    """The panel carries what the active sync schedule costs in a peak month."""
+    panel = build_quota_panel(NOW)
+    assert panel.schedule.total > 0
+    assert panel.schedule.limit == panel.limit

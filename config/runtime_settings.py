@@ -39,6 +39,7 @@ class RuntimeSetting:
     # FIELD_ENCRYPTION_KEY (see core.services.secret_settings).
     secret: bool = False
     min_value: int | None = None
+    max_value: int | None = None
 
     def parse(self, raw: str) -> SettingValue:
         """Parse ``raw`` (from the environment or the database) into this type.
@@ -55,6 +56,8 @@ class RuntimeSetting:
                     raise ValueError(
                         f"expected an integer of at least {self.min_value}"
                     )
+                if self.max_value is not None and number > self.max_value:
+                    raise ValueError(f"expected an integer of at most {self.max_value}")
                 return number
             case "choice":
                 value = parse_str(raw).lower()
@@ -132,6 +135,25 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         description="Minutes between game-day status syncs (scores and kickoff "
         "changes). Each sync is a billable CFBD call, so shorter intervals use "
         "more of the monthly quota.",
+    ),
+    RuntimeSetting(
+        key="SYNC_WEEKLY_WEEKDAY",
+        kind="int",
+        min_value=0,
+        max_value=6,
+        default=2,
+        description="Weekday of the weekly in-season sync, 0 for Monday to 6 for "
+        "Sunday. The default, Wednesday, comes after the Tuesday CFP ranking "
+        "and the Monday night games.",
+    ),
+    RuntimeSetting(
+        key="SYNC_WEEKLY_HOUR_UTC",
+        kind="int",
+        min_value=0,
+        max_value=23,
+        default=9,
+        description="Hour (UTC, 0 to 23) the weekly in-season sync starts. If "
+        "the worker was down then, the sync runs when it is back.",
     ),
     RuntimeSetting(
         key="CFBD_BACKFILL_SEASONS",

@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from stats.models import QuotaSnapshot
 from stats.services import cfbd_quota
 from stats.services.quota_monitor import BudgetLevel, budget_status
+from stats.services.sync_projection import ScheduleProjection, project_schedule
 
 # Early in the month a few calls would project to an absurd total, so the rate
 # is measured over at least this long.
@@ -31,6 +32,8 @@ class QuotaPanel:
     projected_total: int
     # When the budget runs out at the current rate, if that is before the reset.
     exhausted_on: datetime | None
+    # What the active sync schedule costs in a peak in-season month.
+    schedule: ScheduleProjection
 
     @property
     def projected_over_limit(self) -> bool:
@@ -72,4 +75,5 @@ def build_quota_panel(now: datetime) -> QuotaPanel:
         calls_per_day=per_day,
         projected_total=projected,
         exhausted_on=exhausted_on,
+        schedule=project_schedule(status.limit),
     )
