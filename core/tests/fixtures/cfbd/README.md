@@ -42,3 +42,7 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   a total but no spread, and a game the games sync has not stored. The spread
   sign convention (negative = home favored) is **unverified**; see
   `docs/betting-lines.md` for exactly what to record.
+- `rankings_example.json`: `GET /rankings?year=` with made-up teams, hand-written from the
+  `cfbd-python` models. It has AP, Coaches (no team id), an FCS poll to ignore,
+  an empty CFP week, an unknown team, and a postseason CFP poll. Poll names are
+  unverified against the live API.

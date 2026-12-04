@@ -30,7 +30,7 @@ flowchart TD
         GAMES["E5-05 Games"]:::built
         PLAYERS["E5-06 Players"]:::built
         STATS["E5-07 to E5-09 Stats"]:::planned
-        POLLS["E5-10 Polls"]:::planned
+        POLLS["E5-10 Polls"]:::built
         LINES["E5-11 Betting lines"]:::built
         TEAMS --> GAMES --> PLAYERS
         GAMES --> POLLS
@@ -61,7 +61,7 @@ flowchart TD
         FACTS["Fact tables<br/>TeamSeasonStat, TeamGameStat,<br/>PlayerSeasonStat, PlayerGameStat"]:::planned
         SD["StatDefinition<br/>seeded at start"]:::built
         REF["Reference data<br/>Season, Team, TeamSeason,<br/>Player, Game"]:::planned
-        PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::planned
+        PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::built
         BL["BettingLine<br/>append-only"]:::planned
         DIFF --> FACTS
         SD --> FACTS
@@ -94,7 +94,7 @@ flowchart TD
 | Players and season rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
 | Team season stats into `TeamSeasonStat` | Built | E5-07 |
 | Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
-| Polls | Planned | E5-10 |
+| Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
 | Betting lines | Built | E5-11, [`betting-lines.md`](betting-lines.md). Sign convention still unverified against a live recording. |
 | First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
