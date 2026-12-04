@@ -14,5 +14,5 @@ class PlayerFactory(DjangoModelFactory[Player]):
 
         model = Player
 
-    cfbd_id = factory.Sequence(lambda n: str(4000000 + n))
+    cfbd_id = factory.Sequence(lambda n: str(90_000_000 + n))
     name = factory.Sequence(lambda n: f"Player {n}")

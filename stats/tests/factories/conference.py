@@ -14,7 +14,7 @@ class ConferenceFactory(DjangoModelFactory[Conference]):
 
         model = Conference
 
-    cfbd_id = factory.Sequence(lambda n: n + 1)
+    cfbd_id = factory.Sequence(lambda n: 9_000_000 + n)
     name = factory.Sequence(lambda n: f"Conference {n}")
     short_name = factory.Sequence(lambda n: f"Conf {n}")
     abbreviation = factory.Sequence(lambda n: f"C{n}")
