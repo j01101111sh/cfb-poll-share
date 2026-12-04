@@ -19,7 +19,7 @@ source field are all errors.
   `decimals` counts the places of that percentage). `percent` values run 0 to
   100. `ppa` is predicted points added per play.
 - **Rates.** `is_rate` stats need a minimum sample: `sample_basis` says what it
-  is counted in and `default_qualifier_minimum` is the default (E6-02 applies it).
+  is counted in and `default_qualifier_minimum` is the default (`stats/services/qualifiers.py` applies it, see `docs/leaderboards.md`).
 - **Family.** Stats that measure nearly the same thing share a `family`, so the
   ranking builder can warn about overlap (E7-03).
 - **Source.** `source_endpoint` and `source_field` name where a synced value

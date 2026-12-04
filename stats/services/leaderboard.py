@@ -15,6 +15,10 @@ Ranking rules:
   a row's rank does not change when a table is re-sorted.
 - Ties share a rank and leave a gap after them (1, 2, 2, 4).
 - ``percentile`` runs from 0 (worst) to 100 (best) within the cohort.
+- A qualifier (minimum sample) leaves out entities below it. With
+  ``include_unqualified`` they are listed after the ranked rows instead, with
+  no rank or percentile and ``qualified=False``. Ranks and percentiles cover
+  only the qualified entities either way.
 - Derived team stats (``derived_team_stats.EXPRESSIONS``) rank like stored
   ones: the same expression runs as SQL. A derived stat whose inputs are not
   stored per team season (points per game, which come from game results)
@@ -26,11 +30,12 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from django.db.models import Count, Exists, F, OuterRef, QuerySet, Window
+from django.db.models import Count, Exists, F, OuterRef, QuerySet, Value, Window
 from django.db.models.functions import PercentRank, Rank
 
 from core.services.tables import SortDirection
 from stats.models import (
+    PlayerSeason,
     PlayerSeasonStat,
     StatDefinition,
     StatEntity,
@@ -41,6 +46,10 @@ from stats.services.derived_sql import derived_value, is_rankable
 from stats.services.derived_team_stats import CALCULATIONS, derive_team_stats
 
 logger = logging.getLogger(__name__)
+
+# Qualifier stat key that means games played. A player's games are not stored,
+# so they are counted from the games the player has box-score rows for.
+PLAYER_GAMES_KEY = "player.games_played"
 
 DEFAULT_PAGE_SIZE = 25
 MAX_PAGE_SIZE = 500
@@ -70,7 +79,8 @@ class QualifierFilter:
     """Leave out entities whose ``stat_key`` value is below ``minimum``.
 
     Entities with no value for ``stat_key`` are left out too. Choosing the
-    sample stat and the minimum is the caller's job (E6-02).
+    sample stat and the minimum is ``stats.services.qualifiers``' job.
+    ``stat_key`` may be ``player.games_played`` for player leaderboards.
     """
 
     stat_key: str
@@ -92,6 +102,7 @@ class LeaderboardQuery:
     stat_keys: tuple[str, ...] = ()
     filters: LeaderboardFilters = field(default_factory=LeaderboardFilters)
     qualifier: QualifierFilter | None = None
+    include_unqualified: bool = False
     direction: SortDirection | None = None
     page: int = 1
     page_size: int = DEFAULT_PAGE_SIZE
@@ -103,16 +114,18 @@ class LeaderboardRow:
 
     ``entity_id`` is the ``TeamSeason`` id for teams and the ``PlayerSeason`` id
     for players. ``values`` maps each requested stat key to its value, or None
-    when the entity has none.
+    when the entity has none. ``rank`` and ``percentile`` are None for an
+    unqualified entity, which only appears when the query asks for them.
     """
 
-    rank: int
-    percentile: float
+    rank: int | None
+    percentile: float | None
     entity_id: int
     name: str
     team: str
     conference: str
     position: str
+    qualified: bool
     sort_value: float
     values: dict[str, float | None]
 
@@ -230,15 +243,39 @@ def _cohort(query: LeaderboardQuery, sort_stat: StatDefinition) -> QuerySet[Any]
     if filters.position is not None and paths.position is not None:
         rows = rows.filter(**{paths.position: filters.position})
     if query.qualifier is not None:
-        # The sample stat is a stored fact of the same team or player season.
-        owner_field = _PATHS[query.entity].owner
-        sample = _facts(query.entity).filter(
-            stat_definition__key=query.qualifier.stat_key,
-            value__gte=query.qualifier.minimum,
-            **{owner_field: OuterRef(paths.owner)},
-        )
-        rows = rows.filter(Exists(sample))
+        rows = rows.annotate(qualified=_meets_qualifier(query, query.qualifier, paths))
+        if not query.include_unqualified:
+            rows = rows.filter(qualified=True)
     return rows
+
+
+def _meets_qualifier(
+    query: LeaderboardQuery, qualifier: QualifierFilter, paths: _Paths
+) -> Exists:
+    """Return an expression that is true when the entity meets the minimum.
+
+    The sample stat is a stored fact of the same team or player season the
+    cohort row stands for, which ``paths.owner`` names.
+    """
+    if qualifier.stat_key == PLAYER_GAMES_KEY:
+        if query.entity != StatEntity.PLAYER:
+            raise InvalidLeaderboardQueryError(
+                f"{qualifier.stat_key} is a player stat."
+            )
+        played = (
+            PlayerSeason.objects.annotate(
+                games=Count("game_stats__game", distinct=True)
+            )
+            .filter(games__gte=qualifier.minimum)
+            .filter(pk=OuterRef(paths.owner))
+        )
+        return Exists(played)
+    sample = _facts(query.entity).filter(
+        stat_definition__key=qualifier.stat_key,
+        value__gte=qualifier.minimum,
+        **{_PATHS[query.entity].owner: OuterRef(paths.owner)},
+    )
+    return Exists(sample)
 
 
 def _ranked_rows(
@@ -250,18 +287,32 @@ def _ranked_rows(
     worst_first = F("value").asc() if sort_stat.higher_is_better else F("value").desc()
     shown_first = F("value").desc() if direction == "descending" else F("value").asc()
     start = (query.page - 1) * query.page_size
+    cohort = _cohort(query, sort_stat)
+    if query.qualifier is None:
+        # No qualifier: everyone is ranked, in one partition.
+        partition: list[F] = []
+        order = (shown_first, paths.name, "pk")
+        qualified: dict[str, Any] = {"qualified": Value(True)}
+    else:
+        # Rank within the qualified rows only, and list them first.
+        partition = [F("qualified")]
+        order = (F("qualified").desc(), shown_first, paths.name, "pk")
+        qualified = {}
     rows = (
-        _cohort(query, sort_stat)
-        .annotate(
-            rank=Window(Rank(), order_by=best_first),
-            pct=Window(PercentRank(), order_by=worst_first),
-            cohort_size=Window(Count("pk")),
+        cohort.annotate(
+            **qualified,
+            rank=Window(Rank(), partition_by=partition, order_by=best_first),
+            pct=Window(PercentRank(), partition_by=partition, order_by=worst_first),
+            cohort_size=Window(Count("pk"), partition_by=partition),
+            total_size=Window(Count("pk")),
         )
-        .order_by(shown_first, paths.name, "pk")
+        .order_by(*order)
         .values(
             "rank",
             "pct",
             "cohort_size",
+            "total_size",
+            "qualified",
             "value",
             entity_id=F(paths.owner),
             name=F(paths.name),
@@ -323,22 +374,27 @@ def run_leaderboard(query: LeaderboardQuery) -> LeaderboardPage:
 
     rows = tuple(
         LeaderboardRow(
-            rank=int(r["rank"]),
+            rank=int(r["rank"]) if r["qualified"] else None,
             # A cohort of one has no one to compare with; call it the best.
             percentile=(
-                100.0 if int(r["cohort_size"]) == 1 else round(float(r["pct"]) * 100, 1)
+                None
+                if not r["qualified"]
+                else 100.0
+                if int(r["cohort_size"]) == 1
+                else round(float(r["pct"]) * 100, 1)
             ),
             entity_id=int(r["entity_id"]),
             name=str(r["name"]),
             team=str(r["team_name"]),
             conference=str(r["conference_name"] or ""),
             position=str(r.get("position", "")),
+            qualified=bool(r["qualified"]),
             sort_value=float(r["value"]),
             values=values[int(r["entity_id"])],
         )
         for r in raw
     )
-    total = int(raw[0]["cohort_size"]) if raw else 0
+    total = int(raw[0]["total_size"]) if raw else 0
     if not raw and query.page > 1:
         # A page past the end carries no window total, so count the cohort.
         total = _cohort(query, sort_stat).count()
