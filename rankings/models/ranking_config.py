@@ -118,6 +118,10 @@ class RankingConfig(models.Model):
         blank=True,
         related_name="forks",
     )
+    hidden_by_staff = models.BooleanField(
+        default=False,
+        help_text="Set by staff to take a ranking off every list and link.",
+    )
     config_hash = models.CharField(max_length=64, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
