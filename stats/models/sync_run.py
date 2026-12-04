@@ -1,0 +1,70 @@
+"""One row per attempt to sync CFBD data into the warehouse."""
+
+from typing import override
+
+from django.db import models
+
+
+class SyncRun(models.Model):
+    """The ledger entry for one orchestrator run.
+
+    A run covers one season, optionally narrowed to one week. Resources run in
+    dependency order and each finished one is appended to
+    ``completed_resources``, so a failed run can be resumed by a new run that
+    skips them (``resumed_from`` points back at the failed one).
+    """
+
+    class Kind(models.TextChoices):
+        """Why the run was started."""
+
+        FULL = "full", "Full season"
+        INCREMENTAL = "incremental", "Incremental"
+        BACKFILL = "backfill", "Backfill"
+
+    class Status(models.TextChoices):
+        """Where the run is."""
+
+        RUNNING = "running", "Running"
+        SUCCEEDED = "succeeded", "Succeeded"
+        FAILED = "failed", "Failed"
+
+    kind = models.CharField(max_length=20, choices=Kind.choices)
+    season = models.PositiveSmallIntegerField()
+    # Null means the whole season.
+    week = models.PositiveSmallIntegerField(null=True, blank=True)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.RUNNING, db_index=True
+    )
+    started_at = models.DateTimeField(db_index=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+    # CFBD requests made by this run, retries included.
+    calls_used = models.PositiveIntegerField(default=0)
+    rows_upserted = models.PositiveIntegerField(default=0)
+    error = models.TextField(blank=True)
+    # Resource names, in the order they finished.
+    completed_resources = models.JSONField(default=list, blank=True)
+    # The resource that raised, when ``status`` is failed.
+    failed_resource = models.CharField(max_length=50, blank=True)
+    # Weeks whose data this run changed; sent with ``sync_completed``.
+    weeks_touched = models.JSONField(default=list, blank=True)
+    resumed_from = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="resumptions",
+    )
+
+    class Meta:
+        """Model options."""
+
+        ordering = ("-started_at", "-id")
+        indexes = (models.Index(fields=["kind", "season", "week", "-started_at"]),)
+
+    @override
+    def __str__(self) -> str:
+        """Return the kind, scope and status."""
+        scope = f"{self.season}" + (
+            f" week {self.week}" if self.week is not None else ""
+        )
+        return f"{self.kind} sync {scope} ({self.status})"

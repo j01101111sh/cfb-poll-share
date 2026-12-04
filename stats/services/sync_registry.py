@@ -1,0 +1,112 @@
+"""The registry of resource syncs and the order they run in.
+
+Each resource (teams, games, stats, ...) registers a callable and names the
+resources it depends on. The orchestrator asks the registry for an order in
+which every resource comes after its dependencies.
+"""
+
+import logging
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, field
+from graphlib import CycleError, TopologicalSorter
+
+from stats.models import SyncRun
+from stats.services.cfbd_client import CfbdClient
+
+logger = logging.getLogger(__name__)
+
+TEAMS = "teams"
+GAMES = "games"
+STATS = "stats"
+POLLS = "polls"
+LINES = "lines"
+
+
+@dataclass(frozen=True, slots=True)
+class SyncContext:
+    """What a resource sync is told about the run it belongs to."""
+
+    run: SyncRun
+    client: CfbdClient
+    season: int
+    # None means the whole season.
+    week: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class SyncResult:
+    """What a resource sync reports back."""
+
+    rows_upserted: int = 0
+    # Weeks whose stored data changed.
+    weeks: frozenset[int] = field(default_factory=frozenset)
+
+
+type ResourceSync = Callable[[SyncContext], SyncResult]
+
+
+@dataclass(frozen=True, slots=True)
+class ResourceSpec:
+    """A registered resource sync."""
+
+    name: str
+    sync: ResourceSync
+    depends_on: tuple[str, ...]
+
+
+class SyncRegistry:
+    """Holds resource syncs and orders them by dependency."""
+
+    def __init__(self) -> None:
+        """Create an empty registry."""
+        self._specs: dict[str, ResourceSpec] = {}
+
+    def register(
+        self, name: str, sync: ResourceSync, *, depends_on: Iterable[str] = ()
+    ) -> None:
+        """Register ``sync`` under ``name``, replacing any earlier one."""
+        self._specs[name] = ResourceSpec(name, sync, tuple(depends_on))
+
+    def unregister(self, name: str) -> None:
+        """Remove a resource; unknown names are ignored."""
+        self._specs.pop(name, None)
+
+    def names(self) -> list[str]:
+        """Return every registered resource name in dependency order."""
+        return self.ordered(None)
+
+    def ordered(self, only: Sequence[str] | None) -> list[str]:
+        """Return the resources to run, dependencies first.
+
+        Args:
+            only: Resource names to run, or None for all. Dependencies are not
+                added automatically: ``only=["stats"]`` runs just stats.
+
+        Raises:
+            KeyError: If a name (or a dependency of a registered resource) is
+                not registered.
+            ValueError: If the dependencies form a cycle.
+        """
+        graph = {name: set(spec.depends_on) for name, spec in self._specs.items()}
+        for name, deps in graph.items():
+            for dep in deps:
+                if dep not in self._specs:
+                    raise KeyError(f"{name} depends on unregistered resource {dep}")
+        try:
+            order = list(TopologicalSorter(graph).static_order())
+        except CycleError as error:
+            raise ValueError(f"Sync resources form a cycle: {error.args[1]}") from error
+        if only is None:
+            return order
+        unknown = [name for name in only if name not in self._specs]
+        if unknown:
+            raise KeyError(f"Unregistered sync resources: {', '.join(unknown)}")
+        return [name for name in order if name in only]
+
+    def get(self, name: str) -> ResourceSpec:
+        """Return the spec for ``name``."""
+        return self._specs[name]
+
+
+# The registry the app's own resource syncs (E5-04 onward) register with.
+registry = SyncRegistry()

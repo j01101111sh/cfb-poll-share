@@ -9,6 +9,7 @@ from stats.models.stat_definition import (
     StatEntity,
     StatUnit,
 )
+from stats.models.sync_run import SyncRun
 
 __all__ = [
     "ApiCallLog",
@@ -18,4 +19,5 @@ __all__ = [
     "StatDefinition",
     "StatEntity",
     "StatUnit",
+    "SyncRun",
 ]

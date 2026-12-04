@@ -1,0 +1,151 @@
+"""Run every resource sync the same way and record it in ``SyncRun``.
+
+Resources run in dependency order under a database advisory lock. Each finished
+resource is saved on the run, so when one fails the next call for the same
+scope starts a new run that skips the finished resources and resumes at the
+one that failed.
+"""
+
+import logging
+from collections.abc import Callable, Sequence
+
+from django.utils import timezone
+
+from stats.models import ApiCallLog, SyncRun
+from stats.services.cfbd_client import CfbdClient, build_client
+from stats.services.sync_lock import sync_lock
+from stats.services.sync_registry import SyncContext, SyncRegistry, registry
+from stats.signals import sync_completed
+
+logger = logging.getLogger(__name__)
+
+# Longest error text kept on a run.
+_MAX_ERROR_LENGTH = 2000
+
+type ClientFactory = Callable[[int], CfbdClient]
+
+
+def _default_client(run_id: int) -> CfbdClient:
+    """Build the real CFBD client, stamping its calls with ``run_id``."""
+    return build_client(sync_run_id=run_id)
+
+
+def run_sync(
+    kind: SyncRun.Kind,
+    season: int,
+    week: int | None = None,
+    *,
+    resources: Sequence[str] | None = None,
+    sync_registry: SyncRegistry = registry,
+    client_factory: ClientFactory = _default_client,
+) -> SyncRun:
+    """Run the registered resource syncs for a season (and week) once.
+
+    If the latest run for the same kind, season and week failed, this run
+    resumes it: resources the failed run finished are skipped. A failure is
+    recorded on the returned run (status ``failed``) rather than raised.
+
+    Args:
+        kind: Why the sync is running.
+        season: The season to sync.
+        week: One week, or None for the whole season.
+        resources: Only these resources, or None for every registered one.
+        sync_registry: The registry to run from.
+        client_factory: Builds the CFBD client from the run's id.
+
+    Raises:
+        SyncAlreadyRunningError: If another sync holds the lock.
+        KeyError: If ``resources`` names an unregistered resource.
+    """
+    order = sync_registry.ordered(resources)
+    with sync_lock():
+        previous = _close_interrupted(kind, season, week)
+        run = SyncRun.objects.create(
+            kind=kind,
+            season=season,
+            week=week,
+            started_at=timezone.now(),
+            resumed_from=previous,
+            completed_resources=list(previous.completed_resources) if previous else [],
+            weeks_touched=list(previous.weeks_touched) if previous else [],
+        )
+        logger.info("Sync run %s started: %s", run.pk, run)
+        _execute(run, order, sync_registry, client_factory)
+    if run.status == SyncRun.Status.SUCCEEDED:
+        _announce(run)
+    return run
+
+
+def _close_interrupted(
+    kind: SyncRun.Kind, season: int, week: int | None
+) -> SyncRun | None:
+    """Fail runs left ``running`` by a dead process and return the run to resume.
+
+    Holding the lock proves no other sync is alive, so a ``running`` row can
+    only be debris. The result is the latest run for this scope if it failed.
+    """
+    now = timezone.now()
+    SyncRun.objects.filter(status=SyncRun.Status.RUNNING).update(
+        status=SyncRun.Status.FAILED,
+        finished_at=now,
+        error="Interrupted: the process stopped before the run finished",
+    )
+    latest = SyncRun.objects.filter(kind=kind, season=season, week=week).first()
+    if latest is not None and latest.status == SyncRun.Status.FAILED:
+        return latest
+    return None
+
+
+def _execute(
+    run: SyncRun,
+    order: list[str],
+    sync_registry: SyncRegistry,
+    client_factory: ClientFactory,
+) -> None:
+    """Run each pending resource, saving progress after every one."""
+    weeks = set(run.weeks_touched)
+    try:
+        with client_factory(run.pk) as client:
+            context = SyncContext(
+                run=run, client=client, season=run.season, week=run.week
+            )
+            for name in order:
+                if name in run.completed_resources:
+                    logger.info("Sync run %s skips finished resource %s", run.pk, name)
+                    continue
+                run.failed_resource = name
+                result = sync_registry.get(name).sync(context)
+                run.failed_resource = ""
+                run.rows_upserted += result.rows_upserted
+                weeks |= result.weeks
+                run.completed_resources = [*run.completed_resources, name]
+                run.weeks_touched = sorted(weeks)
+                _save(run)
+    except Exception as error:
+        # Includes quota and configuration errors; the run records them all.
+        logger.exception("Sync run %s failed at %r", run.pk, run.failed_resource)
+        run.status = SyncRun.Status.FAILED
+        run.error = f"{type(error).__name__}: {error}"[:_MAX_ERROR_LENGTH]
+    else:
+        run.status = SyncRun.Status.SUCCEEDED
+        run.error = ""
+    run.finished_at = timezone.now()
+    _save(run)
+    logger.info("Sync run %s finished: %s", run.pk, run)
+
+
+def _save(run: SyncRun) -> None:
+    """Save the run with its current call count."""
+    run.calls_used = ApiCallLog.objects.filter(sync_run=run).count()
+    run.save()
+
+
+def _announce(run: SyncRun) -> None:
+    """Send ``sync_completed``; a failing receiver never fails the sync."""
+    for receiver, response in sync_completed.send_robust(
+        sender=SyncRun, run=run, season=run.season, weeks=list(run.weeks_touched)
+    ):
+        if isinstance(response, Exception):
+            logger.error(
+                "sync_completed receiver %r failed", receiver, exc_info=response
+            )

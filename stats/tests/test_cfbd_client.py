@@ -26,7 +26,7 @@ from stats.services.cfbd_errors import (
     CfbdQuotaExhaustedError,
     CfbdRequestError,
 )
-from stats.tests.factories import ApiCallLogFactory
+from stats.tests.factories import ApiCallLogFactory, SyncRunFactory
 
 API_KEY = "test-key-0123456789"
 Handler = Callable[[httpx.Request], httpx.Response]
@@ -78,7 +78,8 @@ def test_get_returns_the_recorded_body_and_logs_the_call(
     """A successful call returns the body and writes one ledger row."""
     games = cfbd_fixture("games_example")
     recorder = Recorder(_json(games))
-    with _client(recorder, sync_run_id=7) as client:
+    run = SyncRunFactory.create()
+    with _client(recorder, sync_run_id=run.pk) as client:
         body = client.get("/games", {"year": 2025, "week": 1, "team": None})
 
     assert body == games
@@ -90,7 +91,7 @@ def test_get_returns_the_recorded_body_and_logs_the_call(
     assert row.attempt == 1
     assert row.response_bytes == len(json.dumps(games))
     assert row.duration_ms >= 0
-    assert row.sync_run_id == 7
+    assert row.sync_run == run
     assert row.requested_at == frozen_now
 
 
