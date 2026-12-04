@@ -1,0 +1,378 @@
+"""Tests for the leaderboard query service."""
+
+import pytest
+from pytest_django.fixtures import DjangoAssertNumQueries
+
+from stats.models import Classification, Season, StatDefinition, TeamSeason
+from stats.services.leaderboard import (
+    MAX_PAGE_SIZE,
+    InvalidLeaderboardQueryError,
+    LeaderboardFilters,
+    LeaderboardPage,
+    LeaderboardQuery,
+    QualifierFilter,
+    run_leaderboard,
+)
+from stats.tests.factories import (
+    ConferenceFactory,
+    PlayerFactory,
+    PlayerSeasonFactory,
+    PlayerSeasonStatFactory,
+    SeasonFactory,
+    StatDefinitionFactory,
+    TeamFactory,
+    TeamSeasonFactory,
+    TeamSeasonStatFactory,
+)
+
+pytestmark = pytest.mark.django_db
+
+YEAR = 2025
+
+
+def _stat(key: str = "team.test_stat", *, higher: bool = True) -> StatDefinition:
+    """Create a synced team stat."""
+    return StatDefinitionFactory.create(
+        key=key, higher_is_better=higher, source_field=key
+    )
+
+
+def _player_stat(key: str = "player.test_stat") -> StatDefinition:
+    """Create a synced player stat."""
+    return StatDefinitionFactory.create(
+        key=key, entity="player", source_field=key, category="passing"
+    )
+
+
+def _teams(
+    stat: StatDefinition, values: list[float], season: Season | None = None
+) -> list[TeamSeason]:
+    """Create one team season per value, named in order, with the stat set."""
+    season = season or SeasonFactory.create(year=YEAR)
+    teams = []
+    for index, value in enumerate(values):
+        team_season = TeamSeasonFactory.create(
+            season=season, team=TeamFactory.create(school=f"Team {index:02d}")
+        )
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=stat, value=value
+        )
+        teams.append(team_season)
+    return teams
+
+
+def _team_query(stat: StatDefinition, **overrides: object) -> LeaderboardQuery:
+    """Build a team query for the test season, sorted by ``stat``."""
+    fields: dict[str, object] = {
+        "entity": "team",
+        "season": YEAR,
+        "sort_key": stat.key,
+    }
+    fields.update(overrides)
+    return LeaderboardQuery(**fields)  # ty: ignore[invalid-argument-type]  # test helper builds kwargs dynamically
+
+
+def _ranks(page: LeaderboardPage) -> list[int]:
+    """Return the ranks in listed order."""
+    return [row.rank for row in page.rows]
+
+
+def test_ties_share_a_rank_and_leave_a_gap() -> None:
+    """Standard competition ranking gives 1, 2, 2, 4."""
+    stat = _stat()
+    _teams(stat, [90, 80, 80, 70])
+    page = run_leaderboard(_team_query(stat))
+    assert _ranks(page) == [1, 2, 2, 4]
+    assert [row.sort_value for row in page.rows] == [90, 80, 80, 70]
+
+
+def test_default_direction_follows_higher_is_better() -> None:
+    """A lower-is-better stat lists its smallest value first, as rank 1."""
+    stat = _stat(higher=False)
+    _teams(stat, [3, 1, 2])
+    page = run_leaderboard(_team_query(stat))
+    assert page.direction == "ascending"
+    assert [row.sort_value for row in page.rows] == [1, 2, 3]
+    assert _ranks(page) == [1, 2, 3]
+
+
+def test_flipping_direction_keeps_ranks() -> None:
+    """Reversing the order lists the worst first but does not renumber."""
+    stat = _stat()
+    _teams(stat, [10, 20, 30])
+    page = run_leaderboard(_team_query(stat, direction="ascending"))
+    assert page.direction == "ascending"
+    assert [row.sort_value for row in page.rows] == [10, 20, 30]
+    assert _ranks(page) == [3, 2, 1]
+
+
+def test_percentile_runs_from_worst_to_best() -> None:
+    """The best row is the 100th percentile and the worst is 0."""
+    stat = _stat()
+    _teams(stat, [10, 20, 30])
+    page = run_leaderboard(_team_query(stat))
+    assert [row.percentile for row in page.rows] == [100.0, 50.0, 0.0]
+
+
+def test_percentile_honours_lower_is_better() -> None:
+    """The smallest value of a lower-is-better stat is the 100th percentile."""
+    stat = _stat(higher=False)
+    _teams(stat, [1, 2, 3])
+    page = run_leaderboard(_team_query(stat))
+    assert [row.percentile for row in page.rows] == [100.0, 50.0, 0.0]
+
+
+def test_single_row_cohort_is_the_best() -> None:
+    """A lone entry has no one to compare with and counts as the 100th percentile."""
+    stat = _stat()
+    _teams(stat, [5])
+    page = run_leaderboard(_team_query(stat))
+    assert page.rows[0].percentile == 100.0
+    assert page.total == 1
+
+
+def test_ranks_cover_the_cohort_not_the_page() -> None:
+    """The second page carries ranks 3 and 4, not 1 and 2."""
+    stat = _stat()
+    _teams(stat, [40, 30, 20, 10])
+    page = run_leaderboard(_team_query(stat, page=2, page_size=2))
+    assert _ranks(page) == [3, 4]
+    assert page.total == 4
+    assert page.num_pages == 2
+
+
+def test_page_past_the_end_is_empty_with_a_total() -> None:
+    """A page beyond the last returns no rows but still reports the total."""
+    stat = _stat()
+    _teams(stat, [1, 2, 3])
+    page = run_leaderboard(_team_query(stat, page=9, page_size=2))
+    assert page.rows == ()
+    assert page.total == 3
+
+
+def test_empty_season_returns_an_empty_page() -> None:
+    """A season with no values gives no rows and one page."""
+    stat = _stat()
+    page = run_leaderboard(_team_query(stat))
+    assert page.rows == ()
+    assert page.total == 0
+    assert page.num_pages == 1
+
+
+def test_only_the_requested_season_is_ranked() -> None:
+    """Values from other seasons do not join the cohort."""
+    stat = _stat()
+    _teams(stat, [1, 2], season=SeasonFactory.create(year=YEAR - 1))
+    _teams(stat, [3], season=SeasonFactory.create(year=YEAR))
+    page = run_leaderboard(_team_query(stat))
+    assert [row.sort_value for row in page.rows] == [3]
+
+
+def test_conference_and_division_filters_set_the_cohort() -> None:
+    """Ranks are recomputed inside the filtered cohort."""
+    stat = _stat()
+    season = SeasonFactory.create(year=YEAR)
+    sec, big_ten = ConferenceFactory.create(), ConferenceFactory.create()
+    for conference, classification, value in (
+        (sec, Classification.FBS, 90),
+        (sec, Classification.FBS, 70),
+        (big_ten, Classification.FBS, 80),
+        (sec, Classification.FCS, 99),
+    ):
+        team_season = TeamSeasonFactory.create(
+            season=season, conference=conference, classification=classification
+        )
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=stat, value=value
+        )
+    page = run_leaderboard(
+        _team_query(
+            stat,
+            filters=LeaderboardFilters(
+                conference_id=sec.pk, classification=Classification.FBS
+            ),
+        )
+    )
+    assert [(row.sort_value, row.rank) for row in page.rows] == [(90, 1), (70, 2)]
+    assert page.rows[0].conference == sec.name
+
+
+def test_team_row_names_the_school() -> None:
+    """Team rows carry the school name for both name and team."""
+    stat = _stat()
+    _teams(stat, [1])
+    row = run_leaderboard(_team_query(stat)).rows[0]
+    assert row.name == row.team == "Team 00"
+    assert row.position == ""
+
+
+def test_columns_hold_every_requested_stat() -> None:
+    """Each row maps the requested keys to values, with None for gaps."""
+    sort_stat, other = _stat("team.a"), _stat("team.b")
+    teams = _teams(sort_stat, [10, 20])
+    TeamSeasonStatFactory.create(team_season=teams[1], stat_definition=other, value=7.5)
+    page = run_leaderboard(_team_query(sort_stat, stat_keys=(other.key,)))
+    assert [d.key for d in page.stats] == ["team.a", "team.b"]
+    assert page.rows[0].values == {"team.a": 20, "team.b": 7.5}
+    assert page.rows[1].values == {"team.a": 10, "team.b": None}
+
+
+def test_derived_team_stat_can_be_shown() -> None:
+    """A derived column is computed from the shown team's stored inputs."""
+    sort_stat = _stat("team.total_yards")
+    games = _stat("team.games")
+    derived = StatDefinitionFactory.create(
+        key="team.total_yards_per_game",
+        is_derived=True,
+        source_endpoint="",
+        source_field="",
+    )
+    team_season = _teams(sort_stat, [4000])[0]
+    TeamSeasonStatFactory.create(
+        team_season=team_season, stat_definition=games, value=10
+    )
+    page = run_leaderboard(_team_query(sort_stat, stat_keys=(derived.key,)))
+    assert page.rows[0].values[derived.key] == 400
+
+
+def test_derived_sort_stat_is_rejected() -> None:
+    """Derived stats are computed in Python, so they cannot be ranked."""
+    derived = StatDefinitionFactory.create(
+        key="team.points_per_game",
+        is_derived=True,
+        source_endpoint="",
+        source_field="",
+    )
+    with pytest.raises(InvalidLeaderboardQueryError, match="derived"):
+        run_leaderboard(_team_query(derived))
+
+
+def test_qualifier_leaves_out_small_samples() -> None:
+    """Entities below the sample minimum, or with no sample, are not ranked."""
+    rate, sample = _stat("team.rate"), _stat("team.sample")
+    teams = _teams(rate, [10, 20, 30])
+    TeamSeasonStatFactory.create(
+        team_season=teams[0], stat_definition=sample, value=100
+    )
+    TeamSeasonStatFactory.create(team_season=teams[1], stat_definition=sample, value=5)
+    page = run_leaderboard(
+        _team_query(rate, qualifier=QualifierFilter(stat_key=sample.key, minimum=50))
+    )
+    assert [row.sort_value for row in page.rows] == [10]
+    assert page.total == 1
+
+
+def test_player_leaderboard_filters_by_position() -> None:
+    """Player rows carry position and team, and the position filter applies."""
+    stat = _player_stat()
+    season = SeasonFactory.create(year=YEAR)
+    for name, position, value in (
+        ("Quinn QB", "QB", 300),
+        ("Rex RB", "RB", 500),
+        ("Sam QB", "QB", 200),
+    ):
+        player_season = PlayerSeasonFactory.create(
+            player=PlayerFactory.create(name=name),
+            team_season__season=season,
+            position=position,
+        )
+        PlayerSeasonStatFactory.create(
+            player_season=player_season, stat_definition=stat, value=value
+        )
+    page = run_leaderboard(
+        LeaderboardQuery(
+            entity="player",
+            season=YEAR,
+            sort_key=stat.key,
+            filters=LeaderboardFilters(position="QB"),
+        )
+    )
+    assert [(r.name, r.rank, r.position) for r in page.rows] == [
+        ("Quinn QB", 1, "QB"),
+        ("Sam QB", 2, "QB"),
+    ]
+    assert page.rows[0].team
+
+
+def test_player_qualifier_uses_the_player_season() -> None:
+    """The qualifier looks at the same player season's sample stat."""
+    rate, attempts = _player_stat("player.ypa"), _player_stat("player.attempts")
+    season = SeasonFactory.create(year=YEAR)
+    for value, sample in ((9.0, 150), (11.0, 20)):
+        player_season = PlayerSeasonFactory.create(team_season__season=season)
+        PlayerSeasonStatFactory.create(
+            player_season=player_season, stat_definition=rate, value=value
+        )
+        PlayerSeasonStatFactory.create(
+            player_season=player_season, stat_definition=attempts, value=sample
+        )
+    page = run_leaderboard(
+        LeaderboardQuery(
+            entity="player",
+            season=YEAR,
+            sort_key=rate.key,
+            qualifier=QualifierFilter(stat_key=attempts.key, minimum=100),
+        )
+    )
+    assert [row.sort_value for row in page.rows] == [9.0]
+
+
+@pytest.mark.parametrize("size", [3, 30])
+def test_query_count_is_constant_as_page_size_grows(
+    size: int, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    """A page costs three queries whether it holds 3 rows or 30."""
+    sort_stat, other = _stat("team.a"), _stat("team.b")
+    teams = _teams(sort_stat, [float(n) for n in range(30)])
+    for team_season in teams:
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=other, value=1
+        )
+    with django_assert_num_queries(3):
+        page = run_leaderboard(
+            _team_query(sort_stat, stat_keys=(other.key,), page_size=size)
+        )
+    assert len(page.rows) == size
+
+
+def test_player_query_count_is_constant(
+    django_assert_num_queries: DjangoAssertNumQueries,
+) -> None:
+    """Player leaderboards also stay at three queries."""
+    stat = _player_stat()
+    season = SeasonFactory.create(year=YEAR)
+    for value in range(12):
+        PlayerSeasonStatFactory.create(
+            player_season=PlayerSeasonFactory.create(team_season__season=season),
+            stat_definition=stat,
+            value=value,
+        )
+    with django_assert_num_queries(3):
+        page = run_leaderboard(
+            LeaderboardQuery(
+                entity="player", season=YEAR, sort_key=stat.key, page_size=10
+            )
+        )
+    assert len(page.rows) == 10
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"sort_key": "team.nope"}, "Unknown stat"),
+        ({"stat_keys": ("player.x",)}, "not a team stat"),
+        ({"page": 0}, "Page must be"),
+        ({"page_size": 0}, "Page size"),
+        ({"page_size": MAX_PAGE_SIZE + 1}, "Page size"),
+        ({"filters": LeaderboardFilters(position="QB")}, "positions"),
+        ({"entity": "league"}, "Unknown entity"),
+    ],
+)
+def test_invalid_requests_are_rejected(
+    overrides: dict[str, object], message: str
+) -> None:
+    """Bad input raises a clear error before any ranking runs."""
+    stat = _stat()
+    _player_stat("player.x")
+    with pytest.raises(InvalidLeaderboardQueryError, match=message):
+        run_leaderboard(_team_query(stat, **overrides))

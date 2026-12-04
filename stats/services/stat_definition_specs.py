@@ -4,6 +4,7 @@ import json
 import logging
 from collections import Counter
 from dataclasses import dataclass, fields
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -150,14 +151,27 @@ def parse_specs(document: object) -> list[StatDefinitionSpec]:
     return specs
 
 
+@lru_cache(maxsize=8)
+def _load_validated(path: Path, mtime_ns: int) -> tuple[StatDefinitionSpec, ...]:
+    """Parse and validate the file once per ``(path, mtime_ns)``.
+
+    Validation builds a model instance per entry and runs its constraint
+    checks, which takes a few hundred milliseconds for the whole file. The
+    modification time is part of the key, so an edited file is read again.
+    """
+    document: object = json.loads(path.read_text(encoding="utf-8"))
+    return tuple(parse_specs(document))
+
+
 def load_specs(path: Path = DEFAULT_PATH) -> list[StatDefinitionSpec]:
     """Read and validate the definitions file at ``path``.
+
+    The result is cached until the file changes; each call returns a new list.
 
     Raises:
         StatDefinitionFileError: If the file cannot be read or is invalid.
     """
     try:
-        document: object = json.loads(path.read_text(encoding="utf-8"))
+        return list(_load_validated(path, path.stat().st_mtime_ns))
     except (OSError, json.JSONDecodeError) as error:
         raise StatDefinitionFileError(f"cannot read {path.name}: {error}") from error
-    return parse_specs(document)
