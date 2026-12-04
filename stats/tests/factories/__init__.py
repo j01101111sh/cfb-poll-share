@@ -8,6 +8,7 @@ from stats.tests.factories.kickoff_change import KickoffChangeFactory
 from stats.tests.factories.player import PlayerFactory
 from stats.tests.factories.player_game_stat import PlayerGameStatFactory
 from stats.tests.factories.player_season import PlayerSeasonFactory
+from stats.tests.factories.player_season_stat import PlayerSeasonStatFactory
 from stats.tests.factories.poll import PollFactory
 from stats.tests.factories.poll_entry import PollEntryFactory
 from stats.tests.factories.quota_snapshot import QuotaSnapshotFactory
@@ -28,6 +29,7 @@ __all__ = [
     "PlayerFactory",
     "PlayerGameStatFactory",
     "PlayerSeasonFactory",
+    "PlayerSeasonStatFactory",
     "PollEntryFactory",
     "PollFactory",
     "QuotaSnapshotFactory",
