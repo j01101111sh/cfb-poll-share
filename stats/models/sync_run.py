@@ -20,6 +20,7 @@ class SyncRun(models.Model):
         FULL = "full", "Full season"
         INCREMENTAL = "incremental", "Incremental"
         BACKFILL = "backfill", "Backfill"
+        STATUS = "status", "Game status"
 
     class Status(models.TextChoices):
         """Where the run is."""

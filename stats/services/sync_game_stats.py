@@ -431,4 +431,5 @@ registry.register(
     sync_game_stats,
     depends_on=[TEAMS, GAMES, PLAYERS],
     season_calls=32,
+    week_calls=2,
 )
