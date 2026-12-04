@@ -1,6 +1,7 @@
 """factory_boy factories for the stats app, one module per model."""
 
 from stats.tests.factories.api_call_log import ApiCallLogFactory
+from stats.tests.factories.betting_line import BettingLineFactory
 from stats.tests.factories.cfbd_quota_state import CfbdQuotaStateFactory
 from stats.tests.factories.conference import ConferenceFactory
 from stats.tests.factories.game import GameFactory
@@ -20,6 +21,7 @@ from stats.tests.factories.team_season_stat import TeamSeasonStatFactory
 
 __all__ = [
     "ApiCallLogFactory",
+    "BettingLineFactory",
     "CfbdQuotaStateFactory",
     "ConferenceFactory",
     "GameFactory",
