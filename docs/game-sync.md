@@ -12,6 +12,8 @@ depends on `teams`. It follows ADR 0005: diff, then upsert only what changed.
 
 ## CFBD calls
 
+The resource is registered `essential=True`, so the quota budget guard (E5-16) does not pause it.
+
 - Full season: 2 calls per run, `/games?year=&seasonType=regular` and
   `seasonType=postseason`.
 - One week: 1 call, `/games?year=&seasonType=regular&week=`.

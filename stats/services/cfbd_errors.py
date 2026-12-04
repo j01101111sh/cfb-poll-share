@@ -27,3 +27,15 @@ class CfbdRequestError(CfbdError):
         """Keep the HTTP status, when a response arrived."""
         super().__init__(message)
         self.status_code = status_code
+
+
+class CfbdBudgetPausedError(CfbdError):
+    """The monthly budget guard paused this work to save calls for essential syncs."""
+
+    def __init__(self, used: int, limit: int) -> None:
+        """Remember how much of the quota is used."""
+        super().__init__(
+            f"CFBD budget guard paused this sync ({used} of {limit} calls used)"
+        )
+        self.used = used
+        self.limit = limit
