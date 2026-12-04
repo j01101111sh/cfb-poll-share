@@ -19,6 +19,7 @@ class StatsConfig(AppConfig):
         from stats.services import (
             sync_games,  # noqa: F401  # registers GAMES
             sync_lines,  # noqa: F401  # registers LINES
+            sync_players,  # noqa: F401  # registers PLAYERS
             sync_team_season_stats,  # noqa: F401  # registers stats
             sync_teams,  # noqa: F401  # registers TEAMS
         )
