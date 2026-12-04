@@ -10,6 +10,8 @@ stats; they come from game results (E5-05) and are not derived here.
 
 import logging
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from functools import partial
 
 from stats.models import TeamSeasonStat
 
@@ -18,50 +20,80 @@ logger = logging.getLogger(__name__)
 type Values = Mapping[str, float]
 
 
-def _ratio(values: Values, numerator: str, denominator: str) -> float | None:
-    """Return ``numerator / denominator``, or None if unavailable."""
-    top, bottom = values.get(numerator), values.get(denominator)
-    if top is None or bottom is None or bottom == 0:
-        return None
-    return top / bottom
+@dataclass(frozen=True, slots=True)
+class Stored:
+    """A stored stat, read by key."""
+
+    key: str
 
 
-def _per_game(numerator: str) -> Callable[[Values], float | None]:
-    """Build a calculation that divides ``numerator`` by games played."""
+@dataclass(frozen=True, slots=True)
+class Sum:
+    """The sum of two expressions."""
 
-    def calc(values: Values) -> float | None:
-        """Return the per-game figure."""
-        return _ratio(values, numerator, "team.games")
-
-    return calc
+    left: Expr
+    right: Expr
 
 
-def _takeaways(values: Values) -> float | None:
-    """Return interceptions plus fumble recoveries."""
-    interceptions = values.get("team.interceptions")
-    recovered = values.get("team.fumbles_recovered")
-    if interceptions is None or recovered is None:
-        return None
-    return interceptions + recovered
+@dataclass(frozen=True, slots=True)
+class Diff:
+    """The first expression minus the second."""
+
+    left: Expr
+    right: Expr
 
 
-def _turnover_margin(values: Values) -> float | None:
-    """Return takeaways minus turnovers lost."""
-    takeaways, lost = _takeaways(values), values.get("team.turnovers_lost")
-    if takeaways is None or lost is None:
-        return None
-    return takeaways - lost
+@dataclass(frozen=True, slots=True)
+class Ratio:
+    """The first expression divided by the second."""
+
+    numerator: Expr
+    denominator: Expr
 
 
-def _turnover_margin_per_game(values: Values) -> float | None:
-    """Return the turnover margin per game."""
-    margin, games = _turnover_margin(values), values.get("team.games")
-    if margin is None or games is None or games == 0:
-        return None
-    return margin / games
+type Expr = Stored | Sum | Diff | Ratio
 
 
-CALCULATIONS: dict[str, Callable[[Values], float | None]] = {
+def evaluate(expr: Expr, values: Values) -> float | None:
+    """Evaluate ``expr`` over ``values``; None when an input is missing or a divisor is zero."""
+    match expr:
+        case Stored(key):
+            return values.get(key)
+        case Sum(left, right) | Diff(left, right):
+            a, b = evaluate(left, values), evaluate(right, values)
+            if a is None or b is None:
+                return None
+            return a + b if isinstance(expr, Sum) else a - b
+        case Ratio(numerator, denominator):
+            top, bottom = (
+                evaluate(numerator, values),
+                evaluate(denominator, values),
+            )
+            if top is None or bottom is None or bottom == 0:
+                return None
+            return top / bottom
+
+
+def input_keys(expr: Expr) -> set[str]:
+    """Return the stored stat keys ``expr`` reads."""
+    match expr:
+        case Stored(key):
+            return {key}
+        case Sum(a, b) | Diff(a, b) | Ratio(a, b):
+            return input_keys(a) | input_keys(b)
+
+
+def _per_game(key: str) -> Expr:
+    """Build the expression that divides a stored stat by games played."""
+    return Ratio(Stored(key), Stored("team.games"))
+
+
+_TAKEAWAYS = Sum(Stored("team.interceptions"), Stored("team.fumbles_recovered"))
+_TURNOVER_MARGIN = Diff(_TAKEAWAYS, Stored("team.turnovers_lost"))
+
+# The single definition of each derived stat. The leaderboard turns the same
+# expressions into SQL, so the Python and SQL results cannot drift apart.
+EXPRESSIONS: dict[str, Expr] = {
     "team.total_yards_per_game": _per_game("team.total_yards"),
     "team.passing_yards_per_game": _per_game("team.passing_yards"),
     "team.rushing_yards_per_game": _per_game("team.rushing_yards"),
@@ -70,16 +102,20 @@ CALCULATIONS: dict[str, Callable[[Values], float | None]] = {
     "team.rushing_yards_allowed_per_game": _per_game("team.rushing_yards_allowed"),
     "team.sacks_per_game": _per_game("team.sacks"),
     "team.penalty_yards_per_game": _per_game("team.penalty_yards"),
-    "team.yards_per_play": lambda v: _ratio(v, "team.total_yards", "team.off_plays"),
-    "team.yards_per_play_allowed": lambda v: _ratio(
-        v, "team.total_yards_allowed", "team.def_plays"
+    "team.yards_per_play": Ratio(Stored("team.total_yards"), Stored("team.off_plays")),
+    "team.yards_per_play_allowed": Ratio(
+        Stored("team.total_yards_allowed"), Stored("team.def_plays")
     ),
-    "team.takeaways": _takeaways,
-    "team.turnover_margin": _turnover_margin,
-    "team.turnover_margin_per_game": _turnover_margin_per_game,
-    "team.third_down_rate": lambda v: _ratio(
-        v, "team.third_down_conversions", "team.third_downs"
+    "team.takeaways": _TAKEAWAYS,
+    "team.turnover_margin": _TURNOVER_MARGIN,
+    "team.turnover_margin_per_game": Ratio(_TURNOVER_MARGIN, Stored("team.games")),
+    "team.third_down_rate": Ratio(
+        Stored("team.third_down_conversions"), Stored("team.third_downs")
     ),
+}
+
+CALCULATIONS: dict[str, Callable[[Values], float | None]] = {
+    key: partial(evaluate, expr) for key, expr in EXPRESSIONS.items()
 }
 
 

@@ -19,8 +19,10 @@ Ranking rules:
   ``include_unqualified`` they are listed after the ranked rows instead, with
   no rank or percentile and ``qualified=False``. Ranks and percentiles cover
   only the qualified entities either way.
-- Only stored stats can be sorted by. Derived stats can be shown as columns
-  for teams, but they are computed in Python, so they cannot be ranked here.
+- Derived team stats (``derived_team_stats.EXPRESSIONS``) rank like stored
+  ones: the same expression runs as SQL. A derived stat whose inputs are not
+  stored per team season (points per game, which come from game results)
+  cannot be ranked yet.
 """
 
 import logging
@@ -37,8 +39,10 @@ from stats.models import (
     PlayerSeasonStat,
     StatDefinition,
     StatEntity,
+    TeamSeason,
     TeamSeasonStat,
 )
+from stats.services.derived_sql import derived_value, is_rankable
 from stats.services.derived_team_stats import CALCULATIONS, derive_team_stats
 
 logger = logging.getLogger(__name__)
@@ -153,6 +157,10 @@ class _Paths:
     name: str
     position: str | None
 
+    def ts(self, field: str) -> str:
+        """Return the lookup of a ``TeamSeason`` field from the cohort's rows."""
+        return f"{self.team_season}__{field}" if self.team_season else field
+
 
 _PATHS: dict[str, _Paths] = {
     StatEntity.TEAM: _Paths(
@@ -168,6 +176,15 @@ _PATHS: dict[str, _Paths] = {
         position="player_season__position",
     ),
 }
+
+# Derived team stats are ranked over ``TeamSeason`` rows themselves, with the
+# value annotated from a SQL expression, so every path starts at the team season.
+_DERIVED_PATHS = _Paths(owner="pk", team_season="", name="team__school", position=None)
+
+
+def _paths(query: LeaderboardQuery, sort_stat: StatDefinition) -> _Paths:
+    """Return the lookup paths for the cohort the query ranks."""
+    return _DERIVED_PATHS if sort_stat.is_derived else _PATHS[query.entity]
 
 
 def _facts(entity: str) -> QuerySet[TeamSeasonStat] | QuerySet[PlayerSeasonStat]:
@@ -199,42 +216,47 @@ def _load_definitions(query: LeaderboardQuery) -> dict[str, StatDefinition]:
             raise InvalidLeaderboardQueryError(f"Unknown stat: {key}.")
         if definition.entity != query.entity:
             raise InvalidLeaderboardQueryError(f"{key} is not a {query.entity} stat.")
-    if found[query.sort_key].is_derived:
+    sort_stat = found[query.sort_key]
+    if sort_stat.is_derived and not is_rankable(sort_stat.key):
         raise InvalidLeaderboardQueryError(
-            f"{query.sort_key} is derived, so it cannot be ranked."
+            f"{sort_stat.key} is derived from data that is not stored per team "
+            "season, so it cannot be ranked."
         )
     return found
 
 
-def _cohort(
-    query: LeaderboardQuery, sort_stat: StatDefinition
-) -> QuerySet[TeamSeasonStat] | QuerySet[PlayerSeasonStat]:
-    """Return the sort stat's fact rows for the filtered cohort."""
-    paths = _PATHS[query.entity]
-    facts = _facts(query.entity).filter(
-        stat_definition=sort_stat, **{f"{paths.team_season}__season_id": query.season}
-    )
+def _cohort(query: LeaderboardQuery, sort_stat: StatDefinition) -> QuerySet[Any]:
+    """Return the filtered cohort, each row carrying its sort ``value``."""
+    paths = _paths(query, sort_stat)
+    if sort_stat.is_derived:
+        rows: QuerySet[Any] = TeamSeason.objects.annotate(
+            value=derived_value(sort_stat.key)
+        ).filter(value__isnull=False)
+    else:
+        rows = _facts(query.entity).filter(stat_definition=sort_stat)
+    rows = rows.filter(**{paths.ts("season_id"): query.season})
     filters = query.filters
     if filters.conference_id is not None:
-        facts = facts.filter(
-            **{f"{paths.team_season}__conference_id": filters.conference_id}
-        )
+        rows = rows.filter(**{paths.ts("conference_id"): filters.conference_id})
     if filters.classification is not None:
-        facts = facts.filter(
-            **{f"{paths.team_season}__classification": filters.classification}
-        )
+        rows = rows.filter(**{paths.ts("classification"): filters.classification})
     if filters.position is not None and paths.position is not None:
-        facts = facts.filter(**{paths.position: filters.position})
+        rows = rows.filter(**{paths.position: filters.position})
     if query.qualifier is not None:
-        facts = facts.annotate(qualified=_meets_qualifier(query, query.qualifier))
+        rows = rows.annotate(qualified=_meets_qualifier(query, query.qualifier, paths))
         if not query.include_unqualified:
-            facts = facts.filter(qualified=True)
-    return facts
+            rows = rows.filter(qualified=True)
+    return rows
 
 
-def _meets_qualifier(query: LeaderboardQuery, qualifier: QualifierFilter) -> Exists:
-    """Return an expression that is true when the entity meets the minimum."""
-    paths = _PATHS[query.entity]
+def _meets_qualifier(
+    query: LeaderboardQuery, qualifier: QualifierFilter, paths: _Paths
+) -> Exists:
+    """Return an expression that is true when the entity meets the minimum.
+
+    The sample stat is a stored fact of the same team or player season the
+    cohort row stands for, which ``paths.owner`` names.
+    """
     if qualifier.stat_key == PLAYER_GAMES_KEY:
         if query.entity != StatEntity.PLAYER:
             raise InvalidLeaderboardQueryError(
@@ -251,7 +273,7 @@ def _meets_qualifier(query: LeaderboardQuery, qualifier: QualifierFilter) -> Exi
     sample = _facts(query.entity).filter(
         stat_definition__key=qualifier.stat_key,
         value__gte=qualifier.minimum,
-        **{paths.owner: OuterRef(paths.owner)},
+        **{_PATHS[query.entity].owner: OuterRef(paths.owner)},
     )
     return Exists(sample)
 
@@ -260,7 +282,7 @@ def _ranked_rows(
     query: LeaderboardQuery, sort_stat: StatDefinition, direction: SortDirection
 ) -> list[dict[str, Any]]:
     """Run the one ranking query and return the requested page as dicts."""
-    paths = _PATHS[query.entity]
+    paths = _paths(query, sort_stat)
     best_first = F("value").desc() if sort_stat.higher_is_better else F("value").asc()
     worst_first = F("value").asc() if sort_stat.higher_is_better else F("value").desc()
     shown_first = F("value").desc() if direction == "descending" else F("value").asc()
@@ -294,8 +316,8 @@ def _ranked_rows(
             "value",
             entity_id=F(paths.owner),
             name=F(paths.name),
-            team=F(f"{paths.team_season}__team__school"),
-            conference=F(f"{paths.team_season}__conference__name"),
+            team_name=F(paths.ts("team__school")),
+            conference_name=F(paths.ts("conference__name")),
             **({"position": F(paths.position)} if paths.position is not None else {}),
         )[start : start + query.page_size]
     )
@@ -363,8 +385,8 @@ def run_leaderboard(query: LeaderboardQuery) -> LeaderboardPage:
             ),
             entity_id=int(r["entity_id"]),
             name=str(r["name"]),
-            team=str(r["team"]),
-            conference=str(r["conference"] or ""),
+            team=str(r["team_name"]),
+            conference=str(r["conference_name"] or ""),
             position=str(r.get("position", "")),
             qualified=bool(r["qualified"]),
             sort_value=float(r["value"]),

@@ -20,6 +20,14 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   `qualified=False`; ranks and percentiles cover qualified rows only, and
   `total` counts every listed row. `player.games_played` is a valid qualifier
   stat on player boards (distinct games with box-score rows).
+- **Derived stats:** derived team stats rank like stored ones. Each is defined
+  once, as an expression in `derived_team_stats.EXPRESSIONS`; Python evaluates
+  it for shown columns and `derived_sql.py` turns the same expression into SQL
+  for ranking. A test checks the two agree for every expression. A team season
+  with a missing input or a zero divisor has no value and is not ranked.
+- **Limits:** derived stats whose inputs are not stored per team season (points
+  per game, scoring margin, which come from game results) cannot be ranked yet.
+  Derived player stats (such as `player.games_played`) show as `None`.
 
 ## Minimum samples (E6-02)
 
@@ -44,6 +52,3 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   the minimum off. The bar should start from `scaled_default`.
 - Defaults live in `stats/data/stat_definitions.json`: team rates 300 plays or 6
   games, player rates as before. Edit the file to tune them.
-- **Limits:** only stored stats can be sorted by. Derived team stats can be
-  shown as columns but are computed in Python. Derived player stats (such as
-  `player.games_played`) have no stored inputs here and show as `None`.

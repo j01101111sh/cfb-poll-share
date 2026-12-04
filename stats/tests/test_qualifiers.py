@@ -219,3 +219,35 @@ def test_resolved_qualifier_drives_a_player_leaderboard() -> None:
         )
     )
     assert [r.sort_value for r in page.rows] == [8.0]
+
+
+def test_resolved_qualifier_drives_a_derived_team_leaderboard() -> None:
+    """A derived per-game stat qualifies on the team's games played."""
+    per_game = _definition("team.total_yards_per_game")
+    yards, games = _definition("team.total_yards"), _definition("team.games")
+    season = SeasonFactory.create(year=YEAR)
+    for school, total, played in (("Full", 3000, 12), ("Short", 900, 2)):
+        team_season = TeamSeasonFactory.create(
+            season=season, team=TeamFactory.create(school=school)
+        )
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=yards, value=total
+        )
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=games, value=played
+        )
+    resolved = resolve_qualifier(per_game, YEAR)
+    assert resolved is not None
+    page = run_leaderboard(
+        LeaderboardQuery(
+            entity="team",
+            season=YEAR,
+            sort_key=per_game.key,
+            qualifier=resolved.qualifier,
+            include_unqualified=True,
+        )
+    )
+    assert [(r.name, r.rank, r.qualified) for r in page.rows] == [
+        ("Full", 1, True),
+        ("Short", None, False),
+    ]
