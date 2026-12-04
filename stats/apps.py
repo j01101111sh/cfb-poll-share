@@ -20,6 +20,7 @@ class StatsConfig(AppConfig):
             sync_games,  # noqa: F401  # registers GAMES
             sync_player_season_stats,  # noqa: F401  # registers stats
             sync_players,  # noqa: F401  # registers PLAYERS
+            sync_polls,  # noqa: F401  # registers POLLS
             sync_team_season_stats,  # noqa: F401  # registers stats
             sync_teams,  # noqa: F401  # registers TEAMS
         )
