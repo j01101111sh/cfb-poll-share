@@ -18,5 +18,6 @@ class StatsConfig(AppConfig):
         # Imported for its side effect: each module registers its resource.
         from stats.services import (
             sync_players,  # noqa: F401  # registers PLAYERS
+            sync_team_season_stats,  # noqa: F401  # registers stats
             sync_teams,  # noqa: F401  # registers TEAMS
         )

@@ -92,7 +92,8 @@ flowchart TD
 | Diff-then-upsert helper, teams, `TeamSeason` | Planned | E5-04 |
 | Games, kickoff changes | Planned | E5-05 |
 | Players and season rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
-| Stat syncs into the fact tables | Planned | E5-07, E5-08, E5-09 |
+| Team season stats into `TeamSeasonStat` | Built | E5-07 |
+| Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
 | Polls | Planned | E5-10 |
 | Betting lines | Planned | E5-11 |
 | First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |

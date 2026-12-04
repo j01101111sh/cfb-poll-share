@@ -1,0 +1,142 @@
+[
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "games",
+    "statValue": 12
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "totalYards",
+    "statValue": 5400
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "netPassingYards",
+    "statValue": 3600
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "rushingYards",
+    "statValue": 1800
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "turnovers",
+    "statValue": 10
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "interceptions",
+    "statValue": 9
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "fumblesRecovered",
+    "statValue": 5
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "thirdDownConversions",
+    "statValue": 84
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "thirdDowns",
+    "statValue": 180
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "sacks",
+    "statValue": 30
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "penaltyYards",
+    "statValue": 720
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "totalYardsOpponent",
+    "statValue": 4200
+  },
+  {
+    "season": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "statName": "someNewStat",
+    "statValue": 3
+  },
+  {
+    "season": 2025,
+    "team": "Coastal Tech",
+    "conference": "Another Conference",
+    "statName": "games",
+    "statValue": 12
+  },
+  {
+    "season": 2025,
+    "team": "Coastal Tech",
+    "conference": "Another Conference",
+    "statName": "totalYards",
+    "statValue": 4800
+  },
+  {
+    "season": 2025,
+    "team": "Coastal Tech",
+    "conference": "Another Conference",
+    "statName": "turnovers",
+    "statValue": 14
+  },
+  {
+    "season": 2025,
+    "team": "Valley A&M",
+    "conference": "Valley",
+    "statName": "games",
+    "statValue": 11
+  },
+  {
+    "season": 2025,
+    "team": "Valley A&M",
+    "conference": "Valley",
+    "statName": "totalYards",
+    "statValue": 4000
+  },
+  {
+    "season": 2025,
+    "team": "Small College",
+    "conference": "D3",
+    "statName": "games",
+    "statValue": 10
+  },
+  {
+    "season": 2025,
+    "team": "Small College",
+    "conference": "D3",
+    "statName": "totalYards",
+    "statValue": 3000
+  }
+]

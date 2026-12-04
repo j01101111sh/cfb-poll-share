@@ -26,3 +26,9 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   logo URLs (one not https). Replace them with a real recording when one is
   taken.
 - `roster_example.json`: `GET /roster?year=` with made-up players, hand-written from the `cfbd-python` models. Includes a team named by alternate name, a team with no `TeamSeason`, a transfer (same id on two teams), null jersey/year/position and a row with no id.
+- `stats_season_example.json` and `stats_season_advanced_example.json`:
+  `GET /stats/season?year=` and `GET /stats/season/advanced?year=` with made-up
+  numbers for the example teams, hand-written from the `cfbd-python` models.
+  They include an alternate school name, a stat name with no definition, a
+  null metric and a team outside FBS/FCS. Replace them with real recordings
+  when one is taken.
