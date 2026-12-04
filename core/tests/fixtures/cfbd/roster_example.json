@@ -1,0 +1,59 @@
+[
+  {
+    "id": "4000001",
+    "firstName": "Sam",
+    "lastName": "Rivers",
+    "team": "Home State",
+    "height": 74,
+    "weight": 215,
+    "jersey": 7,
+    "year": 3,
+    "position": "QB",
+    "homeCity": "Austin",
+    "homeState": "TX",
+    "homeCountry": "USA"
+  },
+  {
+    "id": "4000002",
+    "firstName": "Lee",
+    "lastName": "Park",
+    "team": "Home St",
+    "height": 70,
+    "weight": 190,
+    "jersey": 22,
+    "year": 1,
+    "position": "WR"
+  },
+  {
+    "id": "4000003",
+    "firstName": "Dre",
+    "lastName": "Stone",
+    "team": "Coastal Tech",
+    "jersey": null,
+    "year": null,
+    "position": null
+  },
+  {
+    "id": "4000004",
+    "firstName": "Kai",
+    "lastName": "Moss",
+    "team": "Nowhere College",
+    "jersey": 1,
+    "year": 2,
+    "position": "RB"
+  },
+  {
+    "id": "4000001",
+    "firstName": "Sam",
+    "lastName": "Rivers",
+    "team": "Coastal Tech",
+    "jersey": 7,
+    "year": 3,
+    "position": "QB"
+  },
+  {
+    "firstName": "No",
+    "lastName": "Id",
+    "team": "Coastal Tech"
+  }
+]

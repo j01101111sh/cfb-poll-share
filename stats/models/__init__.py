@@ -5,6 +5,8 @@ from stats.models.cfbd_quota_state import CfbdQuotaState
 from stats.models.conference import Classification, Conference
 from stats.models.game import Game, SeasonType
 from stats.models.kickoff_change import KickoffChange
+from stats.models.player import Player
+from stats.models.player_season import PlayerSeason
 from stats.models.poll import Poll, PollType
 from stats.models.poll_entry import PollEntry
 from stats.models.quota_snapshot import QuotaSnapshot
@@ -28,6 +30,8 @@ __all__ = [
     "Conference",
     "Game",
     "KickoffChange",
+    "Player",
+    "PlayerSeason",
     "Poll",
     "PollEntry",
     "PollType",
