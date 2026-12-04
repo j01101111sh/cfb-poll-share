@@ -3,9 +3,8 @@
 import logging
 from dataclasses import dataclass
 
-# django-stubs omits this function (Django 4.0+), hence the suppression.
 from django.contrib.postgres.search import (
-    TrigramWordSimilarity,  # ty: ignore[missing-module-member]
+    TrigramWordSimilarity,  # ty: ignore[missing-module-member]  # stubs omit this Django 4.0+ function
 )
 from django.db.models import Q
 from django.urls import NoReverseMatch, reverse

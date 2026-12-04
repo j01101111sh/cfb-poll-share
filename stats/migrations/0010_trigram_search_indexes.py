@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stats", "0008_player_and_player_season"),
+        ("stats", "0009_poll_and_entry"),
     ]
 
     operations = [

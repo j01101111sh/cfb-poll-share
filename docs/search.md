@@ -13,7 +13,7 @@ substring or the same similarity on the name. Hits are ordered by similarity,
 then name, and limited to 8 per kind. Each player hit carries their newest
 roster row (position, team, season).
 
-Migration `stats/0009` creates the `pg_trgm` extension (a no-op if present;
+Migration `stats/0010` creates the `pg_trgm` extension (a no-op if present;
 it is a trusted extension, so the database owner may create it) and GIN
 trigram indexes on `Team.school` and `Player.name`. `django.contrib.postgres`
 is in `INSTALLED_APPS` for them.
