@@ -1,0 +1,170 @@
+"""Compute a saved ranking from the warehouse, cached until the data changes.
+
+``compute_ranking`` loads one team-by-stat matrix, scores it with the engine
+(``rankings.services.scoring``) and keeps the result in the Django cache. The
+cache key is built from three things, so nothing needs to be deleted by hand:
+
+- ``RankingConfig.config_hash``: any change to the recipe gives a new key.
+- The resolved season: a config with no season follows the current season.
+- The id of the latest sync run for that season: a new sync gives a new key.
+
+Old entries are never read again and simply expire. Page requests use only the
+database for the key lookup (one small query) and never call CFBD.
+"""
+
+import logging
+from collections import defaultdict
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import cast
+
+from django.core.cache import cache
+from django.db.models import Max, Q
+
+from rankings.models.ranking_config import (
+    Cohort,
+    MissingPolicy,
+    Normalization,
+    RankingConfig,
+)
+from rankings.services.scoring import (
+    ScoringComponent,
+    ScoringOptions,
+    ScoringResult,
+    score_teams,
+)
+from stats.models import Classification, SyncRun, TeamSeasonStat
+from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
+from stats.services.season import current_season
+
+logger = logging.getLogger(__name__)
+
+CACHE_KEY_VERSION = 1
+# Entries are keyed by data version, so this only bounds how long dead keys linger.
+CACHE_TIMEOUT_SECONDS = 7 * 24 * 60 * 60
+
+
+@dataclass(frozen=True, slots=True)
+class ComputedRanking:
+    """A scored ranking and the data version it was computed from.
+
+    ``sync_run_id`` is the latest sync run for the season when it was
+    computed (None before any run). ``from_cache`` is False on the call that
+    did the work.
+    """
+
+    config_hash: str
+    season: int
+    sync_run_id: int | None
+    result: ScoringResult
+    from_cache: bool = False
+
+
+def resolve_season(config: RankingConfig) -> int:
+    """Return the config's season, or the current season when it has none."""
+    season_id = cast("int | None", config.season_id)
+    return season_id if season_id is not None else current_season()
+
+
+def latest_sync_run_id(season: int) -> int | None:
+    """Return the newest sync run id for ``season``, or None if it has none.
+
+    Game status polling (``Kind.STATUS``) is left out: it only moves kickoff
+    and score fields and never changes the team season stats a ranking reads,
+    so counting it would drop the cache every few minutes on game days.
+    """
+    return (
+        SyncRun.objects.filter(season=season)
+        .exclude(kind=SyncRun.Kind.STATUS)
+        .aggregate(latest=Max("id"))["latest"]
+    )
+
+
+def cache_key(config_hash: str, season: int, sync_run_id: int | None) -> str:
+    """Return the cache key for one recipe, season and data version."""
+    run = sync_run_id if sync_run_id is not None else 0
+    return f"ranking:v{CACHE_KEY_VERSION}:{config_hash}:{season}:{run}"
+
+
+def _cohort_filter(config: RankingConfig) -> Q:
+    """Return the team season filter that selects the config's cohort."""
+    if config.cohort == Cohort.CONFERENCE:
+        return Q(team_season__conference_id=config.conference_id)
+    classes = [Classification.FBS]
+    if config.cohort == Cohort.FBS_FCS:
+        classes.append(Classification.FCS)
+    return Q(team_season__classification__in=classes)
+
+
+def build_matrix(
+    config: RankingConfig, season: int, stat_keys: list[str]
+) -> dict[int, dict[str, float | None]]:
+    """Return ``{team id: {stat key: value}}`` for the config's cohort.
+
+    One query reads every stored stat the components need, including the
+    inputs of derived stats, which are then computed in Python with the same
+    expressions the leaderboards use. Teams with no values at all are absent.
+    """
+    stored_keys: set[str] = set()
+    for key in stat_keys:
+        expression = EXPRESSIONS.get(key)
+        stored_keys |= input_keys(expression) if expression else {key}
+    rows = (
+        TeamSeasonStat.objects.filter(
+            _cohort_filter(config),
+            team_season__season_id=season,
+            stat_definition__key__in=stored_keys,
+        )
+        .values_list("team_season__team_id", "stat_definition__key", "value")
+        .iterator()
+    )
+    stored: defaultdict[int, dict[str, float]] = defaultdict(dict)
+    for team_id, key, value in rows:
+        stored[team_id][key] = value
+    wanted = set(stat_keys)
+    matrix: dict[int, dict[str, float | None]] = {}
+    for team_id, values in stored.items():
+        combined: Mapping[str, float] = {**values, **derive_team_stats(values)}
+        matrix[team_id] = {key: combined.get(key) for key in wanted}
+    return matrix
+
+
+def score_config(config: RankingConfig, season: int) -> ScoringResult:
+    """Score ``config`` against the warehouse for ``season``, with no caching."""
+    components = [
+        ScoringComponent(
+            key=row.stat.key,
+            weight=row.weight,
+            higher_is_better=row.stat.higher_is_better,
+        )
+        for row in config.components.select_related("stat")
+    ]
+    matrix = build_matrix(config, season, [c.key for c in components])
+    options = ScoringOptions(
+        normalization=Normalization(config.normalization),
+        missing_policy=MissingPolicy(config.missing_policy),
+    )
+    return score_teams(matrix, components, options)
+
+
+def compute_ranking(
+    config: RankingConfig, *, use_cache: bool = True
+) -> ComputedRanking:
+    """Return the scored ranking for ``config``, from cache when the data is unchanged.
+
+    Raises ``InvalidScoringInputError`` if the config has no components.
+    ``use_cache=False`` skips both the read and the write.
+    """
+    season = resolve_season(config)
+    run_id = latest_sync_run_id(season)
+    key = cache_key(config.config_hash, season, run_id)
+    if use_cache:
+        hit = cache.get(key)
+        if isinstance(hit, ScoringResult):
+            logger.debug("Ranking cache hit for config %s", config.pk)
+            return ComputedRanking(config.config_hash, season, run_id, hit, True)
+    result = score_config(config, season)
+    if use_cache:
+        cache.set(key, result, CACHE_TIMEOUT_SECONDS)
+        logger.debug("Ranking cache filled for config %s", config.pk)
+    return ComputedRanking(config.config_hash, season, run_id, result)
