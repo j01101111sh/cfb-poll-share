@@ -1,0 +1,7 @@
+[
+  {"id": 101, "school": "Home State", "mascot": "Rams", "abbreviation": "HST", "alternateNames": ["Home St"], "conference": "Metro Conference", "division": null, "classification": "fbs", "color": "#bb0000", "alternateColor": "#ffffff", "logos": ["https://logos.example.com/101.png", "https://logos.example.com/101-dark.png"]},
+  {"id": 102, "school": "Coastal Tech", "mascot": "Gulls", "abbreviation": "CTU", "alternateNames": [], "conference": "Coastal Conference", "division": null, "classification": "fbs", "color": "#003366", "alternateColor": "#cccccc", "logos": ["https://logos.example.com/102.png"]},
+  {"id": 103, "school": "Valley A&M", "mascot": "Hawks", "abbreviation": "VAM", "alternateNames": ["Valley AM"], "conference": "Valley Conference", "division": null, "classification": "fcs", "color": "#006600", "alternateColor": null, "logos": []},
+  {"id": 104, "school": "Plains Independent", "mascot": "Bison", "abbreviation": "PLN", "alternateNames": [], "conference": "FBS Independents", "division": null, "classification": "fbs", "color": "#444444", "alternateColor": "#eeeeee", "logos": ["http://logos.example.com/104.png"]},
+  {"id": 105, "school": "Small College", "mascot": "Owls", "abbreviation": "SMC", "alternateNames": [], "conference": "Small College Conference", "division": null, "classification": "iii", "color": "#111111", "alternateColor": "#999999", "logos": []}
+]
