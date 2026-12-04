@@ -89,3 +89,25 @@ def test_secret_override_is_masked_from_logs() -> None:
     reader = Env({"CFBD_API_KEY": "abcdef123456"})
     register_runtime_settings(reader)
     assert reader.secret_values() == ["abcdef123456"]
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [("SYNC_WEEKLY_WEEKDAY", "7"), ("SYNC_WEEKLY_HOUR_UTC", "24")],
+)
+def test_out_of_range_schedule_values_are_rejected(key: str, value: str) -> None:
+    """The weekday and hour settings refuse values past their maximum."""
+    reader = Env({key: value})
+    with pytest.raises(ImproperlyConfigured, match=key):
+        register_runtime_settings(reader)
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "expected"),
+    [("SYNC_WEEKLY_WEEKDAY", "0", 0), ("SYNC_WEEKLY_HOUR_UTC", "23", 23)],
+)
+def test_schedule_bounds_are_inclusive(key: str, value: str, expected: int) -> None:
+    """Both ends of the weekday and hour ranges are valid."""
+    reader = Env({key: value})
+    register_runtime_settings(reader)
+    assert reader.override(key) == expected

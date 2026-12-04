@@ -81,6 +81,16 @@
                             {{ quota.projected_total }} of {{ quota.limit }}
                         </dd>
                     </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Schedule, peak in-season month</dt>
+                        <dd class="tabular-nums {% if quota.schedule.percent > 60 %}font-semibold text-warning{% endif %}">
+                            {{ quota.schedule.total }} of {{ quota.limit }}
+                            ({{ quota.schedule.percent|floatformat:0 }}%)
+                            <span class="block text-xs text-ink-muted">
+                                {{ quota.schedule.weekly_calls }} weekly, {{ quota.schedule.status_calls }} game-day status, {{ quota.schedule.snapshot_calls }} quota checks
+                            </span>
+                        </dd>
+                    </div>
                 </dl>
                 {% if quota.exhausted_on %}
                     <p class="text-sm text-danger">
