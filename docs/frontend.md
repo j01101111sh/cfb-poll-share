@@ -127,3 +127,14 @@ Every focusable element gets the same visible focus ring.
 Staff can open `/ui-kit/` (sign in at `/admin/` first) to see every partial
 with sample data. Check layout changes there at 360, 768 and 1280 px wide.
 Everyone else gets a 404.
+
+## Partial updates with htmx
+
+htmx 4.0.2 is bundled into `main.ts` (ADR 0004). Its config is the
+`<meta name="htmx-config">` in `base.html`, with indicator CSS off. Views that
+swap regions extend `core.views.htmx_partial.HtmxTemplateView`, which renders
+`<template>#<partial_name>` for `HX-Request-Type: partial` and sets
+`Vary: HX-Request-Type`. The build fails if the `main` bundle passes 20 KB
+gzipped, and a test fails on `hx-on:*`, `js:` values or trigger filters in any
+template. The operations dashboard (`docs/operations-dashboard.md`) is the
+first user.
