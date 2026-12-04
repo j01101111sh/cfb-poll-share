@@ -6,12 +6,30 @@
       "title": "Balanced efficiency",
       "description": "Offense and defense count equally. Rewards teams that gain more per play, convert more plays and give up less.",
       "components": [
-        { "stat": "team.off_ppa", "weight": "1" },
-        { "stat": "team.def_ppa", "weight": "1" },
-        { "stat": "team.off_success_rate", "weight": "0.5" },
-        { "stat": "team.def_success_rate", "weight": "0.5" },
-        { "stat": "team.off_explosiveness", "weight": "0.25" },
-        { "stat": "team.def_explosiveness", "weight": "0.25" }
+        {
+          "stat": "team.off_ppa",
+          "weight": "1"
+        },
+        {
+          "stat": "team.def_ppa",
+          "weight": "1"
+        },
+        {
+          "stat": "team.off_success_rate",
+          "weight": "0.5"
+        },
+        {
+          "stat": "team.def_success_rate",
+          "weight": "0.5"
+        },
+        {
+          "stat": "team.off_explosiveness",
+          "weight": "0.25"
+        },
+        {
+          "stat": "team.def_explosiveness",
+          "weight": "0.25"
+        }
       ]
     },
     {
@@ -19,11 +37,26 @@
       "title": "Offense first",
       "description": "Weights offensive efficiency about four times as much as defense, for fans who value scoring.",
       "components": [
-        { "stat": "team.off_ppa", "weight": "2" },
-        { "stat": "team.off_success_rate", "weight": "1" },
-        { "stat": "team.off_explosiveness", "weight": "0.5" },
-        { "stat": "team.def_ppa", "weight": "0.5" },
-        { "stat": "team.def_success_rate", "weight": "0.25" }
+        {
+          "stat": "team.off_ppa",
+          "weight": "2"
+        },
+        {
+          "stat": "team.off_success_rate",
+          "weight": "1"
+        },
+        {
+          "stat": "team.off_explosiveness",
+          "weight": "0.5"
+        },
+        {
+          "stat": "team.def_ppa",
+          "weight": "0.5"
+        },
+        {
+          "stat": "team.def_success_rate",
+          "weight": "0.25"
+        }
       ]
     },
     {
@@ -31,11 +64,26 @@
       "title": "Defense first",
       "description": "Weights defensive efficiency about four times as much as offense, for fans who value stopping the other side.",
       "components": [
-        { "stat": "team.def_ppa", "weight": "2" },
-        { "stat": "team.def_success_rate", "weight": "1" },
-        { "stat": "team.def_explosiveness", "weight": "0.5" },
-        { "stat": "team.off_ppa", "weight": "0.5" },
-        { "stat": "team.off_success_rate", "weight": "0.25" }
+        {
+          "stat": "team.def_ppa",
+          "weight": "2"
+        },
+        {
+          "stat": "team.def_success_rate",
+          "weight": "1"
+        },
+        {
+          "stat": "team.def_explosiveness",
+          "weight": "0.5"
+        },
+        {
+          "stat": "team.off_ppa",
+          "weight": "0.5"
+        },
+        {
+          "stat": "team.off_success_rate",
+          "weight": "0.25"
+        }
       ]
     }
   ]
