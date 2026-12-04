@@ -4,6 +4,7 @@ import pytest
 from pytest_django.fixtures import DjangoAssertNumQueries
 
 from stats.models import Classification, Season, StatDefinition, TeamSeason
+from stats.services.derived_team_stats import EXPRESSIONS, evaluate, input_keys
 from stats.services.leaderboard import (
     MAX_PAGE_SIZE,
     InvalidLeaderboardQueryError,
@@ -235,16 +236,118 @@ def test_derived_team_stat_can_be_shown() -> None:
     assert page.rows[0].values[derived.key] == 400
 
 
-def test_derived_sort_stat_is_rejected() -> None:
-    """Derived stats are computed in Python, so they cannot be ranked."""
+def test_derived_stat_with_no_stored_inputs_is_rejected() -> None:
+    """Points per game comes from game results, so it cannot be ranked yet."""
     derived = StatDefinitionFactory.create(
         key="team.points_per_game",
         is_derived=True,
         source_endpoint="",
         source_field="",
     )
-    with pytest.raises(InvalidLeaderboardQueryError, match="derived"):
+    with pytest.raises(InvalidLeaderboardQueryError, match="cannot be ranked"):
         run_leaderboard(_team_query(derived))
+
+
+def _derived_definition(key: str, *, higher: bool = True) -> StatDefinition:
+    """Create the definition row of a derived team stat."""
+    return StatDefinitionFactory.create(
+        key=key,
+        higher_is_better=higher,
+        is_derived=True,
+        source_endpoint="",
+        source_field="",
+    )
+
+
+def _team_with(season: Season, **values: float) -> TeamSeason:
+    """Create a team season holding stored stats named ``team__<name>``."""
+    team_season = TeamSeasonFactory.create(season=season)
+    for name, value in values.items():
+        key = "team." + name
+        definition = StatDefinition.objects.filter(key=key).first() or _stat(key)
+        TeamSeasonStatFactory.create(
+            team_season=team_season, stat_definition=definition, value=value
+        )
+    return team_season
+
+
+def test_derived_stat_is_ranked_in_sql() -> None:
+    """A ratio-style derived stat ranks like a stored one, skipping gaps."""
+    per_game = _derived_definition("team.total_yards_per_game")
+    season = SeasonFactory.create(year=YEAR)
+    slow = _team_with(season, total_yards=3000, games=10)
+    fast = _team_with(season, total_yards=5000, games=10)
+    _team_with(season, total_yards=9000)  # no games played: no value, not ranked
+    _team_with(season, total_yards=9000, games=0)  # zero divisor: not ranked
+    page = run_leaderboard(_team_query(per_game, stat_keys=("team.total_yards",)))
+    assert [(r.entity_id, r.rank, r.sort_value) for r in page.rows] == [
+        (fast.pk, 1, 500),
+        (slow.pk, 2, 300),
+    ]
+    assert page.total == 2
+    assert page.rows[0].values["team.total_yards_per_game"] == 500
+    assert page.rows[0].percentile == 100.0
+
+
+def test_derived_stat_honours_lower_is_better_and_filters() -> None:
+    """Direction, filters and the qualifier all work on a derived cohort."""
+    margin = _derived_definition("team.turnover_margin")
+    lost = _derived_definition("team.takeaways", higher=False)
+    season = SeasonFactory.create(year=YEAR)
+    good = _team_with(
+        season, interceptions=10, fumbles_recovered=5, turnovers_lost=2, plays=900
+    )
+    bad = _team_with(
+        season, interceptions=1, fumbles_recovered=1, turnovers_lost=9, plays=100
+    )
+    page = run_leaderboard(_team_query(margin))
+    assert [(r.entity_id, r.sort_value) for r in page.rows] == [
+        (good.pk, 13),
+        (bad.pk, -7),
+    ]
+    page = run_leaderboard(_team_query(lost))
+    assert [r.entity_id for r in page.rows] == [bad.pk, good.pk]
+    page = run_leaderboard(
+        _team_query(
+            margin, qualifier=QualifierFilter(stat_key="team.plays", minimum=500)
+        )
+    )
+    assert [r.entity_id for r in page.rows] == [good.pk]
+    page = run_leaderboard(
+        _team_query(margin, filters=LeaderboardFilters(conference_id=-1))
+    )
+    assert page.rows == ()
+
+
+def test_derived_query_count_is_constant(
+    django_assert_num_queries: DjangoAssertNumQueries,
+) -> None:
+    """Ranking a derived stat still costs three queries."""
+    per_game = _derived_definition("team.sacks_per_game")
+    season = SeasonFactory.create(year=YEAR)
+    for sacks in range(12):
+        _team_with(season, sacks=sacks, games=12)
+    with django_assert_num_queries(3):
+        page = run_leaderboard(_team_query(per_game, page_size=10))
+    assert len(page.rows) == 10
+
+
+def test_sql_and_python_derivations_agree() -> None:
+    """Every derived expression gives the same value in SQL and in Python."""
+    season = SeasonFactory.create(year=YEAR)
+    inputs = sorted({key for expr in EXPRESSIONS.values() for key in input_keys(expr)})
+    stored = {key: float(7 + 3 * index) for index, key in enumerate(inputs)}
+    team_season = _team_with(
+        season, **{k.removeprefix("team."): v for k, v in stored.items()}
+    )
+    for key, expr in EXPRESSIONS.items():
+        definition = _derived_definition(key)
+        page = run_leaderboard(_team_query(definition))
+        expected = evaluate(expr, stored)
+        assert expected is not None
+        assert [r.entity_id for r in page.rows] == [team_season.pk]
+        assert page.rows[0].sort_value == pytest.approx(expected)
+        assert page.rows[0].values[key] == pytest.approx(expected)
 
 
 def test_qualifier_leaves_out_small_samples() -> None:
