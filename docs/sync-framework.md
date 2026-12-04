@@ -8,10 +8,12 @@ resource sync the same way and records the outcome in `SyncRun`.
 ```python
 from stats.services.sync_registry import GAMES, TEAMS, SyncContext, SyncResult, registry
 
+
 def sync_games(context: SyncContext) -> SyncResult:
     games = context.client.get("/games", {"year": context.season})
     ...
     return SyncResult(rows_upserted=n, weeks=frozenset({1, 2}))
+
 
 registry.register(GAMES, sync_games, depends_on=[TEAMS])
 ```
