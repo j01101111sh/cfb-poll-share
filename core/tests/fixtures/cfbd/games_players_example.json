@@ -13,15 +13,33 @@
             "types": [
               {
                 "name": "C/ATT",
-                "athletes": [{"id": "5001", "name": "Quinn Back", "stat": "20/30"}]
+                "athletes": [
+                  {
+                    "id": "5001",
+                    "name": "Quinn Back",
+                    "stat": "20/30"
+                  }
+                ]
               },
               {
                 "name": "YDS",
-                "athletes": [{"id": "5001", "name": "Quinn Back", "stat": "250"}]
+                "athletes": [
+                  {
+                    "id": "5001",
+                    "name": "Quinn Back",
+                    "stat": "250"
+                  }
+                ]
               },
               {
                 "name": "QBR",
-                "athletes": [{"id": "5001", "name": "Quinn Back", "stat": "81.2"}]
+                "athletes": [
+                  {
+                    "id": "5001",
+                    "name": "Quinn Back",
+                    "stat": "81.2"
+                  }
+                ]
               }
             ]
           },
@@ -31,8 +49,16 @@
               {
                 "name": "YDS",
                 "athletes": [
-                  {"id": "5002", "name": "Rusty Runner", "stat": "88"},
-                  {"id": "5003", "name": "Walk On", "stat": "4"}
+                  {
+                    "id": "5002",
+                    "name": "Rusty Runner",
+                    "stat": "88"
+                  },
+                  {
+                    "id": "5003",
+                    "name": "Walk On",
+                    "stat": "4"
+                  }
                 ]
               }
             ]
@@ -50,7 +76,13 @@
             "types": [
               {
                 "name": "FG",
-                "athletes": [{"id": "6001", "name": "Kick Ford", "stat": "1/2"}]
+                "athletes": [
+                  {
+                    "id": "6001",
+                    "name": "Kick Ford",
+                    "stat": "1/2"
+                  }
+                ]
               }
             ]
           }
