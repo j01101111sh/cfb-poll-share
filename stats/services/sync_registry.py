@@ -53,6 +53,9 @@ class ResourceSpec:
     name: str
     sync: ResourceSync
     depends_on: tuple[str, ...]
+    # Essential resources (game status, for locking and grading) still run when
+    # the budget guard has paused everything else.
+    essential: bool = False
 
 
 class SyncRegistry:
@@ -63,10 +66,19 @@ class SyncRegistry:
         self._specs: dict[str, ResourceSpec] = {}
 
     def register(
-        self, name: str, sync: ResourceSync, *, depends_on: Iterable[str] = ()
+        self,
+        name: str,
+        sync: ResourceSync,
+        *,
+        depends_on: Iterable[str] = (),
+        essential: bool = False,
     ) -> None:
-        """Register ``sync`` under ``name``, replacing any earlier one."""
-        self._specs[name] = ResourceSpec(name, sync, tuple(depends_on))
+        """Register ``sync`` under ``name``, replacing any earlier one.
+
+        ``essential`` keeps the resource running when the budget guard pauses
+        the rest; use it only for game-status syncs.
+        """
+        self._specs[name] = ResourceSpec(name, sync, tuple(depends_on), essential)
 
     def unregister(self, name: str) -> None:
         """Remove a resource; unknown names are ignored."""

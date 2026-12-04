@@ -5,6 +5,7 @@ from stats.models.cfbd_quota_state import CfbdQuotaState
 from stats.models.conference import Classification, Conference
 from stats.models.player import Player
 from stats.models.player_season import PlayerSeason
+from stats.models.quota_snapshot import QuotaSnapshot
 from stats.models.season import Season
 from stats.models.stat_definition import (
     SampleBasis,
@@ -24,6 +25,7 @@ __all__ = [
     "Conference",
     "Player",
     "PlayerSeason",
+    "QuotaSnapshot",
     "SampleBasis",
     "Season",
     "StatCategory",

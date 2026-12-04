@@ -5,6 +5,7 @@ from stats.tests.factories.cfbd_quota_state import CfbdQuotaStateFactory
 from stats.tests.factories.conference import ConferenceFactory
 from stats.tests.factories.player import PlayerFactory
 from stats.tests.factories.player_season import PlayerSeasonFactory
+from stats.tests.factories.quota_snapshot import QuotaSnapshotFactory
 from stats.tests.factories.season import SeasonFactory
 from stats.tests.factories.stat_definition import StatDefinitionFactory
 from stats.tests.factories.sync_run import SyncRunFactory
@@ -17,6 +18,7 @@ __all__ = [
     "ConferenceFactory",
     "PlayerFactory",
     "PlayerSeasonFactory",
+    "QuotaSnapshotFactory",
     "SeasonFactory",
     "StatDefinitionFactory",
     "SyncRunFactory",
