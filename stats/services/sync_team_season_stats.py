@@ -211,4 +211,6 @@ def sync_team_season_stats(context: SyncContext) -> SyncResult:
     return SyncResult(rows_upserted=counts.written)
 
 
-registry.register(TEAM_SEASON_STATS, sync_team_season_stats, depends_on=[TEAMS])
+registry.register(
+    TEAM_SEASON_STATS, sync_team_season_stats, depends_on=[TEAMS], season_calls=2
+)

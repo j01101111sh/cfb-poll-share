@@ -267,4 +267,4 @@ def sync_lines(context: SyncContext) -> SyncResult:
     return SyncResult(rows_upserted=rows, weeks=frozenset(weeks))
 
 
-registry.register(LINES, sync_lines, depends_on=[GAMES])
+registry.register(LINES, sync_lines, depends_on=[GAMES], season_calls=2)
