@@ -1,0 +1,311 @@
+[
+  {
+    "season": 2025,
+    "team": "Home St",
+    "conference": "Example Conference",
+    "offense": {
+      "plays": 900,
+      "drives": 150,
+      "ppa": 0.25,
+      "totalPPA": 225.0,
+      "successRate": 0.45,
+      "explosiveness": 1.2,
+      "powerSuccess": 0.7,
+      "stuffRate": 0.18,
+      "lineYards": 3.1,
+      "secondLevelYards": 1.2,
+      "openFieldYards": 1.4,
+      "pointsPerOpportunity": 4.8,
+      "fieldPosition": {
+        "averageStart": 29.5,
+        "averagePredictedPoints": 0.4
+      },
+      "havoc": {
+        "total": 0.14,
+        "frontSeven": 0.08,
+        "db": 0.06
+      },
+      "standardDowns": {
+        "rate": 0.6,
+        "ppa": 0.12,
+        "successRate": 0.5,
+        "explosiveness": 1.1
+      },
+      "passingDowns": {
+        "rate": 0.4,
+        "ppa": 0.05,
+        "successRate": 0.35,
+        "explosiveness": 1.5
+      },
+      "rushingPlays": {
+        "rate": 0.5,
+        "ppa": 0.08,
+        "successRate": 0.46,
+        "explosiveness": 1.0,
+        "totalPPA": 40.0
+      },
+      "passingPlays": {
+        "rate": 0.5,
+        "ppa": 0.2,
+        "successRate": 0.44,
+        "explosiveness": 1.6,
+        "totalPPA": 90.0
+      }
+    },
+    "defense": {
+      "plays": 880,
+      "drives": 150,
+      "ppa": 0.05,
+      "totalPPA": 44.0,
+      "successRate": 0.45,
+      "explosiveness": 1.2,
+      "powerSuccess": 0.7,
+      "stuffRate": 0.18,
+      "lineYards": 3.1,
+      "secondLevelYards": 1.2,
+      "openFieldYards": 1.4,
+      "pointsPerOpportunity": 4.8,
+      "fieldPosition": {
+        "averageStart": 29.5,
+        "averagePredictedPoints": 0.4
+      },
+      "havoc": {
+        "total": 0.14,
+        "frontSeven": 0.08,
+        "db": 0.06
+      },
+      "standardDowns": {
+        "rate": 0.6,
+        "ppa": 0.12,
+        "successRate": 0.5,
+        "explosiveness": 1.1
+      },
+      "passingDowns": {
+        "rate": 0.4,
+        "ppa": 0.05,
+        "successRate": 0.35,
+        "explosiveness": 1.5
+      },
+      "rushingPlays": {
+        "rate": 0.5,
+        "ppa": 0.08,
+        "successRate": 0.46,
+        "explosiveness": 1.0,
+        "totalPPA": 40.0
+      },
+      "passingPlays": {
+        "rate": 0.5,
+        "ppa": 0.2,
+        "successRate": 0.44,
+        "explosiveness": 1.6,
+        "totalPPA": 90.0
+      }
+    }
+  },
+  {
+    "season": 2025,
+    "team": "Coastal Tech",
+    "conference": "Another Conference",
+    "offense": {
+      "plays": 850,
+      "drives": 150,
+      "ppa": 0.1,
+      "totalPPA": 85.0,
+      "successRate": 0.45,
+      "explosiveness": 1.2,
+      "powerSuccess": 0.7,
+      "stuffRate": 0.18,
+      "lineYards": 3.1,
+      "secondLevelYards": 1.2,
+      "openFieldYards": 1.4,
+      "pointsPerOpportunity": 4.8,
+      "fieldPosition": {
+        "averageStart": 29.5,
+        "averagePredictedPoints": 0.4
+      },
+      "havoc": {
+        "total": 0.14,
+        "frontSeven": 0.08,
+        "db": 0.06
+      },
+      "standardDowns": {
+        "rate": 0.6,
+        "ppa": 0.12,
+        "successRate": 0.5,
+        "explosiveness": 1.1
+      },
+      "passingDowns": {
+        "rate": 0.4,
+        "ppa": 0.05,
+        "successRate": 0.35,
+        "explosiveness": 1.5
+      },
+      "rushingPlays": {
+        "rate": 0.5,
+        "ppa": 0.08,
+        "successRate": 0.46,
+        "explosiveness": 1.0,
+        "totalPPA": 40.0
+      },
+      "passingPlays": {
+        "rate": 0.5,
+        "ppa": 0.2,
+        "successRate": 0.44,
+        "explosiveness": 1.6,
+        "totalPPA": 90.0
+      }
+    },
+    "defense": {
+      "plays": 860,
+      "drives": 150,
+      "ppa": null,
+      "totalPPA": 86.0,
+      "successRate": 0.45,
+      "explosiveness": 1.2,
+      "powerSuccess": 0.7,
+      "stuffRate": 0.18,
+      "lineYards": 3.1,
+      "secondLevelYards": 1.2,
+      "openFieldYards": 1.4,
+      "pointsPerOpportunity": 4.8,
+      "fieldPosition": {
+        "averageStart": 29.5,
+        "averagePredictedPoints": 0.4
+      },
+      "havoc": {
+        "total": 0.14,
+        "frontSeven": 0.08,
+        "db": 0.06
+      },
+      "standardDowns": {
+        "rate": 0.6,
+        "ppa": 0.12,
+        "successRate": 0.5,
+        "explosiveness": 1.1
+      },
+      "passingDowns": {
+        "rate": 0.4,
+        "ppa": 0.05,
+        "successRate": 0.35,
+        "explosiveness": 1.5
+      },
+      "rushingPlays": {
+        "rate": 0.5,
+        "ppa": 0.08,
+        "successRate": 0.46,
+        "explosiveness": 1.0,
+        "totalPPA": 40.0
+      },
+      "passingPlays": {
+        "rate": 0.5,
+        "ppa": 0.2,
+        "successRate": 0.44,
+        "explosiveness": 1.6,
+        "totalPPA": 90.0
+      }
+    }
+  },
+  {
+    "season": 2025,
+    "team": "Small College",
+    "conference": "D3",
+    "offense": {
+      "plays": 700,
+      "drives": 150,
+      "ppa": 0.0,
+      "totalPPA": 0.0,
+      "successRate": 0.45,
+      "explosiveness": 1.2,
+      "powerSuccess": 0.7,
+      "stuffRate": 0.18,
+      "lineYards": 3.1,
+      "secondLevelYards": 1.2,
+      "openFieldYards": 1.4,
+      "pointsPerOpportunity": 4.8,
+      "fieldPosition": {
+        "averageStart": 29.5,
+        "averagePredictedPoints": 0.4
+      },
+      "havoc": {
+        "total": 0.14,
+        "frontSeven": 0.08,
+        "db": 0.06
+      },
+      "standardDowns": {
+        "rate": 0.6,
+        "ppa": 0.12,
+        "successRate": 0.5,
+        "explosiveness": 1.1
+      },
+      "passingDowns": {
+        "rate": 0.4,
+        "ppa": 0.05,
+        "successRate": 0.35,
+        "explosiveness": 1.5
+      },
+      "rushingPlays": {
+        "rate": 0.5,
+        "ppa": 0.08,
+        "successRate": 0.46,
+        "explosiveness": 1.0,
+        "totalPPA": 40.0
+      },
+      "passingPlays": {
+        "rate": 0.5,
+        "ppa": 0.2,
+        "successRate": 0.44,
+        "explosiveness": 1.6,
+        "totalPPA": 90.0
+      }
+    },
+    "defense": {
+      "plays": 700,
+      "drives": 150,
+      "ppa": 0.0,
+      "totalPPA": 0.0,
+      "successRate": 0.45,
+      "explosiveness": 1.2,
+      "powerSuccess": 0.7,
+      "stuffRate": 0.18,
+      "lineYards": 3.1,
+      "secondLevelYards": 1.2,
+      "openFieldYards": 1.4,
+      "pointsPerOpportunity": 4.8,
+      "fieldPosition": {
+        "averageStart": 29.5,
+        "averagePredictedPoints": 0.4
+      },
+      "havoc": {
+        "total": 0.14,
+        "frontSeven": 0.08,
+        "db": 0.06
+      },
+      "standardDowns": {
+        "rate": 0.6,
+        "ppa": 0.12,
+        "successRate": 0.5,
+        "explosiveness": 1.1
+      },
+      "passingDowns": {
+        "rate": 0.4,
+        "ppa": 0.05,
+        "successRate": 0.35,
+        "explosiveness": 1.5
+      },
+      "rushingPlays": {
+        "rate": 0.5,
+        "ppa": 0.08,
+        "successRate": 0.46,
+        "explosiveness": 1.0,
+        "totalPPA": 40.0
+      },
+      "passingPlays": {
+        "rate": 0.5,
+        "ppa": 0.2,
+        "successRate": 0.44,
+        "explosiveness": 1.6,
+        "totalPPA": 90.0
+      }
+    }
+  }
+]

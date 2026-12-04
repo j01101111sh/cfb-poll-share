@@ -14,6 +14,7 @@ from stats.models.stat_definition import (
 from stats.models.sync_run import SyncRun
 from stats.models.team import Team
 from stats.models.team_season import TeamSeason
+from stats.models.team_season_stat import TeamSeasonStat
 
 __all__ = [
     "ApiCallLog",
@@ -29,4 +30,5 @@ __all__ = [
     "SyncRun",
     "Team",
     "TeamSeason",
+    "TeamSeasonStat",
 ]
