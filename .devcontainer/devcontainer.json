@@ -1,41 +1,83 @@
 {
   "name": "cfb-poll-share (Django 6)",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": ".."
-  },
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
   "features": {
     "ghcr.io/devcontainers/features/common-utils:2": {
       "username": "vscode",
       "userUid": "1000",
       "userGid": "1000"
+    },
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "24"
     }
   },
   "remoteUser": "vscode",
-  "postCreateCommand": "if [ -f pyproject.toml ]; then uv sync --frozen; fi",
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "8gb"
+  },
+  "secrets": {
+    "CFBD_API_KEY": {
+      "description": "CollegeFootballData API key, used by the background syncs."
+    }
+  },
+  "onCreateCommand": "sudo chown vscode:vscode node_modules /home/vscode/.cache/uv && uv sync --frozen && npm ci --no-audit --no-fund",
+  "updateContentCommand": "uv sync --frozen && npm ci --no-audit --no-fund",
+  "postCreateCommand": "uv run pre-commit install --install-hooks && uv run python manage.py migrate --noinput",
+  "postStartCommand": "npm run build",
+  "forwardPorts": [
+    8000,
+    5432
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "Django runserver",
+      "onAutoForward": "openPreview"
+    },
+    "5432": {
+      "label": "PostgreSQL",
+      "onAutoForward": "silent"
+    }
+  },
   "customizations": {
     "vscode": {
       "settings": {
         "python.defaultInterpreterPath": "/opt/venv/bin/python",
         "python-envs.defaultEnvManager": "ms-python.python:venv",
         "python.terminal.activateEnvironment": true,
-        "editor.formatOnSave": true,
         "python.testing.unittestEnabled": false,
         "python.testing.pytestEnabled": true,
         "python.testing.pytestArgs": [
           "."
-        ]
+        ],
+        "editor.formatOnSave": true,
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff",
+          "editor.codeActionsOnSave": {
+            "source.fixAll.ruff": "explicit",
+            "source.organizeImports.ruff": "explicit"
+          }
+        },
+        "[django-html]": {
+          "editor.defaultFormatter": "monosans.djlint"
+        },
+        "python.languageServer": "None"
       },
       "extensions": [
         "ms-python.python",
-        "ms-python.vscode-pylance",
-        "batisteo.vscode-django",
-        "charliermarsh.ruff",
-        "esbenp.prettier-vscode",
         "ms-python.debugpy",
         "ms-python.vscode-python-envs",
-        "tamasfe.even-better-toml",
-        "astral-sh.ty"
+        "charliermarsh.ruff",
+        "astral-sh.ty",
+        "batisteo.vscode-django",
+        "monosans.djlint",
+        "DavidAnson.vscode-markdownlint",
+        "bradlc.vscode-tailwindcss",
+        "esbenp.prettier-vscode",
+        "tamasfe.even-better-toml"
       ]
     }
   }
