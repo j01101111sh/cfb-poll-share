@@ -5,6 +5,7 @@ description = "A Django web application that provides team and player stat leade
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "cryptography>=51.0.1",
     "django~=6.1",
     "django-tasks-db>=0.13,<0.14",
     "gunicorn>=27.0.1",

@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 from config.runtime_settings import RUNTIME_SETTINGS_BY_KEY
+from core.services import secret_values
 
 
 class SiteSetting(models.Model):
@@ -33,19 +34,26 @@ class SiteSetting(models.Model):
 
     @override
     def clean(self) -> None:
-        """Reject unknown keys, secrets and values that the type cannot parse.
+        """Reject unknown keys and values that the type cannot parse.
+
+        A secret's value is an encrypted token, so it is checked only for
+        decryptability; secrets are saved through ``core.services.secret_settings``.
 
         Raises:
-            ValidationError: If the key is a secret or the value is invalid.
+            ValidationError: If the key is unknown or the value is invalid.
         """
         super().clean()
         setting = RUNTIME_SETTINGS_BY_KEY.get(self.key)
         if setting is None:
             raise ValidationError({"key": f"{self.key} is not a runtime setting."})
         if setting.secret:
-            raise ValidationError(
-                {"key": f"{self.key} is a secret and is set with the environment."}
-            )
+            try:
+                secret_values.decrypt(self.value)
+            except secret_values.SecretDecryptionError:
+                raise ValidationError(
+                    {"value": f"{self.key} is a secret and must be saved encrypted."}
+                ) from None
+            return
         try:
             setting.parse(self.value)
         except ValueError as exc:
