@@ -61,7 +61,7 @@ flowchart TD
         FACTS["Fact tables<br/>TeamSeasonStat, TeamGameStat,<br/>PlayerSeasonStat, PlayerGameStat"]:::planned
         SD["StatDefinition<br/>seeded at start"]:::built
         REF["Reference data<br/>Season, Team, TeamSeason,<br/>Player, Game"]:::planned
-        PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::planned
+        PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::built
         BL["BettingLine<br/>append-only"]:::planned
         DIFF --> FACTS
         SD --> FACTS
