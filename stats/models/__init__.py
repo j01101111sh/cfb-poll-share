@@ -6,6 +6,7 @@ from stats.models.conference import Classification, Conference
 from stats.models.game import Game, SeasonType
 from stats.models.kickoff_change import KickoffChange
 from stats.models.player import Player
+from stats.models.player_game_stat import PlayerGameStat
 from stats.models.player_season import PlayerSeason
 from stats.models.quota_snapshot import QuotaSnapshot
 from stats.models.season import Season
@@ -18,6 +19,7 @@ from stats.models.stat_definition import (
 )
 from stats.models.sync_run import SyncRun
 from stats.models.team import Team
+from stats.models.team_game_stat import TeamGameStat
 from stats.models.team_season import TeamSeason
 from stats.models.team_season_stat import TeamSeasonStat
 
@@ -29,6 +31,7 @@ __all__ = [
     "Game",
     "KickoffChange",
     "Player",
+    "PlayerGameStat",
     "PlayerSeason",
     "QuotaSnapshot",
     "SampleBasis",
@@ -40,6 +43,7 @@ __all__ = [
     "StatUnit",
     "SyncRun",
     "Team",
+    "TeamGameStat",
     "TeamSeason",
     "TeamSeasonStat",
 ]

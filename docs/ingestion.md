@@ -93,7 +93,8 @@ flowchart TD
 | Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md) |
 | Players and season rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
 | Team season stats into `TeamSeasonStat` | Built | E5-07 |
-| Stat syncs into the other fact tables | Planned | E5-08, E5-09 |
+| Game-level team and player stats | Built | E5-08, [`game-stats.md`](game-stats.md) |
+| Player season stats into `PlayerSeasonStat` | Planned | E5-09 |
 | Polls | Planned | E5-10 |
 | Betting lines | Planned | E5-11 |
 | First sync, weekly schedule, backfill | Planned | E5-13, E5-14, E5-15 |
