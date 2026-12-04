@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stats", "0009_poll_and_entry"),
+        ("stats", "0010_trigram_search_indexes"),
     ]
 
     operations = [
