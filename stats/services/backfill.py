@@ -135,28 +135,66 @@ def _finished_state(season: int) -> tuple[bool, frozenset[str]]:
     return False, frozenset()
 
 
+@dataclass(frozen=True, slots=True)
+class QuotaHeadroom:
+    """This month's quota and the part that may be spent before the reserve."""
+
+    used: int
+    limit: int
+    spendable: int
+
+
+def quota_headroom() -> QuotaHeadroom:
+    """Return the quota used, the limit and the calls usable before the reserve."""
+    status = quota_monitor.budget_status(timezone.now())
+    pause = runtime_settings.get_int("QUOTA_PAUSE_PERCENT")
+    spendable = max(status.limit * pause // 100 - status.used, 0)
+    return QuotaHeadroom(used=status.used, limit=status.limit, spendable=spendable)
+
+
+def _is_partial(
+    resources: Sequence[str] | None, sync_registry: SyncRegistry
+) -> Sequence[str] | None:
+    """Return ``resources`` if it is a strict subset of the registry, else None.
+
+    Picking every resource is the same as a full backfill.
+    """
+    if resources is None:
+        return None
+    chosen = sync_registry.ordered(resources)
+    return None if len(chosen) == len(sync_registry.names()) else chosen
+
+
 def build_plan(
-    seasons: Sequence[int], sync_registry: SyncRegistry = registry
+    seasons: Sequence[int],
+    sync_registry: SyncRegistry = registry,
+    resources: Sequence[str] | None = None,
 ) -> BackfillPlan:
     """Price a backfill of ``seasons`` against this month's quota.
 
     Seasons already loaded cost nothing; a season whose backfill was
-    interrupted costs only the resources it has not finished.
+    interrupted costs only the resources it has not finished. With only some
+    ``resources`` picked, the plan prices just those and never treats a season
+    as loaded, because a partial run does not make a season whole.
     """
-    now = timezone.now()
-    status = quota_monitor.budget_status(now)
-    pause = runtime_settings.get_int("QUOTA_PAUSE_PERCENT")
-    spendable = max(status.limit * pause // 100 - status.used, 0)
+    headroom = quota_headroom()
+    partial = _is_partial(resources, sync_registry)
+    names = sync_registry.ordered(partial)
     plans: list[SeasonPlan] = []
     for season in sorted(set(seasons), reverse=True):
-        loaded, finished = _finished_state(season)
+        loaded, finished = (
+            (False, frozenset()) if partial is not None else _finished_state(season)
+        )
         costs = tuple(
             ResourceCost(name, sync_registry.get(name).season_calls, name in finished)
-            for name in sync_registry.names()
+            for name in names
         )
         plans.append(SeasonPlan(season=season, loaded=loaded, resources=costs))
     return BackfillPlan(
-        seasons=tuple(plans), used=status.used, limit=status.limit, spendable=spendable
+        seasons=tuple(plans),
+        used=headroom.used,
+        limit=headroom.limit,
+        spendable=headroom.spendable,
     )
 
 
@@ -170,18 +208,23 @@ class BackfillResult:
     stopped: str = ""
 
 
-def run_backfill(seasons: Sequence[int]) -> BackfillResult:
+def run_backfill(
+    seasons: Sequence[int], resources: Sequence[str] | None = None
+) -> BackfillResult:
     """Run the backfill, newest season first, stopping before the reserve.
 
     Each season is priced again right before it starts, so calls made by other
     syncs meanwhile count. A season that cannot finish within the spendable
     quota is not started at all, which leaves its data whole rather than half
     loaded. A failed run stops the rest; running again resumes it, skipping the
-    resources it finished.
+    resources it finished. Picking only some ``resources`` runs those as
+    incremental runs, so the season is not recorded as fully loaded.
     """
+    partial = _is_partial(resources, registry)
+    kind = SyncRun.Kind.INCREMENTAL if partial is not None else SyncRun.Kind.BACKFILL
     result = BackfillResult()
     for season in sorted(set(seasons), reverse=True):
-        plan = build_plan([season])
+        plan = build_plan([season], resources=partial)
         if plan.seasons[0].loaded:
             result.skipped_loaded.append(season)
             continue
@@ -193,7 +236,7 @@ def run_backfill(seasons: Sequence[int]) -> BackfillResult:
             logger.warning("Backfill stopped: %s", result.stopped)
             break
         try:
-            run = run_sync(SyncRun.Kind.BACKFILL, season)
+            run = run_sync(kind, season, resources=partial)
         except SyncAlreadyRunningError:
             result.stopped = "Another sync is running; try again when it finishes"
             logger.info("Backfill deferred: another sync is running")

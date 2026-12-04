@@ -21,8 +21,15 @@ from stats.signals import sync_completed
 
 logger = logging.getLogger(__name__)
 
+# Error text of a run that staff stopped.
+CANCELLED_ERROR = "Cancelled by staff"
 # Longest error text kept on a run.
 _MAX_ERROR_LENGTH = 2000
+
+
+class SyncCancelledError(Exception):
+    """Staff asked for the run to stop; raised between resources."""
+
 
 type ClientFactory = Callable[[int], CfbdClient]
 
@@ -115,6 +122,7 @@ def _execute(
                 if name in run.completed_resources:
                     logger.info("Sync run %s skips finished resource %s", run.pk, name)
                     continue
+                _raise_if_cancelled(run)
                 run.failed_resource = name
                 spec = sync_registry.get(name)
                 # Raises when the budget is at the pause threshold, so the run
@@ -127,6 +135,13 @@ def _execute(
                 run.completed_resources = [*run.completed_resources, name]
                 run.weeks_touched = sorted(weeks)
                 _save(run)
+    except SyncCancelledError:
+        # Not a failure of any resource, so nothing is named as failed; a later
+        # run of the same scope resumes after the resources that finished.
+        logger.info("Sync run %s cancelled by staff", run.pk)
+        run.failed_resource = ""
+        run.status = SyncRun.Status.FAILED
+        run.error = CANCELLED_ERROR
     except Exception as error:
         # Includes quota and configuration errors; the run records them all.
         logger.exception("Sync run %s failed at %r", run.pk, run.failed_resource)
@@ -140,6 +155,14 @@ def _execute(
     logger.info("Sync run %s finished: %s", run.pk, run)
     _check_quality(run)
     _snapshot_quota(run, client_factory)
+
+
+def _raise_if_cancelled(run: SyncRun) -> None:
+    """Raise ``SyncCancelledError`` if staff asked to stop this run."""
+    flagged = SyncRun.objects.filter(pk=run.pk, cancel_requested=True).exists()
+    if flagged:
+        run.cancel_requested = True
+        raise SyncCancelledError
 
 
 def _check_quality(run: SyncRun) -> None:
@@ -164,7 +187,14 @@ def _snapshot_quota(run: SyncRun, client_factory: ClientFactory) -> None:
 def _save(run: SyncRun) -> None:
     """Save the run with its current call count."""
     run.calls_used = ApiCallLog.objects.filter(sync_run=run).count()
-    run.save()
+    # Never write ``cancel_requested``: staff may set it while a resource runs,
+    # and saving this stale copy would erase the request.
+    fields = [
+        field.name
+        for field in SyncRun._meta.concrete_fields
+        if field.name not in {"id", "cancel_requested"}
+    ]
+    run.save(update_fields=fields)
 
 
 def _announce(run: SyncRun) -> None:

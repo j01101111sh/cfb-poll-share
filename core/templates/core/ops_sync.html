@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Sync and backfill · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="sync-title" class="flex flex-col gap-2">
+            <h1 id="sync-title" class="text-2xl font-bold">Sync and backfill</h1>
+            <p class="max-w-prose text-ink-muted">
+                Every action shows its CFBD call estimate first and needs your confirmation. Nothing here runs without it.
+                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>.
+            </p>
+            {% if notice %}
+                <p role="status"
+                   class="rounded-md border border-l-4 border-line border-l-brand p-3 text-sm">{{ notice }}</p>
+            {% endif %}
+        </section>
+        {% partialdef running_panel inline %}
+        <section id="running"
+                 aria-labelledby="running-title"
+                 hx-get="{% url 'core:ops-sync-running' %}"
+                 hx-trigger="every 5s"
+                 hx-swap="outerHTML"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+            <h2 id="running-title" class="text-xl font-semibold">Running now</h2>
+            {% for row in running %}
+                <div class="flex flex-col gap-2">
+                    <p class="font-semibold">{{ row.run }}</p>
+                    <div class="flex items-center gap-3">
+                        <meter class="h-3 w-full"
+                               min="0"
+                               max="100"
+                               value="{{ row.percent }}"
+                               aria-label="Resources finished for this run"></meter>
+                        <span class="text-sm whitespace-nowrap tabular-nums">{{ row.done }} of {{ row.total }}</span>
+                    </div>
+                    <p class="text-sm text-ink-muted">
+                        {{ row.run.calls_used }} calls so far.
+                        {% if row.run.cancel_requested %}Stopping after the current resource.{% endif %}
+                    </p>
+                </div>
+                {% if forloop.last %}
+                    <form method="post" action="{% url 'core:ops-sync-cancel' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary">Cancel running sync</button>
+                    </form>
+                    <p class="text-xs text-ink-muted">
+                        A run finishes the resource it is on, then stops. Running it again resumes where it stopped.
+                    </p>
+                {% endif %}
+            {% empty %}
+                <p class="text-ink-muted">No sync is running.</p>
+            {% endfor %}
+        </section>
+    {% endpartialdef %}
+    <div class="grid gap-6 lg:grid-cols-2">
+        <section aria-labelledby="manual-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="manual-title" class="text-xl font-semibold">Sync now</h2>
+            <p class="text-sm text-ink-muted">Pick a season for an incremental sync, or add a week to re-sync just that week.</p>
+            <form method="post"
+                  action="{% url 'core:ops-sync-manual' %}"
+                  class="flex flex-col gap-4">
+                {% csrf_token %}
+                {% for field in manual_form.visible_fields %}
+                    <div class="flex flex-col gap-1 text-sm font-medium">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Review estimate</button>
+            </form>
+        </section>
+        <section aria-labelledby="backfill-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="backfill-title" class="text-xl font-semibold">Backfill wizard</h2>
+            <p class="text-sm text-ink-muted">
+                Load earlier seasons. Backfills stop before the quota reserve kept for locking and grading.
+            </p>
+            <form method="post"
+                  action="{% url 'core:ops-sync-backfill' %}"
+                  class="flex flex-col gap-4">
+                {% csrf_token %}
+                {% for field in backfill_form.visible_fields %}
+                    <div class="flex flex-col gap-1 text-sm font-medium">
+                        {{ field.label_tag }}
+                        {{ field }}
+                        {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text }}</div>{% endif %}
+                        {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+                <button type="submit" class="btn btn-primary">Review plan</button>
+            </form>
+        </section>
+    </div>
+</div>
+{% endblock content %}

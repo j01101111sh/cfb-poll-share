@@ -1,0 +1,36 @@
+# Manual sync and the backfill wizard
+
+Staff open `/ops/sync/` (linked from `/ops/`) to run syncs by hand. The pages
+404 for everyone but active staff, like the rest of `/ops/`, and never call
+CFBD themselves: every action is handed to the worker as a task.
+
+| Action | Where | CFBD calls |
+| --- | --- | --- |
+| Sync now / re-sync one week | `POST /ops/sync/manual/` | Every resource's `season_calls` plus one quota snapshot (an upper bound for a single week) |
+| Backfill wizard | `POST /ops/sync/backfill/` | The E5-15 plan: per season, the picked resources' `season_calls` plus one snapshot |
+| Cancel | `POST /ops/sync/cancel/` | None |
+
+## Two steps, no JavaScript
+
+Each form posts once to show the priced estimate (the quota used, the calls
+usable before the `QUOTA_PAUSE_PERCENT` reserve, the total) and again with
+`confirm=on` to start. A plan that does not fit before the reserve, or has
+nothing to do, has no confirm button, and a forged confirm is refused by the
+same check. A sync cannot start while another run is in progress.
+
+## Picking resources
+
+Ticking every resource is a normal backfill (`kind=backfill`, whole seasons).
+Ticking only some runs those resources as `incremental` runs and prices only
+them. A partial run never marks a season loaded, so a later full backfill still
+fills the gaps. Dependencies are not added for you.
+
+## Progress and cancel
+
+The "Running now" panel (`/ops/sync/running/`, polled every 5 s with htmx)
+shows each running `SyncRun` as resources finished over resources to run, and
+its calls so far. Cancel sets `SyncRun.cancel_requested`. The orchestrator
+checks it before each resource, so the run finishes the resource it is on,
+then fails with the error `Cancelled by staff` and names no failed resource.
+A cancelled backfill does not start its later seasons. Running it again resumes
+after the resources that finished, with no repeat calls.

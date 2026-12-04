@@ -9,6 +9,7 @@
             <h1 id="ops-title" class="text-2xl font-bold">Operations</h1>
             <p class="max-w-prose text-ink-muted">
                 Data, quota and background jobs at a glance. Each panel refreshes by itself; times are UTC.
+                <a href="{% url 'core:ops-sync' %}" class="underline">Sync and backfill</a>.
             </p>
         </section>
         <div class="grid gap-6 lg:grid-cols-2">
