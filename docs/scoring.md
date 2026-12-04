@@ -32,6 +32,27 @@ result = score_teams(
   contribution per stat, summing to the composite). Ties share a rank and the
   next rank skips (1, 2, 2, 4). Composites within 1e-9 count as tied.
 
+## Stat checks (E7-03)
+
+`rankings/services/stat_checks.py` (pure, also called by `score_teams`) returns
+`ScoringResult.stat_warnings`, each naming the stats involved
+(`warnings_by_stat` groups them for the builder). Their text is also in
+`warnings` and is logged. Pass `stat_info={key: StatInfo(key, label=..., family=...)}`
+to `score_teams` so families and labels are known.
+
+- **Blocked** (raises `InvalidScoringInputError`): a stat twice, weights adding up to 0.
+- **same_family:** two stats share a `StatDefinition.family`.
+- **correlated:** cohort r >= `correlation_threshold` (0.9) after polarity is
+  applied, so a lower-is-better stat that falls as another rises also counts.
+- **cancel:** cohort r <= -`correlation_threshold` after polarity (the stat
+  and its inverse), or the same family with opposite polarity.
+- **low_coverage:** under `min_coverage` (0.8) of the cohort has a value.
+
+One warning per pair; correlation needs 5 teams with both values and spread in both.
+The cohort is every team in the matrix. Both thresholds are `ScoringOptions` fields.
+`StatDefinition` has no "inverse of" field, so "own inverse" is detected from
+the data (r) and from family plus polarity.
+
 `RankingConfig` has no `max_missing_share` field yet. Until one is added, callers
 use the default of 0.
 

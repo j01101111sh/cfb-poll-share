@@ -27,6 +27,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from rankings.models.ranking_config import MissingPolicy, Normalization
+from rankings.services.stat_checks import (
+    DEFAULT_CORRELATION_THRESHOLD,
+    DEFAULT_MIN_COVERAGE,
+    StatInfo,
+    StatWarning,
+    check_stats,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +76,8 @@ class ScoringOptions:
     normalization: Normalization = Normalization.ZSCORE
     missing_policy: MissingPolicy = MissingPolicy.EXCLUDE
     max_missing_share: float = 0.0
+    correlation_threshold: float = DEFAULT_CORRELATION_THRESHOLD
+    min_coverage: float = DEFAULT_MIN_COVERAGE
 
 
 @dataclass(frozen=True, slots=True)
@@ -93,12 +102,15 @@ class ScoringResult:
 
     ``scores`` is ordered best first. ``weights`` are the normalized weights
     (they sum to 1). ``excluded`` lists teams left out for missing values.
+    ``warnings`` holds every warning as text; ``stat_warnings`` holds the stat
+    checks (family, cancel, correlation, coverage) with the stats they name.
     """
 
     scores: tuple[TeamScore, ...]
     weights: Mapping[str, float]
     excluded: tuple[int, ...] = ()
     warnings: tuple[str, ...] = ()
+    stat_warnings: tuple[StatWarning, ...] = ()
 
 
 def normalize_weights(components: Sequence[ScoringComponent]) -> dict[str, float]:
@@ -109,10 +121,16 @@ def normalize_weights(components: Sequence[ScoringComponent]) -> dict[str, float
     """
     if not components:
         raise InvalidScoringInputError("A ranking needs at least one component.")
+    if all(float(component.weight) == 0 for component in components):
+        raise InvalidScoringInputError(
+            "The weights add up to 0. Give at least one stat a weight above 0."
+        )
     raw: dict[str, float] = {}
     for component in components:
         if component.key in raw:
-            raise InvalidScoringInputError(f"Duplicate stat {component.key!r}.")
+            raise InvalidScoringInputError(
+                f"{component.key!r} is in this ranking twice. Remove one."
+            )
         weight = float(component.weight)
         if not math.isfinite(weight) or weight <= 0:
             raise InvalidScoringInputError(
@@ -174,6 +192,10 @@ def _validate(
     """Reject values the maths cannot handle, rather than ranking garbage."""
     if not 0 <= options.max_missing_share <= 1:
         raise InvalidScoringInputError("max_missing_share must be between 0 and 1.")
+    if not 0 < options.correlation_threshold <= 1:
+        raise InvalidScoringInputError("correlation_threshold must be in (0, 1].")
+    if not 0 <= options.min_coverage <= 1:
+        raise InvalidScoringInputError("min_coverage must be between 0 and 1.")
     for team_id, row in matrix.items():
         for key, value in row.items():
             if value is not None and not math.isfinite(value):
@@ -250,11 +272,14 @@ def score_teams(
     matrix: Mapping[int, Mapping[str, float | None]],
     components: Sequence[ScoringComponent],
     options: ScoringOptions | None = None,
+    stat_info: Mapping[str, StatInfo] | None = None,
 ) -> ScoringResult:
     """Score and rank every team in ``matrix``.
 
     ``matrix`` maps team id to ``{stat key: value}``. A missing key and a
-    ``None`` both mean the team has no value for that stat.
+    ``None`` both mean the team has no value for that stat. ``stat_info`` adds
+    labels and families so the stat checks can name stats and spot families;
+    without it the checks still run on polarity, correlation and coverage.
     """
     options = options or ScoringOptions()
     weights = normalize_weights(components)
@@ -262,6 +287,22 @@ def score_teams(
     keys = [component.key for component in components]
     kept, excluded = _kept_teams(matrix, keys, options)
     warnings: list[str] = []
+    infos = [
+        StatInfo(
+            key=component.key,
+            higher_is_better=component.higher_is_better,
+            label=info.label if (info := (stat_info or {}).get(component.key)) else "",
+            family=info.family if info else "",
+        )
+        for component in components
+    ]
+    stat_warnings = check_stats(
+        matrix,
+        infos,
+        correlation_threshold=options.correlation_threshold,
+        min_coverage=options.min_coverage,
+    )
+    warnings.extend(warning.message for warning in stat_warnings)
 
     normalized: dict[str, dict[int, float]] = {}
     fill: dict[str, float] = {}
@@ -316,4 +357,5 @@ def score_teams(
         weights=weights,
         excluded=tuple(excluded),
         warnings=tuple(warnings),
+        stat_warnings=stat_warnings,
     )
