@@ -8,6 +8,7 @@ dependencies = [
     "django~=6.1",
     "django-tasks-db>=0.13,<0.14",
     "gunicorn>=27.0.1",
+    "httpx>=0.29.0",
     "psycopg[binary]>=3.3.9",
     "python-dotenv>=1.2.4",
     "redis>=8.2.0",
