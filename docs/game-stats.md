@@ -46,8 +46,8 @@ Two calls per `(season type, week)`: `/games/teams` and `/games/players`.
 
 Page requests never call CFBD.
 
-For the first-sync estimate (E5-13, `season_calls`) register this resource with
-32 once that parameter lands.
+The resource is registered with `season_calls=32` for the first-sync estimate
+(E5-13).
 
 ## Known limits
 
