@@ -36,3 +36,4 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   They include an alternate school name, a stat name with no definition, a
   null metric and a team outside FBS/FCS. Replace them with real recordings
   when one is taken.
+- `stats_player_season_example.json`: `GET /stats/player/season?year=` with made-up numbers for the `roster_example.json` players, hand-written from the `cfbd-python` models. Includes thousands separators in `stat`, an alternate team name, an unknown `statType`, a null stat, a player with no roster row, a team the player has no roster row for, and a row with no `playerId`. Replace it with a real recording when one is taken.

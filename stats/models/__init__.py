@@ -7,6 +7,7 @@ from stats.models.game import Game, SeasonType
 from stats.models.kickoff_change import KickoffChange
 from stats.models.player import Player
 from stats.models.player_season import PlayerSeason
+from stats.models.player_season_stat import PlayerSeasonStat
 from stats.models.quota_snapshot import QuotaSnapshot
 from stats.models.season import Season
 from stats.models.stat_definition import (
@@ -30,6 +31,7 @@ __all__ = [
     "KickoffChange",
     "Player",
     "PlayerSeason",
+    "PlayerSeasonStat",
     "QuotaSnapshot",
     "SampleBasis",
     "Season",
