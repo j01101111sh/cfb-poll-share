@@ -248,6 +248,8 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # Trigram search and GIN indexes (E11-06)
+    "django.contrib.postgres",
     # Third-party apps
     "django_tasks_db",
     # Domain apps

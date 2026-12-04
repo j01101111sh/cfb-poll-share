@@ -52,6 +52,25 @@
                     </nav>
                 {% endif %}
                 <div class="ml-auto flex items-center gap-2">
+                    {# Wide screens get a live search box; small ones get a link to the search page. #}
+                    <div class="hidden w-64 md:block lg:w-80">
+                        {% include "stats/search_form.html#search_form" with search_id="header-search" search_results_id="header-search-results" search_dropdown=True %}
+
+                    </div>
+                    <a href="{% url 'stats:search' %}"
+                       class="btn-icon md:hidden"
+                       aria-label="Search teams and players">
+                        <svg aria-hidden="true"
+                             class="size-6"
+                             viewBox="0 0 24 24"
+                             fill="none"
+                             stroke="currentColor"
+                             stroke-width="2"
+                             stroke-linecap="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="m20 20-3.5-3.5" />
+                        </svg>
+                    </a>
                     {% block header_actions %}
                     {% endblock header_actions %}
                     {% include "accounts/account_menu.html#account_button" %}

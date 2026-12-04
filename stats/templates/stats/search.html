@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Search · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <h1 class="text-2xl font-bold">Search</h1>
+        {% include "stats/search_form.html#search_form" with search_value=query search_id="page-search" search_results_id="page-search-results" %}
+
+        <div id="page-search-results" aria-live="polite">
+            {% partialdef results inline %}
+            {% if query|length >= 2 %}
+                {% if results.is_empty %}
+                    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                        No teams or players match "{{ query }}".
+                    </p>
+                {% else %}
+                    {% include "stats/search_results.html#result_groups" %}
+
+                {% endif %}
+            {% elif query %}
+                <p class="text-sm text-ink-muted">Keep typing: search starts at two letters.</p>
+            {% endif %}
+            {% endpartialdef %}
+        </div>
+    </div>
+{% endblock content %}
