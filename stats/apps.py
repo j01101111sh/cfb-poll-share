@@ -16,4 +16,7 @@ class StatsConfig(AppConfig):
     def ready(self) -> None:
         """Register the resource syncs with the sync registry."""
         # Imported for its side effect: each module registers its resource.
-        from stats.services import sync_teams  # noqa: F401  # registers TEAMS
+        from stats.services import (
+            sync_players,  # noqa: F401  # registers PLAYERS
+            sync_teams,  # noqa: F401  # registers TEAMS
+        )

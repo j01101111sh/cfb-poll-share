@@ -16,6 +16,7 @@ from stats.services.cfbd_client import CfbdClient
 logger = logging.getLogger(__name__)
 
 TEAMS = "teams"
+PLAYERS = "players"
 GAMES = "games"
 STATS = "stats"
 POLLS = "polls"

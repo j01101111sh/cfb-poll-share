@@ -25,3 +25,4 @@ pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
   Division III team, a team in a conference `/conferences` does not list, and
   logo URLs (one not https). Replace them with a real recording when one is
   taken.
+- `roster_example.json`: `GET /roster?year=` with made-up players, hand-written from the `cfbd-python` models. Includes a team named by alternate name, a team with no `TeamSeason`, a transfer (same id on two teams), null jersey/year/position and a row with no id.
