@@ -100,6 +100,7 @@ flowchart TD
 | First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
 | Weekly schedule | Planned | E5-14 |
 | Historical backfill | Built | E5-15, [`backfill.md`](backfill.md) |
+| Post-sync data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
 | Budget guard and `/info` reconciliation | Planned | E5-16 |
 
 ## Rules the flow depends on

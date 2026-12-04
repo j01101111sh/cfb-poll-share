@@ -14,6 +14,7 @@ from django.utils import timezone
 from stats.models import ApiCallLog, SyncRun
 from stats.services import quota_monitor
 from stats.services.cfbd_client import CfbdClient, build_client
+from stats.services.data_quality import run_quality_checks
 from stats.services.sync_lock import sync_lock
 from stats.services.sync_registry import SyncContext, SyncRegistry, registry
 from stats.signals import sync_completed
@@ -152,6 +153,7 @@ def _execute(
     run.finished_at = timezone.now()
     _save(run)
     logger.info("Sync run %s finished: %s", run.pk, run)
+    _check_quality(run)
     _snapshot_quota(run, client_factory)
 
 
@@ -161,6 +163,15 @@ def _raise_if_cancelled(run: SyncRun) -> None:
     if flagged:
         run.cancel_requested = True
         raise SyncCancelledError
+
+
+def _check_quality(run: SyncRun) -> None:
+    """Check the stored data after a run; a failure here never changes the run."""
+    try:
+        run_quality_checks(run)
+    except Exception:
+        # Findings are advisory (E5-17), so they must never fail a sync.
+        logger.warning("Data quality checks after run %s failed", run.pk, exc_info=True)
 
 
 def _snapshot_quota(run: SyncRun, client_factory: ClientFactory) -> None:

@@ -4,7 +4,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stats", "0013_game_stats"),
+        ("stats", "0014_data_quality_findings"),
     ]
 
     operations = [

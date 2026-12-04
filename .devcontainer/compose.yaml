@@ -1,0 +1,55 @@
+# Services for the dev container: the workspace plus the PostgreSQL and Redis
+# that the app and `uv run pytest` expect. Separate from the repository's own
+# compose.dev.yaml, which runs a whole app stack of its own.
+name: cfb-devcontainer
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    # Keeps the container alive; VS Code attaches to it.
+    command: sleep infinity
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/cfb
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - ..:/workspace:cached
+      # Keeps the Linux node_modules out of the checkout's bind mount speed path.
+      - node-modules:/workspace/node_modules
+      - uv-cache:/home/vscode/.cache/uv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cfb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cfb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres-data:
+  node-modules:
+  uv-cache:

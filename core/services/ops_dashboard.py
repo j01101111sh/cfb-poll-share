@@ -14,6 +14,7 @@ from django.contrib.auth.models import AnonymousUser
 from core.models import ScheduleState
 from core.services.heartbeat import last_heartbeat_at
 from core.services.tables import Column, Table, build_table
+from stats.services.quality_panel import QualityPanel, build_quality_panel
 from stats.services.quota_projection import QuotaPanel, build_quota_panel
 from stats.services.recent_sync_runs import (
     describe_run_scope,
@@ -22,7 +23,7 @@ from stats.services.recent_sync_runs import (
 )
 
 # Panel slugs, in page order. Each has a ``<slug>_panel`` partial in the template.
-PANELS: tuple[str, ...] = ("quota", "runs", "worker", "locks")
+PANELS: tuple[str, ...] = ("quota", "runs", "quality", "worker", "locks")
 UPCOMING_JOB_LIMIT = 8
 
 
@@ -129,6 +130,9 @@ def build_panel_context(panel: str, now: datetime) -> dict[str, object]:
         return {"quota": quota}
     if panel == "runs":
         return {"runs_table": build_runs_table()}
+    if panel == "quality":
+        quality: QualityPanel = build_quality_panel()
+        return {"quality": quality}
     if panel == "worker":
         return {"worker": build_worker_panel(now)}
     if panel == "locks":

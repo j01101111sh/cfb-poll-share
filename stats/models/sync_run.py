@@ -49,6 +49,10 @@ class SyncRun(models.Model):
     weeks_touched = models.JSONField(default=list, blank=True)
     # Set by staff from the ops page; the orchestrator stops before its next resource.
     cancel_requested = models.BooleanField(default=False)
+    # When the post-sync data quality checks last ran for this run (E5-17), and
+    # how many findings each check made, capped rows or not.
+    quality_checked_at = models.DateTimeField(null=True, blank=True)
+    quality_summary = models.JSONField(default=dict, blank=True)
     resumed_from = models.ForeignKey(
         "self",
         null=True,

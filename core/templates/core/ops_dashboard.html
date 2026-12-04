@@ -129,6 +129,59 @@
 
 </section>
 {% endpartialdef %}
+{% partialdef quality_panel inline %}
+<section id="quality"
+         aria-labelledby="quality-title"
+         hx-get="{% url 'core:ops-panel' 'quality' %}"
+         hx-trigger="every 60s"
+         hx-swap="outerHTML"
+         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+    <h2 id="quality-title" class="text-xl font-semibold">Data quality</h2>
+    {% if not quality.run %}
+        <p class="text-sm text-ink-muted">No checks have run yet. They run after each sync.</p>
+    {% else %}
+        <p class="font-semibold {% if quality.failed or quality.total %}text-warning{% else %}text-success{% endif %}">
+            {% if quality.failed %}
+                A check could not run
+            {% elif quality.total %}
+                {{ quality.total }} issue{{ quality.total|pluralize }} found
+            {% else %}
+                No issues found
+            {% endif %}
+        </p>
+        <p class="text-sm text-ink-muted">
+            After {{ quality.run }} at {{ quality.run.quality_checked_at|date:"M j, H:i" }} UTC. Findings never block a sync.
+        </p>
+        <ul class="flex flex-col gap-1 text-sm">
+            {% for label, count in quality.counts %}
+                <li class="flex justify-between gap-3">
+                    <span>{{ label }}</span>
+                    <span class="tabular-nums">
+                        {% if count < 0 %}
+                            check failed
+                        {% else %}
+                            {{ count }}
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if quality.findings %}
+            <ul class="flex flex-col gap-2 text-sm">
+                {% for finding in quality.findings %}
+                    <li>
+                        <span class="font-semibold">{{ finding.subject }}</span>
+                        <span class="text-ink-muted">{{ finding.message }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if quality.total > quality.findings|length %}
+                <p class="text-xs text-ink-muted">Showing the first {{ quality.findings|length }} of {{ quality.total }}.</p>
+            {% endif %}
+        {% endif %}
+    {% endif %}
+</section>
+{% endpartialdef %}
 {% partialdef locks_panel inline %}
 <section id="locks"
          aria-labelledby="locks-title"

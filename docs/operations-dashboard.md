@@ -8,10 +8,11 @@ page. Anyone else, signed in or not, gets a 404. Times are UTC.
 | Quota | `/ops/panels/quota/` | The guard's usage against the limit, the latest `/info` figure, our ledger count, the reset date, the burn rate and a projection to month end | 60 s |
 | Sync runs | `/ops/panels/runs/` | The ten newest `SyncRun` rows: status, calls, rows, duration | 30 s |
 | Worker and schedule | `/ops/panels/worker/` | Worker heartbeat age against `WORKER_HEARTBEAT_MAX_AGE_SECONDS`, and the next scheduled jobs | 30 s |
+| Data quality | `/ops/panels/quality/` | Findings of the latest checked run, with a count per check (see [`data-quality.md`](data-quality.md)) | 60 s |
 | Pick locking | none | A placeholder until E8-05 adds the lock sweep | none |
 
 The page never calls CFBD. It reads `QuotaSnapshot`, `ApiCallLog`, `SyncRun`,
-`ScheduleState` and `WorkerHeartbeat`.
+`ScheduleState`, `WorkerHeartbeat` and `DataQualityFinding`.
 
 ## Burn-rate projection
 
@@ -33,5 +34,3 @@ every panel; it just does not refresh.
 ## Not built yet
 
 - Last lock sweep and missed locks this week: the locking job is E8-05.
-- Data quality findings: the checks are E5-17. Add a panel to `PANELS` and a
-  partial when they exist.
