@@ -1,6 +1,6 @@
 # 0005. Warehouse data model, narrow stat tables and diffed upserts
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Issue: #135 (E5-01)
 - Deciders: `j01101111sh`
@@ -179,11 +179,16 @@ and skipped, never stored as zero.
 
 ### Derived stats
 
-Per-game, per-play and margin stats are computed in code from stored raw
-facts and **stored as rows** with `StatDefinition.is_derived=True`, in the
-same transaction as the raw rows they come from. The ranking builder and
-leaderboards then read every stat the same way. Raw facts are the source of
-truth, and derived rows can always be recomputed.
+Per-game, per-play and margin stats are **not stored**. Each is defined once
+as an expression over stored raw facts (`derived_team_stats.EXPRESSIONS`),
+with a `StatDefinition` row flagged `is_derived=True`. Python evaluates the
+expression for the columns a page shows, and `derived_sql.py` turns the same
+expression into SQL so leaderboards can sort and rank by it. A missing input
+or a zero divisor gives no value, never zero. Raw facts stay the only source
+of truth, so there is nothing to recompute or to drift out of date. Derived
+stats whose inputs are not stored per team season (points per game, scoring
+margin) cannot be ranked yet. (Amended 2026-12-05 to match the code; the
+original text stored derived values as rows.)
 
 ### Raw response archive
 
@@ -272,11 +277,17 @@ using it for a week-9 pick would leak the future. Therefore:
 
 ### Indexes
 
-Besides the unique keys, add: `Game(season, week)`, `Game(start_date)`,
-`TeamSeasonStat(stat_definition, value)`, `TeamGameStat(stat_definition,
-value)`, `BettingLine(game, fetched_at)` and `Poll(season, week)`.
-Denormalizing `season` onto fact rows to speed up leaderboards is deferred to
-E6-07, where it can be measured.
+Besides the unique keys, the code has: `Game(season, season_type, week)`,
+`Game(start_date)`, `TeamSeasonStat(stat_definition, value)`,
+`PlayerSeasonStat(stat_definition, value)`,
+`TeamGameStat(team_season, stat_definition)`,
+`PlayerGameStat(player_season, stat_definition)` and
+`BettingLine(game, fetched_at)`. Polls rely on their unique key
+`(season, season_type, week, poll_type)`, which covers lookups by season and
+week. Denormalizing `season` onto fact rows to speed up leaderboards is
+deferred to E6-07, where it can be measured. (Amended 2026-12-05 to list the
+indexes that exist; the original listed `Poll(season, week)` and
+`TeamGameStat(stat_definition, value)`, which were not needed.)
 
 ### User-owned models
 
