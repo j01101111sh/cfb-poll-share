@@ -14,7 +14,7 @@ database for the key lookup (one small query) and never call CFBD.
 
 import logging
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import cast
 
@@ -33,6 +33,7 @@ from rankings.services.scoring import (
     ScoringResult,
     score_teams,
 )
+from rankings.services.stat_checks import StatInfo
 from stats.models import Classification, SyncRun, TeamSeasonStat
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
 from stats.services.season import current_season
@@ -130,6 +131,25 @@ def build_matrix(
     return matrix
 
 
+def score_components(
+    config: RankingConfig,
+    season: int,
+    components: Sequence[ScoringComponent],
+    stat_info: Mapping[str, StatInfo] | None = None,
+) -> ScoringResult:
+    """Score the cohort and options of ``config`` with the given ``components``.
+
+    ``config`` may be unsaved and need not have components of its own, which is
+    how the builder previews a recipe before it is saved. No caching happens.
+    """
+    matrix = build_matrix(config, season, [c.key for c in components])
+    options = ScoringOptions(
+        normalization=Normalization(config.normalization),
+        missing_policy=MissingPolicy(config.missing_policy),
+    )
+    return score_teams(matrix, components, options, stat_info)
+
+
 def score_config(config: RankingConfig, season: int) -> ScoringResult:
     """Score ``config`` against the warehouse for ``season``, with no caching."""
     components = [
@@ -140,12 +160,7 @@ def score_config(config: RankingConfig, season: int) -> ScoringResult:
         )
         for row in config.components.select_related("stat")
     ]
-    matrix = build_matrix(config, season, [c.key for c in components])
-    options = ScoringOptions(
-        normalization=Normalization(config.normalization),
-        missing_policy=MissingPolicy(config.missing_policy),
-    )
-    return score_teams(matrix, components, options)
+    return score_components(config, season, components)
 
 
 def compute_ranking(
