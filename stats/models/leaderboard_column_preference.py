@@ -26,7 +26,7 @@ class LeaderboardColumnPreference(models.Model):
         on_delete=models.CASCADE,
         related_name="leaderboard_column_preferences",
     )
-    board = models.CharField(max_length=10, choices=LeaderboardBoard.choices)
+    board = models.CharField(max_length=10, choices=list(LeaderboardBoard.choices))
     category = models.CharField(max_length=40)
     columns = models.JSONField(default=list)
     updated_at = models.DateTimeField(auto_now=True)
