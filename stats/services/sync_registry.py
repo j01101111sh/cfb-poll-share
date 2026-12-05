@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from graphlib import CycleError, TopologicalSorter
 
 from stats.models import SyncRun
-from stats.services.cfbd_client import CfbdClient
+from stats.services.cfbd_client import ResponseSource
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +28,8 @@ class SyncContext:
     """What a resource sync is told about the run it belongs to."""
 
     run: SyncRun
-    client: CfbdClient
+    # The live client, or the archive when re-deriving.
+    client: ResponseSource
     season: int
     # None means the whole season.
     week: int | None

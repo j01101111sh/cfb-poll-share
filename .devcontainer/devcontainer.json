@@ -26,7 +26,7 @@
   },
   "onCreateCommand": "sudo chown vscode:vscode node_modules /home/vscode/.cache/uv && uv sync --frozen && npm ci --no-audit --no-fund",
   "updateContentCommand": "uv sync --frozen && npm ci --no-audit --no-fund",
-  "postCreateCommand": "uv run pre-commit install --install-hooks && uv run python manage.py migrate --noinput",
+  "postCreateCommand": "mkdir -p /workspace/.data && uv run pre-commit install --install-hooks && uv run python manage.py migrate --noinput",
   "postStartCommand": "npm run build",
   "forwardPorts": [
     8000,

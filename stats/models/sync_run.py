@@ -21,6 +21,7 @@ class SyncRun(models.Model):
         INCREMENTAL = "incremental", "Incremental"
         BACKFILL = "backfill", "Backfill"
         STATUS = "status", "Game status"
+        REDERIVE = "rederive", "Re-derive from the archive"
 
     class Status(models.TextChoices):
         """Where the run is."""
