@@ -102,6 +102,12 @@ only background syncs do, and every retry counts.
    [`manual-sync.md`](manual-sync.md) and [`backfill.md`](backfill.md).
 4. Check progress with `cfbd_backfill --seasons 2026 --status` or `/ops/`.
 
+Every successful CFBD response is also archived in the database, so a stat
+that parses wrongly can be rebuilt with zero calls (see
+[`cfbd-client.md`](cfbd-client.md)). `uv run python manage.py raw_archive_size`
+shows what is stored. A database reset (section 7) deletes the archive too, so
+the next sync spends calls again: avoid resetting between syncs while you test.
+
 To let the scheduler sync by itself (`first_sync` loads the current season
 within 5 minutes of a key and a worker appearing), remove `SYNC_ENABLED` from
 `.devcontainer/compose.yaml` for this codespace, or export
@@ -132,7 +138,8 @@ once. Coverage gates fail on partial runs, hence `--no-cov` for a subset. See
 
 ## 7. Reset the database
 
-This deletes every synced season and every account:
+This deletes every synced season, every account and the raw response archive
+(so re-syncing spends CFBD calls again):
 
 1. Stop the three app terminals.
 2. Run `cfbresetdb` (drops and recreates `cfb`, then migrates).
