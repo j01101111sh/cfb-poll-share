@@ -90,8 +90,26 @@ refused as well as a GET.
 | `disabled` | 403, "signup is closed" | 403, "signup is closed" |
 
 Changes made in the admin apply on the next request. The sign-in page links to
-signup only in `open` mode. Open signup has no rate limit and no email
-verification; add both before hosting publicly.
+signup only in `open` mode. Open signup is rate limited (see
+[Signup rate limit](#signup-rate-limit)) but has no email verification. For a
+host reachable from the internet, prefer `invite_only`.
+
+### Signup rate limit
+
+In `open` mode each created account counts against the client IP in the same
+cache-backed fixed window the sign-in limits use. The runtime settings
+`SIGNUP_MAX_PER_IP` (5) and `SIGNUP_WINDOW_MINUTES` (60) set the limit; the
+window starts at the first signup from an address and a lockout ends when it
+does. Over the limit, a POST to `signup/` gets a 429 and the form with a
+friendly message; the refusal is logged with the IP only, never form data.
+
+- Only accounts actually created count, so typos and validation errors never
+  lock anyone out. The check runs before the form is read.
+- The IP is the one `TRUSTED_PROXY_HOPS` yields. Behind a reverse proxy, set it,
+  or every visitor shares the proxy's address and one limit.
+- Invite redemption is not throttled: tokens are 256-bit and single-purpose, so
+  guessing is infeasible, and an invite is already a deliberate grant.
+- Email verification stays out of scope; nothing in the app depends on email.
 
 ### Invite page
 
