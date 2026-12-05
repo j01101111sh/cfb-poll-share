@@ -12,6 +12,7 @@ from dataclasses import replace
 
 from django import forms
 from django.core.paginator import Paginator
+from django.db.models import Exists, OuterRef
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import SafeString
@@ -22,6 +23,7 @@ from stats.forms.team_leaderboard_filters import ALL
 from stats.models import (
     Conference,
     PlayerSeason,
+    PlayerSeasonStat,
     Season,
     StatDefinition,
     StatEntity,
@@ -30,8 +32,8 @@ from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
     LeaderboardQuery,
-    run_leaderboard,
 )
+from stats.services.leaderboard_cache import cached_leaderboard
 from stats.services.leaderboard_tabs import PLAYER_TABS, LeaderboardTab, get_player_tab
 from stats.services.profile_links import RowLinks, player_season_links
 from stats.services.qualifiers import ResolvedQualifier, resolve_qualifier
@@ -63,10 +65,16 @@ ALL_POSITIONS = ""
 
 
 def _seasons() -> list[int]:
-    """Return the seasons that have any player stats, newest first."""
+    """Return the seasons that have any player stats, newest first.
+
+    ``Exists`` stops at the first stat row of each season (see the team page).
+    """
+    has_stats = PlayerSeasonStat.objects.filter(
+        player_season__season_id=OuterRef("year")
+    )
     return list(
-        Season.objects.filter(player_seasons__stats__isnull=False)
-        .distinct()
+        Season.objects.filter(Exists(has_stats))
+        .order_by("-year")
         .values_list("year", flat=True)
     )
 
@@ -255,10 +263,10 @@ def _run(
         page=max(1, parse_int(params.get("page")) or 1),
         page_size=PAGE_SIZE,
     )
-    result = run_leaderboard(query)
+    result = cached_leaderboard(query)
     if not result.rows and query.page > 1 and result.total:
         logger.debug("Page %d is past the end; showing the last page", query.page)
-        result = run_leaderboard(replace(query, page=result.num_pages))
+        result = cached_leaderboard(replace(query, page=result.num_pages))
     return result
 
 

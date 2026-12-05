@@ -75,6 +75,36 @@ sits above the category tabs on both pages.
 - **Profile links:** player and team names link to `stats:player-profile` and
   `stats:team-profile` (each taking `pk`) once E11-02 and E11-03 register those
   routes. Until then rows are plain text and no extra query runs.
+## Caching and indexes (E6-07)
+
+`stats/services/leaderboard_cache.py` wraps `run_leaderboard` as
+`cached_leaderboard`; the team and player pages call it for every query.
+
+- **Key:** the whole query (season, sort stat, columns, filters, qualifier,
+  direction, page) hashed, plus the season's data version.
+- **Invalidation:** `stats/receivers.py` listens for `sync_completed` and
+  replaces that season's version with a new random token, so all its pages
+  rebuild on the next request. Other seasons keep their entries. Game status
+  runs (`Kind.STATUS`) are ignored: they never change leaderboard stats. The
+  version is a token rather than a counter, so a version lost from the cache
+  can never make an old page match again. Pages also expire after six hours,
+  which covers changes the version cannot see, such as a stat definition
+  edited by a deploy.
+- **Cost:** no CFBD calls. A hit runs no leaderboard SQL; the page still reads
+  the season list, conferences and stat definitions.
+- **Seasons list:** `Exists` per season instead of a distinct join over the
+  stat table, which grew with every synced season (38 ms with 16 seasons of
+  data, now about 1 ms).
+- **Indexes:** the fact tables have no season column, so a `(season, stat,
+  value)` index is not possible without copying the season onto about 40,000
+  team and 100,000 player rows a season (ADR 0005 does not). Instead the
+  planner starts at `TeamSeason.season_id` and probes the unique
+  `(team_season, stat_definition)` index. `EXPLAIN` on 16 seasons of team
+  data (about 1 million rows) and one season of 96,000 player stats shows
+  that plan, at 0.5 ms and 7 ms. A `(season, position)` index on
+  `PlayerSeason` was tried and the planner ignored it, so none was added.
+- **Budget:** a test builds a full FBS season (134 teams, 110 stats each) and
+  asserts an uncached `/leaderboards/` request takes under 300 ms.
 
 ## Minimum samples (E6-02)
 

@@ -6,9 +6,9 @@ call CFBD: only the worker does, through the single client in
 [ADR 0005](adr/0005-data-model-and-stat-storage.md) and the E5 issues in
 [`PLAN.md`](PLAN.md).
 
-Status as of 2026-12-04. **Built** means merged to `main`. **Planned** means
-the issue is open and the box follows ADR 0005. Update the diagram and the
-table when an issue lands.
+Status as of 2026-12-05, after epic 5 merged. **Built** means merged to
+`main`. **Not built** means designed in the ADR but with no code. Update the
+diagram and the table when that changes.
 
 ```mermaid
 flowchart TD
@@ -16,105 +16,123 @@ flowchart TD
         SCH["Scheduler role<br/>ScheduleState, SKIP LOCKED"]:::built
         Q["Task queue<br/>django-tasks-db, same transaction"]:::built
         W["Worker role<br/>db_worker"]:::built
-        TRG["Sync triggers<br/>E5-13 first sync, E5-14 weekly,<br/>E5-15 backfill, E12-03 manual"]:::planned
-        TRG -.-> SCH
+        JOBS["Recurring jobs<br/>first_sync every 5 min, weekly_sync hourly,<br/>status_sync every 5 min, snapshot_quota daily"]:::built
+        OPS["Staff on /ops/sync/<br/>manual sync, backfill wizard, cancel;<br/>cfbd_backfill command"]:::built
         SCH -->|enqueue| Q -->|claim| W
+        JOBS --> SCH
+        OPS -->|enqueue| Q
     end
 
-    subgraph orch["2. Orchestrate"]
-        ORCH["Sync orchestrator and SyncRun<br/>E5-12: advisory lock, dependency order,<br/>resume, emits sync_completed"]:::planned
+    subgraph orch["2. Orchestrate (sync_orchestrator.run_sync)"]
+        ORCH["Advisory lock, one sync at a time<br/>SyncRun ledger, resume from failed resource<br/>budget guard, sync_completed signal"]:::built
+        DQ["Data quality checks<br/>after every run, no calls"]:::built
     end
 
-    subgraph syncs["3. Resource syncs"]
-        TEAMS["E5-04 Teams and conferences"]:::planned
-        GAMES["E5-05 Games"]:::built
-        PLAYERS["E5-06 Players"]:::built
-        STATS["E5-07 to E5-09 Stats"]:::planned
-        POLLS["E5-10 Polls"]:::built
-        LINES["E5-11 Betting lines"]:::built
-        TEAMS --> GAMES --> PLAYERS
+    subgraph syncs["3. Resource syncs (dependency order)"]
+        TEAMS["teams"]:::built
+        GAMES["games<br/>essential, runs when paused"]:::built
+        PLAYERS["players"]:::built
+        TSS["team_season_stats"]:::built
+        PSS["player_season_stats"]:::built
+        GS["game_stats"]:::built
+        POLLS["polls"]:::built
+        LINES["lines"]:::built
+        TEAMS --> GAMES
+        TEAMS --> PLAYERS
+        TEAMS --> TSS
+        PLAYERS --> PSS
         GAMES --> POLLS
         GAMES --> LINES
-        PLAYERS --> STATS
+        GAMES --> GS
+        PLAYERS --> GS
     end
 
     subgraph client["4. CFBD client (stats/services/cfbd_client.py)"]
-        GUARD["Budget guard<br/>E5-16"]:::planned
         QUOTA["Quota check"]:::built
         HTTP["HTTP attempt<br/>bearer key, retry 5xx"]:::built
         API[("CFBD API<br/>1,000 calls a month")]:::ext
         QS["CfbdQuotaState"]:::built
         LOG["ApiCallLog<br/>one row per attempt"]:::built
+        SNAP["QuotaSnapshot<br/>/info, reconciled with the ledger"]:::built
         RAW["RawResponse<br/>gzip body, sha256 dedupe"]:::planned
-        SNAP["QuotaSnapshot<br/>E5-16, /info"]:::planned
-        GUARD -.-> QUOTA --> HTTP
+        QUOTA --> HTTP
         HTTP -->|GET| API
         API -->|JSON, 429, 5xx| HTTP
         QUOTA --- QS
         HTTP --> LOG
         HTTP -.->|ok body| RAW
-        GUARD -.- SNAP
     end
 
     subgraph wh["5. Warehouse"]
-        DIFF["Diff-then-upsert helper<br/>changed rows only"]:::planned
-        FACTS["Fact tables<br/>TeamSeasonStat, TeamGameStat,<br/>PlayerSeasonStat, PlayerGameStat"]:::planned
+        DIFF["diff_upsert helper<br/>changed rows only"]:::built
+        REF["Reference data<br/>Season, Conference, Team, TeamSeason,<br/>Player, PlayerSeason, Game, KickoffChange"]:::built
+        FACTS["Fact tables<br/>TeamSeasonStat, PlayerSeasonStat,<br/>TeamGameStat, PlayerGameStat"]:::built
         SD["StatDefinition<br/>seeded at start"]:::built
-        REF["Reference data<br/>Season, Team, TeamSeason,<br/>Player, Game"]:::planned
         PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::built
         BL["BettingLine<br/>append-only"]:::built
+        DIFF --> REF
         DIFF --> FACTS
         SD --> FACTS
-        DIFF --> REF
         DIFF --> PO
         DIFF --> BL
     end
 
-    W -.-> ORCH -.-> TEAMS
-    TEAMS -.->|get| GUARD
+    W --> ORCH
+    ORCH --> TEAMS
+    GUARD{{"Budget guard<br/>80% warn, 95% pause"}}:::built
+    ORCH --- GUARD
+    TEAMS -.->|get| QUOTA
+    GUARD -.- SNAP
     HTTP -.->|parsed JSON| DIFF
+    ORCH --> DQ
 
     classDef built fill:#d7efe7,stroke:#1f7a5c,color:#111
     classDef planned fill:#fff,stroke:#b45309,stroke-dasharray:5 4,color:#111
     classDef ext fill:#e8e8ee,stroke:#555,color:#111
 ```
 
-## Built and planned
+## Built and not built
 
 | Piece | Status | Source |
 | --- | --- | --- |
-| Scheduler, task queue, worker, stale-task recovery | Built | E1-07. No sync is in `RECURRING_JOBS` yet. |
+| Scheduler, task queue, worker, stale-task recovery | Built | E1-07 |
 | CFBD client: quota check, retries, 429 handling | Built | E5-02, [`cfbd-client.md`](cfbd-client.md) |
-| `ApiCallLog`, `CfbdQuotaState` | Built | E5-02. `sync_run_id` is a plain number until `SyncRun` exists. |
+| `ApiCallLog`, `CfbdQuotaState` | Built | E5-02 |
 | `StatDefinition` and startup seed | Built | E5-03, [`stat-definitions.md`](stat-definitions.md) |
-| `SyncRun`, orchestrator, advisory lock | Planned | E5-12 |
-| `RawResponse` archive and retention | Planned | Designed in ADR 0005, owned by E5-12 |
-| Diff-then-upsert helper, teams, `TeamSeason` | Planned | E5-04 |
-| Games, kickoff changes | Built | E5-05, [`game-sync.md`](game-sync.md) |
-| Players and season rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
-| Team season stats into `TeamSeasonStat` | Built | E5-07 |
+| `SyncRun`, orchestrator, advisory lock, `sync_completed` | Built | E5-12, [`sync-framework.md`](sync-framework.md) |
+| `diff_upsert` helper, teams, conferences, `TeamSeason` | Built | E5-04, [`team-sync.md`](team-sync.md) |
+| Games, kickoff changes, status | Built | E5-05, [`game-sync.md`](game-sync.md) |
+| Players and rosters | Built | E5-06, [`player-sync.md`](player-sync.md) |
+| Team season stats | Built | E5-07, [`team-season-stats.md`](team-season-stats.md) |
 | Game-level team and player stats | Built | E5-08, [`game-stats.md`](game-stats.md) |
-| Player season stats into `PlayerSeasonStat` | Planned | E5-09 |
-| Polls | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
-| Betting lines | Built | E5-11, [`betting-lines.md`](betting-lines.md). Sign convention still unverified against a live recording. |
-| First sync | Built | E5-13, [`first-sync.md`](first-sync.md) |
-| Weekly in-season schedule | Built | E5-14, [`weekly-sync.md`](weekly-sync.md) |
-| Historical backfill | Built | E5-15, [`backfill.md`](backfill.md) |
-| Post-sync data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
-| Budget guard and `/info` reconciliation | Planned | E5-16 |
+| Player season stats | Built | E5-09, [`player-season-stats.md`](player-season-stats.md) |
+| Polls with `first_seen_at` and `available_from` | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
+| Append-only betting lines and spread sign check | Built | E5-11, [`betting-lines.md`](betting-lines.md) |
+| First sync and current season | Built | E5-13, [`first-sync.md`](first-sync.md) |
+| Weekly and game-day status syncs | Built | E5-14, [`weekly-sync.md`](weekly-sync.md) |
+| Opt-in backfill with a call estimate | Built | E5-15, [`backfill.md`](backfill.md) |
+| `QuotaSnapshot` and budget guard | Built | E5-16, [`quota-monitoring.md`](quota-monitoring.md) |
+| Data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
+| Manual sync and backfill wizard on `/ops/sync/` | Built | E12-03, [`manual-sync.md`](manual-sync.md) |
+| `RawResponse` gzip archive deduped by sha256 | Not built | Designed in ADR 0005. No model or issue exists yet. |
 
 ## Rules the flow depends on
 
 - **Quota.** A 429 is never retried. It is stored in the database so a
-  restart cannot resume calling.
+  restart cannot resume calling. Past 95% of the limit only the games resource
+  runs, which keeps a reserve for locking and grading.
 - **Diff before write.** A blind upsert rewrote every unchanged row in the ADR
-  0005 prototype, so an unchanged resync must write nothing.
+  0005 prototype, so an unchanged resync writes nothing.
 - **Polls.** `first_seen_at` is when our sync first stored the poll, and live
   baselines must use it. `available_from` is the earliest kickoff of the week
   and is for backfills only.
-- **Lines.** A new `BettingLine` row is written only when the spread, total or
-  moneyline changed. The spread sign and the live CFBD response shapes are
-  unverified until someone records a real `/lines` response; see
-  [`betting-lines.md`](betting-lines.md) for what to record.
+- **Lines.** A new `BettingLine` row is written only when a number changed. A
+  row whose `spread` disagrees with CFBD's `formattedSpread` is not stored and
+  fails the run.
 - **No lookahead.** Season stats are latest-value snapshots, so predictive
-  models (E8) must not use them for picks.
+  models (E8) must not use them for picks. Game stats must be filtered on
+  `Game.start_date`.
+- **Derived stats** are computed from stored season values at read time, not
+  stored as rows as ADR 0005 first proposed.
+- **Unverified.** Live CFBD response shapes are not confirmed against a
+  recorded response in every resource doc. See each doc's notes.

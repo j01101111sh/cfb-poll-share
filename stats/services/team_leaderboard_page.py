@@ -13,6 +13,7 @@ from urllib.parse import urlencode
 
 from django import forms
 from django.core.paginator import Page, Paginator
+from django.db.models import Exists, OuterRef
 from django.urls import reverse
 
 from core.services.tables import Column, SortDirection, Table, build_table
@@ -23,13 +24,14 @@ from stats.models import (
     Season,
     StatDefinition,
     StatEntity,
+    TeamSeasonStat,
 )
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
     LeaderboardQuery,
-    run_leaderboard,
 )
+from stats.services.leaderboard_cache import cached_leaderboard
 from stats.services.leaderboard_tabs import TABS, LeaderboardTab, get_tab
 from stats.services.qualifiers import (
     ResolvedQualifier,
@@ -118,10 +120,15 @@ def build_href(params: Params, **changes: str | None) -> str:
 
 
 def _seasons() -> list[int]:
-    """Return the seasons that have any team data, newest first."""
+    """Return the seasons that have any team data, newest first.
+
+    ``Exists`` stops at the first stat row of each season, so the cost does not
+    grow with the number of stat rows.
+    """
+    has_stats = TeamSeasonStat.objects.filter(team_season__season_id=OuterRef("year"))
     return list(
-        Season.objects.filter(team_seasons__stats__isnull=False)
-        .distinct()
+        Season.objects.filter(Exists(has_stats))
+        .order_by("-year")
         .values_list("year", flat=True)
     )
 
@@ -408,8 +415,8 @@ def _run(
         page=max(1, parse_int(params.get("page")) or 1),
         page_size=PAGE_SIZE,
     )
-    result = run_leaderboard(query)
+    result = cached_leaderboard(query)
     if not result.rows and query.page > 1 and result.total:
         logger.debug("Page %d is past the end; showing the last page", query.page)
-        result = run_leaderboard(replace(query, page=result.num_pages))
+        result = cached_leaderboard(replace(query, page=result.num_pages))
     return result

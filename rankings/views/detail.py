@@ -4,22 +4,26 @@ from typing import Any, override
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
-from django.views.generic import TemplateView
 
 from accounts.services.member_names import member_name
+from core.views.htmx_partial import HtmxTemplateView
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
 from rankings.services.gallery import fork_credit
+from rankings.services.ranking_results import build_results
+from rankings.services.results_table import build_results_table
 
 
-class RankingDetailView(LoginRequiredMixin, TemplateView):
+class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
     """Show one ranking's recipe by its permalink.
 
     Access follows ``rankings.services.access``: a ranking the viewer may not
-    open answers 403. Scoring results arrive with a later issue.
+    open answers 403. The results section compares the ranking with the polls;
+    htmx swaps just that section when the week changes.
     """
 
     template_name = "rankings/detail.html"
+    partial_name = "results"
 
     @override
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
@@ -32,6 +36,7 @@ class RankingDetailView(LoginRequiredMixin, TemplateView):
         except RankingConfig.DoesNotExist:
             raise Http404 from None
         require_view(self.request.user, config)
+        results = build_results(config, self.request.GET.get("week", ""))
         context.update(
             config=config,
             components=config.components.select_related("stat"),
@@ -39,5 +44,7 @@ class RankingDetailView(LoginRequiredMixin, TemplateView):
             credit=fork_credit(self.request.user, config),
             fork_count=config.forks.count(),
             is_owner=can_edit(self.request.user, config),
+            results=results,
+            table=build_results_table(results),
         )
         return context
