@@ -108,15 +108,12 @@ def test_base_title_and_header_use_site_name(
     assert ">Saturday Numbers</a>" in html
 
 
-def test_base_without_nav_has_no_menu(
-    rf: RequestFactory, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """With no section pages, there is no menu button, nav or drawer."""
-    monkeypatch.setattr("core.context_processors.layout.build_nav", lambda _path: [])
+def test_base_menu_lists_only_sections_with_pages(rf: RequestFactory) -> None:
+    """Sections without a page yet (Predictions) are not linked."""
     html = render_base(rf)
-    assert "Open menu" not in html
-    assert "nav-drawer" not in html
-    assert "<nav" not in html
+    assert 'href="/rankings/"' in html
+    assert 'href="/leaderboards/"' in html
+    assert "Predictions" not in html
 
 
 @pytest.mark.django_db
