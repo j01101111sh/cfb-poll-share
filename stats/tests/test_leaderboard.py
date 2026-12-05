@@ -5,6 +5,12 @@ from pytest_django.fixtures import DjangoAssertNumQueries
 
 from stats.models import Classification, Season, StatDefinition, TeamSeason
 from stats.services.derived_team_stats import EXPRESSIONS, evaluate, input_keys
+from stats.services.game_totals import (
+    GAME_KEYS,
+    GAMES_KEY,
+    POINTS_AGAINST_KEY,
+    POINTS_FOR_KEY,
+)
 from stats.services.leaderboard import (
     MAX_PAGE_SIZE,
     PLAYER_GAMES_KEY,
@@ -239,10 +245,10 @@ def test_derived_team_stat_can_be_shown() -> None:
     assert page.rows[0].values[derived.key] == 400
 
 
-def test_derived_stat_with_no_stored_inputs_is_rejected() -> None:
-    """Points per game comes from game results, so it cannot be ranked yet."""
+def test_derived_stat_without_an_expression_is_rejected() -> None:
+    """A derived stat with no SQL expression cannot be ranked."""
     derived = StatDefinitionFactory.create(
-        key="team.points_per_game",
+        key="team.not_an_expression",
         is_derived=True,
         source_endpoint="",
         source_field="",
@@ -339,18 +345,39 @@ def test_sql_and_python_derivations_agree() -> None:
     """Every derived expression gives the same value in SQL and in Python."""
     season = SeasonFactory.create(year=YEAR)
     inputs = sorted({key for expr in EXPRESSIONS.values() for key in input_keys(expr)})
-    stored = {key: float(7 + 3 * index) for index, key in enumerate(inputs)}
+    stored = {
+        key: float(7 + 3 * index)
+        for index, key in enumerate(inputs)
+        if key not in GAME_KEYS
+    }
     team_season = _team_with(
         season, **{k.removeprefix("team."): v for k, v in stored.items()}
     )
+    # Two counted games: 31-10 at home and 17-24 away, so 48 for, 34 against.
+    GameFactory.create(
+        season=season,
+        home_team_season=team_season,
+        home_points=31,
+        away_points=10,
+        completed=True,
+    )
+    GameFactory.create(
+        season=season,
+        away_team_season=team_season,
+        home_points=24,
+        away_points=17,
+        completed=True,
+    )
+    stored |= {GAMES_KEY: 2.0, POINTS_FOR_KEY: 48.0, POINTS_AGAINST_KEY: 34.0}
     for key, expr in EXPRESSIONS.items():
         definition = _derived_definition(key)
         page = run_leaderboard(_team_query(definition))
         expected = evaluate(expr, stored)
         assert expected is not None
-        assert [r.entity_id for r in page.rows] == [team_season.pk]
-        assert page.rows[0].sort_value == pytest.approx(expected)
-        assert page.rows[0].values[key] == pytest.approx(expected)
+        # Game opponents are ranked too; look at the team that was set up.
+        row = next(r for r in page.rows if r.entity_id == team_season.pk)
+        assert row.sort_value == pytest.approx(expected)
+        assert row.values[key] == pytest.approx(expected)
 
 
 def test_qualifier_leaves_out_small_samples() -> None:
