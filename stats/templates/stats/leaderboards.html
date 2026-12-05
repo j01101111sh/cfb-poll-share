@@ -92,7 +92,7 @@
                                 <input type="hidden" name="board" value="{{ picker.save.board }}" />
                                 <input type="hidden" name="category" value="{{ picker.save.category }}" />
                                 <input type="hidden" name="cols" value="{{ picker.save.cols }}" />
-                                <input type="hidden" name="query" value="{{ picker.save.query }}" />
+                                {% for name, value in picker.save.filters %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
                                 <p class="text-sm text-ink-muted">
                                     {% if picker.save.using_saved %}
                                         You are seeing your saved default for this category.

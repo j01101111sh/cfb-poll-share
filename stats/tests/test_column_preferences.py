@@ -13,6 +13,7 @@ from stats.services.column_picker import MAX_COLUMNS
 from stats.services.column_preferences import (
     InvalidColumnPreferenceError,
     clear_columns,
+    return_query,
     save_columns,
     saved_columns,
 )
@@ -223,7 +224,6 @@ class TestView:
             "board": "team",
             "category": "efficiency",
             "cols": EFF.headline[1],
-            "query": "category=efficiency",
             "action": "save",
             **extra,
         }
@@ -257,12 +257,19 @@ class TestView:
                 "board": "team",
                 "category": "efficiency",
                 "cols": EFF.headline[1],
-                "query": "category=efficiency&season=2025",
+                "season": "2025",
+                "dir": "asc",
+                "division": "evil",
+                "stat": "team.off_ppa",
+                "minimum": "-5",
+                "next": "https://evil.example/",
                 "action": "save",
             },
         )
         assert response.status_code == 302
-        assert response["Location"] == "/leaderboards/?category=efficiency&season=2025"
+        assert response["Location"] == (
+            "/leaderboards/?category=efficiency&season=2025&stat=team.off_ppa&dir=asc"
+        )
         pref = LeaderboardColumnPreference.objects.get()
         assert pref.user_id == user_id
         assert pref.columns == [EFF.headline[1]]
@@ -293,11 +300,10 @@ class TestView:
                 "board": "//evil.example",
                 "category": "efficiency",
                 "cols": EFF.headline[0],
-                "query": "",
             },
         )
         assert response.status_code == 302
-        assert response["Location"] == "/leaderboards/"
+        assert response["Location"] == "/leaderboards/?category=efficiency"
         assert not LeaderboardColumnPreference.objects.exists()
 
     def test_get_is_not_allowed(self, client: Client) -> None:
@@ -320,3 +326,26 @@ class TestView:
         html = squash(client.get(page).content.decode())
         assert "Clear my default" in html
         assert "your saved default" in html
+
+
+def test_return_query_keeps_only_checked_settings() -> None:
+    """Bad values and unknown keys are dropped; good ones are rebuilt."""
+    posted = {
+        "category": "efficiency",
+        "season": "2025",
+        "position": "QB",
+        "conference": "x1",
+        "division": "fcs",
+        "stat": "team.off_ppa",
+        "dir": "sideways",
+        "minimum": "0",
+        "show_all": "on",
+        "next": "https://evil.example/",
+        "cols": "a,b",
+    }
+    assert return_query(posted) == (
+        "category=efficiency&season=2025&position=QB&division=fcs"
+        "&stat=team.off_ppa&minimum=0&show_all=on"
+    )
+    assert return_query({"category": "//evil.example/x y"}) == ""
+    assert return_query({}) == ""
