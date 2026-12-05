@@ -1,6 +1,6 @@
 # 0002. Static checks with ruff, strict ty and django-types
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Issue: #106 (E1-03)
 - Deciders: `j01101111sh`

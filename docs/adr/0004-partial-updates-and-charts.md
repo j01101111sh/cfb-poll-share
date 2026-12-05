@@ -1,6 +1,6 @@
 # 0004. Partial page updates with htmx 4, charts with Chart.js
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Issue: #113 (E1-10)
 - Deciders: `j01101111sh`
