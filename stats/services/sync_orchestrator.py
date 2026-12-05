@@ -13,7 +13,7 @@ from django.utils import timezone
 
 from stats.models import ApiCallLog, SyncRun
 from stats.services import quota_monitor
-from stats.services.cfbd_client import CfbdClient, build_client
+from stats.services.cfbd_client import ResponseSource, build_client
 from stats.services.data_quality import run_quality_checks
 from stats.services.sync_lock import sync_lock
 from stats.services.sync_registry import SyncContext, SyncRegistry, registry
@@ -31,10 +31,10 @@ class SyncCancelledError(Exception):
     """Staff asked for the run to stop; raised between resources."""
 
 
-type ClientFactory = Callable[[int], CfbdClient]
+type ClientFactory = Callable[[int], ResponseSource]
 
 
-def _default_client(run_id: int) -> CfbdClient:
+def _default_client(run_id: int) -> ResponseSource:
     """Build the real CFBD client, stamping its calls with ``run_id``."""
     return build_client(sync_run_id=run_id)
 
@@ -127,7 +127,9 @@ def _execute(
                 spec = sync_registry.get(name)
                 # Raises when the budget is at the pause threshold, so the run
                 # fails here and a later run resumes at this resource.
-                quota_monitor.ensure_budget(essential=spec.essential)
+                # Re-deriving reads the archive and makes no CFBD calls.
+                if run.kind != SyncRun.Kind.REDERIVE:
+                    quota_monitor.ensure_budget(essential=spec.essential)
                 result = spec.sync(context)
                 run.failed_resource = ""
                 run.rows_upserted += result.rows_upserted
@@ -154,7 +156,8 @@ def _execute(
     _save(run)
     logger.info("Sync run %s finished: %s", run.pk, run)
     _check_quality(run)
-    _snapshot_quota(run, client_factory)
+    if run.kind != SyncRun.Kind.REDERIVE:
+        _snapshot_quota(run, client_factory)
 
 
 def _raise_if_cancelled(run: SyncRun) -> None:

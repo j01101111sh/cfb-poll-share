@@ -191,6 +191,7 @@ Epic issue: [#95][E5] · Milestone: M1 Data
 | [E5-16] | Monitor quota with `/info` and enforce a budget guard | M | P0 | quota | [E5-02], [E5-12] |
 | [E5-17] | Add post-sync data quality checks | S | P2 |  | [E5-05], [E5-07] |
 | [E5-18] | Squash data model migrations into fresh initial migrations | S | P1 |  | [E5-05], [E5-06], [E5-10], [E5-11] |
+| [E5-19] | Archive raw CFBD responses (RawResponse) | M | P1 |  | [E5-02], [E5-12] |
 
 ### E6 Team & player stat leaderboards
 
@@ -369,7 +370,7 @@ dependencies come earlier in the list or in an earlier milestone.
 23. [E1-12] Add PR templates, issue forms and the ADR folder
 24. [E3-04] Harden security settings and audit dependencies
 
-**M1 Data** (25 issues)
+**M1 Data** (26 issues)
 
 1. [E4-02] Build login, logout and password flows
 2. [E4-03] Bootstrap the first admin from env or a setup screen
@@ -396,6 +397,7 @@ dependencies come earlier in the list or in an earlier milestone.
 23. [E4-08] Add profile settings and account deletion
 24. [E5-17] Add post-sync data quality checks
 25. [E5-18] Squash data model migrations into fresh initial migrations
+26. [E5-19] Archive raw CFBD responses (RawResponse)
 
 **M2 Leaderboards** (7 issues)
 
@@ -537,6 +539,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E5-16]: https://github.com/j01101111sh/cfb-poll-share/issues/150
 [E5-17]: https://github.com/j01101111sh/cfb-poll-share/issues/151
 [E5-18]: https://github.com/j01101111sh/cfb-poll-share/issues/268
+[E5-19]: https://github.com/j01101111sh/cfb-poll-share/issues/300
 [E6]: https://github.com/j01101111sh/cfb-poll-share/issues/96
 [E6-01]: https://github.com/j01101111sh/cfb-poll-share/issues/152
 [E6-02]: https://github.com/j01101111sh/cfb-poll-share/issues/153

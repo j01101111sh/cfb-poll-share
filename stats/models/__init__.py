@@ -14,6 +14,8 @@ from stats.models.player_season_stat import PlayerSeasonStat
 from stats.models.poll import Poll, PollType
 from stats.models.poll_entry import PollEntry
 from stats.models.quota_snapshot import QuotaSnapshot
+from stats.models.raw_body import RawBody
+from stats.models.raw_response import RawResponse
 from stats.models.season import Season
 from stats.models.stat_definition import (
     SampleBasis,
@@ -45,6 +47,8 @@ __all__ = [
     "PollEntry",
     "PollType",
     "QuotaSnapshot",
+    "RawBody",
+    "RawResponse",
     "SampleBasis",
     "Season",
     "SeasonType",
