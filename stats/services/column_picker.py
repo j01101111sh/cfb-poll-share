@@ -32,14 +32,14 @@ class ColumnChoice:
 class SavePanel:
     """The "save as my default" controls, shown to signed-in members only.
 
-    ``cols`` is what is on screen now, and ``query`` the page's own query
-    string, so the save returns to the same view.
+    ``cols`` is what is on screen now, and ``filters`` the board's other
+    settings, so the save returns to the same view.
     """
 
     board: str
     category: str
     cols: str
-    query: str
+    filters: tuple[tuple[str, str], ...]
     has_saved: bool
     using_saved: bool
 
