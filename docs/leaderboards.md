@@ -136,8 +136,9 @@ A signed-in member can keep their own column choice.
 - **Saving:** the Columns panel has "Save as my default", which saves the
   columns on screen now, and "Clear my default". Both POST to
   `stats:save-columns` (`/leaderboards/columns/`), which needs a login, acts on
-  the signed-in member only and redirects back to the board from the board name
-  and query string, never from a supplied URL.
+  the signed-in member only and redirects back to the board. The address is
+  rebuilt from the board name and the checked filter settings (`return_query`),
+  never copied from the request.
 - **Rules:** `stats/services/column_preferences.py` checks the board, category
   and keys (unknown keys are dropped, at most 6 are kept, none valid is refused).
   Anonymous visitors see no save controls and keep the URL-only behaviour.
