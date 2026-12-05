@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if config.pk %}
+        Edit {{ config.title }}
+    {% else %}
+        New ranking
+    {% endif %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6" data-ranking-builder>
+        <h1 class="text-2xl font-bold">
+            {% if config.pk %}
+                Edit ranking
+            {% else %}
+                New ranking
+            {% endif %}
+        </h1>
+        {% if templates %}
+            <nav aria-label="Start from a template" class="flex flex-col gap-2">
+                <p class="text-sm text-ink-muted">Start from a template:</p>
+                <ul class="flex flex-wrap gap-2">
+                    {% for template in templates %}
+                        <li>
+                            <a href="{% url 'rankings:new' %}?template={{ template.key }}"
+                               class="btn btn-secondary"
+                               title="{{ template.description }}">{{ template.title }}</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+        <form method="post"
+              id="builder-form"
+              class="flex flex-col gap-6"
+              hx-post="{% url 'rankings:preview' %}"
+              hx-trigger="input changed delay:500ms, change"
+              hx-target="#builder-preview"
+              hx-swap="innerHTML">
+            {% csrf_token %}
+            {# First in the form, so Enter in a field saves instead of removing a stat. #}
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="hidden"
+                    tabindex="-1"
+                    aria-hidden="true">Save</button>
+            {% if errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="options-title" class="flex flex-col gap-3">
+                <h2 id="options-title" class="text-xl font-semibold">Options</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for field in form %}
+                        <div class="flex flex-col gap-1">
+                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+            <section aria-labelledby="stats-title" class="flex flex-col gap-3">
+                <h2 id="stats-title" class="text-xl font-semibold">Stats and weights</h2>
+                <p class="text-sm text-ink-muted">Weights are relative: each stat's share is its weight divided by the total.</p>
+                <ul class="flex flex-col gap-2" id="component-rows">
+                    {% for row in rows %}
+                        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
+                            data-component-row>
+                            <input type="hidden" name="stat" value="{{ row.stat.key }}" />
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <p class="font-semibold">{{ row.stat.label }}</p>
+                                    <p class="text-xs text-ink-muted">
+                                        {{ row.stat.get_unit_display }} ·
+                                        {% if row.stat.higher_is_better %}
+                                            Higher is better
+                                        {% else %}
+                                            Lower is better
+                                        {% endif %}
+                                    </p>
+                                </div>
+                                <button type="submit"
+                                        name="remove_stat"
+                                        value="{{ row.stat.key }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        aria-label="Remove {{ row.stat.label }}">Remove</button>
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <input type="range"
+                                       min="1"
+                                       max="{{ max_weight }}"
+                                       step="1"
+                                       value="{{ row.raw_weight }}"
+                                       aria-label="{{ row.stat.label }} weight slider"
+                                       class="!min-h-tap flex-1 !px-0"
+                                       data-weight-slider />
+                                <input type="number"
+                                       name="weight"
+                                       min="{{ min_weight }}"
+                                       max="{{ max_weight }}"
+                                       step="any"
+                                       value="{{ row.raw_weight }}"
+                                       inputmode="decimal"
+                                       aria-label="{{ row.stat.label }} weight"
+                                       class="!w-24"
+                                       data-weight-number />
+                                <span class="w-14 text-right tabular-nums" data-weight-percent>
+                                    {% if row.percent is not None %}
+                                        {{ row.percent|floatformat:0 }}%
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </span>
+                            </div>
+                            {% if row.error %}<p class="text-sm text-danger">{{ row.error }}</p>{% endif %}
+                        </li>
+                    {% empty %}
+                        <li class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                            No stats yet. Pick some below.
+                        </li>
+                    {% endfor %}
+                </ul>
+                <details class="rounded-lg border border-line bg-surface" id="stat-picker">
+                    <summary class="flex min-h-tap cursor-pointer items-center px-3 font-semibold">Add a stat</summary>
+                    <div class="flex flex-col gap-3 p-3">
+                        <label for="stat-filter" class="text-sm font-semibold">Search stats</label>
+                        <input id="stat-filter"
+                               type="search"
+                               autocomplete="off"
+                               placeholder="Search stats"
+                               data-stat-filter />
+                        {% for group in groups %}
+                            <fieldset class="flex flex-col gap-1" data-stat-group>
+                                <legend class="py-1 text-sm font-semibold text-ink-muted">{{ group.label }}</legend>
+                                <ul class="flex flex-col gap-1">
+                                    {% for stat in group.stats %}
+                                        <li data-stat-option data-search-text="{{ stat.search_text }}">
+                                            <button type="submit"
+                                                    name="add_stat"
+                                                    value="{{ stat.key }}"
+                                                    formnovalidate
+                                                    class="btn btn-secondary w-full !justify-between text-left">
+                                                <span>{{ stat.label }}</span>
+                                                <span class="text-xs font-normal text-ink-muted">{{ stat.unit }} · {{ stat.direction }}</span>
+                                            </button>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </fieldset>
+                        {% endfor %}
+                        <p class="hidden text-sm text-ink-muted" data-stat-empty>No stats match.</p>
+                    </div>
+                </details>
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
+                {% if config.pk %}
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+        <section aria-labelledby="preview-title" class="flex flex-col gap-3">
+            <h2 id="preview-title" class="text-xl font-semibold">Top 25 preview</h2>
+            <div id="builder-preview" class="flex flex-col gap-3" aria-live="polite">
+                {% if preview %}
+                    {% include "rankings/builder_preview.html" %}
+
+                {% else %}
+                    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                        Add a stat to see the top 25.
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock content %}

@@ -1,0 +1,38 @@
+{% comment %}
+The builder's live top 25. Swapped into #builder-preview by htmx.
+
+Context: preview (rankings.services.builder.Preview).
+{% endcomment %}
+{% if preview.problem %}
+    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">{{ preview.problem }}</p>
+{% else %}
+    <p class="text-sm text-ink-muted">
+        {{ preview.season }} season · {{ preview.team_count }} team{{ preview.team_count|pluralize }} ranked
+        {% if preview.excluded_count %}· {{ preview.excluded_count }} left out for missing values{% endif %}
+    </p>
+    {% if preview.warnings %}
+        <ul class="flex flex-col gap-1" aria-label="Warnings">
+            {% for message in preview.warnings %}
+                <li class="rounded-md border border-line bg-surface-muted px-3 py-2 text-sm text-warning">{{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    {% if preview.rows %}
+        <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+            {% for row in preview.rows %}
+                <li class="flex min-h-tap items-center gap-3 px-3 py-1">
+                    <span class="w-8 text-right font-semibold tabular-nums">{{ row.rank }}</span>
+                    <span class="flex-1">
+                        {{ row.school }}
+                        {% if row.imputed %}<span class="text-xs text-ink-muted" title="Some stats were filled in">*</span>{% endif %}
+                    </span>
+                    <span class="tabular-nums text-ink-muted">{{ row.composite|floatformat:2 }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+    {% else %}
+        <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+            No teams have data for these stats in this season yet.
+        </p>
+    {% endif %}
+{% endif %}

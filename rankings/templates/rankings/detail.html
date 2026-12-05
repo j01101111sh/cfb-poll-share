@@ -72,6 +72,9 @@
             </ul>
         </section>
         <div class="flex flex-wrap gap-2">
+            {% if is_owner %}
+                <a href="{% url 'rankings:edit' config.slug %}" class="btn btn-primary">Edit this ranking</a>
+            {% endif %}
             {% if not is_owner %}
                 <form method="post" action="{% url 'rankings:fork' config.slug %}">
                     {% csrf_token %}

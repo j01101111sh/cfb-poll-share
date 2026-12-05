@@ -5,8 +5,9 @@
 {% endblock title %}
 {% block content %}
     <div class="flex flex-col gap-4">
-        <section class="flex flex-col gap-2">
+        <section class="flex flex-col items-start gap-2">
             <h1 class="text-2xl font-bold">Rankings</h1>
+            <a href="{% url 'rankings:new' %}" class="btn btn-primary">New ranking</a>
             <p class="max-w-prose text-ink-muted">
                 Rankings that members shared with everyone on this instance. Open one to see its recipe, or fork it to build on it.
             </p>
