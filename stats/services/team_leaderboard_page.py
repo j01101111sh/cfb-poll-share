@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from django import forms
 from django.core.paginator import Page, Paginator
 from django.db.models import Exists, OuterRef
+from django.urls import reverse
 
 from core.services.tables import Column, SortDirection, Table, build_table
 from stats.forms.team_leaderboard_filters import ALL, TeamLeaderboardFilterForm
@@ -79,9 +80,23 @@ class TeamLeaderboardView:
     total: int
     reset_href: str
     qualifier_note: str = ""
+    title: str = "Team leaderboards"
+    noun: str = "team"
+    empty_title: str = "No team stats yet"
+    entity_links: tuple[TabLink, ...] = ()
 
 
-def _int(value: str | None) -> int | None:
+def _entity_links() -> tuple[TabLink, ...]:
+    """Return the links between the team and player boards; teams are current."""
+    return (
+        TabLink(label="Teams", href=reverse("stats:leaderboards"), current=True),
+        TabLink(
+            label="Players", href=reverse("stats:player-leaderboards"), current=False
+        ),
+    )
+
+
+def parse_int(value: str | None) -> int | None:
     """Parse ``value`` as an int, or None when it is missing or not a number."""
     try:
         return int(value) if value is not None and value != "" else None
@@ -89,7 +104,7 @@ def _int(value: str | None) -> int | None:
         return None
 
 
-def _href(params: Params, **changes: str | None) -> str:
+def build_href(params: Params, **changes: str | None) -> str:
     """Return a query-only link: ``params`` with ``changes`` applied.
 
     A change of None removes the parameter. Page is dropped unless it is
@@ -118,16 +133,16 @@ def _seasons() -> list[int]:
     )
 
 
-def _choose_season(raw: str | None, seasons: list[int]) -> int | None:
+def choose_season(raw: str | None, seasons: list[int]) -> int | None:
     """Pick the requested season, else the current one, else the newest."""
-    requested = _int(raw)
+    requested = parse_int(raw)
     if requested in seasons:
         return requested
     current = current_season()
     return current if current in seasons else (seasons[0] if seasons else None)
 
 
-def _conferences(season: int, division: str) -> list[Conference]:
+def conferences_for(season: int, division: str) -> list[Conference]:
     """Return the conferences with teams in ``season`` and ``division``."""
     teams = Conference.objects.filter(team_seasons__season_id=season)
     if division != ALL:
@@ -143,7 +158,7 @@ def _definitions(tab: LeaderboardTab) -> dict[str, StatDefinition]:
     return {d.key: d for d in found}
 
 
-def _direction(raw: str | None) -> SortDirection | None:
+def parse_direction(raw: str | None) -> SortDirection | None:
     """Map ``?dir=asc|desc`` to a sort direction."""
     if raw == "asc":
         return "ascending"
@@ -158,12 +173,12 @@ def _column_order(tab: LeaderboardTab, sort_key: str, known: set[str]) -> list[s
     return [sort_key, *(k for k in keys if k != sort_key)]
 
 
-def _sort_href(params: Params, key: str, page: LeaderboardPage) -> str:
+def sort_href(params: Params, key: str, page: LeaderboardPage) -> str:
     """Return the link that sorts by ``key``, toggling when it is the sort stat."""
     if key != page.sort_stat.key:
-        return _href(params, stat=key, dir=None)
+        return build_href(params, stat=key, dir=None)
     flipped = "asc" if page.direction == "descending" else "desc"
-    return _href(params, stat=key, dir=flipped)
+    return build_href(params, stat=key, dir=flipped)
 
 
 def _build_table(
@@ -182,7 +197,7 @@ def _build_table(
             Column(
                 label=definitions[key].short_label,
                 numeric=True,
-                sort_href=_sort_href(params, key, page),
+                sort_href=sort_href(params, key, page),
                 sort_direction=page.direction if key == page.sort_stat.key else None,
             )
             for key in primary
@@ -215,7 +230,7 @@ def _build_table(
     )
 
 
-def _scaled_default(definition: StatDefinition, season: int) -> int | None:
+def scaled_default(definition: StatDefinition, season: int) -> int | None:
     """Return the stat's default minimum scaled to the games played so far."""
     default = definition.default_qualifier_minimum
     if default is None:
@@ -223,7 +238,7 @@ def _scaled_default(definition: StatDefinition, season: int) -> int | None:
     return scaled_minimum(default, season_progress(season))
 
 
-def _set_choices(
+def set_choices(
     form: TeamLeaderboardFilterForm, name: str, choices: list[tuple[str, str]]
 ) -> None:
     """Set the choices of the form's ChoiceField ``name``."""
@@ -259,14 +274,14 @@ def _build_form(
             "show_all": show_all,
         }
     )
-    _set_choices(form, "season", [(str(y), str(y)) for y in seasons])
-    _set_choices(
+    set_choices(form, "season", [(str(y), str(y)) for y in seasons])
+    set_choices(
         form,
         "conference",
         [("", "All conferences"), *((str(c.pk), c.name) for c in conferences)],
     )
-    _set_choices(form, "division", list(DIVISIONS))
-    _set_choices(
+    set_choices(form, "division", list(DIVISIONS))
+    set_choices(
         form,
         "stat",
         [(k, definitions[k].label) for k in tab.stat_keys if k in definitions],
@@ -277,7 +292,7 @@ def _build_form(
     else:
         field = form.fields["minimum"]
         field.label = f"Minimum {sort_stat.sample_basis.replace('_', ' ')}"
-        scaled = _scaled_default(sort_stat, season)
+        scaled = scaled_default(sort_stat, season)
         if scaled is not None:
             field.widget.attrs["placeholder"] = str(scaled)
     return form
@@ -288,19 +303,19 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
     tab = get_tab(params.get("category"))
     definitions = _definitions(tab)
     seasons = _seasons()
-    season = _choose_season(params.get("season"), seasons)
+    season = choose_season(params.get("season"), seasons)
     division = params.get("division")
     if division not in {value for value, _ in DIVISIONS}:
         division = DEFAULT_DIVISION
-    conferences = _conferences(season, division) if season is not None else []
+    conferences = conferences_for(season, division) if season is not None else []
     conference = next(
-        (c for c in conferences if c.pk == _int(params.get("conference"))), None
+        (c for c in conferences if c.pk == parse_int(params.get("conference"))), None
     )
     sort_key = params.get("stat") or ""
     if sort_key not in definitions:
         # Fall back to the tab's first headline stat that is defined.
         sort_key = next((k for k in tab.stat_keys if k in definitions), "")
-    minimum = _int(params.get("minimum"))
+    minimum = parse_int(params.get("minimum"))
     if minimum is not None and minimum < 0:
         minimum = None
     show_all = params.get("show_all") in {"on", "1", "true"}
@@ -325,12 +340,13 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
     tabs = tuple(
         TabLink(
             label=t.label,
-            href=_href(params, category=t.slug, stat=None, dir=None),
+            href=build_href(params, category=t.slug, stat=None, dir=None),
             current=t.slug == tab.slug,
         )
         for t in TABS
     )
-    reset = _href({}, category=tab.slug)
+    reset = build_href({}, category=tab.slug)
+    entity_links = _entity_links()
     if season is None or not sort_key:
         return TeamLeaderboardView(
             tabs=tabs,
@@ -340,6 +356,7 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
             sort_label="",
             total=0,
             reset_href=reset,
+            entity_links=entity_links,
         )
 
     page = _run(
@@ -355,18 +372,21 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
         sort_label=page.sort_stat.label,
         total=page.total,
         reset_href=reset,
-        qualifier_note=_note(qualifier, show_all),
+        qualifier_note=describe_qualifier(qualifier, show_all),
+        entity_links=entity_links,
     )
 
 
-def _note(qualifier: ResolvedQualifier | None, show_all: bool) -> str:
+def describe_qualifier(
+    qualifier: ResolvedQualifier | None, show_all: bool, noun: str = "team"
+) -> str:
     """Describe the minimum sample in force, or return an empty string."""
     if qualifier is None:
         return ""
     basis = qualifier.basis.replace("_", " ")
     if show_all:
-        return f"Teams below {qualifier.minimum} {basis} are listed last and unranked."
-    return f"Only teams with at least {qualifier.minimum} {basis} are ranked."
+        return f"{noun.capitalize()}s below {qualifier.minimum} {basis} are listed last and unranked."
+    return f"Only {noun}s with at least {qualifier.minimum} {basis} are ranked."
 
 
 def _run(
@@ -391,8 +411,8 @@ def _run(
         ),
         qualifier=qualifier.qualifier if qualifier else None,
         include_unqualified=show_all,
-        direction=_direction(params.get("dir")),
-        page=max(1, _int(params.get("page")) or 1),
+        direction=parse_direction(params.get("dir")),
+        page=max(1, parse_int(params.get("page")) or 1),
         page_size=PAGE_SIZE,
     )
     result = cached_leaderboard(query)

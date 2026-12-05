@@ -103,3 +103,144 @@ DEFAULT_TAB = TABS[0]
 def get_tab(slug: str | None) -> LeaderboardTab:
     """Return the tab with ``slug``, or the first tab when it is unknown."""
     return next((tab for tab in TABS if tab.slug == slug), DEFAULT_TAB)
+
+
+PLAYER_TABS: tuple[LeaderboardTab, ...] = (
+    LeaderboardTab(
+        slug="passing",
+        label="Passing",
+        headline=(
+            "player.passing_yards",
+            "player.passing_tds",
+            "player.passing_completion_pct",
+            "player.passing_yards_per_attempt",
+        ),
+        more=(
+            "player.passing_attempts",
+            "player.passing_completions",
+            "player.passing_interceptions",
+        ),
+    ),
+    LeaderboardTab(
+        slug="rushing",
+        label="Rushing",
+        headline=(
+            "player.rushing_yards",
+            "player.rushing_tds",
+            "player.rushing_yards_per_carry",
+            "player.rushing_carries",
+        ),
+        more=("player.rushing_long",),
+    ),
+    LeaderboardTab(
+        slug="receiving",
+        label="Receiving",
+        headline=(
+            "player.receiving_yards",
+            "player.receiving_receptions",
+            "player.receiving_tds",
+            "player.receiving_yards_per_reception",
+        ),
+        more=("player.receiving_long",),
+    ),
+    LeaderboardTab(
+        slug="defense",
+        label="Defense",
+        headline=(
+            "player.tackles",
+            "player.sacks",
+            "player.tackles_for_loss",
+            "player.interceptions",
+        ),
+        more=(
+            "player.solo_tackles",
+            "player.qb_hurries",
+            "player.passes_defended",
+            "player.defensive_tds",
+            "player.fumbles_recovered",
+            "player.interception_return_yards",
+            "player.interception_return_tds",
+        ),
+    ),
+    LeaderboardTab(
+        slug="kicking",
+        label="Kicking",
+        headline=(
+            "player.field_goals_made",
+            "player.field_goal_pct",
+            "player.kicking_points",
+            "player.extra_points_made",
+        ),
+        more=(
+            "player.field_goals_attempted",
+            "player.field_goal_long",
+            "player.extra_points_attempted",
+        ),
+    ),
+    LeaderboardTab(
+        slug="punting",
+        label="Punting",
+        headline=(
+            "player.yards_per_punt",
+            "player.punts",
+            "player.punting_yards",
+            "player.punts_inside_20",
+        ),
+        more=("player.punting_long", "player.punt_touchbacks"),
+    ),
+    LeaderboardTab(
+        slug="returns",
+        label="Returns",
+        headline=(
+            "player.kick_return_yards",
+            "player.kick_return_average",
+            "player.punt_return_yards",
+            "player.punt_return_average",
+        ),
+        more=(
+            "player.kick_returns",
+            "player.punt_returns",
+            "player.kick_return_tds",
+            "player.punt_return_tds",
+        ),
+    ),
+)
+
+# The tab a position starts on when the URL names none, so a quarterback sees
+# passing stats first. CFBD position codes; anything else starts on passing.
+POSITION_TABS: dict[str, str] = {
+    "QB": "passing",
+    "RB": "rushing",
+    "FB": "rushing",
+    "WR": "receiving",
+    "TE": "receiving",
+    "DL": "defense",
+    "DE": "defense",
+    "DT": "defense",
+    "NT": "defense",
+    "EDGE": "defense",
+    "LB": "defense",
+    "ILB": "defense",
+    "OLB": "defense",
+    "DB": "defense",
+    "CB": "defense",
+    "S": "defense",
+    "FS": "defense",
+    "SS": "defense",
+    "K": "kicking",
+    "PK": "kicking",
+    "P": "punting",
+    "KR": "returns",
+    "PR": "returns",
+}
+
+
+def get_player_tab(slug: str | None, position: str | None = None) -> LeaderboardTab:
+    """Return the player tab for ``slug``, else the one ``position`` starts on.
+
+    An unknown or missing slug with no known position gives the first tab.
+    """
+    by_slug = {tab.slug: tab for tab in PLAYER_TABS}
+    if slug in by_slug:
+        return by_slug[str(slug)]
+    return by_slug.get(POSITION_TABS.get(position or "", ""), PLAYER_TABS[0])
