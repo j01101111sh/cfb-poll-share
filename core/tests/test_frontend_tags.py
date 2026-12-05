@@ -53,7 +53,7 @@ def test_frontend_entry_output_has_no_inline_code() -> None:
         '{% frontend_entry "frontend/src/styles/main.css" %}'
         '{% frontend_entry "frontend/src/main.ts" %}'
     )
-    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.S)
+    scripts = re.findall(r"<script\b([^>]*)>(.*?)</script>", html, flags=re.S | re.I)
     assert scripts
     assert all('src="' in attrs and body == "" for attrs, body in scripts)
     assert "<style" not in html
