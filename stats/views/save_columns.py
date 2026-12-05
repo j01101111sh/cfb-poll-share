@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
 from stats.models import LeaderboardBoard
@@ -54,4 +55,12 @@ class SaveColumnsView(LoginRequiredMixin, View):
         )
         target = reverse(url_name or "stats:leaderboards")
         query = request.POST.get("query", "")
-        return HttpResponseRedirect(f"{target}?{query}" if query else target)
+        destination = f"{target}?{query}" if query else target
+        # The path is fixed above, but check the whole address stays on this site.
+        if not url_has_allowed_host_and_scheme(
+            destination,
+            allowed_hosts={request.get_host()},
+            require_https=request.is_secure(),
+        ):
+            destination = target
+        return HttpResponseRedirect(destination)
