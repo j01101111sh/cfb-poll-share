@@ -6,6 +6,7 @@ over a saved default (see ``column_picker``).
 """
 
 import logging
+import re
 from collections.abc import Mapping
 from urllib.parse import urlencode
 
@@ -110,12 +111,53 @@ def save_panel(
     """Return the save controls for a signed-in viewer, else None."""
     if _member(viewer) is None:
         return None
-    query = urlencode({k: v for k, v in params.items() if v and k != "page"})
+    filters = tuple((k, params[k]) for k in RETURN_KEYS if params.get(k, "") != "")
     return SavePanel(
         board=board,
         category=category,
         cols=",".join(columns.shown),
-        query=query,
+        filters=filters,
         has_saved=has_saved,
         using_saved=columns.using_saved,
     )
+
+
+# Board settings that survive a save, in the order they go back in the address.
+RETURN_KEYS = (
+    "category",
+    "season",
+    "position",
+    "conference",
+    "division",
+    "stat",
+    "dir",
+    "minimum",
+    "show_all",
+)
+_NUMBER = re.compile(r"\d{1,9}")
+_WORD = re.compile(r"[A-Za-z0-9_.-]{1,60}")
+_CHOICES = {"dir": {"asc", "desc"}, "division": {"fbs", "fcs", "all"}}
+
+
+def return_query(posted: Mapping[str, str]) -> str:
+    """Rebuild the board's query string from the posted settings.
+
+    Each value is checked on its own (a number, a short word, or one of a fixed
+    set) and anything else is dropped, so the address a save returns to is built
+    here rather than copied from the request.
+    """
+    pairs: list[tuple[str, str]] = []
+    for key in RETURN_KEYS:
+        value = posted.get(key, "")
+        if key in _CHOICES:
+            if value in _CHOICES[key]:
+                pairs.append((key, value))
+        elif key == "show_all":
+            if value == "on":
+                pairs.append((key, "on"))
+        elif key in {"season", "conference", "minimum"}:
+            if match := _NUMBER.fullmatch(value):
+                pairs.append((key, str(int(match.group()))))
+        elif match := _WORD.fullmatch(value):
+            pairs.append((key, match.group()))
+    return urlencode(pairs)
