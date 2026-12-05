@@ -65,7 +65,7 @@ def test_base_head_is_mobile_ready(ui_kit_html: str) -> None:
 def test_base_has_no_inline_script_or_style(ui_kit_html: str) -> None:
     """Nothing in the layout needs the CSP nonce: no inline code or styles."""
     scripts = re.findall(
-        r"<script\b([^>]*)>(.*?)</script>", ui_kit_html, flags=re.S | re.I
+        r"<script\b([^>]*)>(.*?)</script\s*>", ui_kit_html, flags=re.S | re.I
     )
     assert scripts
     assert all('src="' in attrs and body == "" for attrs, body in scripts)

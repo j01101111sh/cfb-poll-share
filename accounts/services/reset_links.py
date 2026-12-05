@@ -1,6 +1,6 @@
 """Issue and redeem single-use password reset links."""
 
-import hmac
+import hashlib
 import logging
 import secrets
 from collections.abc import Callable
@@ -27,15 +27,8 @@ class IssuedLink:
 
 
 def hash_token(token: str) -> str:
-    """Return the keyed digest that stands in for ``token`` in the database.
-
-    The token is 256 random bits from ``secrets``, not a user-chosen password,
-    so a fast hash is safe. HMAC-SHA256 keyed with ``SECRET_KEY`` also means a
-    leaked database cannot be used to check guesses offline. Rotating the key
-    invalidates outstanding links, which expire quickly anyway.
-    """
-    key = settings.SECRET_KEY.encode()
-    return hmac.new(key, token.encode(), "sha256").hexdigest()
+    """Return the SHA-256 hex digest that stands in for ``token`` in the database."""
+    return hashlib.sha256(token.encode()).hexdigest()
 
 
 def issue_reset_link(user: User, *, created_by: User | None = None) -> IssuedLink:
