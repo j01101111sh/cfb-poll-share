@@ -124,8 +124,34 @@
                         No polls are stored for {{ results.season }} yet, so there is nothing to compare with.
                     </p>
                 {% endif %}
+                {% if results.as_of %}
+                    <p class="text-sm text-ink-muted">
+                        Ranked as of {{ results.as_of.week_label }}, using only games played before
+                        {% if results.as_of.cutoff %}
+                            {{ results.as_of.cutoff|date:"M j, Y" }}
+                        {% else %}
+                            that week
+                        {% endif %}
+                        ({{ results.as_of.games_counted }} game{{ results.as_of.games_counted|pluralize }} counted).
+                    </p>
+                    {% if results.as_of.cutoff is None %}
+                        <p class="text-sm text-warning">No game this week has a start date, so there is nothing to rank as of this week.</p>
+                    {% elif not results.as_of.has_games %}
+                        <p class="text-sm text-warning">
+                            No games with box scores were played before this week yet, so no team can be ranked.
+                        </p>
+                    {% endif %}
+                    {% if results.as_of.unavailable %}
+                        <p class="text-sm text-warning">
+                            Not available as of a past week, so left out of this ranking:
+                            {{ results.as_of.unavailable|join:", " }}. Season stats are never used for an earlier week.
+                        </p>
+                    {% endif %}
+                {% else %}
+                    <p class="text-sm text-ink-muted">Ranked on season-to-date stats.</p>
+                {% endif %}
                 <p class="text-sm text-ink-muted">
-                    Ranked on season-to-date stats. ▲3 means this ranking puts a team 3 places above the poll, ▼5 five places below, and NR means the poll did not rank it.
+                    ▲3 means this ranking puts a team 3 places above the poll, ▼5 five places below, and NR means the poll did not rank it.
                 </p>
                 {% for warning in results.warnings %}<p class="text-sm text-warning">{{ warning }}</p>{% endfor %}
                 {% if results.excluded_count %}

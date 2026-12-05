@@ -12,7 +12,13 @@ from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
 from rankings.models import RankingConfig, Visibility
-from rankings.tests.support_results import SEASON, build_ranking
+from rankings.tests.support_results import (
+    GAME_LEVEL_KEYS,
+    SEASON,
+    add_game,
+    build_ranking,
+    week_start,
+)
 from stats.models import PollEntry, PollType
 from stats.tests.factories import PollEntryFactory, PollFactory
 
@@ -64,9 +70,21 @@ def test_owner_sees_table_bars_and_deltas(client: Client) -> None:
 
 
 def test_week_selector_changes_the_poll(client: Client) -> None:
-    """Choosing an earlier week compares with that week's poll."""
-    fixture = build_ranking()
-    for week, rank in ((1, 3), (2, 1)):
+    """Choosing an earlier week compares with that week's poll, as of that week."""
+    fixture = build_ranking(keys=GAME_LEVEL_KEYS)
+    add_game(
+        fixture,
+        1,
+        week_start(1),
+        {"Alpha": (500, 0), "Bravo": (400, 1), "Charlie": (300, 2)},
+    )
+    add_game(
+        fixture,
+        2,
+        week_start(2),
+        {"Alpha": (100, 3), "Bravo": (400, 1), "Charlie": (600, 0)},
+    )
+    for week, rank in ((2, 3), (3, 1)):
         poll = PollFactory.create(season_id=SEASON, poll_type=PollType.AP, week=week)
         PollEntryFactory.create(
             poll=poll, team_season=fixture.teams["Alpha"], rank=rank
@@ -76,11 +94,13 @@ def test_week_selector_changes_the_poll(client: Client) -> None:
         squash(client.get(_url(fixture.config)).content.decode())
     )
     assert "same place as the poll's #1" in default
+    assert "Ranked on season-to-date stats." in default
     earlier = html_lib.unescape(
-        squash(client.get(_url(fixture.config, week="regular-1")).content.decode())
+        squash(client.get(_url(fixture.config, week="regular-2")).content.decode())
     )
     assert "2 places above the poll's #3" in earlier
-    assert '<option value="regular-1" selected>' in earlier.replace("\n", "")
+    assert "Ranked as of Week 2" in earlier
+    assert '<option value="regular-2" selected>' in earlier.replace("\n", "")
 
 
 def test_partial_returns_only_the_results(client: Client) -> None:
@@ -153,3 +173,20 @@ def test_page_never_changes_poll_data(client: Client) -> None:
     _login(client, fixture.config.owner)  # ty: ignore[invalid-argument-type]  # factory owner is set
     client.get(_url(fixture.config))
     assert PollEntry.objects.count() == before
+
+
+def test_as_of_page_names_unavailable_stats_and_empty_weeks(client: Client) -> None:
+    """A past week says it is as-of, lists stats it cannot use, and warns when empty."""
+    fixture = build_ranking()  # stats with no box-score source
+    for week in (2, 3):
+        PollFactory.create(season_id=SEASON, poll_type=PollType.AP, week=week)
+    add_game(fixture, 2, week_start(2), {"Alpha": (1.0, 1.0)})
+    _login(client, fixture.config.owner)  # ty: ignore[invalid-argument-type]  # factory owner is set
+    page = html_lib.unescape(
+        squash(client.get(_url(fixture.config, week="regular-2")).content.decode())
+    )
+    assert "Ranked as of Week 2" in page
+    assert "Not available as of a past week" in page
+    assert "Points" in page
+    assert "Allowed" in page
+    assert "No games with box scores were played before this week" in page

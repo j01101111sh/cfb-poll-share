@@ -88,7 +88,7 @@ def cache_key(config_hash: str, season: int, sync_run_id: int | None) -> str:
     return f"ranking:v{CACHE_KEY_VERSION}:{config_hash}:{season}:{run}"
 
 
-def _cohort_filter(config: RankingConfig) -> Q:
+def cohort_filter(config: RankingConfig) -> Q:
     """Return the team season filter that selects the config's cohort."""
     if config.cohort == Cohort.CONFERENCE:
         return Q(team_season__conference_id=config.conference_id)
@@ -113,7 +113,7 @@ def build_matrix(
         stored_keys |= input_keys(expression) if expression else {key}
     rows = (
         TeamSeasonStat.objects.filter(
-            _cohort_filter(config),
+            cohort_filter(config),
             team_season__season_id=season,
             stat_definition__key__in=stored_keys,
         )
@@ -150,9 +150,9 @@ def score_components(
     return score_teams(matrix, components, options, stat_info)
 
 
-def score_config(config: RankingConfig, season: int) -> ScoringResult:
-    """Score ``config`` against the warehouse for ``season``, with no caching."""
-    components = [
+def config_components(config: RankingConfig) -> list[ScoringComponent]:
+    """Return the config's saved components in the shape the engine scores."""
+    return [
         ScoringComponent(
             key=row.stat.key,
             weight=row.weight,
@@ -160,7 +160,11 @@ def score_config(config: RankingConfig, season: int) -> ScoringResult:
         )
         for row in config.components.select_related("stat")
     ]
-    return score_components(config, season, components)
+
+
+def score_config(config: RankingConfig, season: int) -> ScoringResult:
+    """Score ``config`` against the warehouse for ``season``, with no caching."""
+    return score_components(config, season, config_components(config))
 
 
 def compute_ranking(
