@@ -1,6 +1,6 @@
 # 0001. Build the frontend with Vite
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-03
 - Issue: #111 (E1-08)
 - Deciders: `j01101111sh`
