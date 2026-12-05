@@ -4,6 +4,7 @@ import pytest
 from django.http import QueryDict
 from django.test import Client
 
+from core.tests.support.layout import squash
 from stats.models import StatEntity
 from stats.services.column_picker import (
     DEFAULT_COLUMNS,
@@ -152,7 +153,7 @@ class TestPage:
             "/leaderboards/",
             {"category": "efficiency", "cols": [keys[1], keys[3]]},
         )
-        html = response.content.decode()
+        html = squash(response.content.decode())
         assert response.status_code == 200
         assert "Columns (custom)" in html
         assert f'value="{keys[3]}"' in html
