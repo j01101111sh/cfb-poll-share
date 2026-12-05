@@ -106,6 +106,23 @@ sits above the category tabs on both pages.
 - **Budget:** a test builds a full FBS season (134 teams, 110 stats each) and
   asserts an uncached `/leaderboards/` request takes under 300 ms.
 
+## Column picker (E6-06)
+
+Both boards have a "Columns" panel (`stats/services/column_picker.py`).
+
+- **URL state:** `cols` is a comma list of stat keys in display order. The panel's
+  checkboxes send `cols` once per box; `stats/views/query_params.py` joins them.
+  Nothing is stored per user, so a view is shared by sharing its URL.
+- **What it picks:** the stats shown in each row (at most 6). The sorted stat is
+  always first. The category's other stats stay in the row's drawer.
+- **Defaults:** with no valid `cols`, each category shows its sort stat and the
+  next two stats of its list (its headline stats), so passing shows passing
+  yards, touchdowns and completion percentage.
+- **Links:** sort links, pagination and the filter bar keep `cols`. Changing
+  category drops it, because the stats differ. "Default columns" clears it.
+- **Bad values:** unknown keys are ignored, and a list with no valid key is the
+  default.
+
 ## Minimum samples (E6-02)
 
 `stats/services/qualifiers.py` turns a stat's `sample_basis` and

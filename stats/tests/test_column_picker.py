@@ -1,0 +1,159 @@
+"""Tests for column choice: parsing, defaults, URL round trips and the page."""
+
+import pytest
+from django.http import QueryDict
+from django.test import Client
+
+from core.tests.support.layout import squash
+from stats.models import StatEntity
+from stats.services.column_picker import (
+    DEFAULT_COLUMNS,
+    MAX_COLUMNS,
+    choose_columns,
+    parse_columns,
+)
+from stats.services.leaderboard_tabs import TABS
+from stats.services.team_leaderboard_page import build_team_leaderboard
+from stats.tests.factories import (
+    SeasonFactory,
+    StatDefinitionFactory,
+    TeamFactory,
+    TeamSeasonFactory,
+    TeamSeasonStatFactory,
+)
+from stats.views.query_params import flatten_query
+
+AVAILABLE = ["a", "b", "c", "d", "e", "f", "g", "h"]
+
+
+def test_parse_columns_drops_blanks_and_duplicates() -> None:
+    """Whitespace, empty parts and repeats vanish; order is kept."""
+    assert parse_columns(" b, a,,b ,c") == ["b", "a", "c"]
+    assert parse_columns(None) == []
+    assert parse_columns("") == []
+
+
+def test_default_columns_are_the_sort_stat_and_the_next_stats() -> None:
+    """Nothing chosen: the sort stat first, then the category's order."""
+    assert choose_columns(None, AVAILABLE, "c") == (["c", "a", "b"], False)
+    assert len(choose_columns("", AVAILABLE, "a")[0]) == DEFAULT_COLUMNS
+
+
+def test_chosen_columns_keep_order_and_put_the_sort_stat_first() -> None:
+    """The sort stat leads; the rest follow the order the URL gave."""
+    cols, custom = choose_columns("e,d,a", AVAILABLE, "b")
+    assert cols == ["b", "e", "d", "a"]
+    assert custom
+
+
+def test_unknown_columns_are_ignored_and_all_unknown_means_default() -> None:
+    """Hand-edited keys never error; a list with no valid key is the default."""
+    assert choose_columns("zzz,c", AVAILABLE, "a") == (["a", "c"], True)
+    assert choose_columns("zzz", AVAILABLE, "a") == (["a", "b", "c"], False)
+
+
+def test_column_count_is_capped() -> None:
+    """More than the maximum are cut off after the first ones."""
+    cols, _ = choose_columns(",".join(AVAILABLE), AVAILABLE, "a")
+    assert len(cols) == MAX_COLUMNS
+    assert cols[0] == "a"
+
+
+def test_checkboxes_join_into_the_comma_list() -> None:
+    """Repeated ``cols`` values flatten to the URL form; other keys keep the last."""
+    query = QueryDict("cols=a&cols=b&season=2024&season=2025")
+    assert flatten_query(query) == {"cols": "a,b", "season": "2025"}
+    assert flatten_query(QueryDict("")) == {}
+
+
+def test_every_category_default_has_its_sort_stat_and_two_more() -> None:
+    """Each tab's default is a full set of DEFAULT_COLUMNS stats."""
+    for tab in TABS:
+        cols, custom = choose_columns(None, list(tab.stat_keys), tab.headline[0])
+        assert cols == list(tab.headline[:DEFAULT_COLUMNS])
+        assert not custom
+
+
+@pytest.mark.django_db
+class TestPage:
+    """The picker on the team board."""
+
+    def _data(self) -> None:
+        """Create two teams with the four efficiency headline stats."""
+        season = SeasonFactory.create(year=2025)
+        stats = [
+            StatDefinitionFactory.create(
+                key=key,
+                entity=StatEntity.TEAM,
+                source_field=key,
+                short_label=key[-5:],
+                label=f"Label {key}",
+            )
+            for key in TABS[3].headline
+        ]
+        for i, school in enumerate(["Alpha", "Bravo"]):
+            ts = TeamSeasonFactory.create(
+                season=season, team=TeamFactory.create(school=school)
+            )
+            for stat in stats:
+                TeamSeasonStatFactory.create(
+                    team_season=ts, stat_definition=stat, value=10 - i
+                )
+
+    def test_default_shows_three_stats_and_no_custom_flag(self) -> None:
+        """The default row has the first three stats; the fourth is in the drawer."""
+        self._data()
+        board = build_team_leaderboard({"category": "efficiency"})
+        assert board.table is not None
+        assert len(board.table.primary_columns) == 2 + 3
+        assert board.column_picker is not None
+        assert not board.column_picker.customised
+        assert [c.checked for c in board.column_picker.choices] == [
+            True,
+            True,
+            True,
+            False,
+        ]
+
+    def test_chosen_columns_replace_the_row_stats(self) -> None:
+        """Choosing the last stat shows it in the row and drops the third."""
+        self._data()
+        last = TABS[3].headline[3]
+        board = build_team_leaderboard({"category": "efficiency", "cols": last})
+        assert board.table is not None
+        labels = [c.label for c in board.table.primary_columns]
+        assert labels[2:] == [TABS[3].headline[0][-5:], last[-5:]]
+        assert board.column_picker is not None
+        assert board.column_picker.customised
+        assert board.form.initial["cols"] == f"{TABS[3].headline[0]},{last}"
+
+    def test_links_keep_columns_but_a_new_tab_drops_them(self) -> None:
+        """Sort links keep ``cols``; tab links and the reset link do not."""
+        self._data()
+        last = TABS[3].headline[3]
+        board = build_team_leaderboard({"category": "efficiency", "cols": last})
+        assert board.table is not None
+        sort_links = [
+            c.sort_href for c in board.table.columns if c.sort_href is not None
+        ]
+        assert sort_links
+        assert all("cols=" in link for link in sort_links)
+        assert all("cols=" not in tab.href for tab in board.tabs)
+        assert board.column_picker is not None
+        assert "cols=" not in board.column_picker.reset_href
+        assert ("category", "efficiency") in board.column_picker.hidden
+        assert all(name != "cols" for name, _ in board.column_picker.hidden)
+
+    @pytest.mark.usefixtures("recorded_manifest")
+    def test_picker_form_round_trips_through_the_view(self, client: Client) -> None:
+        """Checked boxes in the query string reach the table."""
+        self._data()
+        keys = TABS[3].headline
+        response = client.get(
+            "/leaderboards/",
+            {"category": "efficiency", "cols": [keys[1], keys[3]]},
+        )
+        html = squash(response.content.decode())
+        assert response.status_code == 200
+        assert "Columns (custom)" in html
+        assert f'value="{keys[3]}"' in html

@@ -185,6 +185,18 @@ class TestBuild:
         form = build_player_leaderboard({}).form
         assert "minimum" not in form.fields
 
+    def test_column_choice_applies_to_players(self) -> None:
+        """``cols`` picks the row stats on the player board too."""
+        self._data()
+        _stat(PASSING.headline[1], decimals=0)
+        board = build_player_leaderboard({"cols": PASSING.headline[1]})
+        assert board.column_picker is not None
+        assert board.column_picker.customised
+        assert board.form.initial["cols"] == (
+            f"{PASSING.headline[0]},{PASSING.headline[1]}"
+        )
+        assert all("cols=" not in tab.href for tab in board.tabs)
+
     def test_no_data_gives_no_table(self) -> None:
         """An empty warehouse renders the empty state."""
         board = build_player_leaderboard({})

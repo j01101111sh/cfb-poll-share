@@ -28,6 +28,8 @@ from stats.models import (
     StatDefinition,
     StatEntity,
 )
+from stats.services.column_picker import PARAM as COLUMNS_PARAM
+from stats.services.column_picker import build_picker, choose_columns
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
@@ -43,7 +45,6 @@ from stats.services.team_leaderboard_page import (
     DEFAULT_DIVISION,
     DIVISIONS,
     PAGE_SIZE,
-    PRIMARY_STAT_COLUMNS,
     Params,
     TabLink,
     TeamLeaderboardView,
@@ -115,11 +116,15 @@ def _build_table(
     definitions: dict[str, StatDefinition],
     page: LeaderboardPage,
     links: dict[int, RowLinks],
+    primary: list[str],
 ) -> Table:
-    """Lay the ranked players out as the mobile data table."""
+    """Lay the ranked players out as the mobile data table.
+
+    ``primary`` are the stats shown in each row; the tab's others go in the drawer.
+    """
     known = [k for k in tab.stat_keys if k in definitions]
     order = [page.sort_stat.key, *(k for k in known if k != page.sort_stat.key)]
-    primary, drawer = order[:PRIMARY_STAT_COLUMNS], order[PRIMARY_STAT_COLUMNS:]
+    drawer = [k for k in order if k not in primary]
     columns = [
         Column(label="Rank", numeric=True, frozen=True),
         Column(label="Player", frozen=True),
@@ -319,7 +324,7 @@ def build_player_leaderboard(params: Params) -> TeamLeaderboardView:
     tabs = tuple(
         TabLink(
             label=t.label,
-            href=build_href(params, category=t.slug, stat=None, dir=None),
+            href=build_href(params, category=t.slug, stat=None, dir=None, cols=None),
             current=t.slug == tab.slug,
         )
         for t in PLAYER_TABS
@@ -349,9 +354,20 @@ def build_player_leaderboard(params: Params) -> TeamLeaderboardView:
     page = _run(params, definitions, season, sort_key, filters, qualifier, show_all)
     links = player_season_links([row.entity_id for row in page.rows])
     paginator = Paginator(range(page.total), PAGE_SIZE)
+    available = [k for k in tab.stat_keys if k in definitions]
+    shown, customised = choose_columns(params.get(COLUMNS_PARAM), available, sort_key)
+    form.initial[COLUMNS_PARAM] = ",".join(shown) if customised else ""
     return replace(
         base,
-        table=_build_table(params, tab, definitions, page, links),
+        table=_build_table(params, tab, definitions, page, links, shown),
+        column_picker=build_picker(
+            params,
+            definitions,
+            available,
+            shown,
+            customised=customised,
+            reset_href=build_href(params, cols=None),
+        ),
         page_obj=paginator.get_page(page.page) if page.total else None,
         sort_label=page.sort_stat.label,
         total=page.total,

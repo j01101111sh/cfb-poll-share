@@ -26,6 +26,14 @@ from stats.models import (
     StatEntity,
     TeamSeasonStat,
 )
+from stats.services.column_picker import (
+    PARAM as COLUMNS_PARAM,
+)
+from stats.services.column_picker import (
+    ColumnPicker,
+    build_picker,
+    choose_columns,
+)
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
@@ -46,8 +54,6 @@ from stats.services.stat_format import MISSING, format_stat_value
 logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 25
-# Stat columns shown in every row; the rest of the tab's stats go in the drawer.
-PRIMARY_STAT_COLUMNS = 3
 DIVISIONS: tuple[tuple[str, str], ...] = (
     (Classification.FBS.value, "FBS"),
     (Classification.FCS.value, "FCS"),
@@ -84,6 +90,7 @@ class TeamLeaderboardView:
     noun: str = "team"
     empty_title: str = "No team stats yet"
     entity_links: tuple[TabLink, ...] = ()
+    column_picker: ColumnPicker | None = None
 
 
 def _entity_links() -> tuple[TabLink, ...]:
@@ -186,10 +193,14 @@ def _build_table(
     tab: LeaderboardTab,
     definitions: dict[str, StatDefinition],
     page: LeaderboardPage,
+    primary: list[str],
 ) -> Table:
-    """Lay the ranked rows out as the mobile data table."""
+    """Lay the ranked rows out as the mobile data table.
+
+    ``primary`` are the stats shown in each row; the tab's others go in the drawer.
+    """
     order = _column_order(tab, page.sort_stat.key, set(definitions))
-    primary, drawer = order[:PRIMARY_STAT_COLUMNS], order[PRIMARY_STAT_COLUMNS:]
+    drawer = [k for k in order if k not in primary]
     columns = [
         Column(label="Rank", numeric=True, frozen=True),
         Column(label="Team", frozen=True),
@@ -340,7 +351,7 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
     tabs = tuple(
         TabLink(
             label=t.label,
-            href=build_href(params, category=t.slug, stat=None, dir=None),
+            href=build_href(params, category=t.slug, stat=None, dir=None, cols=None),
             current=t.slug == tab.slug,
         )
         for t in TABS
@@ -362,7 +373,10 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
     page = _run(
         params, definitions, season, sort_key, conference, division, qualifier, show_all
     )
-    table = _build_table(params, tab, definitions, page)
+    available = [k for k in tab.stat_keys if k in definitions]
+    shown, customised = choose_columns(params.get(COLUMNS_PARAM), available, sort_key)
+    form.initial[COLUMNS_PARAM] = ",".join(shown) if customised else ""
+    table = _build_table(params, tab, definitions, page, shown)
     paginator = Paginator(range(page.total), PAGE_SIZE)
     return TeamLeaderboardView(
         tabs=tabs,
@@ -374,6 +388,14 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
         reset_href=reset,
         qualifier_note=describe_qualifier(qualifier, show_all),
         entity_links=entity_links,
+        column_picker=build_picker(
+            params,
+            definitions,
+            available,
+            shown,
+            customised=customised,
+            reset_href=build_href(params, cols=None),
+        ),
     )
 
 
