@@ -162,6 +162,7 @@ Epic issue: [#94][E4] · Milestone: M1 Data
 | [E4-06] | Build the invite management page | M | P0 | mobile | [E4-05], [E3-01], [E1-09] |
 | [E4-07] | Build invite redemption and signup | S | P0 |  | [E4-04], [E4-05] |
 | [E4-08] | Add profile settings and account deletion | S | P2 |  | [E4-02] |
+| [E4-09] | Rate-limit open signup | S | P1 |  | [E4-04], [E4-07] |
 
 ### E5 CFBD ingestion & data warehouse
 
@@ -192,6 +193,7 @@ Epic issue: [#95][E5] · Milestone: M1 Data
 | [E5-17] | Add post-sync data quality checks | S | P2 |  | [E5-05], [E5-07] |
 | [E5-18] | Squash data model migrations into fresh initial migrations | S | P1 |  | [E5-05], [E5-06], [E5-10], [E5-11] |
 | [E5-19] | Archive raw CFBD responses (RawResponse) | M | P1 |  | [E5-02], [E5-12] |
+| [E5-20] | Record real CFBD responses and verify the sync parsers | M | P1 | quota | [E5-02] |
 
 ### E6 Team & player stat leaderboards
 
@@ -210,6 +212,9 @@ Epic issue: [#96][E6] · Milestone: M2 Leaderboards
 | [E6-05] | Build the mobile table pattern | M | P0 | mobile | [E1-09] |
 | [E6-06] | Add a column picker and saved views | S | P2 |  | [E6-03] |
 | [E6-07] | Index and cache leaderboard queries | S | P1 |  | [E6-01], [E5-12] |
+| [E6-08] | Link leaderboard rows to team and player profiles | S | P2 |  | [E11-02], [E11-03] |
+| [E6-09] | Save a per-user default column set for leaderboards | S | P2 |  | [E6-06] |
+| [E6-10] | Add points per game and scoring margin from game results | S | P1 |  | [E5-05], [E6-01] |
 
 ### E7 Custom weighted ranking builder
 
@@ -231,6 +236,7 @@ Epic issue: [#97][E7] · Milestone: M3 Rankings
 | [E7-08] | Add shareable permalinks | S | P0 |  | [E7-06], [E7-07] |
 | [E7-09] | Add a public rankings gallery and forking | S | P2 |  | [E7-07] |
 | [E7-10] | Cache ranking computations | S | P1 |  | [E7-02], [E5-12] |
+| [E7-11] | Compute rankings as of a past week from game-level stats | M | P2 | integrity | [E5-08], [E7-06] |
 
 ### E8 Predictive models & pre-kickoff locking
 
@@ -319,6 +325,7 @@ Epic issue: [#102][E12] · Milestone: M5 Analytics & ops
 | [E12-04] | Add backup and restore tooling | S | P1 |  | [E2-03] |
 | [E12-05] | Show versions and document upgrades | S | P2 |  | [E2-05] |
 | [E12-06] | Add opt-in error reporting | XS | P2 |  | [E1-11] |
+| [E12-07] | Show lock sweeps and missed locks on the ops dashboard | S | P1 |  | [E8-05], [E12-01] |
 
 ### E13 Documentation, QA & v1.0 release
 
@@ -337,6 +344,8 @@ Epic issue: [#103][E13] · Milestone: M6 v1.0
 | [E13-05] | Run an accessibility and mobile QA pass | M | P0 | mobile | [E6-05], [E7-04], [E10-03] |
 | [E13-06] | Run performance and query-count checks | S | P1 |  | [E6-07], [E7-10], [E9-07] |
 | [E13-07] | Define the release process and ship v1.0 | S | P0 |  | [E13-01], [E13-04], [E2-05] |
+| [E13-08] | Cover key pages at 360 px in the E2E suite | S | P1 | mobile | [E13-04] |
+| [E13-09] | Fix docs that no longer match main | XS | P2 |  | — |
 
 ## Suggested order
 
@@ -399,7 +408,7 @@ dependencies come earlier in the list or in an earlier milestone.
 25. [E5-18] Squash data model migrations into fresh initial migrations
 26. [E5-19] Archive raw CFBD responses (RawResponse)
 
-**M2 Leaderboards** (7 issues)
+**M2 Leaderboards** (8 issues)
 
 1. [E6-01] Build the leaderboard query service
 2. [E6-02] Apply minimum sample-size qualifiers
@@ -408,6 +417,7 @@ dependencies come earlier in the list or in an earlier milestone.
 5. [E6-04] Build the player leaderboard page
 6. [E6-07] Index and cache leaderboard queries
 7. [E6-06] Add a column picker and saved views
+8. [E6-09] Save a per-user default column set for leaderboards
 
 **M3 Rankings** (10 issues)
 
@@ -422,31 +432,32 @@ dependencies come earlier in the list or in an earlier milestone.
 9. [E7-10] Cache ranking computations
 10. [E7-09] Add a public rankings gallery and forking
 
-**M4 Predictions** (21 issues)
+**M4 Predictions** (22 issues)
 
-1. [E8-01] Spike: turn composite scores into margins and win probabilities
-2. [E8-02] Add the PredictiveModel model and classification flow
-3. [E8-03] Make models immutable after the first lock; fork new versions
-4. [E8-04] Build team score snapshots and pick generation
-5. [E8-05] Lock picks before kickoff with a scheduled sweep
-6. [E8-07] Build the classification and HFA form
-7. [E8-08] Build the upcoming picks view
-8. [E9-01] Chain grading to completed syncs
-9. [E9-03] Implement the evaluation metrics
-10. [E9-02] Grade picks idempotently and re-grade on corrections
-11. [E9-04] Grade against Vegas and poll baselines on matched subsets
-12. [E9-05] Aggregate season and weekly results
-13. [E9-07] Build a season replay harness
-14. [E10-01] Build the model scorecard
-15. [E10-02] Chart cumulative weekly accuracy
-16. [E10-03] Build the graded game log
-17. [E10-04] Build the group-aware predictive leaderboard
-18. [E8-06] Handle cancelled, postponed and moved games
-19. [E8-09] Record an append-only model audit log
-20. [E10-05] Rank leaderboard entries against matched baselines
-21. [E9-06] Add optional historical calibration backtests
+1. [E5-20] Record real CFBD responses and verify the sync parsers
+2. [E8-01] Spike: turn composite scores into margins and win probabilities
+3. [E8-02] Add the PredictiveModel model and classification flow
+4. [E8-03] Make models immutable after the first lock; fork new versions
+5. [E8-04] Build team score snapshots and pick generation
+6. [E8-05] Lock picks before kickoff with a scheduled sweep
+7. [E8-07] Build the classification and HFA form
+8. [E8-08] Build the upcoming picks view
+9. [E9-01] Chain grading to completed syncs
+10. [E9-03] Implement the evaluation metrics
+11. [E9-02] Grade picks idempotently and re-grade on corrections
+12. [E9-04] Grade against Vegas and poll baselines on matched subsets
+13. [E9-05] Aggregate season and weekly results
+14. [E9-07] Build a season replay harness
+15. [E10-01] Build the model scorecard
+16. [E10-02] Chart cumulative weekly accuracy
+17. [E10-03] Build the graded game log
+18. [E10-04] Build the group-aware predictive leaderboard
+19. [E8-06] Handle cancelled, postponed and moved games
+20. [E8-09] Record an append-only model audit log
+21. [E10-05] Rank leaderboard entries against matched baselines
+22. [E9-06] Add optional historical calibration backtests
 
-**M5 Analytics & ops** (12 issues)
+**M5 Analytics & ops** (16 issues)
 
 1. [E11-01] Build split and trend query services
 2. [E11-02] Build the team profile page
@@ -460,16 +471,23 @@ dependencies come earlier in the list or in an earlier milestone.
 10. [E11-06] Add team and player search
 11. [E12-05] Show versions and document upgrades
 12. [E12-06] Add opt-in error reporting
+13. [E6-10] Add points per game and scoring margin from game results
+14. [E12-07] Show lock sweeps and missed locks on the ops dashboard
+15. [E6-08] Link leaderboard rows to team and player profiles
+16. [E7-11] Compute rankings as of a past week from game-level stats
 
-**M6 v1.0** (7 issues)
+**M6 v1.0** (10 issues)
 
 1. [E13-01] Write the self-hosting guide
 2. [E13-04] Build the end-to-end test suite
 3. [E13-05] Run an accessibility and mobile QA pass
-4. [E13-07] Define the release process and ship v1.0
-5. [E13-02] Generate the configuration reference
-6. [E13-03] Write the user guide
-7. [E13-06] Run performance and query-count checks
+4. [E13-08] Cover key pages at 360 px in the E2E suite
+5. [E4-09] Rate-limit open signup
+6. [E13-07] Define the release process and ship v1.0
+7. [E13-02] Generate the configuration reference
+8. [E13-03] Write the user guide
+9. [E13-06] Run performance and query-count checks
+10. [E13-09] Fix docs that no longer match main
 
 ## Keeping this file current
 
@@ -520,6 +538,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E4-06]: https://github.com/j01101111sh/cfb-poll-share/issues/132
 [E4-07]: https://github.com/j01101111sh/cfb-poll-share/issues/133
 [E4-08]: https://github.com/j01101111sh/cfb-poll-share/issues/134
+[E4-09]: https://github.com/j01101111sh/cfb-poll-share/issues/314
 [E5]: https://github.com/j01101111sh/cfb-poll-share/issues/95
 [E5-01]: https://github.com/j01101111sh/cfb-poll-share/issues/135
 [E5-02]: https://github.com/j01101111sh/cfb-poll-share/issues/136
@@ -540,6 +559,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E5-17]: https://github.com/j01101111sh/cfb-poll-share/issues/151
 [E5-18]: https://github.com/j01101111sh/cfb-poll-share/issues/268
 [E5-19]: https://github.com/j01101111sh/cfb-poll-share/issues/300
+[E5-20]: https://github.com/j01101111sh/cfb-poll-share/issues/313
 [E6]: https://github.com/j01101111sh/cfb-poll-share/issues/96
 [E6-01]: https://github.com/j01101111sh/cfb-poll-share/issues/152
 [E6-02]: https://github.com/j01101111sh/cfb-poll-share/issues/153
@@ -548,6 +568,9 @@ dependencies come earlier in the list or in an earlier milestone.
 [E6-05]: https://github.com/j01101111sh/cfb-poll-share/issues/156
 [E6-06]: https://github.com/j01101111sh/cfb-poll-share/issues/157
 [E6-07]: https://github.com/j01101111sh/cfb-poll-share/issues/158
+[E6-08]: https://github.com/j01101111sh/cfb-poll-share/issues/303
+[E6-09]: https://github.com/j01101111sh/cfb-poll-share/issues/304
+[E6-10]: https://github.com/j01101111sh/cfb-poll-share/issues/312
 [E7]: https://github.com/j01101111sh/cfb-poll-share/issues/97
 [E7-01]: https://github.com/j01101111sh/cfb-poll-share/issues/159
 [E7-02]: https://github.com/j01101111sh/cfb-poll-share/issues/160
@@ -559,6 +582,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E7-08]: https://github.com/j01101111sh/cfb-poll-share/issues/166
 [E7-09]: https://github.com/j01101111sh/cfb-poll-share/issues/167
 [E7-10]: https://github.com/j01101111sh/cfb-poll-share/issues/168
+[E7-11]: https://github.com/j01101111sh/cfb-poll-share/issues/316
 [E8]: https://github.com/j01101111sh/cfb-poll-share/issues/98
 [E8-01]: https://github.com/j01101111sh/cfb-poll-share/issues/169
 [E8-02]: https://github.com/j01101111sh/cfb-poll-share/issues/170
@@ -597,6 +621,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E12-04]: https://github.com/j01101111sh/cfb-poll-share/issues/199
 [E12-05]: https://github.com/j01101111sh/cfb-poll-share/issues/200
 [E12-06]: https://github.com/j01101111sh/cfb-poll-share/issues/201
+[E12-07]: https://github.com/j01101111sh/cfb-poll-share/issues/315
 [E13]: https://github.com/j01101111sh/cfb-poll-share/issues/103
 [E13-01]: https://github.com/j01101111sh/cfb-poll-share/issues/202
 [E13-02]: https://github.com/j01101111sh/cfb-poll-share/issues/203
@@ -605,3 +630,5 @@ dependencies come earlier in the list or in an earlier milestone.
 [E13-05]: https://github.com/j01101111sh/cfb-poll-share/issues/206
 [E13-06]: https://github.com/j01101111sh/cfb-poll-share/issues/207
 [E13-07]: https://github.com/j01101111sh/cfb-poll-share/issues/208
+[E13-08]: https://github.com/j01101111sh/cfb-poll-share/issues/317
+[E13-09]: https://github.com/j01101111sh/cfb-poll-share/issues/318
