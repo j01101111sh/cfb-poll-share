@@ -75,7 +75,7 @@
             <h2 id="results-title" class="text-xl font-semibold">Results</h2>
             <div id="ranking-results" aria-live="polite" class="flex flex-col gap-4">
                 {% partialdef results inline %}
-                {% if results.weeks %}
+                {% if results.has_polls %}
                     <form method="get"
                           action="{% url 'rankings:detail' slug=config.slug %}"
                           class="flex flex-col gap-2 sm:flex-row sm:items-end"
@@ -84,6 +84,18 @@
                           hx-target="#ranking-results"
                           hx-swap="innerHTML"
                           hx-push-url="true">
+                        <div class="flex flex-col gap-1 sm:w-48">
+                            <label for="ranking-poll" class="text-sm font-semibold">Poll</label>
+                            <select id="ranking-poll" name="poll">
+                                <option value="">All polls</option>
+                                {% for value, label in poll_choices %}
+                                    <option value="{{ value }}"
+                                            {% if value == results.selected_poll %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
                         <div class="flex flex-col gap-1 sm:w-64">
                             <label for="ranking-week" class="text-sm font-semibold">Compare with polls from</label>
                             <select id="ranking-week" name="week">
@@ -97,12 +109,16 @@
                         </div>
                         <button type="submit" class="btn btn-secondary in-[.js]:hidden">Show</button>
                     </form>
-                    <p class="text-sm text-ink-muted">
-                        {{ results.selected_week.label }} polls: {{ results.selected_week.poll_names|join:", " }}.
-                        {% for column in results.poll_columns %}
-                            {% if not column.released %}{{ column.name }} was not released this week.{% endif %}
-                        {% endfor %}
-                    </p>
+                    {% if results.selected_week %}
+                        <p class="text-sm text-ink-muted">
+                            {{ results.selected_week.label }} polls: {{ results.selected_week.poll_names|join:", " }}.
+                            {% for column in results.poll_columns %}
+                                {% if not column.released %}{{ column.name }} was not released this week.{% endif %}
+                            {% endfor %}
+                        </p>
+                    {% else %}
+                        <p class="text-sm text-ink-muted">This poll has no release in {{ results.season }} yet.</p>
+                    {% endif %}
                 {% else %}
                     <p class="text-sm text-ink-muted">
                         No polls are stored for {{ results.season }} yet, so there is nothing to compare with.
@@ -117,6 +133,21 @@
                         {{ results.excluded_count }} team{{ results.excluded_count|pluralize }} left out for missing stats.
                     </p>
                 {% endif %}
+                <div class="flex flex-col gap-1">
+                    <label for="ranking-permalink" class="text-sm font-semibold">Link to this view</label>
+                    <div class="flex flex-col gap-2 sm:flex-row">
+                        <input id="ranking-permalink"
+                               type="text"
+                               readonly
+                               value="{{ permalink }}"
+                               class="font-mono text-sm"
+                               autocomplete="off" />
+                        <button type="button"
+                                class="btn btn-primary hidden in-[.js]:inline-flex"
+                                data-copy-target="ranking-permalink"
+                                data-copied-label="Copied">Copy link</button>
+                    </div>
+                </div>
                 {% include "ui/data_table.html#data_table" %}
 
             {% endpartialdef %}
