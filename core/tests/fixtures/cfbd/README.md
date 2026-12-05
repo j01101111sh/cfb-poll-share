@@ -4,7 +4,28 @@ Each `.json` file here is the body of one CollegeFootballData API response.
 Tests load them by file name without the suffix, through the `cfbd_fixture`
 pytest fixture or `core.tests.support.cfbd_fixtures.load_cfbd_fixture`.
 
-## Adding a recording
+## Recording the real responses (E5-20)
+
+`manage.py record_cfbd_fixtures --season 2025` requests every endpoint the
+syncs use once (15 CFBD calls, logged in the quota ledger), keeps a small varied
+sample of each body as `<endpoint>_<what>.json` and writes
+`recorded_manifest.json`. The manifest surveys the whole body: every field path,
+its JSON types, how often it is null, and its values when there are 12 or fewer
+(that is how `status`, `classification` and similar enumerations show up). It
+holds no key and no headers.
+
+```bash
+uv run python manage.py record_cfbd_fixtures --season 2025 --dry-run   # list, 0 calls
+uv run python manage.py record_cfbd_fixtures --season 2025             # 15 calls
+uv run python manage.py record_cfbd_fixtures --season 2025 --only info,teams
+```
+
+The key comes from `CFBD_API_KEY` or the one saved in the admin. Use a finished
+season so statuses are final and postseason data exists. Re-running overwrites
+the recordings; commit them and the manifest together.
+`stats/tests/test_recorded_cfbd_fixtures.py` then runs each parser over them.
+
+## Adding a single recording by hand
 
 1. Make the request once outside the test suite, with your own API key, for
    example `curl -H "Authorization: Bearer $CFBD_API_KEY" "https://api.collegefootballdata.com/games?year=2025&week=1"`.
