@@ -1,8 +1,10 @@
 """Compute a ranking's results and compare them with the polls.
 
-The ranking uses season-to-date stats: every team's stored season totals.
-As-of-week rankings need game-level data (E5-08) and are not built here, so the
-week selector only chooses which poll release the ranking is compared with.
+The latest poll week uses season-to-date stats: every team's stored season
+totals. Choosing an earlier week ranks the teams *as of* that week instead
+(``rankings.services.as_of``): only games that kicked off before the week's
+first kickoff count, built from game-level stats, so the ranking and the poll
+describe the same moment. The week also chooses which poll release is compared.
 
 A delta is the poll's rank minus the ranking's rank, so a positive number means
 the ranking likes the team more than the poll does (``▲3``). A team the poll did
@@ -13,11 +15,13 @@ Page requests never call CFBD: everything here reads the local warehouse.
 
 import logging
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 
-from rankings.models import RankingConfig
+from rankings.models import RankingComponent, RankingConfig
+from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
 from rankings.services.compute import compute_ranking, resolve_season
-from rankings.services.scoring import TeamScore
+from rankings.services.scoring import ScoringResult, TeamScore
 from stats.models import Poll, PollEntry, PollType, SeasonType, TeamSeason
 
 logger = logging.getLogger(__name__)
@@ -128,6 +132,26 @@ class PollColumn:
 
 
 @dataclass(frozen=True, slots=True)
+class AsOfNote:
+    """What the page says when the ranking is computed as of a past week.
+
+    ``cutoff`` is the week's first kickoff (None when no game that week has a
+    date, so there is nothing to cut at). ``unavailable`` holds the labels of
+    stats left out because they have no game-level source.
+    """
+
+    week_label: str
+    cutoff: datetime | None
+    unavailable: tuple[str, ...]
+    games_counted: int
+
+    @property
+    def has_games(self) -> bool:
+        """Return True if any played game fed the ranking."""
+        return self.games_counted > 0
+
+
+@dataclass(frozen=True, slots=True)
 class RankingResults:
     """Everything the results page shows."""
 
@@ -143,6 +167,8 @@ class RankingResults:
     # The one poll the view is limited to ("" for all), and whether any poll is stored.
     selected_poll: str = ""
     has_polls: bool = False
+    # Set when the ranking is as of a past week; None means season-to-date.
+    as_of: AsOfNote | None = None
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -281,7 +307,30 @@ def build_results(
             has_polls=bool(every_week),
         )
 
-    result = compute_ranking(config).result
+    as_of: AsOfNote | None = None
+    result: ScoringResult | None
+    latest = every_week[-1] if every_week else None
+    if week is not None and latest is not None and week.key != latest.key:
+        result, as_of, stored_components = _as_of_result(
+            config, season, week, stored_components
+        )
+    else:
+        result = compute_ranking(config).result
+    if result is None:
+        return RankingResults(
+            season=season,
+            components=(),
+            rows=(),
+            excluded_count=0,
+            warnings=(),
+            weeks=weeks,
+            selected_week=week,
+            poll_columns=columns,
+            max_contribution=0.0,
+            selected_poll=selected_poll,
+            has_polls=bool(every_week),
+            as_of=as_of,
+        )
     # Scores are keyed by team id; polls are keyed by that team's season row.
     team_seasons = {
         ts.team_id: ts
@@ -320,7 +369,35 @@ def build_results(
         max_contribution=max_contribution,
         selected_poll=selected_poll,
         has_polls=bool(every_week),
+        as_of=as_of,
     )
+
+
+def _as_of_result(
+    config: RankingConfig,
+    season: int,
+    week: PollWeek,
+    stored_components: list[RankingComponent],
+) -> tuple[ScoringResult | None, AsOfNote, list[RankingComponent]]:
+    """Score ``config`` as of ``week``; return the result, a note and the stats used.
+
+    Stats with no game-level source are named in the note and dropped from the
+    returned components. A week with no dated game has no cutoff, so nothing is
+    ranked rather than falling back to season stats.
+    """
+    cutoff = cutoff_for_week(season, week.season_type, week.week)
+    if cutoff is None:
+        return None, AsOfNote(week.label, None, (), 0), []
+    computed = compute_ranking_as_of(config, cutoff)
+    labels = {c.stat.key: c.stat.label for c in stored_components}
+    note = AsOfNote(
+        week_label=week.label,
+        cutoff=cutoff,
+        unavailable=tuple(labels[key] for key in computed.unavailable),
+        games_counted=computed.games_counted,
+    )
+    used = [c for c in stored_components if c.stat.key in computed.available]
+    return computed.result, note, used
 
 
 def _row(

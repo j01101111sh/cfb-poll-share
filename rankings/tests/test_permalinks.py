@@ -18,7 +18,13 @@ from rankings.services.ranking_results import (
     parse_poll,
     poll_weeks,
 )
-from rankings.tests.support_results import SEASON, build_ranking
+from rankings.tests.support_results import (
+    GAME_LEVEL_KEYS,
+    SEASON,
+    add_game,
+    build_ranking,
+    week_start,
+)
 from stats.models import PollType
 from stats.tests.factories import PollEntryFactory, PollFactory
 
@@ -132,18 +138,30 @@ def test_poll_without_release_keeps_the_selector() -> None:
 
 @override_settings(APP_BASE_URL=BASE)
 def test_page_reproduces_the_shared_view(client: Client) -> None:
-    """Opening ``?poll=ap&week=1`` shows that week's deltas and a matching copy link."""
-    fixture = build_ranking()
-    for week, rank in ((1, 3), (2, 1)):
+    """Opening ``?poll=ap&week=2`` shows that week's deltas and a matching copy link."""
+    fixture = build_ranking(keys=GAME_LEVEL_KEYS)
+    add_game(
+        fixture,
+        1,
+        week_start(1),
+        {"Alpha": (500, 0), "Bravo": (400, 1), "Charlie": (300, 2)},
+    )
+    add_game(
+        fixture,
+        2,
+        week_start(2),
+        {"Alpha": (100, 3), "Bravo": (400, 1), "Charlie": (600, 0)},
+    )
+    for week, rank in ((2, 3), (3, 1)):
         poll = PollFactory.create(season_id=SEASON, poll_type=PollType.AP, week=week)
         PollEntryFactory.create(
             poll=poll, team_season=fixture.teams["Alpha"], rank=rank
         )
     _login(client, fixture.config)
-    url = f"/r/{fixture.config.slug}/?poll=ap&week=1"
+    url = f"/r/{fixture.config.slug}/?poll=ap&week=2"
     page = html_lib.unescape(squash(client.get(url).content.decode()))
     assert "2 places above the poll's #3" in page
-    assert f'value="{BASE}/r/{fixture.config.slug}/?poll=ap&week=1"' in page
+    assert f'value="{BASE}/r/{fixture.config.slug}/?poll=ap&week=2"' in page
     assert 'data-copy-target="ranking-permalink"' in page
     assert "Coaches Poll Δ" not in page
 

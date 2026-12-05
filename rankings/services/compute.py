@@ -89,7 +89,7 @@ def cache_key(config_hash: str, season: int, sync_run_id: int | None) -> str:
     return f"ranking:v{CACHE_KEY_VERSION}:{config_hash}:{season}:{run}"
 
 
-def _cohort_filter(config: RankingConfig, prefix: str = "team_season__") -> Q:
+def cohort_filter(config: RankingConfig, prefix: str = "team_season__") -> Q:
     """Return the filter that selects the config's cohort.
 
     ``prefix`` is the path to the ``TeamSeason`` (empty on ``TeamSeason`` itself).
@@ -117,7 +117,7 @@ def build_matrix(
         stored_keys |= input_keys(expression) if expression else {key}
     rows = (
         TeamSeasonStat.objects.filter(
-            _cohort_filter(config),
+            cohort_filter(config),
             team_season__season_id=season,
             stat_definition__key__in=stored_keys,
         )
@@ -132,7 +132,7 @@ def build_matrix(
         # with games but no stored stats is still in the cohort.
         totals = game_totals(season_id=season)
         cohort = TeamSeason.objects.filter(
-            _cohort_filter(config, ""), season_id=season, pk__in=totals.keys()
+            cohort_filter(config, ""), season_id=season, pk__in=totals.keys()
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id].update(totals[team_season_id])
@@ -163,9 +163,9 @@ def score_components(
     return score_teams(matrix, components, options, stat_info)
 
 
-def score_config(config: RankingConfig, season: int) -> ScoringResult:
-    """Score ``config`` against the warehouse for ``season``, with no caching."""
-    components = [
+def config_components(config: RankingConfig) -> list[ScoringComponent]:
+    """Return the config's saved components in the shape the engine scores."""
+    return [
         ScoringComponent(
             key=row.stat.key,
             weight=row.weight,
@@ -173,7 +173,11 @@ def score_config(config: RankingConfig, season: int) -> ScoringResult:
         )
         for row in config.components.select_related("stat")
     ]
-    return score_components(config, season, components)
+
+
+def score_config(config: RankingConfig, season: int) -> ScoringResult:
+    """Score ``config`` against the warehouse for ``season``, with no caching."""
+    return score_components(config, season, config_components(config))
 
 
 def compute_ranking(
