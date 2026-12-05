@@ -15,7 +15,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ENV LANG=en_US.UTF-8 \
     LANGUAGE=en_US:en
 
-COPY .devcontainer/bash_aliases.sh /tmp/bash_aliases.sh
+COPY bash_aliases.sh /tmp/bash_aliases.sh
 RUN tail -n +2 /tmp/bash_aliases.sh >> /etc/bash.bashrc && rm /tmp/bash_aliases.sh
 
 ENV UV_COMPILE_BYTECODE=1 \

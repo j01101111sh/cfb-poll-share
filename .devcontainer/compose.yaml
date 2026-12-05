@@ -6,8 +6,8 @@ name: cfb-devcontainer
 services:
   app:
     build:
-      context: ..
-      dockerfile: .devcontainer/Dockerfile
+      context: .
+      dockerfile: Dockerfile
     # Keeps the container alive; VS Code attaches to it.
     command: sleep infinity
     environment:
