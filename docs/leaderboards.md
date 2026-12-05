@@ -33,6 +33,8 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
 
 ## Team leaderboard page (E6-03)
 
+<p><img src="images/leaderboards-desktop.png" alt="Team leaderboard, desktop" width="640"> <img src="images/leaderboards-mobile.png" alt="Team leaderboard, 360 px phone" width="180"></p>
+
 `/leaderboards/` (`stats:leaderboards`, the name the primary nav looks for)
 shows ranked team stats. `stats/services/team_leaderboard_page.py` turns the
 query string into the page; the view is thin.
@@ -57,6 +59,8 @@ query string into the page; the view is thin.
   margin, points per game and points allowed per game.
 
 ## Player leaderboard page (E6-04)
+
+<p><img src="images/player-leaderboards-desktop.png" alt="Player leaderboard, desktop" width="640"> <img src="images/player-leaderboards-mobile.png" alt="Player leaderboard, 360 px phone" width="180"></p>
 
 `/leaderboards/players/` (`stats:player-leaderboards`) ranks players. It reuses
 the team page's template, htmx region, URL rules and minimum-sample controls;

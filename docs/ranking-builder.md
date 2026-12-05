@@ -1,5 +1,7 @@
 # Ranking builder
 
+<p><img src="images/ranking-builder-desktop.png" alt="Ranking builder, desktop" width="640"> <img src="images/ranking-builder-mobile.png" alt="Ranking builder, 360 px phone" width="180"></p>
+
 Members build a custom ranking at `/rankings/new/` and change one they own at
 `/rankings/<slug>/edit/`. The page is a plain form, so it works without
 JavaScript; the bundle and htmx add the slider, live percentages, the picker
@@ -25,6 +27,10 @@ A hidden Save button comes first in the form so that pressing Enter in a field
 saves instead of removing a stat.
 
 ## Live preview
+
+The finished ranking is shown on its own page, with each team compared against the AP, Coaches and CFP polls:
+
+<p><img src="images/ranking-results-desktop.png" alt="Ranking results, desktop" width="640"> <img src="images/ranking-results-mobile.png" alt="Ranking results, 360 px phone" width="180"></p>
 
 `hx-post` on the form sends it to `/rankings/preview/` 500 ms after typing stops
 (and on `change`). The endpoint scores the unsaved recipe with

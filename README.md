@@ -12,6 +12,18 @@ All data comes from the [CollegeFootballData (CFBD) API](https://collegefootball
 
 "CFBD Ranker" is a working title.
 
+## Screenshots
+
+These show the pages that exist today, filled with made-up demo data (no real CFBD data). Each also works at 360 px wide; see the phone screenshots in the [docs](docs/images/README.md).
+
+| Team leaderboard | Player leaderboard |
+| --- | --- |
+| ![Team leaderboard](docs/images/leaderboards-desktop.png) | ![Player leaderboard](docs/images/player-leaderboards-desktop.png) |
+| **Ranking builder** | **Ranking results vs the polls** |
+| ![Ranking builder](docs/images/ranking-builder-desktop.png) | ![Ranking results](docs/images/ranking-results-desktop.png) |
+| **Rankings gallery** | **Operations dashboard** |
+| ![Rankings gallery](docs/images/ranking-gallery-desktop.png) | ![Operations dashboard](docs/images/ops-dashboard-desktop.png) |
+
 ## Planned features
 
 ### Stat leaderboards
