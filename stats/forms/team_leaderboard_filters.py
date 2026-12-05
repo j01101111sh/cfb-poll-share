@@ -13,6 +13,7 @@ class TeamLeaderboardFilterForm(forms.Form):
     """
 
     category = forms.CharField(widget=forms.HiddenInput, required=False)
+    cols = forms.CharField(widget=forms.HiddenInput, required=False)
     season = forms.ChoiceField(label="Season", required=False)
     conference = forms.ChoiceField(label="Conference", required=False)
     division = forms.ChoiceField(label="Division", required=False)
