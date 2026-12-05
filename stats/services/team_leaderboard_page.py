@@ -32,8 +32,9 @@ from stats.services.column_picker import (
 from stats.services.column_picker import (
     ColumnPicker,
     build_picker,
-    choose_columns,
+    resolve_row_columns,
 )
+from stats.services.column_preferences import Viewer, save_panel, saved_columns
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
@@ -309,7 +310,7 @@ def _build_form(
     return form
 
 
-def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
+def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboardView:
     """Resolve ``params`` (a request's query string) into the page's content."""
     tab = get_tab(params.get("category"))
     definitions = _definitions(tab)
@@ -374,8 +375,11 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
         params, definitions, season, sort_key, conference, division, qualifier, show_all
     )
     available = [k for k in tab.stat_keys if k in definitions]
-    shown, customised = choose_columns(params.get(COLUMNS_PARAM), available, sort_key)
-    form.initial[COLUMNS_PARAM] = ",".join(shown) if customised else ""
+    saved = saved_columns(user, "team", tab.slug)
+    columns = resolve_row_columns(params.get(COLUMNS_PARAM), saved, available, sort_key)
+    shown = columns.shown
+    # Only a URL choice goes back through the filter bar; a saved default stays saved.
+    form.initial[COLUMNS_PARAM] = ",".join(shown) if columns.from_url else ""
     table = _build_table(params, tab, definitions, page, shown)
     paginator = Paginator(range(page.total), PAGE_SIZE)
     return TeamLeaderboardView(
@@ -393,8 +397,9 @@ def build_team_leaderboard(params: Params) -> TeamLeaderboardView:
             definitions,
             available,
             shown,
-            customised=customised,
+            customised=columns.customised,
             reset_href=build_href(params, cols=None),
+            save=save_panel(user, "team", tab.slug, columns, params, saved is not None),
         ),
     )
 

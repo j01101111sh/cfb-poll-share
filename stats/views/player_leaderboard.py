@@ -21,5 +21,7 @@ class PlayerLeaderboardView(HtmxTemplateView):
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
         """Add the leaderboard built from the query string."""
         context = super().get_context_data(**kwargs)
-        context["board"] = build_player_leaderboard(flatten_query(self.request.GET))
+        context["board"] = build_player_leaderboard(
+            flatten_query(self.request.GET), self.request.user
+        )
         return context

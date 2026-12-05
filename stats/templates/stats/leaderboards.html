@@ -75,9 +75,41 @@
                             </fieldset>
                             <div class="flex gap-2">
                                 <button type="submit" class="btn btn-primary">Apply columns</button>
-                                <a href="{{ picker.reset_href }}" class="btn btn-secondary">Default columns</a>
+                                <a href="{{ picker.reset_href }}" class="btn btn-secondary">
+                                    {% if picker.save.has_saved %}
+                                        My default columns
+                                    {% else %}
+                                        Default columns
+                                    {% endif %}
+                                </a>
                             </div>
                         </form>
+                        {% if picker.save %}
+                            <form method="post"
+                                  action="{% url 'stats:save-columns' %}"
+                                  class="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+                                {% csrf_token %}
+                                <input type="hidden" name="board" value="{{ picker.save.board }}" />
+                                <input type="hidden" name="category" value="{{ picker.save.category }}" />
+                                <input type="hidden" name="cols" value="{{ picker.save.cols }}" />
+                                <input type="hidden" name="query" value="{{ picker.save.query }}" />
+                                <p class="text-sm text-ink-muted">
+                                    {% if picker.save.using_saved %}
+                                        You are seeing your saved default for this category.
+                                    {% elif picker.save.has_saved %}
+                                        The address overrides your saved default for this category.
+                                    {% else %}
+                                        Keep the columns shown now as your default for this category.
+                                    {% endif %}
+                                </p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button type="submit" name="action" value="save" class="btn btn-secondary">Save as my default</button>
+                                    {% if picker.save.has_saved %}
+                                        <button type="submit" name="action" value="clear" class="btn btn-secondary">Clear my default</button>
+                                    {% endif %}
+                                </div>
+                            </form>
+                        {% endif %}
                     </details>
                 {% endwith %}
             {% endif %}

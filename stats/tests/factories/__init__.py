@@ -7,6 +7,9 @@ from stats.tests.factories.conference import ConferenceFactory
 from stats.tests.factories.data_quality_finding import DataQualityFindingFactory
 from stats.tests.factories.game import GameFactory
 from stats.tests.factories.kickoff_change import KickoffChangeFactory
+from stats.tests.factories.leaderboard_column_preference import (
+    LeaderboardColumnPreferenceFactory,
+)
 from stats.tests.factories.player import PlayerFactory
 from stats.tests.factories.player_game_stat import PlayerGameStatFactory
 from stats.tests.factories.player_season import PlayerSeasonFactory
@@ -30,6 +33,7 @@ __all__ = [
     "DataQualityFindingFactory",
     "GameFactory",
     "KickoffChangeFactory",
+    "LeaderboardColumnPreferenceFactory",
     "PlayerFactory",
     "PlayerGameStatFactory",
     "PlayerSeasonFactory",
