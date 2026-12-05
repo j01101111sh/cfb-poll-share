@@ -29,6 +29,48 @@ class ColumnChoice:
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
+class SavePanel:
+    """The "save as my default" controls, shown to signed-in members only.
+
+    ``cols`` is what is on screen now, and ``query`` the page's own query
+    string, so the save returns to the same view.
+    """
+
+    board: str
+    category: str
+    cols: str
+    query: str
+    has_saved: bool
+    using_saved: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class RowColumns:
+    """The stats shown in each row and where that choice came from."""
+
+    shown: list[str]
+    customised: bool
+    from_url: bool
+    using_saved: bool
+
+
+def resolve_row_columns(
+    url_cols: str | None, saved: str | None, available: Sequence[str], sort_key: str
+) -> RowColumns:
+    """Pick the row stats: the URL's ``cols``, else the saved default, else defaults."""
+    from_url = bool(parse_columns(url_cols))
+    shown, customised = choose_columns(
+        url_cols if from_url else saved, available, sort_key
+    )
+    return RowColumns(
+        shown=shown,
+        customised=customised,
+        from_url=from_url,
+        using_saved=customised and not from_url,
+    )
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
 class ColumnPicker:
     """What the template needs to draw the picker form.
 
@@ -42,6 +84,7 @@ class ColumnPicker:
     reset_href: str
     customised: bool
     max_columns: int = MAX_COLUMNS
+    save: SavePanel | None = None
 
 
 def parse_columns(raw: str | None) -> list[str]:
@@ -83,6 +126,7 @@ def build_picker(
     *,
     customised: bool,
     reset_href: str,
+    save: SavePanel | None = None,
 ) -> ColumnPicker:
     """Return the picker for a category with ``shown`` as the current columns."""
     carried = tuple(
@@ -98,4 +142,5 @@ def build_picker(
         hidden=carried,
         reset_href=reset_href,
         customised=customised,
+        save=save,
     )

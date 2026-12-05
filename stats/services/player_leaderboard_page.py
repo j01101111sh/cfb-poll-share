@@ -29,7 +29,8 @@ from stats.models import (
     StatEntity,
 )
 from stats.services.column_picker import PARAM as COLUMNS_PARAM
-from stats.services.column_picker import build_picker, choose_columns
+from stats.services.column_picker import build_picker, resolve_row_columns
+from stats.services.column_preferences import Viewer, save_panel, saved_columns
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
@@ -275,7 +276,9 @@ def _run(
     return result
 
 
-def build_player_leaderboard(params: Params) -> TeamLeaderboardView:
+def build_player_leaderboard(
+    params: Params, user: Viewer = None
+) -> TeamLeaderboardView:
     """Resolve ``params`` (a request's query string) into the page's content."""
     seasons = _seasons()
     season = choose_season(params.get("season"), seasons)
@@ -355,8 +358,11 @@ def build_player_leaderboard(params: Params) -> TeamLeaderboardView:
     links = player_season_links([row.entity_id for row in page.rows])
     paginator = Paginator(range(page.total), PAGE_SIZE)
     available = [k for k in tab.stat_keys if k in definitions]
-    shown, customised = choose_columns(params.get(COLUMNS_PARAM), available, sort_key)
-    form.initial[COLUMNS_PARAM] = ",".join(shown) if customised else ""
+    saved = saved_columns(user, "player", tab.slug)
+    columns = resolve_row_columns(params.get(COLUMNS_PARAM), saved, available, sort_key)
+    shown = columns.shown
+    # Only a URL choice goes back through the filter bar; a saved default stays saved.
+    form.initial[COLUMNS_PARAM] = ",".join(shown) if columns.from_url else ""
     return replace(
         base,
         table=_build_table(params, tab, definitions, page, links, shown),
@@ -365,8 +371,11 @@ def build_player_leaderboard(params: Params) -> TeamLeaderboardView:
             definitions,
             available,
             shown,
-            customised=customised,
+            customised=columns.customised,
             reset_href=build_href(params, cols=None),
+            save=save_panel(
+                user, "player", tab.slug, columns, params, saved is not None
+            ),
         ),
         page_obj=paginator.get_page(page.page) if page.total else None,
         sort_label=page.sort_stat.label,

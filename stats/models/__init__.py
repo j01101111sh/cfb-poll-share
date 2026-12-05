@@ -7,6 +7,10 @@ from stats.models.conference import Classification, Conference
 from stats.models.data_quality_finding import DataQualityFinding
 from stats.models.game import Game, SeasonType
 from stats.models.kickoff_change import KickoffChange
+from stats.models.leaderboard_column_preference import (
+    LeaderboardBoard,
+    LeaderboardColumnPreference,
+)
 from stats.models.player import Player
 from stats.models.player_game_stat import PlayerGameStat
 from stats.models.player_season import PlayerSeason
@@ -39,6 +43,8 @@ __all__ = [
     "DataQualityFinding",
     "Game",
     "KickoffChange",
+    "LeaderboardBoard",
+    "LeaderboardColumnPreference",
     "Player",
     "PlayerGameStat",
     "PlayerSeason",

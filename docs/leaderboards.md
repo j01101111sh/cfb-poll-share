@@ -123,6 +123,25 @@ Both boards have a "Columns" panel (`stats/services/column_picker.py`).
 - **Bad values:** unknown keys are ignored, and a list with no valid key is the
   default.
 
+## Saved default columns (E6-09)
+
+A signed-in member can keep their own column choice.
+
+- **Model:** `LeaderboardColumnPreference`, one row per user, board (`team` or
+  `player`) and category, holding the ordered stat keys. Deleting the user
+  deletes their rows.
+- **Order of precedence:** `cols` in the URL, then the member's saved default
+  for that board and category, then the category default. The filter bar only
+  copies a URL choice into its hidden `cols`, so a saved default stays saved.
+- **Saving:** the Columns panel has "Save as my default", which saves the
+  columns on screen now, and "Clear my default". Both POST to
+  `stats:save-columns` (`/leaderboards/columns/`), which needs a login, acts on
+  the signed-in member only and redirects back to the board from the board name
+  and query string, never from a supplied URL.
+- **Rules:** `stats/services/column_preferences.py` checks the board, category
+  and keys (unknown keys are dropped, at most 6 are kept, none valid is refused).
+  Anonymous visitors see no save controls and keep the URL-only behaviour.
+
 ## Minimum samples (E6-02)
 
 `stats/services/qualifiers.py` turns a stat's `sample_basis` and
