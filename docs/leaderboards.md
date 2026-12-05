@@ -54,6 +54,28 @@ query string into the page; the view is thin.
 - **Not offered:** stats that are not rankable (points per game, scoring
   margin).
 
+## Player leaderboard page (E6-04)
+
+`/leaderboards/players/` (`stats:player-leaderboards`) ranks players. It reuses
+the team page's template, htmx region, URL rules and minimum-sample controls;
+`stats/services/player_leaderboard_page.py` builds it. A Teams / Players switch
+sits above the category tabs on both pages.
+
+- **Tabs:** passing, rushing, receiving, defense, kicking, punting and returns
+  (`PLAYER_TABS` in `leaderboard_tabs.py`).
+- **Position filter:** `position` is a CFBD position code; the choices are the
+  positions with stats in the season. An unknown code shows everyone.
+- **Default columns by position:** with no `category` in the URL the position
+  picks the starting tab (`POSITION_TABS`: QB passing, RB rushing, WR and TE
+  receiving, defenders defense, K kicking, P punting). A named `category` wins.
+  The filter bar leaves `category` empty unless the URL named one, so changing
+  the position again re-picks the tab.
+- **Minimum sample:** same as the team page (`minimum`, `show_all`); counting
+  stats such as yards have no minimum.
+- **Profile links:** player and team names link to `stats:player-profile` and
+  `stats:team-profile` (each taking `pk`) once E11-02 and E11-03 register those
+  routes. Until then rows are plain text and no extra query runs.
+
 ## Minimum samples (E6-02)
 
 `stats/services/qualifiers.py` turns a stat's `sample_basis` and
