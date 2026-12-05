@@ -103,6 +103,23 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "(public signup page) or disabled (no signup, no invite redemption).",
     ),
     RuntimeSetting(
+        key="SIGNUP_MAX_PER_IP",
+        kind="int",
+        min_value=1,
+        default=5,
+        description="Accounts one client IP address may create through the "
+        "public signup page within the window. Only applies in open "
+        "registration mode; invite redemption is not limited.",
+    ),
+    RuntimeSetting(
+        key="SIGNUP_WINDOW_MINUTES",
+        kind="int",
+        min_value=1,
+        default=60,
+        description="Length in minutes of the public signup counting window. "
+        "It starts at the first signup from an address.",
+    ),
+    RuntimeSetting(
         key="CFBD_API_KEY",
         kind="str",
         default="",

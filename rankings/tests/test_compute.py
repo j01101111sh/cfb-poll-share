@@ -27,6 +27,7 @@ from stats.models import (
 )
 from stats.tests.factories import (
     ConferenceFactory,
+    GameFactory,
     SeasonFactory,
     StatDefinitionFactory,
     SyncRunFactory,
@@ -303,3 +304,28 @@ def test_cold_fbs_computation_under_500ms() -> None:
     elapsed = time.perf_counter() - started
     assert len(ranking.result.scores) == 134
     assert elapsed < 0.5
+
+
+def test_points_per_game_comes_from_game_results() -> None:
+    """A ranking on points per game works with no stored stats at all."""
+    per_game = StatDefinitionFactory.create(
+        key="team.points_per_game",
+        is_derived=True,
+        source_endpoint="",
+        source_field="",
+    )
+    config = _config()
+    RankingComponentFactory.create(config=config, stat=per_game)
+    config.refresh_from_db()
+    season = SeasonFactory.create(year=SEASON)
+    low, high = (TeamSeasonFactory.create(season=season) for _ in range(2))
+    GameFactory.create(
+        season=season,
+        home_team_season=high,
+        away_team_season=low,
+        home_points=45,
+        away_points=3,
+        completed=True,
+    )
+    scores = compute_ranking(config).result.scores
+    assert [s.team_id for s in scores] == [high.team_id, low.team_id]

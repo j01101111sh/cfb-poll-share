@@ -28,6 +28,8 @@ days. Bump `CACHE_KEY_VERSION` if the cached shape changes. A page request makes
 one query for the run id; a miss adds one stat query plus the component query.
 It never calls CFBD.
 
+See `docs/ranking-as-of.md` for rankings as of a past week.
+
 ## Performance
 
 A cold FBS computation with 10 stats and 134 teams is tested to finish in under

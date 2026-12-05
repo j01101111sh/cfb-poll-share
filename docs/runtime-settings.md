@@ -17,6 +17,8 @@ every setting to the admin.
 | ----------------------------------- | ------ | ---------------------------- | -------------------------------------------------------------------- |
 | `INSTANCE_PROFILE`                  | choice | `friends`                    | `friends` or `public`. Changes the defaults of other keys.           |
 | `REGISTRATION_MODE`                 | choice | `invite_only`                | `invite_only`, `open` or `disabled`. See docs/accounts.md.              |
+| `SIGNUP_MAX_PER_IP`                 | int    | `5`                          | Accounts one client IP may create through open signup per window. See docs/accounts.md. |
+| `SIGNUP_WINDOW_MINUTES`             | int    | `60`                         | Minutes in the open-signup counting window.                          |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `SYNC_ENABLED`                      | bool   | `true`                       | Turns scheduled CFBD syncs on or off.                                |

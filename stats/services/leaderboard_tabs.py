@@ -95,6 +95,16 @@ TABS: tuple[LeaderboardTab, ...] = (
             "team.turnover_margin_per_game",
         ),
     ),
+    LeaderboardTab(
+        slug="scoring",
+        label="Scoring",
+        headline=(
+            "team.scoring_margin",
+            "team.points_per_game",
+            "team.points_allowed_per_game",
+        ),
+        more=(),
+    ),
 )
 
 DEFAULT_TAB = TABS[0]

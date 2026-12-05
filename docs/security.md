@@ -27,6 +27,16 @@ accepted; anything else stops startup.
 
 All four Django validators are on. The minimum length is 12 characters.
 
+## Open signup
+
+`REGISTRATION_MODE=open` lets anyone create accounts. Each client IP may create
+`SIGNUP_MAX_PER_IP` accounts (5) per `SIGNUP_WINDOW_MINUTES` (60), then gets a
+429 until the window ends. This slows a script; it does not stop a determined
+one with many addresses, and there is no email verification or captcha. **For a
+host on the public internet, use `invite_only`** and hand out invites. If you
+do open signup, set `TRUSTED_PROXY_HOPS` so the limit sees real client
+addresses. Details: [accounts.md](accounts.md#signup-rate-limit).
+
 ## HTTPS options
 
 With an `https` `APP_BASE_URL`, these are off until you turn them on. Each

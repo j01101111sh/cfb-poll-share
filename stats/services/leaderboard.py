@@ -43,7 +43,13 @@ from stats.models import (
     TeamSeasonStat,
 )
 from stats.services.derived_sql import derived_value, is_rankable
-from stats.services.derived_team_stats import CALCULATIONS, derive_team_stats
+from stats.services.derived_team_stats import (
+    CALCULATIONS,
+    EXPRESSIONS,
+    derive_team_stats,
+    input_keys,
+)
+from stats.services.game_totals import GAME_KEYS, game_totals
 
 logger = logging.getLogger(__name__)
 
@@ -348,8 +354,12 @@ def _page_values(
     ):
         stored[owner][key] = value
     result: dict[int, dict[str, float | None]] = {}
+    # Points and games come from game results, read once for the shown teams.
+    needs_games = any(input_keys(EXPRESSIONS[key]) & GAME_KEYS for key in derived)
+    games = game_totals(team_season_ids=owner_ids) if needs_games else {}
     for owner, values in stored.items():
-        combined = {**values, **derive_team_stats(values)} if derived else values
+        inputs = {**values, **games.get(owner, {})}
+        combined = {**values, **derive_team_stats(inputs)} if derived else values
         result[owner] = {key: combined.get(key) for key in wanted}
     return result
 
