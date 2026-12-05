@@ -1,0 +1,103 @@
+"""Turn ranking results into the table the results page renders."""
+
+from django.utils.html import format_html
+from django.utils.safestring import SafeString
+
+from core.services.tables import Column, Table, build_table
+from rankings.services.ranking_results import (
+    ComponentInfo,
+    PollDelta,
+    RankingResults,
+)
+
+# Width of the bar drawing in SVG user units; bars grow out from the middle.
+BAR_WIDTH = 100
+BAR_HEIGHT = 12
+
+
+def contribution_bar(value: float, label: str, scale: float) -> SafeString:
+    """Return an SVG bar for a contribution, growing right (good) or left (bad).
+
+    ``scale`` is the largest absolute contribution on the page, so every bar is
+    drawn on the same scale. The bar has no inline style: sizes are attributes.
+    """
+    half = BAR_WIDTH / 2
+    length = 0.0 if scale == 0 else min(abs(value) / scale, 1.0) * half
+    x = half if value >= 0 else half - length
+    fill = "fill-success" if value >= 0 else "fill-danger"
+    return format_html(
+        '<span class="inline-flex items-center gap-2">'
+        '<svg class="h-3 w-24 shrink-0" viewBox="0 0 {w} {h}" role="img" '
+        'aria-label="{label}: {text}" preserveAspectRatio="none">'
+        '<rect x="0" y="0" width="{w}" height="{h}" class="fill-surface-muted" />'
+        '<rect x="{x}" y="0" width="{length}" height="{h}" class="{fill}" />'
+        '<rect x="{half}" y="0" width="1" height="{h}" class="fill-ink-muted" />'
+        "</svg>"
+        '<span class="tabular-nums">{text}</span></span>',
+        w=BAR_WIDTH,
+        h=BAR_HEIGHT,
+        label=label,
+        text=f"{value:+.2f}",
+        x=round(x, 2),
+        length=round(length, 2),
+        fill=fill,
+        half=half,
+    )
+
+
+def delta_badge(delta: PollDelta) -> SafeString:
+    """Return a delta such as ``▲3`` with a spoken description."""
+    colour = {"up": "text-success", "down": "text-danger"}.get(
+        delta.kind, "text-ink-muted"
+    )
+    return format_html(
+        '<span class="{colour} font-semibold" title="{description}">'
+        '<span aria-hidden="true">{text}</span>'
+        '<span class="sr-only">{description}</span></span>',
+        colour=colour,
+        text=delta.text,
+        description=delta.description,
+    )
+
+
+def _component_column(info: ComponentInfo) -> Column:
+    """Return the drawer column that shows one component's contribution."""
+    return Column(label=f"{info.label} ({info.weight_share:.0%})", secondary=True)
+
+
+def build_results_table(results: RankingResults) -> Table:
+    """Build the ranked table: rank and team stay put, bars sit in the drawer."""
+    columns = (
+        Column(label="Rank", numeric=True, frozen=True),
+        Column(label="Team", frozen=True),
+        Column(label="Score", numeric=True),
+        *(Column(label=f"{c.name} Δ", numeric=True) for c in results.poll_columns),
+        Column(label="Conference", secondary=True),
+        *(_component_column(info) for info in results.components),
+    )
+    rows = [
+        (
+            row.rank,
+            row.team,
+            f"{row.composite:+.2f}",
+            *(delta_badge(row.deltas[c.poll_type]) for c in results.poll_columns),
+            row.conference or "—",
+            *(
+                contribution_bar(
+                    row.contributions[info.key], info.label, results.max_contribution
+                )
+                for info in results.components
+            ),
+        )
+        for row in results.rows
+    ]
+    return build_table(
+        caption="Custom ranking compared with the polls",
+        columns=columns,
+        rows=rows,
+        empty_title="No teams ranked",
+        empty_message=(
+            "This ranking has no stats yet, or no team has the stats it needs."
+        ),
+        table_id="ranking-results",
+    )
