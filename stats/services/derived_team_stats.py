@@ -5,7 +5,8 @@ Nothing here is stored. Each key matches a ``StatDefinition`` with
 is zero, so callers never see a made-up zero.
 
 Points scored and allowed (and so scoring margin) are not in CFBD's season
-stats; they come from game results (E5-05) and are not derived here.
+stats; they are read as ``game.*`` inputs, totalled from game results by
+``game_totals``.
 """
 
 import logging
@@ -14,6 +15,12 @@ from dataclasses import dataclass
 from functools import partial
 
 from stats.models import TeamSeasonStat
+from stats.services.game_totals import (
+    GAMES_KEY,
+    POINTS_AGAINST_KEY,
+    POINTS_FOR_KEY,
+    game_totals,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -88,12 +95,18 @@ def _per_game(key: str) -> Expr:
     return Ratio(Stored(key), Stored("team.games"))
 
 
+_POINT_MARGIN = Diff(Stored(POINTS_FOR_KEY), Stored(POINTS_AGAINST_KEY))
 _TAKEAWAYS = Sum(Stored("team.interceptions"), Stored("team.fumbles_recovered"))
 _TURNOVER_MARGIN = Diff(_TAKEAWAYS, Stored("team.turnovers_lost"))
 
 # The single definition of each derived stat. The leaderboard turns the same
 # expressions into SQL, so the Python and SQL results cannot drift apart.
 EXPRESSIONS: dict[str, Expr] = {
+    "team.points_per_game": Ratio(Stored(POINTS_FOR_KEY), Stored(GAMES_KEY)),
+    "team.points_allowed_per_game": Ratio(
+        Stored(POINTS_AGAINST_KEY), Stored(GAMES_KEY)
+    ),
+    "team.scoring_margin": Ratio(_POINT_MARGIN, Stored(GAMES_KEY)),
     "team.total_yards_per_game": _per_game("team.total_yards"),
     "team.passing_yards_per_game": _per_game("team.passing_yards"),
     "team.rushing_yards_per_game": _per_game("team.rushing_yards"),
@@ -137,4 +150,8 @@ def team_season_values(team_season_id: int) -> dict[str, float]:
             team_season_id=team_season_id
         ).select_related("stat_definition")
     }
-    return {**stored, **derive_team_stats(stored)}
+    inputs = {
+        **stored,
+        **game_totals(team_season_ids=[team_season_id]).get(team_season_id, {}),
+    }
+    return {**inputs, **derive_team_stats(inputs)}

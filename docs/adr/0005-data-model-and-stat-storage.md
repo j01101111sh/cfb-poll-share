@@ -185,10 +185,11 @@ with a `StatDefinition` row flagged `is_derived=True`. Python evaluates the
 expression for the columns a page shows, and `derived_sql.py` turns the same
 expression into SQL so leaderboards can sort and rank by it. A missing input
 or a zero divisor gives no value, never zero. Raw facts stay the only source
-of truth, so there is nothing to recompute or to drift out of date. Derived
-stats whose inputs are not stored per team season (points per game, scoring
-margin) cannot be ranked yet. (Amended 2026-12-05 to match the code; the
-original text stored derived values as rows.)
+of truth, so there is nothing to recompute or to drift out of date. Points
+per game, points allowed per game and scoring margin read their inputs from
+counted `Game` rows (completed, not cancelled, both scores, already kicked off)
+and rank the same way. (Amended 2026-12-05 to match the code; the original text
+stored derived values as rows.)
 
 ### Raw response archive
 

@@ -25,9 +25,11 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   it for shown columns and `derived_sql.py` turns the same expression into SQL
   for ranking. A test checks the two agree for every expression. A team season
   with a missing input or a zero divisor has no value and is not ranked.
-- **Limits:** derived stats whose inputs are not stored per team season (points
-  per game, scoring margin, which come from game results) cannot be ranked yet.
-  Derived player stats (such as `player.games_played`) show as `None`.
+- **Game results:** points per game, points allowed per game and scoring margin
+  rank too. Their inputs are totalled from counted `Game` rows (see
+  `docs/team-season-stats.md`), which costs one extra query for the shown
+  teams' totals (four queries a page instead of three).
+- **Limits:** derived player stats (such as `player.games_played`) show as `None`.
 
 ## Team leaderboard page (E6-03)
 
@@ -51,8 +53,8 @@ query string into the page; the view is thin.
   "Minimum <basis>" (`minimum`, placeholder is the scaled default, 0 turns it
   off) and "Show teams below the minimum" (`show_all`). Teams below it are left
   out, or listed last with a dash for rank and percentile.
-- **Not offered:** stats that are not rankable (points per game, scoring
-  margin).
+- **Not offered:** stats that are not rankable. The Scoring tab lists scoring
+  margin, points per game and points allowed per game.
 
 ## Player leaderboard page (E6-04)
 
