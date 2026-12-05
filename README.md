@@ -1,6 +1,6 @@
 # CFBD Ranker
 
-> **Status: M0 Foundation and M1 Data are done; M2 Leaderboards is next.** The project scaffolding, CI, Docker image, configuration, security settings, accounts with invites and the CFBD data sync are built. The features described below (leaderboards, rankings, predictions) are not built yet. Work is tracked as GitHub issues (epics E1–E13), and the target is a v1.0 release before Week 0 of the 2027 season.
+> **Status: M0 Foundation, M1 Data, M2 Leaderboards and M3 Rankings are done; M4 Predictions is next.** The project scaffolding, CI, Docker image, configuration, security settings, accounts with invites, the CFBD data sync, leaderboards and the ranking builder are built. The predictive models described below are not built yet. Work is tracked as GitHub issues (epics E1–E13), and the target is a v1.0 release before Week 0 of the 2027 season.
 
 CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
 
@@ -103,13 +103,13 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 | --- | --- | --- |
 | M0 Foundation | Repo, CI, Docker image, configuration, security, user model | Done |
 | M1 Data | CFBD sync, API usage tracking, accounts and invites | Done |
-| M2 Leaderboards | Team and player leaderboards, including on mobile | Not started |
-| M3 Rankings | Ranking builder, poll comparisons, sharing | Not started |
+| M2 Leaderboards | Team and player leaderboards, including on mobile | Done |
+| M3 Rankings | Ranking builder, poll comparisons, sharing | Done |
 | M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | Not started |
 | M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Not started |
 | M6 v1.0 | Docs, end-to-end and accessibility testing, release | Not started |
 
-Epic status: E1 (tooling), E2 (Docker), E3 (security), E4 (accounts and invites) and E5 (CFBD ingestion) are closed. E6 to E13 are open, though some E12 (admin and operations) issues are already done.
+Epic status: E1 (tooling), E2 (Docker), E3 (security), E4 (accounts and invites), E5 (CFBD ingestion), E6 (leaderboards) and E7 (rankings) are closed. E8 to E13 are open, though some E12 (admin and operations) issues are already done.
 
 The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PLAN.md). Acceptance criteria live in each issue.
 
