@@ -239,3 +239,18 @@ class TestBuild:
         secondary = [c.label for c in board.table.columns if c.secondary]
         assert secondary[:2] == ["Conference", "Percentile"]
         assert len(board.table.primary_columns) == 2 + 2  # only 2 stats are defined
+
+
+@pytest.mark.django_db
+def test_seasons_without_stats_are_not_offered() -> None:
+    """Only seasons with at least one team stat row appear, newest first."""
+    stat = _seed_stat("team.off_ppa")
+    for year, with_stat in [(2023, True), (2024, False), (2025, True)]:
+        ts = TeamSeasonFactory.create(
+            season=SeasonFactory.create(year=year), team=TeamFactory.create()
+        )
+        if with_stat:
+            TeamSeasonStatFactory.create(team_season=ts, stat_definition=stat, value=1)
+    board = build_team_leaderboard({"category": "efficiency"})
+    choices = [value for value, _ in board.form.fields["season"].choices]
+    assert choices == ["2025", "2023"]
