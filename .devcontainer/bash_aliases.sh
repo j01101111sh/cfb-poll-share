@@ -12,6 +12,19 @@ alias prunelocal="git fetch --prune && git branch -vv | grep ': gone]' | awk '{p
 alias gac='git add . && pcr'
 alias npmw='npm run dev'
 
+# The three app processes, one terminal each (docs/codespaces.md). They go
+# through the entrypoint so the stat seed and first-admin setup run too.
+alias cfbweb='uv run python -m config.entrypoint runserver'
+alias cfbworker='uv run python -m config.entrypoint worker'
+alias cfbscheduler='uv run python -m config.entrypoint scheduler'
+
+# Drop and recreate the dev database, then migrate. Stop the app first.
+cfbresetdb() {
+    psql "postgres://postgres:postgres@postgres:5432/postgres" \
+        -c 'DROP DATABASE IF EXISTS cfb WITH (FORCE)' -c 'CREATE DATABASE cfb' \
+        && uv run python manage.py migrate --noinput
+}
+
 # Codespaces serves forwarded ports over https at a generated name, so Django's
 # host and CSRF checks need that address (docs/base-url.md).
 if [ -n "${CODESPACE_NAME:-}" ]; then
