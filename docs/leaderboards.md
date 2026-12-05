@@ -29,6 +29,31 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   per game, scoring margin, which come from game results) cannot be ranked yet.
   Derived player stats (such as `player.games_played`) show as `None`.
 
+## Team leaderboard page (E6-03)
+
+`/leaderboards/` (`stats:leaderboards`, the name the primary nav looks for)
+shows ranked team stats. `stats/services/team_leaderboard_page.py` turns the
+query string into the page; the view is thin.
+
+- **Tabs:** offense, defense, special teams and efficiency, defined in
+  `stats/services/leaderboard_tabs.py`. Each lists stat keys; the first four
+  are headline stats. Rank, team and the sort stat plus two headline stats are
+  columns of every row; the rest, conference and percentile are in the row
+  drawer. Every tab stat can be chosen with "Rank by".
+- **URL state:** `category`, `stat`, `dir` (`asc` or `desc`), `season`,
+  `conference`, `division` (`fbs`, `fcs`, `all`; default `fbs`) and `page`.
+  Bad values fall back to defaults instead of erroring, and a page past the end
+  shows the last page. Switching tabs keeps season, conference and division.
+- **Partial updates:** `#leaderboard` is the swapped region (ADR 0004). Sort
+  links, tabs, pagination and the GET filter form are plain HTML, so they work
+  without JavaScript; htmx boosts them and pushes the URL.
+- **Minimum sample:** for a stat with a sample basis the filter bar shows
+  "Minimum <basis>" (`minimum`, placeholder is the scaled default, 0 turns it
+  off) and "Show teams below the minimum" (`show_all`). Teams below it are left
+  out, or listed last with a dash for rank and percentile.
+- **Not offered:** stats that are not rankable (points per game, scoring
+  margin).
+
 ## Minimum samples (E6-02)
 
 `stats/services/qualifiers.py` turns a stat's `sample_basis` and

@@ -109,10 +109,10 @@ def test_base_title_and_header_use_site_name(
 
 
 def test_base_menu_lists_only_sections_with_pages(rf: RequestFactory) -> None:
-    """Sections without a page yet (Leaderboards, Predictions) are not linked."""
+    """Sections without a page yet (Predictions) are not linked."""
     html = render_base(rf)
     assert 'href="/rankings/"' in html
-    assert "Leaderboards" not in html
+    assert 'href="/leaderboards/"' in html
     assert "Predictions" not in html
 
 
