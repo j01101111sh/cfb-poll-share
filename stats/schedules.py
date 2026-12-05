@@ -4,11 +4,17 @@ from datetime import time, timedelta
 
 from core.services.schedules import Daily, Every, RecurringJob
 from stats.tasks.first_sync import first_sync
+from stats.tasks.prune_raw_archive import prune_raw_archive
 from stats.tasks.snapshot_quota import snapshot_quota
 from stats.tasks.status_sync import status_sync
 from stats.tasks.weekly_sync import weekly_sync
 
 RECURRING_JOBS: tuple[RecurringJob, ...] = (
+    RecurringJob(
+        name="stats.prune_raw_archive",
+        task=prune_raw_archive,
+        schedule=Daily(time(9, 30), "UTC"),
+    ),
     RecurringJob(
         name="stats.snapshot_quota",
         task=snapshot_quota,

@@ -54,7 +54,7 @@ flowchart TD
         QS["CfbdQuotaState"]:::built
         LOG["ApiCallLog<br/>one row per attempt"]:::built
         SNAP["QuotaSnapshot<br/>/info, reconciled with the ledger"]:::built
-        RAW["RawResponse<br/>gzip body, sha256 dedupe"]:::planned
+        RAW["RawResponse + RawBody<br/>gzip body, sha256 dedupe"]:::built
         QUOTA --> HTTP
         HTTP -->|GET| API
         API -->|JSON, 429, 5xx| HTTP
@@ -114,7 +114,7 @@ flowchart TD
 | `QuotaSnapshot` and budget guard | Built | E5-16, [`quota-monitoring.md`](quota-monitoring.md) |
 | Data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
 | Manual sync and backfill wizard on `/ops/sync/` | Built | E12-03, [`manual-sync.md`](manual-sync.md) |
-| `RawResponse` gzip archive deduped by sha256 | Not built | Designed in ADR 0005. No model or issue exists yet. |
+| `RawResponse` gzip archive deduped by sha256, retention, re-derive | Built | E5-19, [`cfbd-client.md`](cfbd-client.md#raw-response-archive) |
 
 ## Rules the flow depends on
 
