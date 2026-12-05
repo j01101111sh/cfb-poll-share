@@ -10,7 +10,7 @@ from django.test import override_settings
 from django.urls import include, path
 
 from stats import urls as stats_urls
-from stats.models import StatDefinition, StatEntity
+from stats.models import PlayerSeason, StatDefinition, StatEntity
 from stats.services.leaderboard_tabs import PLAYER_TABS, POSITION_TABS, get_player_tab
 from stats.services.player_leaderboard_page import (
     build_player_leaderboard,
@@ -44,7 +44,9 @@ def _stat(key: str, **extra: object) -> StatDefinition:
     )
 
 
-def _player(name: str, position: str, school: str, season_year: int = YEAR):  # noqa: ANN202
+def _player(
+    name: str, position: str, school: str, season_year: int = YEAR
+) -> PlayerSeason:
     """Create a player season for ``name`` on ``school`` and return it."""
     season = SeasonFactory.create(year=season_year)
     team_season = TeamSeasonFactory.create(
@@ -199,7 +201,7 @@ class TestBuild:
 
 def _profile(request: HttpRequest, pk: int) -> HttpResponse:
     """Placeholder profile view; the link test only reverses its URL."""
-    return HttpResponse(str(pk))
+    return HttpResponse(status=204)
 
 
 @pytest.mark.django_db
@@ -213,9 +215,11 @@ def test_rows_link_to_profiles_when_the_routes_exist() -> None:
         path("players/<int:pk>/", _profile, name="player-profile"),
     ]
     urlconf = ModuleType("profile_urls")
-    urlconf.urlpatterns = [  # ty: ignore[missing-attribute] -- plain module attribute
-        path("", include(([*stats_urls.urlpatterns, *profile_routes], "stats")))
-    ]
+    urlconf.__dict__.update(
+        urlpatterns=[
+            path("", include(([*stats_urls.urlpatterns, *profile_routes], "stats")))
+        ]
+    )
     with override_settings(ROOT_URLCONF=urlconf):
         board = build_player_leaderboard({})
     assert board.table is not None
