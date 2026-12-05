@@ -225,3 +225,6 @@ __marimo__/
 
 # Node
 node_modules/
+
+# Dev container: secret keys the entrypoint generates (DATA_DIR)
+.data/

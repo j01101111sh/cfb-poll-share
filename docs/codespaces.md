@@ -1,0 +1,143 @@
+# Testing in a GitHub Codespace
+
+The dev container (`.devcontainer/`) gives a codespace PostgreSQL, Redis,
+Node, the Python and npm dependencies, migrations and a built frontend. It
+does not start the app: you run the web server, the worker and the scheduler
+yourself, one terminal each.
+
+## 1. Before you create it
+
+- Optional: add a Codespaces secret named `CFBD_API_KEY` (GitHub Settings,
+  Codespaces, Secrets, with this repository selected). The dev container
+  declares it, so it arrives as an environment variable. An environment
+  variable wins over the admin setting and makes it read-only there. Skip it
+  to enter the key in the admin instead, where it is stored encrypted.
+- Pick a 4-core machine. The container asks for 4 CPUs and 8 GB.
+
+## 2. Create it and what starts
+
+Code, Codespaces, Create codespace on your branch. The first build takes a few
+minutes. It starts three containers: the workspace, `postgres:16` (user and
+password `postgres`, database `cfb`) and `redis:7`. Then it runs:
+
+1. `uv sync --frozen` and `npm ci`.
+2. `pre-commit install --install-hooks` and `manage.py migrate`.
+3. `npm run build` on every start, so `static/dist/` exists.
+
+These are already set for you:
+
+| Variable | Value |
+| --- | --- |
+| `DJANGO_SETTINGS_MODULE` | `config.settings.dev` |
+| `DATABASE_URL`, `REDIS_URL` | the `postgres` and `redis` containers |
+| `DATA_DIR` | `/workspace/.data` (git-ignored; holds the generated secret keys) |
+| `SYNC_ENABLED` | `false`, so the scheduler spends no CFBD calls until you say so |
+| `APP_BASE_URL` | `https://<codespace>-8000.app.github.dev` (see below) |
+
+Terminal aliases: `cfbweb`, `cfbworker`, `cfbscheduler`, `cfbresetdb`, `dj`
+(manage.py), `djt` (pytest), `pcr` (pre-commit run), `npmw` (Vite watch).
+
+`APP_BASE_URL` is computed in `/etc/bash.bashrc` from `CODESPACE_NAME` and
+applies in interactive bash terminals. If a page answers 400 or a form fails
+CSRF, run `echo $APP_BASE_URL` in a fresh terminal. Why it matters:
+[`base-url.md`](base-url.md).
+
+## 3. Start the app
+
+Open three terminals:
+
+```sh
+cfbweb        # waits for the DB, migrates, seeds stats, sets up the admin, runs runserver on :8000
+cfbworker     # runs background tasks; restart it after changing task code
+cfbscheduler  # queues recurring jobs
+```
+
+Use these rather than `manage.py runserver`. Only the entrypoint runs the
+startup hooks (the stat definition seed and the first-admin bootstrap) and
+generates `SECRET_KEY` and `FIELD_ENCRYPTION_KEY` into `DATA_DIR`. Without
+the encryption key you cannot save the CFBD key in the admin.
+
+The worker and scheduler can wait until your first sync. For frontend work,
+add a fourth terminal with `npmw`.
+
+Open the Ports tab, then port 8000, then Open in Browser. Forwarded ports
+are private to your GitHub login, which is what you want.
+
+## 4. First admin
+
+Until an admin exists every page redirects to `/setup/`. Either:
+
+- Copy the setup token the web terminal prints (with the `/setup/` URL) when
+  it starts, then pick a username and password on the page. A restart prints
+  the same token until an admin exists.
+- Or start the web terminal as
+  `ADMIN_USERNAME=admin ADMIN_PASSWORD='<a strong password>' cfbweb`. An
+  existing account is never changed. Handy after a database reset.
+
+Details: [`accounts.md`](accounts.md).
+
+## 5. First sync and backfill
+
+CFBD allows 1,000 calls a month on the free tier. Page views never call it;
+only background syncs do, and every retry counts.
+
+1. Set the key: the `CFBD_API_KEY` secret, or the admin at
+   `/admin/core/sitesetting/cfbd-key/`. Its Test key button costs one call.
+2. Price a run before spending anything:
+
+   ```sh
+   uv run python manage.py cfbd_backfill --seasons 2026 --dry-run
+   ```
+
+   The estimate in [`first-sync.md`](first-sync.md) predates later resources,
+   so trust the dry run. Seasons already loaded cost nothing, and a plan that
+   would use the reserve above `QUOTA_PAUSE_PERCENT` is refused.
+3. Run it, either way asks you to confirm:
+
+   ```sh
+   uv run python manage.py cfbd_backfill --seasons 2026 --foreground  # no worker needed
+   ```
+
+   or as staff at `/ops/sync/` (needs the worker). See
+   [`manual-sync.md`](manual-sync.md) and [`backfill.md`](backfill.md).
+4. Check progress with `cfbd_backfill --seasons 2026 --status` or `/ops/`.
+
+To let the scheduler sync by itself (`first_sync` loads the current season
+within 5 minutes of a key and a worker appearing), remove `SYNC_ENABLED` from
+`.devcontainer/compose.yaml` for this codespace, or export
+`SYNC_ENABLED=true` before `cfbweb`, `cfbworker` and `cfbscheduler`.
+
+A codespace stops after 30 idle minutes (the default), which also stops the
+worker and scheduler. A run that was cut off resumes after the resources that
+finished, with no repeat calls.
+
+## 6. Tests and checks
+
+```sh
+uv run pytest --no-cov -n 0 path/to/test_file.py   # one file while iterating
+uv run pytest                                       # full suite: xdist, coverage gates
+uv run ruff check . && uv run ruff format --check .
+uv run ty check
+uv run python manage.py check
+uv run python manage.py makemigrations --check --dry-run
+npm run typecheck && npm run build
+uv run pre-commit run --all-files                   # or: pcr --all-files
+```
+
+Tests use their own `test_cfb*` databases on the same PostgreSQL and never
+touch the network or your dev data. After a schema change add `--create-db`
+once. Coverage gates fail on partial runs, hence `--no-cov` for a subset. See
+[`testing.md`](testing.md). The `no-commit-to-branch` hook blocks commits on
+`main`, so branch first.
+
+## 7. Reset the database
+
+This deletes every synced season and every account:
+
+1. Stop the three app terminals.
+2. Run `cfbresetdb` (drops and recreates `cfb`, then migrates).
+3. Restart `cfbweb` and set up the admin again (section 4).
+
+Redis holds only the cache and login throttles; `redis-cli -h redis flushall`
+clears it. The keys in `/workspace/.data` survive, so a CFBD key re-entered in
+the admin stays decryptable. Delete the codespace for a clean slate.

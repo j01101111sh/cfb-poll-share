@@ -14,6 +14,13 @@ services:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/cfb
       REDIS_URL: redis://redis:6379/0
+      # /data is not writable here, so the generated secret keys live in the
+      # checkout (git-ignored), which a codespace keeps across restarts.
+      DATA_DIR: /workspace/.data
+      # Scheduled syncs spend CFBD calls from a 1,000 a month allowance. Off
+      # until you run one on purpose (docs/codespaces.md); set it to true or
+      # remove this line to let the scheduler sync by itself.
+      SYNC_ENABLED: "false"
     volumes:
       - ..:/workspace:cached
       # Keeps the Linux node_modules out of the checkout's bind mount speed path.
