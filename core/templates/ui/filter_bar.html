@@ -21,7 +21,8 @@ Include with:
     {% endfor %}
     <div class="flex gap-2">
         <button type="submit" class="btn btn-primary">Apply</button>
-        <a href="{{ reset_href|default:request.path }}" class="btn btn-secondary">Reset</a>
+        <a href="{{ reset_href|default:request.path }}"
+           class="btn btn-secondary">Reset</a>
     </div>
 </form>
 {% endpartialdef %}
