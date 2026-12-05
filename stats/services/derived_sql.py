@@ -2,7 +2,7 @@
 
 ``derived_team_stats.EXPRESSIONS`` is the one definition of each derived stat.
 This module builds the same arithmetic as a database expression over scalar
-subqueries of ``TeamSeasonStat``, with the same rules as the Python version:
+subqueries of ``TeamSeasonStat`` (and, for ``game.*`` inputs, of ``Game``), with the same rules as the Python version:
 the result is NULL when an input is missing or a divisor is zero.
 """
 
@@ -18,6 +18,7 @@ from stats.services.derived_team_stats import (
     Stored,
     Sum,
 )
+from stats.services.game_totals import GAME_KEYS, game_total_subquery
 
 
 def is_rankable(key: str) -> bool:
@@ -28,6 +29,8 @@ def is_rankable(key: str) -> bool:
 def _to_sql(expr: Expr, team_season: str) -> Expression | F:
     """Build the database expression; ``team_season`` is the outer row's path."""
     match expr:
+        case Stored(key) if key in GAME_KEYS:
+            return game_total_subquery(key, team_season)
         case Stored(key):
             return Subquery(
                 TeamSeasonStat.objects.filter(

@@ -41,8 +41,15 @@ non-numeric values are skipped.
 `is_derived` (per-game yardage, yards per play, takeaways, turnover margin,
 third-down rate, sacks and penalty yards per game) from stored values. They are
 never stored, and a stat is omitted when an input is missing or the divisor is
-zero. Points scored and allowed, and scoring margin, are not in CFBD's season
-stats and will come from game results (E5-05).
+zero.
+
+Points per game, points allowed per game and scoring margin per game are not in
+CFBD's season stats. They are derived from `Game` results (E5-05) through three
+inputs, `game.games`, `game.points_for` and `game.points_against`, totalled by
+`stats/services/game_totals.py` (Python) or as SQL subqueries (ranking). A game
+counts when it is completed, not cancelled, has both scores and has kicked off
+by the read time. A team with no counted games has no value. These games count
+whatever the opponent's division, since the season stats do too.
 
 ## Unverified
 

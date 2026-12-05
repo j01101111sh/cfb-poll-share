@@ -15,7 +15,7 @@ All data comes from the [CollegeFootballData (CFBD) API](https://collegefootball
 ## Planned features
 
 ### Stat leaderboards
-- Team and player leaderboards you can sort and page through, grouped into offense, defense, special teams and efficiency
+- Team and player leaderboards you can sort and page through, grouped into offense, defense, special teams, efficiency and scoring
 - Filters for season, conference, division (FBS/FCS), position and a minimum sample size, so a player with three carries can't top a per-carry leaderboard
 - The default sort direction follows each stat: higher is better for yards per play, lower is better for turnovers
 - Every filter and sort is stored in the URL, so you can share any view as a link
