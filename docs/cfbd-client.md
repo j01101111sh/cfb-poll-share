@@ -20,6 +20,54 @@ Every HTTP attempt writes an `ApiCallLog` row: endpoint, query params, status,
 outcome, attempt number, duration, response bytes and the `SyncRun` it belongs to (a nullable foreign key, kept as null if the run is pruned). Retries are separate rows because each one
 counts against the quota. `cfbd_quota.calls_this_month(now)` counts them.
 
+## Raw response archive
+
+Every successful call (HTTP 200 with a JSON body) is also archived, as ADR 0005
+describes, so a stat can be re-derived without spending quota.
+
+| Model | Holds |
+| --- | --- |
+| `RawResponse` | One row per successful call: a one-to-one link to its `ApiCallLog` row, endpoint, `params_hash` (SHA-256 of the sorted params), the `year` param as `season`, the body's `sha256`, `fetched_at`, and a foreign key to the body. |
+| `RawBody` | One row per *distinct* body: `sha256` (unique), `body_gz` (gzip bytes in a `BinaryField`) and the uncompressed size. |
+
+- Bodies sit in their own table, so listing `RawResponse` rows never reads
+  them. Two responses with the same bytes share one `RawBody`, so an unchanged
+  resync adds a small `RawResponse` row and no body. (ADR 0005 words this as
+  "references the latest response"; sharing by hash is the same saving and
+  also covers a body that returns after a change.)
+- The client writes the row after the ledger row. `raw_archive.record` runs in
+  its own savepoint and swallows and logs any error, so a failed archive write
+  never fails the call or the sync. Calls that fail (4xx, 5xx, 429, invalid
+  JSON) are not archived.
+- **Retention** (`stats.prune_raw_archive`, daily at 09:30 UTC, or
+  `raw_archive.prune(season)`): the current season keeps every response. Older
+  seasons, and calls with no `year` (`/conferences`), keep only the newest
+  response per endpoint and params. Bodies nothing points at are deleted.
+  Current-season rows stay small because the quota caps them at about 1,000 a
+  month.
+- **Re-deriving.** `stats.services.rederive.rederive(season, week, resources=...)`
+  runs the normal resource syncs through `ArchiveClient`, which answers each
+  `get` from the newest archived body and raises `ArchiveMissError` when the
+  request was never archived. It makes no CFBD call and writes no `ApiCallLog`
+  row. The run is a `SyncRun` of kind `rederive`; it skips the budget guard and
+  the quota snapshot. Rows that did not exist before get `first_seen_at`
+  (polls) from the re-derive run, not from the original fetch, so re-derive
+  only to repair or extend data you already have.
+
+### Size
+
+`uv run python manage.py raw_archive_size [--season 2025]` prints the stored
+(gzip) and uncompressed size of each season's distinct bodies. **No real season
+has been measured yet:** no CFBD key was available when this was built. The
+recorded fixtures compress 3x to 12x (about 5x for game payloads, 8x or more
+for stat tables). Using that ratio against rough payload sizes, a full season
+is estimated at 30 to 60 MB of JSON, so **about 5 to 15 MB compressed**, mostly
+from the per-game player stats. Re-syncs add only bodies that changed. Record
+the real figure here after the first full sync. If a season turns out far
+larger (hundreds of MB), the fallback in ADR 0005 applies: move `body_gz` to
+media storage behind `raw_archive.read_body` and `record`, which callers do not
+see.
+
 ## Failure rules
 
 | Result | What happens |

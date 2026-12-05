@@ -21,7 +21,7 @@ import time
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta
 from types import TracebackType
-from typing import Self, cast
+from typing import Protocol, Self, cast
 
 import httpx
 from django.conf import settings
@@ -30,19 +30,40 @@ from django.utils import timezone
 from core.log.redaction import register_secret
 from core.services import runtime_settings
 from stats.models import ApiCallLog
-from stats.services import cfbd_quota
+from stats.services import cfbd_quota, raw_archive
 from stats.services.cfbd_errors import (
     CfbdNotConfiguredError,
     CfbdQuotaExhaustedError,
     CfbdRequestError,
 )
+from stats.services.cfbd_types import JSONValue as JSONValue  # re-exported
+from stats.services.cfbd_types import ParamValue as ParamValue  # re-exported
 
 logger = logging.getLogger(__name__)
 
-type JSONValue = (
-    bool | int | float | str | list[JSONValue] | dict[str, JSONValue] | None
-)
-type ParamValue = str | int | bool | None
+
+class ResponseSource(Protocol):
+    """Anything that answers CFBD requests: the live client or the archive."""
+
+    def get(
+        self, endpoint: str, params: Mapping[str, ParamValue] | None = None
+    ) -> JSONValue:
+        """Return the decoded JSON body for ``endpoint``."""
+        ...
+
+    def __enter__(self) -> Self:
+        """Return the source for use in a ``with`` block."""
+        ...
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        """Release the source."""
+        ...
+
 
 # Longest stored error text, matching ``ApiCallLog.error``.
 _MAX_ERROR_LENGTH = 200
@@ -181,9 +202,9 @@ class CfbdClient:
         status = response.status_code
         size = len(response.content)
 
-        def log(outcome: ApiCallLog.Outcome, error: str = "") -> None:
-            """Write this attempt's row."""
-            self._log(
+        def log(outcome: ApiCallLog.Outcome, error: str = "") -> ApiCallLog:
+            """Write this attempt's row and return it."""
+            return self._log(
                 requested_at,
                 endpoint,
                 query,
@@ -217,7 +238,9 @@ class CfbdClient:
             raise CfbdRequestError(
                 f"CFBD {endpoint}: body is not valid JSON", status_code=status
             ) from None
-        log(ApiCallLog.Outcome.OK)
+        row = log(ApiCallLog.Outcome.OK)
+        # A failed write is logged and ignored: it must not fail the call.
+        raw_archive.record(row, query, response.content)
         return body
 
     def _log(
@@ -232,9 +255,9 @@ class CfbdClient:
         status_code: int | None = None,
         response_bytes: int = 0,
         error: str = "",
-    ) -> None:
-        """Write one ``ApiCallLog`` row for an attempt."""
-        ApiCallLog.objects.create(
+    ) -> ApiCallLog:
+        """Write one ``ApiCallLog`` row for an attempt and return it."""
+        return ApiCallLog.objects.create(
             requested_at=requested_at,
             endpoint=endpoint,
             params=query,

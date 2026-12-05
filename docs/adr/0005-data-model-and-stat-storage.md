@@ -193,16 +193,18 @@ truth, and derived rows can always be recomputed.
 
 - The body lives in its own table and is deferred in default queries, so
   listing runs never reads it.
-- If the `sha256` equals the latest response for the same endpoint and params,
-  the new row stores a reference to that one and no body. Unchanged resyncs
-  cost no space.
+- Bodies are stored once per `sha256` in `RawBody`, and each `RawResponse`
+  points at its body. An unchanged resync (same hash as the latest response
+  for the endpoint and params) adds a metadata row and no body, so it costs no
+  meaningful space. (Built in E5-19; sharing by hash rather than by
+  "reference to the previous response" also covers a body that comes back.)
 - Re-deriving stats reads archived bodies and never calls CFBD.
-- Retention is set by E5-12: keep every distinct body for the current season
+- Retention is set by E5-19: keep every distinct body for the current season
   and the most recent distinct body per endpoint and params for older ones.
 
 PostgreSQL was chosen over files so one `pg_dump` is the whole backup and no
 second volume must be kept. Compressed JSON for a season is estimated at a
-few megabytes to tens of megabytes (an estimate, to be measured in E5-12). If
+few megabytes to tens of megabytes (an estimate, still to be measured on a real season; see `docs/cfbd-client.md`). If
 that proves wrong, the table can move to media storage without changing
 callers.
 
@@ -295,7 +297,7 @@ users do not exist, so deleting an account never touches stats.
 - E5-05 owns `KickoffChange`, `cancelled` and `missing_from_feed`.
 - E5-10 adds `first_seen_at` and `available_from` to `Poll`. E5-11 adds the
   append-only line rule and confirms the spread sign.
-- E5-12 owns `RawResponse` retention and the inserted, updated and unchanged
+- E5-19 owns `RawResponse` and its retention. E5-12 owns the inserted, updated and unchanged
   counters used by every sync.
 - E8-04 and E9-04 take on the as-of rules above, each with a no-lookahead test.
 - A shared helper for diff-then-upsert should be written once (in E5-04, its

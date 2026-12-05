@@ -16,7 +16,7 @@ from django.utils import timezone
 from core.services import runtime_settings
 from stats.models import ApiCallLog, QuotaSnapshot, SyncRun
 from stats.services import cfbd_quota
-from stats.services.cfbd_client import CfbdClient, JSONValue
+from stats.services.cfbd_client import JSONValue, ResponseSource
 from stats.services.cfbd_errors import CfbdBudgetPausedError
 
 logger = logging.getLogger(__name__)
@@ -101,7 +101,7 @@ def parse_info(
 
 
 def take_snapshot(
-    client: CfbdClient,
+    client: ResponseSource,
     source: QuotaSnapshot.Source,
     *,
     sync_run: SyncRun | None = None,
@@ -154,7 +154,7 @@ def snapshot_is_due(now: datetime, *, min_interval: timedelta = DAILY_INTERVAL) 
     return latest is None or now - latest.taken_at >= min_interval
 
 
-def snapshot_after_sync(client: CfbdClient, run: SyncRun) -> QuotaSnapshot | None:
+def snapshot_after_sync(client: ResponseSource, run: SyncRun) -> QuotaSnapshot | None:
     """Take a snapshot after ``run`` unless one was taken recently.
 
     The gap is ``QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES``, so frequent game-day
@@ -168,7 +168,7 @@ def snapshot_after_sync(client: CfbdClient, run: SyncRun) -> QuotaSnapshot | Non
     return take_snapshot(client, QuotaSnapshot.Source.SYNC, sync_run=run)
 
 
-def snapshot_daily(client: CfbdClient) -> QuotaSnapshot | None:
+def snapshot_daily(client: ResponseSource) -> QuotaSnapshot | None:
     """Take a snapshot unless one is under a day old. Returns ``None`` when skipped."""
     if not snapshot_is_due(timezone.now()):
         return None
