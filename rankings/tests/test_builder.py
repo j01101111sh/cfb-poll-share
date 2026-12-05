@@ -236,7 +236,7 @@ def test_save_creates_ranking_owned_by_member(client: Client) -> None:
     response = client.post(NEW, {**_options(), "stat": [stat.key], "weight": ["2.5"]})
     config = RankingConfig.objects.get()
     assert response.status_code == 302
-    assert response["Location"] == f"/rankings/{config.slug}/"
+    assert response["Location"] == f"/r/{config.slug}/"
     assert config.owner == user
     assert config.config_hash
     (component,) = config.components.all()

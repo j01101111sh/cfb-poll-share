@@ -46,7 +46,7 @@ def test_nav_links_to_gallery() -> None:
 def test_anonymous_is_sent_to_sign_in(client: Client) -> None:
     """Anonymous visitors get a redirect, never the list."""
     config = _public()
-    for url in (GALLERY, f"/rankings/{config.slug}/"):
+    for url in (GALLERY, f"/r/{config.slug}/"):
         response = client.get(url)
         assert response.status_code == 302
         assert "login" in response["Location"]
@@ -132,7 +132,7 @@ def test_former_member_owner_is_named(client: Client) -> None:
     client = _login(client)
     assert FORMER_MEMBER_NAME in client.get(GALLERY).content.decode()
     slug = RankingConfig.objects.get(title="Orphaned").slug
-    assert FORMER_MEMBER_NAME in client.get(f"/rankings/{slug}/").content.decode()
+    assert FORMER_MEMBER_NAME in client.get(f"/r/{slug}/").content.decode()
 
 
 def test_fork_copies_recipe_and_credits_source() -> None:
@@ -168,7 +168,7 @@ def test_fork_view_redirects_to_copy_and_page_credits(client: Client) -> None:
     response = client.post(f"/rankings/{source.slug}/fork/")
     fork = RankingConfig.objects.get(forked_from=source)
     assert response.status_code == 302
-    assert response["Location"] == f"/rankings/{fork.slug}/"
+    assert response["Location"] == f"/r/{fork.slug}/"
     html = squash(client.get(response["Location"]).content.decode())
     assert "Forked from" in html
     assert "Source" in html
@@ -203,7 +203,7 @@ def test_detail_open_to_signed_in(client: Client, actor: str, expected: int) -> 
         client.login(username=config.owner.username, password=DEFAULT_PASSWORD)
     else:
         _login(client, staff=actor == "staff")
-    assert client.get(f"/rankings/{config.slug}/").status_code == expected
+    assert client.get(f"/r/{config.slug}/").status_code == expected
 
 
 def test_detail_link_only_opens_for_members_and_hidden_does_not(
@@ -213,6 +213,6 @@ def test_detail_link_only_opens_for_members_and_hidden_does_not(
     link = RankingConfigFactory.create()
     hidden = _public(hidden_by_staff=True)
     client = _login(client)
-    assert client.get(f"/rankings/{link.slug}/").status_code == 200
-    assert client.get(f"/rankings/{hidden.slug}/").status_code == 403
-    assert client.get("/rankings/nope/").status_code == 404
+    assert client.get(f"/r/{link.slug}/").status_code == 200
+    assert client.get(f"/r/{hidden.slug}/").status_code == 403
+    assert client.get("/r/nope/").status_code == 404

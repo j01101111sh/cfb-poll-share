@@ -10,7 +10,8 @@ from core.views.htmx_partial import HtmxTemplateView
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
 from rankings.services.gallery import fork_credit
-from rankings.services.ranking_results import build_results
+from rankings.services.permalinks import permalink_url
+from rankings.services.ranking_results import build_results, poll_choices
 from rankings.services.results_table import build_results_table
 
 
@@ -36,7 +37,9 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
         except RankingConfig.DoesNotExist:
             raise Http404 from None
         require_view(self.request.user, config)
-        results = build_results(config, self.request.GET.get("week", ""))
+        results = build_results(
+            config, self.request.GET.get("week", ""), self.request.GET.get("poll", "")
+        )
         context.update(
             config=config,
             components=config.components.select_related("stat"),
@@ -45,6 +48,8 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             fork_count=config.forks.count(),
             is_owner=can_edit(self.request.user, config),
             results=results,
+            poll_choices=poll_choices(),
+            permalink=permalink_url(config, results),
             table=build_results_table(results),
         )
         return context

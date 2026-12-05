@@ -40,6 +40,14 @@ class PollWeek:
     week: int
     label: str
     poll_names: tuple[str, ...]
+    poll_types: tuple[str, ...] = ()
+
+    @property
+    def param(self) -> str:
+        """Return the short form used in permalinks: ``10``, or ``postseason-1``."""
+        if self.season_type == SeasonType.REGULAR:
+            return str(self.week)
+        return self.key
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +140,9 @@ class RankingResults:
     selected_week: PollWeek | None
     poll_columns: tuple[PollColumn, ...]
     max_contribution: float
+    # The one poll the view is limited to ("" for all), and whether any poll is stored.
+    selected_poll: str = ""
+    has_polls: bool = False
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -157,13 +168,35 @@ def poll_weeks(season: int) -> tuple[PollWeek, ...]:
                 week=week,
                 label=f"{prefix} {week}",
                 poll_names=names,
+                poll_types=tuple(p for p in POLL_ORDER if p in types),
             )
         )
     return tuple(weeks)
 
 
+def poll_choices() -> tuple[tuple[str, str], ...]:
+    """Return ``(value, label)`` for each poll the selector offers."""
+    return tuple((t, str(PollType(t).label)) for t in POLL_ORDER)
+
+
+def normalize_week(requested: str) -> str:
+    """Return a week parameter as a week key: ``10`` means ``regular-10``."""
+    requested = requested.strip().lower()
+    return f"{SeasonType.REGULAR}-{requested}" if requested.isdigit() else requested
+
+
+def parse_poll(requested: str) -> str:
+    """Return ``requested`` if it names a stored poll type, else ``""`` (all polls)."""
+    requested = requested.strip().lower()
+    return requested if requested in POLL_ORDER else ""
+
+
 def choose_week(weeks: tuple[PollWeek, ...], requested: str) -> PollWeek | None:
-    """Return the requested week, or the latest one when it is unknown."""
+    """Return the requested week, or the latest one when it is unknown.
+
+    ``requested`` may be a key (``regular-10``) or a bare regular-season number.
+    """
+    requested = normalize_week(requested)
     for week in weeks:
         if week.key == requested:
             return week
@@ -203,15 +236,25 @@ def _delta(
     return PollDelta(kind=kind, poll_rank=poll_rank, amount=amount)
 
 
-def build_results(config: RankingConfig, requested_week: str = "") -> RankingResults:
+def build_results(
+    config: RankingConfig, requested_week: str = "", requested_poll: str = ""
+) -> RankingResults:
     """Score ``config`` on season-to-date stats and compare it with the polls.
+
+    ``requested_poll`` limits the view to one poll (``ap``, ``coaches`` or
+    ``cfp``): only its weeks are offered and only its column is shown. An
+    unknown poll or week falls back to all polls and the latest week.
 
     Scoring goes through ``compute_ranking``, so it is cached until the config
     or the season's data changes.
     """
     season = resolve_season(config)
     stored_components = list(config.components.select_related("stat"))
-    weeks = poll_weeks(season)
+    every_week = poll_weeks(season)
+    selected_poll = parse_poll(requested_poll)
+    weeks = tuple(
+        w for w in every_week if not selected_poll or selected_poll in w.poll_types
+    )
     week = choose_week(weeks, requested_week)
     ranks = _poll_ranks(season, week)
     columns = tuple(
@@ -221,6 +264,7 @@ def build_results(config: RankingConfig, requested_week: str = "") -> RankingRes
             released=poll_type in ranks,
         )
         for poll_type in POLL_ORDER
+        if not selected_poll or poll_type == selected_poll
     )
     if not stored_components:
         return RankingResults(
@@ -233,6 +277,8 @@ def build_results(config: RankingConfig, requested_week: str = "") -> RankingRes
             selected_week=week,
             poll_columns=columns,
             max_contribution=0.0,
+            selected_poll=selected_poll,
+            has_polls=bool(every_week),
         )
 
     result = compute_ranking(config).result
@@ -272,6 +318,8 @@ def build_results(config: RankingConfig, requested_week: str = "") -> RankingRes
         selected_week=week,
         poll_columns=columns,
         max_contribution=max_contribution,
+        selected_poll=selected_poll,
+        has_polls=bool(every_week),
     )
 
 
