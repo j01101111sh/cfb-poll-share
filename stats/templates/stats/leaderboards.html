@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ board.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <h1 class="text-2xl font-bold">{{ board.title }}</h1>
+        {% partialdef leaderboard inline %}
+        {# One swappable region (ADR 0004): links and the GET form inside stay plain HTML, so they work without JavaScript. #}
+        <div id="leaderboard"
+             class="group flex flex-col gap-4"
+             hx-target:inherited="#leaderboard"
+             hx-swap:inherited="outerHTML"
+             hx-push-url:inherited="true"
+             hx-boost:inherited="true">
+            <nav aria-label="Leaderboard type">
+                <ul class="flex flex-wrap gap-2">
+                    {% for link in board.entity_links %}
+                        <li>
+                            <a href="{{ link.href }}"
+                               {% if link.current %}aria-current="page"{% endif %}
+                               class="btn {% if link.current %}btn-primary{% else %}btn-secondary{% endif %}">
+                                {{ link.label }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+            <nav aria-label="Stat categories">
+                <ul class="flex flex-wrap gap-2">
+                    {% for tab in board.tabs %}
+                        <li>
+                            <a href="{{ tab.href }}"
+                               {% if tab.current %}aria-current="page"{% endif %}
+                               class="btn {% if tab.current %}btn-primary{% else %}btn-secondary{% endif %}">
+                                {{ tab.label }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+            {% include "ui/filter_bar.html#filter_bar" with filter_form=board.form reset_href=board.reset_href %}
+
+            {# Loading state: htmx marks the link or form that made the request. #}
+            <p role="status"
+               class="hidden text-sm text-ink-muted group-has-[.htmx-request]:block">Updating leaderboard…</p>
+            <div class="flex flex-col gap-2 transition-opacity group-has-[.htmx-request]:opacity-50">
+                {% if board.table %}
+                    <p class="text-sm text-ink-muted">
+                        {{ board.total }} {{ board.noun }}{{ board.total|pluralize }}, ranked by {{ board.sort_label }}.
+                        {% if board.qualifier_note %}{{ board.qualifier_note }}{% endif %}
+                    </p>
+                    {% include "ui/data_table.html#data_table" with table=board.table %}
+                    {% include "ui/pagination.html#pagination" with page_obj=board.page_obj %}
+
+                {% else %}
+                    {% include "ui/empty_state.html#empty_state" with empty_title=board.empty_title empty_message="Stats appear here after the first sync finishes." only %}
+
+                {% endif %}
+            </div>
+        </div>
+    {% endpartialdef %}
+</div>
+{% endblock content %}

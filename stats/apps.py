@@ -14,7 +14,9 @@ class StatsConfig(AppConfig):
 
     @override
     def ready(self) -> None:
-        """Register the resource syncs with the sync registry."""
+        """Register the resource syncs and the signal receivers."""
+        from stats import receivers  # noqa: F401  # registers receivers
+
         # Imported for its side effect: each module registers its resource.
         from stats.services import (
             sync_games,  # noqa: F401  # registers GAMES

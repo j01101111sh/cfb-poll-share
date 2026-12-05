@@ -71,17 +71,67 @@
                 {% endfor %}
             </ul>
         </section>
-        <div class="flex flex-wrap gap-2">
-            {% if is_owner %}
-                <a href="{% url 'rankings:edit' config.slug %}" class="btn btn-primary">Edit this ranking</a>
-            {% endif %}
-            {% if not is_owner %}
-                <form method="post" action="{% url 'rankings:fork' config.slug %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-primary">Fork this ranking</button>
-                </form>
-            {% endif %}
-            <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Back to the gallery</a>
+        <section aria-labelledby="results-title" class="flex flex-col gap-3">
+            <h2 id="results-title" class="text-xl font-semibold">Results</h2>
+            <div id="ranking-results" aria-live="polite" class="flex flex-col gap-4">
+                {% partialdef results inline %}
+                {% if results.weeks %}
+                    <form method="get"
+                          action="{% url 'rankings:detail' slug=config.slug %}"
+                          class="flex flex-col gap-2 sm:flex-row sm:items-end"
+                          hx-get="{% url 'rankings:detail' slug=config.slug %}"
+                          hx-trigger="change"
+                          hx-target="#ranking-results"
+                          hx-swap="innerHTML"
+                          hx-push-url="true">
+                        <div class="flex flex-col gap-1 sm:w-64">
+                            <label for="ranking-week" class="text-sm font-semibold">Compare with polls from</label>
+                            <select id="ranking-week" name="week">
+                                {% for week in results.weeks %}
+                                    <option value="{{ week.key }}"
+                                            {% if week == results.selected_week %}selected{% endif %}>
+                                        {{ week.label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-secondary in-[.js]:hidden">Show</button>
+                    </form>
+                    <p class="text-sm text-ink-muted">
+                        {{ results.selected_week.label }} polls: {{ results.selected_week.poll_names|join:", " }}.
+                        {% for column in results.poll_columns %}
+                            {% if not column.released %}{{ column.name }} was not released this week.{% endif %}
+                        {% endfor %}
+                    </p>
+                {% else %}
+                    <p class="text-sm text-ink-muted">
+                        No polls are stored for {{ results.season }} yet, so there is nothing to compare with.
+                    </p>
+                {% endif %}
+                <p class="text-sm text-ink-muted">
+                    Ranked on season-to-date stats. ▲3 means this ranking puts a team 3 places above the poll, ▼5 five places below, and NR means the poll did not rank it.
+                </p>
+                {% for warning in results.warnings %}<p class="text-sm text-warning">{{ warning }}</p>{% endfor %}
+                {% if results.excluded_count %}
+                    <p class="text-sm text-ink-muted">
+                        {{ results.excluded_count }} team{{ results.excluded_count|pluralize }} left out for missing stats.
+                    </p>
+                {% endif %}
+                {% include "ui/data_table.html#data_table" %}
+
+            {% endpartialdef %}
         </div>
+    </section>
+    <div class="flex flex-wrap gap-2">
+        {% if is_owner %}
+            <a href="{% url 'rankings:edit' config.slug %}" class="btn btn-primary">Edit this ranking</a>
+        {% else %}
+            <form method="post" action="{% url 'rankings:fork' config.slug %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary">Fork this ranking</button>
+            </form>
+        {% endif %}
+        <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Back to the gallery</a>
     </div>
+</div>
 {% endblock content %}

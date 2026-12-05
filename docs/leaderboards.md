@@ -29,6 +29,83 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   per game, scoring margin, which come from game results) cannot be ranked yet.
   Derived player stats (such as `player.games_played`) show as `None`.
 
+## Team leaderboard page (E6-03)
+
+`/leaderboards/` (`stats:leaderboards`, the name the primary nav looks for)
+shows ranked team stats. `stats/services/team_leaderboard_page.py` turns the
+query string into the page; the view is thin.
+
+- **Tabs:** offense, defense, special teams and efficiency, defined in
+  `stats/services/leaderboard_tabs.py`. Each lists stat keys; the first four
+  are headline stats. Rank, team and the sort stat plus two headline stats are
+  columns of every row; the rest, conference and percentile are in the row
+  drawer. Every tab stat can be chosen with "Rank by".
+- **URL state:** `category`, `stat`, `dir` (`asc` or `desc`), `season`,
+  `conference`, `division` (`fbs`, `fcs`, `all`; default `fbs`) and `page`.
+  Bad values fall back to defaults instead of erroring, and a page past the end
+  shows the last page. Switching tabs keeps season, conference and division.
+- **Partial updates:** `#leaderboard` is the swapped region (ADR 0004). Sort
+  links, tabs, pagination and the GET filter form are plain HTML, so they work
+  without JavaScript; htmx boosts them and pushes the URL.
+- **Minimum sample:** for a stat with a sample basis the filter bar shows
+  "Minimum <basis>" (`minimum`, placeholder is the scaled default, 0 turns it
+  off) and "Show teams below the minimum" (`show_all`). Teams below it are left
+  out, or listed last with a dash for rank and percentile.
+- **Not offered:** stats that are not rankable (points per game, scoring
+  margin).
+
+## Player leaderboard page (E6-04)
+
+`/leaderboards/players/` (`stats:player-leaderboards`) ranks players. It reuses
+the team page's template, htmx region, URL rules and minimum-sample controls;
+`stats/services/player_leaderboard_page.py` builds it. A Teams / Players switch
+sits above the category tabs on both pages.
+
+- **Tabs:** passing, rushing, receiving, defense, kicking, punting and returns
+  (`PLAYER_TABS` in `leaderboard_tabs.py`).
+- **Position filter:** `position` is a CFBD position code; the choices are the
+  positions with stats in the season. An unknown code shows everyone.
+- **Default columns by position:** with no `category` in the URL the position
+  picks the starting tab (`POSITION_TABS`: QB passing, RB rushing, WR and TE
+  receiving, defenders defense, K kicking, P punting). A named `category` wins.
+  The filter bar leaves `category` empty unless the URL named one, so changing
+  the position again re-picks the tab.
+- **Minimum sample:** same as the team page (`minimum`, `show_all`); counting
+  stats such as yards have no minimum.
+- **Profile links:** player and team names link to `stats:player-profile` and
+  `stats:team-profile` (each taking `pk`) once E11-02 and E11-03 register those
+  routes. Until then rows are plain text and no extra query runs.
+## Caching and indexes (E6-07)
+
+`stats/services/leaderboard_cache.py` wraps `run_leaderboard` as
+`cached_leaderboard`; the team and player pages call it for every query.
+
+- **Key:** the whole query (season, sort stat, columns, filters, qualifier,
+  direction, page) hashed, plus the season's data version.
+- **Invalidation:** `stats/receivers.py` listens for `sync_completed` and
+  replaces that season's version with a new random token, so all its pages
+  rebuild on the next request. Other seasons keep their entries. Game status
+  runs (`Kind.STATUS`) are ignored: they never change leaderboard stats. The
+  version is a token rather than a counter, so a version lost from the cache
+  can never make an old page match again. Pages also expire after six hours,
+  which covers changes the version cannot see, such as a stat definition
+  edited by a deploy.
+- **Cost:** no CFBD calls. A hit runs no leaderboard SQL; the page still reads
+  the season list, conferences and stat definitions.
+- **Seasons list:** `Exists` per season instead of a distinct join over the
+  stat table, which grew with every synced season (38 ms with 16 seasons of
+  data, now about 1 ms).
+- **Indexes:** the fact tables have no season column, so a `(season, stat,
+  value)` index is not possible without copying the season onto about 40,000
+  team and 100,000 player rows a season (ADR 0005 does not). Instead the
+  planner starts at `TeamSeason.season_id` and probes the unique
+  `(team_season, stat_definition)` index. `EXPLAIN` on 16 seasons of team
+  data (about 1 million rows) and one season of 96,000 player stats shows
+  that plan, at 0.5 ms and 7 ms. A `(season, position)` index on
+  `PlayerSeason` was tried and the planner ignored it, so none was added.
+- **Budget:** a test builds a full FBS season (134 teams, 110 stats each) and
+  asserts an uncached `/leaderboards/` request takes under 300 ms.
+
 ## Minimum samples (E6-02)
 
 `stats/services/qualifiers.py` turns a stat's `sample_basis` and

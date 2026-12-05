@@ -139,4 +139,5 @@ gzipped, and a test fails on `hx-on:*`, `js:` values or trigger filters in any
 template. The operations dashboard (`docs/operations-dashboard.md`) is the
 first user.
 
-The header search box (`docs/search.md`) is the second user.
+The header search box (`docs/search.md`) is the second user, and the team
+leaderboard (`docs/leaderboards.md`) the third.

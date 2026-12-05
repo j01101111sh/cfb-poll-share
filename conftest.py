@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 import time_machine
+from django.core.cache import cache
 from pytest_django.fixtures import Settings
 
 from core.tests.support.cfbd_fixtures import JSONValue, load_cfbd_fixture
@@ -22,6 +23,14 @@ from core.tests.support.task_backends import (
 )
 
 pytest_plugins = ["core.tests.support.coverage_gate"]
+
+
+@pytest.fixture(autouse=True)
+def clear_cache() -> Generator[None]:
+    """Empty the cache around every test, so cached pages never leak between them."""
+    cache.clear()
+    yield
+    cache.clear()
 
 
 @pytest.fixture
