@@ -32,6 +32,8 @@ class SyncCancelledError(Exception):
 
 
 type ClientFactory = Callable[[int], ResponseSource]
+# Told about the run when it starts and after each finished resource.
+type RunObserver = Callable[[SyncRun], None]
 
 
 def _default_client(run_id: int) -> ResponseSource:
@@ -47,6 +49,7 @@ def run_sync(
     resources: Sequence[str] | None = None,
     sync_registry: SyncRegistry = registry,
     client_factory: ClientFactory = _default_client,
+    on_update: RunObserver | None = None,
 ) -> SyncRun:
     """Run the registered resource syncs for a season (and week) once.
 
@@ -61,6 +64,8 @@ def run_sync(
         resources: Only these resources, or None for every registered one.
         sync_registry: The registry to run from.
         client_factory: Builds the CFBD client from the run's id.
+        on_update: Called with the run when it starts and after each resource,
+            for progress display. A failing observer never fails the sync.
 
     Raises:
         SyncAlreadyRunningError: If another sync holds the lock.
@@ -79,7 +84,7 @@ def run_sync(
             weeks_touched=list(previous.weeks_touched) if previous else [],
         )
         logger.info("Sync run %s started: %s", run.pk, run)
-        _execute(run, order, sync_registry, client_factory)
+        _execute(run, order, sync_registry, client_factory, on_update)
     if run.status == SyncRun.Status.SUCCEEDED:
         _announce(run)
     return run
@@ -110,9 +115,11 @@ def _execute(
     order: list[str],
     sync_registry: SyncRegistry,
     client_factory: ClientFactory,
+    on_update: RunObserver | None = None,
 ) -> None:
     """Run each pending resource, saving progress after every one."""
     weeks = set(run.weeks_touched)
+    _notify(on_update, run)
     try:
         with client_factory(run.pk) as client:
             context = SyncContext(
@@ -137,6 +144,7 @@ def _execute(
                 run.completed_resources = [*run.completed_resources, name]
                 run.weeks_touched = sorted(weeks)
                 _save(run)
+                _notify(on_update, run)
     except SyncCancelledError:
         # Not a failure of any resource, so nothing is named as failed; a later
         # run of the same scope resumes after the resources that finished.
@@ -158,6 +166,17 @@ def _execute(
     _check_quality(run)
     if run.kind != SyncRun.Kind.REDERIVE:
         _snapshot_quota(run, client_factory)
+
+
+def _notify(on_update: RunObserver | None, run: SyncRun) -> None:
+    """Tell the observer about ``run``; a failure here never changes the run."""
+    if on_update is None:
+        return
+    try:
+        on_update(run)
+    except Exception:
+        # Progress display is cosmetic and must not fail a sync.
+        logger.warning("Progress observer for run %s failed", run.pk, exc_info=True)
 
 
 def _raise_if_cancelled(run: SyncRun) -> None:

@@ -52,7 +52,10 @@ def small_registry(monkeypatch: pytest.MonkeyPatch) -> SyncRegistry:
     monkeypatch.setattr(backfill, "build_plan", _bind(reg))
 
     def run_with_fakes(
-        kind: SyncRun.Kind, season: int, resources: list[str] | None = None
+        kind: SyncRun.Kind,
+        season: int,
+        resources: list[str] | None = None,
+        on_update: Callable[[SyncRun], None] | None = None,
     ) -> SyncRun:
         """Run through the real orchestrator with the small registry."""
         return real_run_sync(
@@ -61,6 +64,7 @@ def small_registry(monkeypatch: pytest.MonkeyPatch) -> SyncRegistry:
             resources=resources,
             sync_registry=reg,
             client_factory=_client,
+            on_update=on_update,
         )
 
     monkeypatch.setattr(backfill, "run_sync", run_with_fakes)
@@ -327,3 +331,82 @@ def test_partial_backfill_runs_as_incremental(small_registry: SyncRegistry) -> N
     assert result.ran[0].kind == SyncRun.Kind.INCREMENTAL
     assert result.ran[0].completed_resources == ["teams"]
     assert not backfill.build_plan([2025]).seasons[0].loaded
+
+
+def test_progress_is_zero_before_anything_runs(small_registry: SyncRegistry) -> None:
+    """Nothing run yet: 0 of 4 resources and no current item."""
+    state = backfill.backfill_progress([2025, 2024], small_registry)
+    assert (state.done, state.total, state.percent) == (0, 4, 0)
+    assert (state.current, state.seasons_done, state.seasons_total) == ("", 0, 2)
+
+
+def test_progress_counts_a_running_season_and_a_loaded_one(
+    small_registry: SyncRegistry,
+) -> None:
+    """A loaded season is fully done; a running one counts its finished resources."""
+    SyncRunFactory.create(season=2024, kind=SyncRun.Kind.BACKFILL)
+    SyncRunFactory.create(
+        season=2025,
+        kind=SyncRun.Kind.BACKFILL,
+        status=SyncRun.Status.RUNNING,
+        completed_resources=["teams"],
+    )
+    state = backfill.backfill_progress([2025, 2024], small_registry)
+    assert (state.done, state.total, state.percent) == (3, 4, 75)
+    assert state.current == "2025 games"
+    assert state.seasons_done == 1
+
+
+def test_progress_is_complete_when_every_season_is_loaded(
+    small_registry: SyncRegistry,
+) -> None:
+    """All seasons loaded: 100% and nothing running."""
+    SyncRunFactory.create(season=2025, kind=SyncRun.Kind.BACKFILL)
+    state = backfill.backfill_progress([2025], small_registry)
+    assert (state.done, state.total, state.percent, state.current) == (2, 2, 100, "")
+
+
+def test_run_backfill_reports_each_step_to_the_observer(
+    small_registry: SyncRegistry,
+) -> None:
+    """The observer hears about the start and each finished resource."""
+    seen: list[int] = []
+    backfill.run_backfill(
+        [2025], on_update=lambda run: seen.append(len(run.completed_resources))
+    )
+    assert seen == [0, 1, 2]
+
+
+def test_a_failing_observer_does_not_fail_the_sync(
+    small_registry: SyncRegistry,
+) -> None:
+    """Progress display is cosmetic: an observer that raises changes nothing."""
+
+    def broken(run: SyncRun) -> None:
+        """Always fail."""
+        raise RuntimeError("display broke")
+
+    result = backfill.run_backfill([2025], on_update=broken)
+    assert result.stopped == ""
+    assert result.ran[0].status == SyncRun.Status.SUCCEEDED
+
+
+def test_foreground_command_prints_plain_lines_when_not_a_terminal(
+    small_registry: SyncRegistry, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Redirected output gets progress text with no control characters."""
+    monkeypatch.setattr(backfill, "parse_seasons", lambda spec: [2025])
+    original = backfill.backfill_progress
+    monkeypatch.setattr(
+        backfill, "backfill_progress", lambda seasons: original(seasons, small_registry)
+    )
+    out = StringIO()  # StringIO.isatty() is False
+    call_command(
+        "cfbd_backfill", "--seasons", "2025", "--yes", "--foreground", stdout=out
+    )
+    text = out.getvalue()
+    assert "100%" in text
+    assert "2/2 resources" in text
+    assert "\r" not in text
+    assert "\x1b" not in text
+    assert "Backfill finished." in text

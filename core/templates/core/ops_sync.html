@@ -28,15 +28,29 @@
                 <div class="flex flex-col gap-2">
                     <p class="font-semibold">{{ row.run }}</p>
                     <div class="flex items-center gap-3">
-                        <meter class="h-3 w-full"
-                               min="0"
-                               max="100"
-                               value="{{ row.percent }}"
-                               aria-label="Resources finished for this run"></meter>
+                        {% include "ui/progress_bar.html" with value=row.done max=row.total label="Resources finished for this run" %}
+
                         <span class="text-sm whitespace-nowrap tabular-nums">{{ row.done }} of {{ row.total }}</span>
                     </div>
+                    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+                        aria-label="Resources in this run">
+                        {% for resource in row.resources %}
+                            <li class="{% if resource.state == 'pending' %}text-ink-muted{% elif resource.state == 'running' %}font-semibold{% endif %}">
+                                {{ resource.name }}
+                                <span class="text-ink-muted">
+                                    {% if resource.state == 'done' %}
+                                        done
+                                    {% elif resource.state == 'running' %}
+                                        running
+                                    {% else %}
+                                        waiting
+                                    {% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
                     <p class="text-sm text-ink-muted">
-                        {{ row.run.calls_used }} calls so far.
+                        {{ row.run.calls_used }} calls and {{ row.run.rows_upserted }} rows so far, running for {{ row.run.started_at|timesince }}.
                         {% if row.run.cancel_requested %}Stopping after the current resource.{% endif %}
                     </p>
                 </div>

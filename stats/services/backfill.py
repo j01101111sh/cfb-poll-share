@@ -9,7 +9,7 @@ above ``QUOTA_PAUSE_PERCENT``). The admin wizard reuses both.
 
 import logging
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -209,7 +209,9 @@ class BackfillResult:
 
 
 def run_backfill(
-    seasons: Sequence[int], resources: Sequence[str] | None = None
+    seasons: Sequence[int],
+    resources: Sequence[str] | None = None,
+    on_update: Callable[[SyncRun], None] | None = None,
 ) -> BackfillResult:
     """Run the backfill, newest season first, stopping before the reserve.
 
@@ -219,6 +221,8 @@ def run_backfill(
     loaded. A failed run stops the rest; running again resumes it, skipping the
     resources it finished. Picking only some ``resources`` runs those as
     incremental runs, so the season is not recorded as fully loaded.
+    ``on_update`` is called as each run starts and after each resource, for
+    progress display; it never makes CFBD calls itself.
     """
     partial = _is_partial(resources, registry)
     kind = SyncRun.Kind.INCREMENTAL if partial is not None else SyncRun.Kind.BACKFILL
@@ -236,7 +240,7 @@ def run_backfill(
             logger.warning("Backfill stopped: %s", result.stopped)
             break
         try:
-            run = run_sync(kind, season, resources=partial)
+            run = run_sync(kind, season, resources=partial, on_update=on_update)
         except SyncAlreadyRunningError:
             result.stopped = "Another sync is running; try again when it finishes"
             logger.info("Backfill deferred: another sync is running")
@@ -280,3 +284,51 @@ def progress(
             state = "pending"
         rows.append(SeasonProgress(season, state, tuple(sorted(finished)), total))
     return rows
+
+
+@dataclass(frozen=True, slots=True)
+class BackfillProgress:
+    """How far a backfill of several seasons has got, read from ``SyncRun``."""
+
+    done: int
+    total: int
+    # The resource running now as ``season resource``, or empty if none is.
+    current: str
+    seasons_done: int
+    seasons_total: int
+
+    @property
+    def percent(self) -> int:
+        """Whole percent finished; 100 when there is nothing to do."""
+        return 100 if self.total == 0 else min(100, 100 * self.done // self.total)
+
+
+def backfill_progress(
+    seasons: Sequence[int], sync_registry: SyncRegistry = registry
+) -> BackfillProgress:
+    """Count resources finished across ``seasons`` from their ``SyncRun`` rows.
+
+    A loaded season counts as fully done. Reads only the database, so showing
+    it never calls CFBD.
+    """
+    names = sync_registry.names()
+    rows = progress(seasons, sync_registry)
+    done = 0
+    current = ""
+    seasons_done = 0
+    for row in rows:
+        if row.state == "loaded":
+            done += len(names)
+            seasons_done += 1
+            continue
+        done += len(row.finished_resources)
+        if row.state == "running" and not current:
+            left = [n for n in names if n not in row.finished_resources]
+            current = f"{row.season} {left[0]}" if left else f"{row.season}"
+    return BackfillProgress(
+        done=done,
+        total=len(names) * len(rows),
+        current=current,
+        seasons_done=seasons_done,
+        seasons_total=len(rows),
+    )

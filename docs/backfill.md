@@ -41,6 +41,23 @@ worker. Each season is a `backfill` `SyncRun`, so progress shows on the ops
 page, and `--status` prints each season as `pending`, `running`, `failed` or
 `loaded` with its finished resources.
 
+## Progress bars
+
+`--foreground` draws a progress bar fed from `SyncRun`: resources finished over
+resources to run across all seasons, the item in progress, elapsed time and a
+rough ETA. The orchestrator tells an optional `on_update` observer when a run
+starts and after each resource; the command then re-reads `SyncRun` through
+`backfill.backfill_progress`. When stdout is not a terminal (CI, a pipe, a
+redirect) it prints a plain line every 15 seconds instead, with no control
+characters. The bar goes to the command's output, never the log file.
+`export_cfbd_snapshot` and `seed_dev_data` use the same reporter
+(`core/services/progress_bar.py`, standard library only).
+
+On `/ops/sync/` the "Running now" panel shows the same progress as a
+`role="progressbar"` bar (`ui/progress_bar.html`, a native `<progress>`, so no
+inline style), plus each resource as done, running or waiting. htmx refreshes
+it every 5 seconds. None of this calls CFBD.
+
 ## Resuming
 
 A failed or interrupted season is resumed by running the same command again:
