@@ -161,15 +161,22 @@ def as_of_cache_key(
 
 
 def compute_ranking_as_of(
-    config: RankingConfig, cutoff: datetime, *, use_cache: bool = True
+    config: RankingConfig,
+    cutoff: datetime,
+    *,
+    use_cache: bool = True,
+    season: int | None = None,
 ) -> AsOfRanking:
     """Score ``config`` using only games that kicked off before ``cutoff``.
+
+    ``season`` overrides the config's own season, so a backtest (E9-06) can
+    apply one recipe to earlier seasons.
 
     Components with no game-level source are reported in ``unavailable`` and
     left out. The cache key holds the config hash, season, cutoff and latest
     non-status sync run, so a new sync recomputes with no invalidation.
     """
-    season = resolve_season(config)
+    season = season if season is not None else resolve_season(config)
     run_id = latest_sync_run_id(season)
     key = as_of_cache_key(config.config_hash, season, cutoff, run_id)
     if use_cache:
