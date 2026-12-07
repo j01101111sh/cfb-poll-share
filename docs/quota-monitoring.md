@@ -39,7 +39,13 @@ game-status syncs that locking and grading need (E5 game sync) should be.
 limit. A 429 still marks the quota exhausted and stops all calls
 (`cfbd-client.md`).
 
-## Unverified
+## Verified against a recording
 
-The `/info` field names are not confirmed against a live response; the parser
-tries several names and tolerates nulls. E5-11 should record a real fixture.
+`core/tests/fixtures/cfbd/info.json` is a real 2026-12-07 response. The fields
+are `patronLevel`, `tierName`, `monthlyLimit`, `remainingCalls`, `usedCalls`,
+`resetAt` (an ISO 8601 UTC string, the first of the next month) plus
+`sharedPool`, `products` and `features`. `parse_info` already reads
+`monthlyLimit`, `usedCalls`, `remainingCalls` and `resetAt`;
+`test_info_reports_the_free_tier_figures` pins this. Still unknown: how the
+fields look on a paid tier, and whether `usedCalls` counts the `/info` call
+itself.

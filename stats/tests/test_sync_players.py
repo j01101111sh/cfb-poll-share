@@ -191,3 +191,21 @@ def test_parse_roster_skips_malformed_rows() -> None:
     assert [(r.cfbd_id, r.name, r.jersey, r.class_year) for r in rows] == [
         ("9", "A B", None, None)
     ]
+
+
+@pytest.mark.parametrize(
+    ("year", "expected"),
+    [(1, 1), (4, 4), (0, None), (2025, None), (5, None), (-1, None), (None, None)],
+)
+def test_parse_roster_keeps_only_real_class_years(
+    year: int | None, expected: int | None
+) -> None:
+    """Real CFBD rows send ``0`` and the season year (2025) as a class year.
+
+    Regression for E5-20: the recorded 2025 ``/roster`` had both placeholders,
+    and they were stored as the player's class year.
+    """
+    rows = parse_roster(
+        [{"id": "1", "firstName": "A", "lastName": "B", "team": "T", "year": year}]
+    )
+    assert rows[0].class_year == expected

@@ -41,9 +41,10 @@ returns are ordinary stored stats, so minimums read them from this table.
 is defined as derived and has no source yet, and CFBD has no targets stat. Both
 need a decision before E6-02 (see the PR).
 
-## Unverified
+## Verified against a recording
 
-Field names and the `stat` string format come from `cfbd-python`, not a live
-response; `stats_player_season_example.json` is hand-written. Record a real one
-(see the fixtures README) and confirm `category`/`statType` spellings against
-`stats/data/stat_definitions.json`.
+`stats_player_season.json` is a real 2025 response (141,637 rows). Each row is
+`season`, `playerId`, `player`, `position`, `team`, `conference`, `category`,
+`statType` and `stat` (text), with no nulls. FCS conferences are included. Every
+player definition's `category/statType` exists in the recording. Not defined,
+so logged: `interceptions/AVG`, `kickReturns/LONG` and `puntReturns/LONG`.

@@ -72,8 +72,8 @@ class PollRecord:
 def classify_poll(name: str) -> PollType | None:
     """Return the stored poll type for a CFBD poll name, or None to ignore it.
 
-    CFBD names (unverified against the live API): "AP Top 25", "Coaches Poll",
-    "Playoff Committee Rankings". Lower-division polls also say "FCS" or "Div".
+    CFBD names (recorded 2025): "AP Top 25", "Coaches Poll", "Playoff Committee
+    Rankings". Lower-division polls say "FCS" or "Division" and are ignored.
     """
     lowered = name.lower()
     if "fcs" in lowered or "div" in lowered or "ncaa" in lowered:

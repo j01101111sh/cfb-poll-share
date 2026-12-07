@@ -31,6 +31,8 @@ from stats.services.sync_registry import (
 logger = logging.getLogger(__name__)
 
 ROSTER_ENDPOINT = "/roster"
+# Freshman to senior; CFBD does not send a fifth year as 5.
+MAX_CLASS_YEAR = 4
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +58,16 @@ def _text(record: dict[str, JSONValue], key: str) -> str:
     """Return ``record[key]`` stripped if it is a string, else an empty string."""
     value = record.get(key)
     return value.strip() if isinstance(value, str) else ""
+
+
+def _class_year(value: JSONValue) -> int | None:
+    """Return the eligibility year (1 to 4), or None for anything else.
+
+    Real ``/roster`` rows carry ``0`` and the season year (2025) in ``year`` as
+    placeholders, which are not class years.
+    """
+    year = _int(value)
+    return year if year is not None and 1 <= year <= MAX_CLASS_YEAR else None
 
 
 def parse_roster(payload: JSONValue) -> list[RosterRecord]:
@@ -96,7 +108,7 @@ def parse_roster(payload: JSONValue) -> list[RosterRecord]:
                 team=team,
                 position=_text(record, "position")[:10],
                 jersey=_int(record.get("jersey")),
-                class_year=_int(record.get("year")),
+                class_year=_class_year(record.get("year")),
             )
         )
     if skipped:

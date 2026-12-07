@@ -55,10 +55,19 @@ The resource is registered with `season_calls=32` for the first-sync estimate
   games) stays "without stats", so every season run requests its week again.
 - Postseason games use the week number the games sync stored.
 
-## Unverified
+## Verified against a recording
 
-Shapes come from `cfbd-python`, and the fixtures `games_teams_example.json` and
-`games_players_example.json` are hand-written. Check against a real recording:
-category and type names, that `/games/teams` rows carry `teamId`, that
-`/games/players` rows carry `homeAway`, and that `seasonType=postseason` takes
-the stored week number.
+From `games_teams_2025_week1.json`, `games_teams_2025_postseason1.json` and
+`games_players_2025_week1.json`:
+
+- `/games/teams` rows carry `teamId`, `team`, `homeAway`, `points` and a `stats`
+  list of `{category, stat}` with every value as text (`"16-21"`,
+  `"35:33"`). `/games/players` rows carry `team` and `homeAway` but no `teamId`;
+  players are `{id, name, stat}` under `categories[].types[]`.
+- Every key in `TEAM_GAME_STATS` and `PLAYER_GAME_STATS` is a real category or
+  type (`test_game_stat_maps_name_real_categories`). Real names not mapped,
+  and so logged: `defensiveTDs`, `interceptionTDs`, `interceptionYards`,
+  `qbHurries`, `tackles`, `totalFumbles`, `yardsPerPass`, `yardsPerRushAttempt`
+  and the `AVG`, `LONG`, `PCT` and `QBR` types.
+- `seasonType=postseason&week=1` returned all 50 postseason games, matching
+  the `week` 1 that `/games` gives them.

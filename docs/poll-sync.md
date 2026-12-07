@@ -41,6 +41,8 @@ types), or `/rankings?year=&seasonType=regular&week=` for one week. Per month:
 1 per run, so about 4 to 5 for a weekly in-season schedule plus 1 per backfilled
 season. The exact schedule belongs to E5-14.
 
-Unverified against the live API: the poll names (`AP Top 25`, `Coaches Poll`,
-`Playoff Committee Rankings`) and whether `teamId` is always present. The
-fixture `rankings_example.json` is hand-written, so take a real recording.
+Verified against a 2025 recording (`rankings_2025.json`): the poll names are
+`AP Top 25`, `Coaches Poll` and `Playoff Committee Rankings`, which are kept,
+and `FCS Coaches Poll`, `AFCA Division II Coaches Poll` and `AFCA Division III
+Coaches Poll`, which are ignored. Every rank has `teamId`, `school`,
+`conference`, `points` and `firstPlaceVotes`. `isFinal` is null on most polls.

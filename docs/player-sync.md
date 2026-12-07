@@ -26,11 +26,12 @@ the sync (zero calls) when that season already has roster rows.
 `/stats/player/season` is also season-wide but carries no position, jersey or
 class year, so it cannot replace `/roster`.
 
-The response shape comes from the `cfbd-python` models, not the live API, and
-`core/tests/fixtures/cfbd/roster_example.json` is hand-written. Unverified:
-that omitting `team` returns every FBS roster in one response (and not a
-truncated one), and that `year` is the eligibility year (1 to 4). If a live
-recording shows otherwise, change `sync_players` and this page.
+A real 2025 recording (`roster.json`) shows that omitting `team` returns every
+roster in one response (30,031 rows, FCS teams included). Each row has a string
+`id`, `firstName`, `lastName`, `team`, `position` (null on 814 rows), `jersey`
+(null on 1,097) and `year`. `year` is 1 to 4 for class year but is also sent as
+`0` and as the season (`2025`) on some rows; `parse_roster` keeps 1 to 4 and
+stores anything else as null (E5-20 regression).
 
 ## Team resolution
 

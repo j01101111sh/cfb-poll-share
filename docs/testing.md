@@ -70,6 +70,10 @@ def test_parses_games(cfbd_fixture):
 or call `core.tests.support.cfbd_fixtures.load_cfbd_fixture` directly. The
 folder's README explains how to record a new response.
 
+`manage.py record_cfbd_fixtures --season <year>` records one real response per
+sync endpoint (15 calls) and `stats/tests/test_recorded_cfbd_fixtures.py` checks
+the parsers against them. Files named `*_example.json` are hand-written.
+
 ## Frozen clock
 
 Locks, schedules and season boundaries are tested on a frozen clock, built on

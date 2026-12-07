@@ -1,0 +1,3427 @@
+{
+  "season": 2025,
+  "files": {
+    "info": {
+      "endpoint": "/info",
+      "params": {},
+      "recorded_at": "2026-12-07T18:28:34+00:00",
+      "records_total": 1,
+      "records_kept": 1,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "features": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "features.adjustedMetrics": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "features.graphQl": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "features.livePlayByPlay": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "features.scoreboard": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "features.weather": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "monthlyLimit": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1000"
+          ]
+        },
+        "patronLevel": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "0"
+          ]
+        },
+        "products": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "products[]": {
+          "count": 2,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "cbb",
+            "cfb"
+          ]
+        },
+        "remainingCalls": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1000"
+          ]
+        },
+        "resetAt": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "2027-01-01T00:00:00.000Z"
+          ]
+        },
+        "sharedPool": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "True"
+          ]
+        },
+        "tierName": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "Free"
+          ]
+        },
+        "usedCalls": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "0"
+          ]
+        }
+      }
+    },
+    "conferences": {
+      "endpoint": "/conferences",
+      "params": {},
+      "recorded_at": "2026-12-07T18:28:35+00:00",
+      "records_total": 256,
+      "records_kept": 256,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 256,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "abbreviation": {
+          "count": 256,
+          "nulls": 104,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "classification": {
+          "count": 256,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs",
+            "ii",
+            "ii/iii",
+            "iii"
+          ]
+        },
+        "id": {
+          "count": 256,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "memberCount": {
+          "count": 256,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "name": {
+          "count": 256,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "shortName": {
+          "count": 256,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        }
+      }
+    },
+    "teams": {
+      "endpoint": "/teams",
+      "params": {
+        "year": 2025
+      },
+      "recorded_at": "2026-12-07T18:28:35+00:00",
+      "records_total": 676,
+      "records_kept": 10,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "abbreviation": {
+          "count": 676,
+          "nulls": 1,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "alternateColor": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "alternateNames": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "alternateNames[]": {
+          "count": 1427,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "classification": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs",
+            "ii",
+            "iii"
+          ]
+        },
+        "color": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "conference": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "division": {
+          "count": 676,
+          "nulls": 635,
+          "types": [
+            "null",
+            "string"
+          ],
+          "values": [
+            "East",
+            "Eastern",
+            "West",
+            "Western"
+          ]
+        },
+        "id": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "location": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "location.capacity": {
+          "count": 676,
+          "nulls": 10,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "location.city": {
+          "count": 676,
+          "nulls": 6,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "location.constructionYear": {
+          "count": 676,
+          "nulls": 385,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "location.countryCode": {
+          "count": 676,
+          "nulls": 7,
+          "types": [
+            "null",
+            "string"
+          ],
+          "values": [
+            "US"
+          ]
+        },
+        "location.dome": {
+          "count": 676,
+          "nulls": 7,
+          "types": [
+            "boolean",
+            "null"
+          ],
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        "location.elevation": {
+          "count": 676,
+          "nulls": 375,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "location.grass": {
+          "count": 676,
+          "nulls": 388,
+          "types": [
+            "boolean",
+            "null"
+          ],
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        "location.id": {
+          "count": 676,
+          "nulls": 6,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "location.latitude": {
+          "count": 676,
+          "nulls": 16,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "location.longitude": {
+          "count": 676,
+          "nulls": 16,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "location.name": {
+          "count": 676,
+          "nulls": 6,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "location.state": {
+          "count": 676,
+          "nulls": 6,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "location.timezone": {
+          "count": 676,
+          "nulls": 383,
+          "types": [
+            "null",
+            "string"
+          ],
+          "values": [
+            "America/Boise",
+            "America/Chicago",
+            "America/Denver",
+            "America/Detroit",
+            "America/Indiana/Indianapolis",
+            "America/Kentucky/Louisville",
+            "America/Los_Angeles",
+            "America/New_York",
+            "America/Phoenix",
+            "Pacific/Honolulu"
+          ]
+        },
+        "location.zip": {
+          "count": 676,
+          "nulls": 67,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "logos": {
+          "count": 676,
+          "nulls": 26,
+          "types": [
+            "array",
+            "null"
+          ]
+        },
+        "logos[]": {
+          "count": 10256,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "mascot": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "school": {
+          "count": 676,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "twitter": {
+          "count": 676,
+          "nulls": 418,
+          "types": [
+            "null",
+            "string"
+          ]
+        }
+      }
+    },
+    "games_2025_regular": {
+      "endpoint": "/games",
+      "params": {
+        "year": 2025,
+        "seasonType": "regular"
+      },
+      "recorded_at": "2026-12-07T18:44:25+00:00",
+      "records_total": 3745,
+      "records_kept": 12,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "attendance": {
+          "count": 3745,
+          "nulls": 2170,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayClassification": {
+          "count": 3745,
+          "nulls": 47,
+          "types": [
+            "null",
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs",
+            "ii",
+            "iii"
+          ]
+        },
+        "awayConference": {
+          "count": 3745,
+          "nulls": 47,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "awayId": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayLineScores": {
+          "count": 3745,
+          "nulls": 5,
+          "types": [
+            "array",
+            "null"
+          ]
+        },
+        "awayLineScores[]": {
+          "count": 15054,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayPoints": {
+          "count": 3745,
+          "nulls": 1,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayPostgameElo": {
+          "count": 3745,
+          "nulls": 2983,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayPostgameWinProbability": {
+          "count": 3745,
+          "nulls": 2133,
+          "types": [
+            "null",
+            "number"
+          ],
+          "values": [
+            "0",
+            "1"
+          ]
+        },
+        "awayPregameElo": {
+          "count": 3745,
+          "nulls": 2983,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayTeam": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "completed": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "True"
+          ]
+        },
+        "conferenceGame": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        "excitementIndex": {
+          "count": 3745,
+          "nulls": 2136,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "highlights": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            ""
+          ]
+        },
+        "homeClassification": {
+          "count": 3745,
+          "nulls": 16,
+          "types": [
+            "null",
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs",
+            "ii",
+            "iii"
+          ]
+        },
+        "homeConference": {
+          "count": 3745,
+          "nulls": 16,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "homeId": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homeLineScores": {
+          "count": 3745,
+          "nulls": 5,
+          "types": [
+            "array",
+            "null"
+          ]
+        },
+        "homeLineScores[]": {
+          "count": 15054,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homePoints": {
+          "count": 3745,
+          "nulls": 2,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homePostgameElo": {
+          "count": 3745,
+          "nulls": 2858,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homePostgameWinProbability": {
+          "count": 3745,
+          "nulls": 2133,
+          "types": [
+            "null",
+            "number"
+          ],
+          "values": [
+            "0",
+            "1"
+          ]
+        },
+        "homePregameElo": {
+          "count": 3745,
+          "nulls": 2858,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homeTeam": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "id": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "neutralSite": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        "notes": {
+          "count": 3745,
+          "nulls": 3669,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "playoff": {
+          "count": 3745,
+          "nulls": 3745,
+          "types": [
+            "null"
+          ]
+        },
+        "season": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "seasonType": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "regular"
+          ]
+        },
+        "startDate": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "startTimeTBD": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "venue": {
+          "count": 3745,
+          "nulls": 7,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "venueId": {
+          "count": 3745,
+          "nulls": 7,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "week": {
+          "count": 3745,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        }
+      }
+    },
+    "games_2025_postseason": {
+      "endpoint": "/games",
+      "params": {
+        "year": 2025,
+        "seasonType": "postseason"
+      },
+      "recorded_at": "2026-12-07T18:40:44+00:00",
+      "records_total": 86,
+      "records_kept": 6,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "attendance": {
+          "count": 86,
+          "nulls": 37,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayClassification": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs",
+            "ii",
+            "iii"
+          ]
+        },
+        "awayConference": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "awayId": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayLineScores": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "awayLineScores[]": {
+          "count": 348,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayPoints": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayPostgameElo": {
+          "count": 86,
+          "nulls": 40,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayPostgameWinProbability": {
+          "count": 86,
+          "nulls": 36,
+          "types": [
+            "null",
+            "number"
+          ],
+          "values": [
+            "0",
+            "1"
+          ]
+        },
+        "awayPregameElo": {
+          "count": 86,
+          "nulls": 40,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "awayTeam": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "completed": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "True"
+          ]
+        },
+        "conferenceGame": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "excitementIndex": {
+          "count": 86,
+          "nulls": 37,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "highlights": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            ""
+          ]
+        },
+        "homeClassification": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs",
+            "ii",
+            "iii"
+          ]
+        },
+        "homeConference": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "homeId": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homeLineScores": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "homeLineScores[]": {
+          "count": 348,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homePoints": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homePostgameElo": {
+          "count": 86,
+          "nulls": 40,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homePostgameWinProbability": {
+          "count": 86,
+          "nulls": 36,
+          "types": [
+            "null",
+            "number"
+          ],
+          "values": [
+            "0",
+            "1"
+          ]
+        },
+        "homePregameElo": {
+          "count": 86,
+          "nulls": 40,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homeTeam": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "id": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "neutralSite": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        "notes": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "playoff": {
+          "count": 86,
+          "nulls": 75,
+          "types": [
+            "null",
+            "object"
+          ]
+        },
+        "playoff.awaySeed": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "10",
+            "11",
+            "12",
+            "5",
+            "6",
+            "9"
+          ]
+        },
+        "playoff.bowlName": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "College Football Playoff First Round Game",
+            "College Football Playoff National Championship Presented by AT&T",
+            "Cotton Bowl",
+            "Fiesta Bowl",
+            "Orange Bowl",
+            "Peach Bowl",
+            "Rose Bowl",
+            "Sugar Bowl"
+          ]
+        },
+        "playoff.bracketSlot": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "CH",
+            "FR1",
+            "FR2",
+            "FR3",
+            "FR4",
+            "QF1",
+            "QF2",
+            "QF3",
+            "QF4",
+            "SF1",
+            "SF2"
+          ]
+        },
+        "playoff.competition": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "cfp"
+          ]
+        },
+        "playoff.format": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "twelve_team_2025"
+          ]
+        },
+        "playoff.homeSeed": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6",
+            "7",
+            "8"
+          ]
+        },
+        "playoff.round": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "championship",
+            "first_round",
+            "quarterfinal",
+            "semifinal"
+          ]
+        },
+        "playoff.roundName": {
+          "count": 11,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "First Round",
+            "National Championship",
+            "Quarterfinal",
+            "Semifinal"
+          ]
+        },
+        "season": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "seasonType": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "postseason"
+          ]
+        },
+        "startDate": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "startTimeTBD": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "boolean"
+          ],
+          "values": [
+            "False"
+          ]
+        },
+        "venue": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "venueId": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "week": {
+          "count": 86,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1",
+            "13",
+            "14"
+          ]
+        }
+      }
+    },
+    "lines_2025_regular": {
+      "endpoint": "/lines",
+      "params": {
+        "year": 2025,
+        "seasonType": "regular"
+      },
+      "recorded_at": "2026-12-07T18:28:37+00:00",
+      "records_total": 1547,
+      "records_kept": 8,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "awayClassification": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs"
+          ]
+        },
+        "awayConference": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "awayScore": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayTeam": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "awayTeamId": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homeClassification": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs"
+          ]
+        },
+        "homeConference": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "homeScore": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homeTeam": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "homeTeamId": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "id": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "lines": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "lines[]": {
+          "count": 3192,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "lines[].awayMoneyline": {
+          "count": 3192,
+          "nulls": 899,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].formattedSpread": {
+          "count": 3192,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "lines[].homeMoneyline": {
+          "count": 3192,
+          "nulls": 900,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].overUnder": {
+          "count": 3192,
+          "nulls": 8,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].overUnderOpen": {
+          "count": 3192,
+          "nulls": 1372,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].provider": {
+          "count": 3192,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "Bovada",
+            "DraftKings",
+            "ESPN Bet"
+          ]
+        },
+        "lines[].spread": {
+          "count": 3192,
+          "nulls": 10,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].spreadOpen": {
+          "count": 3192,
+          "nulls": 751,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "season": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "seasonType": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "regular"
+          ]
+        },
+        "startDate": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "week": {
+          "count": 1547,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        }
+      }
+    },
+    "lines_2025_postseason": {
+      "endpoint": "/lines",
+      "params": {
+        "year": 2025,
+        "seasonType": "postseason"
+      },
+      "recorded_at": "2026-12-07T18:28:38+00:00",
+      "records_total": 50,
+      "records_kept": 4,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "awayClassification": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs"
+          ]
+        },
+        "awayConference": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "awayScore": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "awayTeam": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "awayTeamId": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homeClassification": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "fbs",
+            "fcs"
+          ]
+        },
+        "homeConference": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "ACC",
+            "American Athletic",
+            "Big 12",
+            "Big Sky",
+            "Big Ten",
+            "Coastal Athletic",
+            "Conference USA",
+            "Mid-American",
+            "Mountain West",
+            "SEC",
+            "SWAC",
+            "Sun Belt"
+          ]
+        },
+        "homeScore": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "homeTeam": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "homeTeamId": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "id": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "lines": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "lines[]": {
+          "count": 97,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "lines[].awayMoneyline": {
+          "count": 97,
+          "nulls": 14,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].formattedSpread": {
+          "count": 97,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "lines[].homeMoneyline": {
+          "count": 97,
+          "nulls": 14,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lines[].overUnder": {
+          "count": 97,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "lines[].overUnderOpen": {
+          "count": 97,
+          "nulls": 38,
+          "types": [
+            "null",
+            "number"
+          ],
+          "values": [
+            "41",
+            "42",
+            "46",
+            "48",
+            "49",
+            "50",
+            "52",
+            "56",
+            "57",
+            "58",
+            "59"
+          ]
+        },
+        "lines[].provider": {
+          "count": 97,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "Bovada",
+            "DraftKings"
+          ]
+        },
+        "lines[].spread": {
+          "count": 97,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "lines[].spreadOpen": {
+          "count": 97,
+          "nulls": 43,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "season": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "seasonType": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "postseason"
+          ]
+        },
+        "startDate": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "week": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1"
+          ]
+        }
+      }
+    },
+    "rankings_2025": {
+      "endpoint": "/rankings",
+      "params": {
+        "year": 2025
+      },
+      "recorded_at": "2026-12-07T18:28:38+00:00",
+      "records_total": 17,
+      "records_kept": 4,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 17,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "polls": {
+          "count": 17,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "polls[]": {
+          "count": 82,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "polls[].isFinal": {
+          "count": 82,
+          "nulls": 76,
+          "types": [
+            "boolean",
+            "null"
+          ],
+          "values": [
+            "False",
+            "True"
+          ]
+        },
+        "polls[].poll": {
+          "count": 82,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "AFCA Division II Coaches Poll",
+            "AFCA Division III Coaches Poll",
+            "AP Top 25",
+            "Coaches Poll",
+            "FCS Coaches Poll",
+            "Playoff Committee Rankings"
+          ]
+        },
+        "polls[].ranks": {
+          "count": 82,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "polls[].ranks[]": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "polls[].ranks[].conference": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "polls[].ranks[].firstPlaceVotes": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "polls[].ranks[].points": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "polls[].ranks[].rank": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "polls[].ranks[].school": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "polls[].ranks[].teamId": {
+          "count": 2052,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "season": {
+          "count": 17,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "seasonType": {
+          "count": 17,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "postseason",
+            "regular"
+          ]
+        },
+        "week": {
+          "count": 17,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        }
+      }
+    },
+    "roster": {
+      "endpoint": "/roster",
+      "params": {
+        "year": 2025
+      },
+      "recorded_at": "2026-12-07T18:28:42+00:00",
+      "records_total": 30031,
+      "records_kept": 317,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "firstName": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "height": {
+          "count": 30031,
+          "nulls": 941,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homeCity": {
+          "count": 30031,
+          "nulls": 883,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "homeCountry": {
+          "count": 30031,
+          "nulls": 884,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "homeCountyFIPS": {
+          "count": 30031,
+          "nulls": 2718,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "homeLatitude": {
+          "count": 30031,
+          "nulls": 2718,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homeLongitude": {
+          "count": 30031,
+          "nulls": 2718,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "homeState": {
+          "count": 30031,
+          "nulls": 936,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "id": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "jersey": {
+          "count": 30031,
+          "nulls": 1097,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "lastName": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "position": {
+          "count": 30031,
+          "nulls": 814,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "recruitIds": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "recruitIds[]": {
+          "count": 12800,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "team": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "weight": {
+          "count": 30031,
+          "nulls": 1035,
+          "types": [
+            "null",
+            "number"
+          ]
+        },
+        "year": {
+          "count": 30031,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "0",
+            "1",
+            "2",
+            "2025",
+            "3",
+            "4"
+          ]
+        }
+      }
+    },
+    "stats_season": {
+      "endpoint": "stats/season",
+      "params": {
+        "year": 2025
+      },
+      "recorded_at": "2026-12-07T18:28:44+00:00",
+      "records_total": 8568,
+      "records_kept": 378,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 8568,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "conference": {
+          "count": 8568,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "ACC",
+            "American Athletic",
+            "Big 12",
+            "Big Ten",
+            "Conference USA",
+            "FBS Independents",
+            "Mid-American",
+            "Mountain West",
+            "Pac-12",
+            "SEC",
+            "Sun Belt"
+          ]
+        },
+        "season": {
+          "count": 8568,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "statName": {
+          "count": 8568,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "statValue": {
+          "count": 8568,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "team": {
+          "count": 8568,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        }
+      }
+    },
+    "stats_season_advanced": {
+      "endpoint": "stats/season/advanced",
+      "params": {
+        "year": 2025
+      },
+      "recorded_at": "2026-12-07T18:28:52+00:00",
+      "records_total": 136,
+      "records_kept": 4,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "conference": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "ACC",
+            "American Athletic",
+            "Big 12",
+            "Big Ten",
+            "Conference USA",
+            "FBS Independents",
+            "Mid-American",
+            "Mountain West",
+            "Pac-12",
+            "SEC",
+            "Sun Belt"
+          ]
+        },
+        "defense": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.drives": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.fieldPosition": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.fieldPosition.averagePredictedPoints": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.fieldPosition.averageStart": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "65",
+            "67",
+            "69",
+            "70",
+            "71",
+            "73"
+          ]
+        },
+        "defense.havoc": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.havoc.db": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.havoc.frontSeven": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.havoc.total": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.lineYards": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.lineYardsTotal": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.openFieldYards": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1"
+          ]
+        },
+        "defense.openFieldYardsTotal": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "0"
+          ]
+        },
+        "defense.passingDowns": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.passingDowns.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingDowns.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingDowns.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingDowns.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingDowns.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingPlays": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.passingPlays.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingPlays.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingPlays.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingPlays.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.passingPlays.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.plays": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.pointsPerOpportunity": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "4"
+          ]
+        },
+        "defense.powerSuccess": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.rushingPlays": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.rushingPlays.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.rushingPlays.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.rushingPlays.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.rushingPlays.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.rushingPlays.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.secondLevelYards": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.secondLevelYardsTotal": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.standardDowns": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "defense.standardDowns.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.standardDowns.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.standardDowns.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.standardDowns.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.stuffRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.totalOpportunies": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "defense.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.drives": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.fieldPosition": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.fieldPosition.averagePredictedPoints": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.fieldPosition.averageStart": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "64",
+            "68",
+            "69",
+            "70",
+            "71",
+            "72",
+            "73",
+            "74"
+          ]
+        },
+        "offense.havoc": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.havoc.db": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.havoc.frontSeven": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.havoc.total": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.lineYards": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.lineYardsTotal": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.openFieldYards": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.openFieldYardsTotal": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingDowns": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.passingDowns.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingDowns.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingDowns.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingDowns.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingPlays": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.passingPlays.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingPlays.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingPlays.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingPlays.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.passingPlays.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.plays": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.pointsPerOpportunity": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "4",
+            "5"
+          ]
+        },
+        "offense.powerSuccess": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.rushingPlays": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.rushingPlays.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.rushingPlays.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.rushingPlays.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.rushingPlays.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.rushingPlays.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.secondLevelYards": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "1"
+          ]
+        },
+        "offense.secondLevelYardsTotal": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.standardDowns": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "offense.standardDowns.explosiveness": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.standardDowns.ppa": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.standardDowns.rate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.standardDowns.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.stuffRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.successRate": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.totalOpportunies": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "offense.totalPPA": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "season": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "team": {
+          "count": 136,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        }
+      }
+    },
+    "stats_player_season": {
+      "endpoint": "stats/player/season",
+      "params": {
+        "year": 2025
+      },
+      "recorded_at": "2026-12-07T18:29:05+00:00",
+      "records_total": 141637,
+      "records_kept": 1206,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "category": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "defensive",
+            "fumbles",
+            "interceptions",
+            "kickReturns",
+            "kicking",
+            "passing",
+            "puntReturns",
+            "punting",
+            "receiving",
+            "rushing"
+          ]
+        },
+        "conference": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "player": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "playerId": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "position": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "season": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "number"
+          ],
+          "values": [
+            "2025"
+          ]
+        },
+        "stat": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "statType": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "team": {
+          "count": 141637,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        }
+      }
+    },
+    "games_teams_2025_week1": {
+      "endpoint": "/games/teams",
+      "params": {
+        "year": 2025,
+        "seasonType": "regular",
+        "week": 1
+      },
+      "recorded_at": "2026-12-07T18:29:07+00:00",
+      "records_total": 141,
+      "records_kept": 3,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 141,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "id": {
+          "count": 141,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "teams": {
+          "count": 141,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[]": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].conference": {
+          "count": 282,
+          "nulls": 6,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "teams[].homeAway": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "away",
+            "home"
+          ]
+        },
+        "teams[].points": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "teams[].stats": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[].stats[]": {
+          "count": 8280,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].stats[].category": {
+          "count": 8280,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].stats[].stat": {
+          "count": 8280,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].team": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].teamId": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        }
+      }
+    },
+    "games_players_2025_week1": {
+      "endpoint": "/games/players",
+      "params": {
+        "year": 2025,
+        "seasonType": "regular",
+        "week": 1
+      },
+      "recorded_at": "2026-12-07T18:29:09+00:00",
+      "records_total": 141,
+      "records_kept": 2,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 141,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "id": {
+          "count": 141,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "teams": {
+          "count": 141,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[]": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].categories": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[].categories[]": {
+          "count": 2341,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].categories[].name": {
+          "count": 2341,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "defensive",
+            "fumbles",
+            "interceptions",
+            "kickReturns",
+            "kicking",
+            "passing",
+            "puntReturns",
+            "punting",
+            "receiving",
+            "rushing"
+          ]
+        },
+        "teams[].categories[].types": {
+          "count": 2341,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[].categories[].types[]": {
+          "count": 11866,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].categories[].types[].athletes": {
+          "count": 11866,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[].categories[].types[].athletes[]": {
+          "count": 60404,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].categories[].types[].athletes[].id": {
+          "count": 60404,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].categories[].types[].athletes[].name": {
+          "count": 60404,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].categories[].types[].athletes[].stat": {
+          "count": 60404,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].categories[].types[].name": {
+          "count": 11866,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].conference": {
+          "count": 282,
+          "nulls": 6,
+          "types": [
+            "null",
+            "string"
+          ]
+        },
+        "teams[].homeAway": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "away",
+            "home"
+          ]
+        },
+        "teams[].points": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "teams[].team": {
+          "count": 282,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        }
+      }
+    },
+    "games_teams_2025_postseason1": {
+      "endpoint": "/games/teams",
+      "params": {
+        "year": 2025,
+        "seasonType": "postseason",
+        "week": 1
+      },
+      "recorded_at": "2026-12-07T18:29:10+00:00",
+      "records_total": 50,
+      "records_kept": 2,
+      "fields": {
+        "(root)": {
+          "count": 1,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "[]": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "id": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "teams": {
+          "count": 50,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[]": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].conference": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].homeAway": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "string"
+          ],
+          "values": [
+            "away",
+            "home"
+          ]
+        },
+        "teams[].points": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        },
+        "teams[].stats": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "array"
+          ]
+        },
+        "teams[].stats[]": {
+          "count": 3142,
+          "nulls": 0,
+          "types": [
+            "object"
+          ]
+        },
+        "teams[].stats[].category": {
+          "count": 3142,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].stats[].stat": {
+          "count": 3142,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].team": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "string"
+          ]
+        },
+        "teams[].teamId": {
+          "count": 100,
+          "nulls": 0,
+          "types": [
+            "number"
+          ]
+        }
+      }
+    }
+  }
+}

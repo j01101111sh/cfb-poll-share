@@ -1,0 +1,560 @@
+[
+  {
+    "id": 401778311,
+    "teams": [
+      {
+        "teamId": 195,
+        "team": "Ohio",
+        "conference": "Mid-American",
+        "homeAway": "home",
+        "points": 17,
+        "stats": [
+          {
+            "category": "firstDowns",
+            "stat": "19"
+          },
+          {
+            "category": "thirdDownEff",
+            "stat": "4-11"
+          },
+          {
+            "category": "fourthDownEff",
+            "stat": "1-1"
+          },
+          {
+            "category": "totalYards",
+            "stat": "350"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "143"
+          },
+          {
+            "category": "completionAttempts",
+            "stat": "11-15"
+          },
+          {
+            "category": "yardsPerPass",
+            "stat": "9.5"
+          },
+          {
+            "category": "rushingYards",
+            "stat": "207"
+          },
+          {
+            "category": "rushingAttempts",
+            "stat": "43"
+          },
+          {
+            "category": "yardsPerRushAttempt",
+            "stat": "4.8"
+          },
+          {
+            "category": "totalPenaltiesYards",
+            "stat": "5-50"
+          },
+          {
+            "category": "turnovers",
+            "stat": "3"
+          },
+          {
+            "category": "fumblesLost",
+            "stat": "2"
+          },
+          {
+            "category": "interceptions",
+            "stat": "1"
+          },
+          {
+            "category": "possessionTime",
+            "stat": "32:00"
+          },
+          {
+            "category": "passesDeflected",
+            "stat": "2"
+          },
+          {
+            "category": "qbHurries",
+            "stat": "2"
+          },
+          {
+            "category": "sacks",
+            "stat": "2"
+          },
+          {
+            "category": "tackles",
+            "stat": "32"
+          },
+          {
+            "category": "defensiveTDs",
+            "stat": "0"
+          },
+          {
+            "category": "tacklesForLoss",
+            "stat": "7"
+          },
+          {
+            "category": "totalFumbles",
+            "stat": "2"
+          },
+          {
+            "category": "fumblesRecovered",
+            "stat": "1"
+          },
+          {
+            "category": "passesIntercepted",
+            "stat": "1"
+          },
+          {
+            "category": "interceptionTDs",
+            "stat": "0"
+          },
+          {
+            "category": "interceptionYards",
+            "stat": "0"
+          },
+          {
+            "category": "kickingPoints",
+            "stat": "3"
+          },
+          {
+            "category": "passingTDs",
+            "stat": "0"
+          },
+          {
+            "category": "puntReturns",
+            "stat": "1"
+          },
+          {
+            "category": "puntReturnTDs",
+            "stat": "0"
+          },
+          {
+            "category": "puntReturnYards",
+            "stat": "-2"
+          },
+          {
+            "category": "rushingTDs",
+            "stat": "2"
+          }
+        ]
+      },
+      {
+        "teamId": 2439,
+        "team": "UNLV",
+        "conference": "Mountain West",
+        "homeAway": "away",
+        "points": 10,
+        "stats": [
+          {
+            "category": "firstDowns",
+            "stat": "18"
+          },
+          {
+            "category": "thirdDownEff",
+            "stat": "4-11"
+          },
+          {
+            "category": "fourthDownEff",
+            "stat": "1-2"
+          },
+          {
+            "category": "totalYards",
+            "stat": "281"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "184"
+          },
+          {
+            "category": "completionAttempts",
+            "stat": "19-30"
+          },
+          {
+            "category": "yardsPerPass",
+            "stat": "6.1"
+          },
+          {
+            "category": "rushingYards",
+            "stat": "97"
+          },
+          {
+            "category": "rushingAttempts",
+            "stat": "29"
+          },
+          {
+            "category": "yardsPerRushAttempt",
+            "stat": "3.3"
+          },
+          {
+            "category": "totalPenaltiesYards",
+            "stat": "5-40"
+          },
+          {
+            "category": "turnovers",
+            "stat": "2"
+          },
+          {
+            "category": "fumblesLost",
+            "stat": "1"
+          },
+          {
+            "category": "interceptions",
+            "stat": "1"
+          },
+          {
+            "category": "possessionTime",
+            "stat": "28:00"
+          },
+          {
+            "category": "passesDeflected",
+            "stat": "1"
+          },
+          {
+            "category": "qbHurries",
+            "stat": "1"
+          },
+          {
+            "category": "sacks",
+            "stat": "1"
+          },
+          {
+            "category": "tackles",
+            "stat": "32"
+          },
+          {
+            "category": "defensiveTDs",
+            "stat": "0"
+          },
+          {
+            "category": "tacklesForLoss",
+            "stat": "2"
+          },
+          {
+            "category": "totalFumbles",
+            "stat": "2"
+          },
+          {
+            "category": "fumblesRecovered",
+            "stat": "2"
+          },
+          {
+            "category": "passesIntercepted",
+            "stat": "1"
+          },
+          {
+            "category": "interceptionTDs",
+            "stat": "0"
+          },
+          {
+            "category": "interceptionYards",
+            "stat": "0"
+          },
+          {
+            "category": "kickingPoints",
+            "stat": "4"
+          },
+          {
+            "category": "kickReturns",
+            "stat": "2"
+          },
+          {
+            "category": "kickReturnTDs",
+            "stat": "0"
+          },
+          {
+            "category": "kickReturnYards",
+            "stat": "28"
+          },
+          {
+            "category": "passingTDs",
+            "stat": "0"
+          },
+          {
+            "category": "rushingTDs",
+            "stat": "1"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 401778313,
+    "teams": [
+      {
+        "teamId": 77,
+        "team": "Northwestern",
+        "conference": "Big Ten",
+        "homeAway": "home",
+        "points": 34,
+        "stats": [
+          {
+            "category": "firstDowns",
+            "stat": "18"
+          },
+          {
+            "category": "thirdDownEff",
+            "stat": "4-13"
+          },
+          {
+            "category": "fourthDownEff",
+            "stat": "2-5"
+          },
+          {
+            "category": "totalYards",
+            "stat": "313"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "236"
+          },
+          {
+            "category": "completionAttempts",
+            "stat": "20-35"
+          },
+          {
+            "category": "yardsPerPass",
+            "stat": "6.7"
+          },
+          {
+            "category": "rushingYards",
+            "stat": "77"
+          },
+          {
+            "category": "rushingAttempts",
+            "stat": "26"
+          },
+          {
+            "category": "yardsPerRushAttempt",
+            "stat": "3.0"
+          },
+          {
+            "category": "totalPenaltiesYards",
+            "stat": "2-20"
+          },
+          {
+            "category": "turnovers",
+            "stat": "1"
+          },
+          {
+            "category": "fumblesLost",
+            "stat": "0"
+          },
+          {
+            "category": "interceptions",
+            "stat": "1"
+          },
+          {
+            "category": "possessionTime",
+            "stat": "27:18"
+          },
+          {
+            "category": "passesDeflected",
+            "stat": "2"
+          },
+          {
+            "category": "qbHurries",
+            "stat": "2"
+          },
+          {
+            "category": "sacks",
+            "stat": "5"
+          },
+          {
+            "category": "tackles",
+            "stat": "39"
+          },
+          {
+            "category": "defensiveTDs",
+            "stat": "1"
+          },
+          {
+            "category": "tacklesForLoss",
+            "stat": "5"
+          },
+          {
+            "category": "totalFumbles",
+            "stat": "1"
+          },
+          {
+            "category": "fumblesRecovered",
+            "stat": "3"
+          },
+          {
+            "category": "passesIntercepted",
+            "stat": "1"
+          },
+          {
+            "category": "interceptionTDs",
+            "stat": "0"
+          },
+          {
+            "category": "interceptionYards",
+            "stat": "0"
+          },
+          {
+            "category": "kickingPoints",
+            "stat": "4"
+          },
+          {
+            "category": "passingTDs",
+            "stat": "3"
+          },
+          {
+            "category": "rushingTDs",
+            "stat": "1"
+          }
+        ]
+      },
+      {
+        "teamId": 2117,
+        "team": "Central Michigan",
+        "conference": "Mid-American",
+        "homeAway": "away",
+        "points": 7,
+        "stats": [
+          {
+            "category": "firstDowns",
+            "stat": "15"
+          },
+          {
+            "category": "thirdDownEff",
+            "stat": "3-11"
+          },
+          {
+            "category": "fourthDownEff",
+            "stat": "0-1"
+          },
+          {
+            "category": "totalYards",
+            "stat": "269"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "178"
+          },
+          {
+            "category": "completionAttempts",
+            "stat": "21-26"
+          },
+          {
+            "category": "yardsPerPass",
+            "stat": "6.8"
+          },
+          {
+            "category": "rushingYards",
+            "stat": "91"
+          },
+          {
+            "category": "rushingAttempts",
+            "stat": "34"
+          },
+          {
+            "category": "yardsPerRushAttempt",
+            "stat": "2.7"
+          },
+          {
+            "category": "totalPenaltiesYards",
+            "stat": "5-46"
+          },
+          {
+            "category": "turnovers",
+            "stat": "4"
+          },
+          {
+            "category": "fumblesLost",
+            "stat": "3"
+          },
+          {
+            "category": "interceptions",
+            "stat": "1"
+          },
+          {
+            "category": "possessionTime",
+            "stat": "32:42"
+          },
+          {
+            "category": "passesDeflected",
+            "stat": "6"
+          },
+          {
+            "category": "qbHurries",
+            "stat": "2"
+          },
+          {
+            "category": "sacks",
+            "stat": "1"
+          },
+          {
+            "category": "tackles",
+            "stat": "27"
+          },
+          {
+            "category": "defensiveTDs",
+            "stat": "0"
+          },
+          {
+            "category": "tacklesForLoss",
+            "stat": "5"
+          },
+          {
+            "category": "totalFumbles",
+            "stat": "7"
+          },
+          {
+            "category": "fumblesRecovered",
+            "stat": "0"
+          },
+          {
+            "category": "passesIntercepted",
+            "stat": "1"
+          },
+          {
+            "category": "interceptionTDs",
+            "stat": "0"
+          },
+          {
+            "category": "interceptionYards",
+            "stat": "0"
+          },
+          {
+            "category": "kickingPoints",
+            "stat": "1"
+          },
+          {
+            "category": "kickReturns",
+            "stat": "2"
+          },
+          {
+            "category": "kickReturnTDs",
+            "stat": "0"
+          },
+          {
+            "category": "kickReturnYards",
+            "stat": "47"
+          },
+          {
+            "category": "passingTDs",
+            "stat": "1"
+          },
+          {
+            "category": "puntReturns",
+            "stat": "1"
+          },
+          {
+            "category": "puntReturnTDs",
+            "stat": "0"
+          },
+          {
+            "category": "puntReturnYards",
+            "stat": "5"
+          },
+          {
+            "category": "rushingTDs",
+            "stat": "0"
+          }
+        ]
+      }
+    ]
+  }
+]
