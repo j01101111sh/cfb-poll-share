@@ -12,7 +12,10 @@ alias prunelocal="git fetch --prune && git branch -vv | grep ': gone]' | awk '{p
 alias gac='git add . && pcr'
 alias npmw='npm run dev'
 
-# The three app processes, one terminal each (docs/codespaces.md). They go
+# Start web, worker, scheduler and the frontend watcher together (Procfile.dev).
+alias cfbup='uv run honcho -f Procfile.dev start'
+
+# Or run the app processes one terminal each (docs/codespaces.md). They go
 # through the entrypoint so the stat seed and first-admin setup run too.
 alias cfbweb='uv run python -m config.entrypoint runserver'
 alias cfbworker='uv run python -m config.entrypoint worker'

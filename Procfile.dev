@@ -1,0 +1,6 @@
+# Everything the app needs in a codespace, run together by `cfbup`
+# (honcho: prefixed logs in one terminal, Ctrl-C stops all). See docs/codespaces.md.
+web: python -m config.entrypoint runserver
+worker: python -m config.entrypoint worker
+scheduler: python -m config.entrypoint scheduler
+frontend: npm run dev

@@ -8,7 +8,7 @@ the saved column default (#304) and profile links from rows (#303).
 ## 0. Codespace setup
 
 - [ ] Create a 4-core codespace, optionally with the `CFBD_API_KEY` secret.
-- [ ] Run `cfbweb`, `cfbworker` and `cfbscheduler`, then open port 8000. No 400
+- [ ] Run `cfbup`, then open port 8000. No 400
       or CSRF error (otherwise check `echo $APP_BASE_URL`).
 - [ ] `/healthz` and `/readyz` answer 200.
 

@@ -2,8 +2,7 @@
 
 The dev container (`.devcontainer/`) gives a codespace PostgreSQL, Redis,
 Node, the Python and npm dependencies, migrations and a built frontend. It
-does not start the app: you run the web server, the worker and the scheduler
-yourself, one terminal each.
+starts the app only through a VS Code task (section 3), or by running `cfbup`.
 
 ## 1. Before you create it
 
@@ -34,7 +33,7 @@ These are already set for you:
 | `SYNC_ENABLED` | `false`, so the scheduler spends no CFBD calls until you say so |
 | `APP_BASE_URL` | `https://<codespace>-8000.app.github.dev` (see below) |
 
-Terminal aliases: `cfbweb`, `cfbworker`, `cfbscheduler`, `cfbresetdb`, `dj`
+Terminal aliases: `cfbup`, `cfbweb`, `cfbworker`, `cfbscheduler`, `cfbresetdb`, `dj`
 (manage.py), `djt` (pytest), `pcr` (pre-commit run), `npmw` (Vite watch).
 
 `APP_BASE_URL` is computed in `/etc/bash.bashrc` from `CODESPACE_NAME` and
@@ -44,12 +43,25 @@ CSRF, run `echo $APP_BASE_URL` in a fresh terminal. Why it matters:
 
 ## 3. Start the app
 
-Open three terminals:
+The repository's `.vscode/tasks.json` starts everything when the codespace
+opens: VS Code asks once to allow automatic tasks, then runs `cfbup` in a
+dedicated terminal. To run it by hand, or if you declined, use one terminal:
+
+```sh
+cfbup   # web on :8000, worker, scheduler and the Vite watcher; Ctrl-C stops all
+```
+
+`cfbup` runs [honcho](https://github.com/nickstenning/honcho) on
+`Procfile.dev`, so the logs are interleaved with a `web`, `worker`,
+`scheduler` or `frontend` prefix. The web process migrates, seeds stats, sets
+up the admin and then serves; the setup token (section 4) is on its lines. To
+run one process alone, or in separate terminals, use these instead:
 
 ```sh
 cfbweb        # waits for the DB, migrates, seeds stats, sets up the admin, runs runserver on :8000
 cfbworker     # runs background tasks; restart it after changing task code
 cfbscheduler  # queues recurring jobs
+npmw          # Vite watch, for frontend work
 ```
 
 Use these rather than `manage.py runserver`. Only the entrypoint runs the
@@ -57,8 +69,9 @@ startup hooks (the stat definition seed and the first-admin bootstrap) and
 generates `SECRET_KEY` and `FIELD_ENCRYPTION_KEY` into `DATA_DIR`. Without
 the encryption key you cannot save the CFBD key in the admin.
 
-The worker and scheduler can wait until your first sync. For frontend work,
-add a fourth terminal with `npmw`.
+To restart only the worker after changing task code, stop `cfbup` and start it
+again, or run `cfbworker` in its own terminal and drop it from `Procfile.dev`
+locally.
 
 Open the Ports tab, then port 8000, then Open in Browser. Forwarded ports
 are private to your GitHub login, which is what you want. If the page shows
@@ -112,7 +125,7 @@ the next sync spends calls again: avoid resetting between syncs while you test.
 To let the scheduler sync by itself (`first_sync` loads the current season
 within 5 minutes of a key and a worker appearing), remove `SYNC_ENABLED` from
 `.devcontainer/compose.yaml` for this codespace, or export
-`SYNC_ENABLED=true` before `cfbweb`, `cfbworker` and `cfbscheduler`.
+`SYNC_ENABLED=true` before `cfbup` (or `cfbweb`, `cfbworker` and `cfbscheduler`).
 
 A codespace stops after 30 idle minutes (the default), which also stops the
 worker and scheduler. A run that was cut off resumes after the resources that
@@ -142,9 +155,9 @@ once. Coverage gates fail on partial runs, hence `--no-cov` for a subset. See
 This deletes every synced season, every account and the raw response archive
 (so re-syncing spends CFBD calls again):
 
-1. Stop the three app terminals.
+1. Stop the app (Ctrl-C in the `cfbup` terminal).
 2. Run `cfbresetdb` (drops and recreates `cfb`, then migrates).
-3. Restart `cfbweb` and set up the admin again (section 4).
+3. Restart `cfbup` and set up the admin again (section 4).
 
 Redis holds only the cache and login throttles; `redis-cli -h redis flushall`
 clears it. The keys in `/workspace/.data` survive, so a CFBD key re-entered in
