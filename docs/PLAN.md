@@ -195,6 +195,7 @@ Epic issue: [#95][E5] · Milestone: M1 Data
 | [E5-19] | Archive raw CFBD responses (RawResponse) | M | P1 |  | [E5-02], [E5-12] |
 | [E5-20] | Record real CFBD responses and verify the sync parsers | M | P1 | quota | [E5-02] |
 | [E5-21] | Seed the dev database from recorded CFBD responses | M | P2 |  | [E5-20] |
+| [E5-24] | Seed the dev database from per-season snapshots in a release | M | P2 |  | [E5-21] |
 | [E5-25] | Seed the dev database from CFBD web exporter CSVs | L | P2 |  | [E5-21], [E5-20] |
 
 ### E6 Team & player stat leaderboards
@@ -451,32 +452,33 @@ dependencies come earlier in the list or in an earlier milestone.
 9. [E7-10] Cache ranking computations
 10. [E7-09] Add a public rankings gallery and forking
 
-**M4 Predictions** (24 issues)
+**M4 Predictions** (25 issues)
 
 1. [E5-20] Record real CFBD responses and verify the sync parsers
 2. [E5-21] Seed the dev database from recorded CFBD responses
-3. [E5-25] Seed the dev database from CFBD web exporter CSVs
-4. [E8-01] Spike: turn composite scores into margins and win probabilities
-5. [E8-02] Add the PredictiveModel model and classification flow
-6. [E8-03] Make models immutable after the first lock; fork new versions
-7. [E8-04] Build team score snapshots and pick generation
-8. [E8-05] Lock picks before kickoff with a scheduled sweep
-9. [E8-07] Build the classification and HFA form
-10. [E8-08] Build the upcoming picks view
-11. [E9-01] Chain grading to completed syncs
-12. [E9-03] Implement the evaluation metrics
-13. [E9-02] Grade picks idempotently and re-grade on corrections
-14. [E9-04] Grade against Vegas and poll baselines on matched subsets
-15. [E9-05] Aggregate season and weekly results
-16. [E9-07] Build a season replay harness
-17. [E10-01] Build the model scorecard
-18. [E10-02] Chart cumulative weekly accuracy
-19. [E10-03] Build the graded game log
-20. [E10-04] Build the group-aware predictive leaderboard
-21. [E8-06] Handle cancelled, postponed and moved games
-22. [E8-09] Record an append-only model audit log
-23. [E10-05] Rank leaderboard entries against matched baselines
-24. [E9-06] Add optional historical calibration backtests
+3. [E5-24] Seed the dev database from per-season snapshots in a release
+4. [E5-25] Seed the dev database from CFBD web exporter CSVs
+5. [E8-01] Spike: turn composite scores into margins and win probabilities
+6. [E8-02] Add the PredictiveModel model and classification flow
+7. [E8-03] Make models immutable after the first lock; fork new versions
+8. [E8-04] Build team score snapshots and pick generation
+9. [E8-05] Lock picks before kickoff with a scheduled sweep
+10. [E8-07] Build the classification and HFA form
+11. [E8-08] Build the upcoming picks view
+12. [E9-01] Chain grading to completed syncs
+13. [E9-03] Implement the evaluation metrics
+14. [E9-02] Grade picks idempotently and re-grade on corrections
+15. [E9-04] Grade against Vegas and poll baselines on matched subsets
+16. [E9-05] Aggregate season and weekly results
+17. [E9-07] Build a season replay harness
+18. [E10-01] Build the model scorecard
+19. [E10-02] Chart cumulative weekly accuracy
+20. [E10-03] Build the graded game log
+21. [E10-04] Build the group-aware predictive leaderboard
+22. [E8-06] Handle cancelled, postponed and moved games
+23. [E8-09] Record an append-only model audit log
+24. [E10-05] Rank leaderboard entries against matched baselines
+25. [E9-06] Add optional historical calibration backtests
 
 **M5 Analytics & ops** (18 issues)
 
@@ -586,6 +588,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E5-19]: https://github.com/j01101111sh/cfb-poll-share/issues/300
 [E5-20]: https://github.com/j01101111sh/cfb-poll-share/issues/313
 [E5-21]: https://github.com/j01101111sh/cfb-poll-share/issues/341
+[E5-24]: https://github.com/j01101111sh/cfb-poll-share/issues/349
 [E5-25]: https://github.com/j01101111sh/cfb-poll-share/issues/352
 [E6]: https://github.com/j01101111sh/cfb-poll-share/issues/96
 [E6-01]: https://github.com/j01101111sh/cfb-poll-share/issues/152

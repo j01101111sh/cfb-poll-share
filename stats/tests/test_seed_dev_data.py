@@ -1,6 +1,7 @@
 """Tests for seeding the dev database from recorded CFBD responses."""
 
 import json
+import shutil
 from io import StringIO
 from pathlib import Path
 
@@ -10,15 +11,20 @@ from django.core.management.base import CommandError
 from pytest_django.fixtures import Settings
 
 from core.tests.support.cfbd_fixtures import CFBD_FIXTURES_DIR
+from stats.management.commands import seed_dev_data as seed_command
 from stats.models import ApiCallLog, Game, RawResponse, SyncRun, Team
 from stats.services import raw_archive, seed_dev_data
 from stats.services import sync_teams as teams_module
 from stats.services.cfbd_types import JSONValue
-from stats.services.snapshot_export import export_snapshot
+from stats.services.snapshot_export import export_snapshot, export_snapshots
+from stats.services.snapshot_fetch import ReleaseAsset
 from stats.services.snapshot_source import MANIFEST_NAME, SnapshotError
 from stats.tests.factories import ApiCallLogFactory, GameFactory
 
 pytestmark = pytest.mark.django_db
+
+# A made-up credential for tests; held in a constant so it is easy to spot.
+CONFIGURED_VALUE = "ghp_configuredtoken0123456789"
 
 
 @pytest.fixture(autouse=True)
@@ -122,3 +128,144 @@ def test_export_with_an_empty_archive_is_an_error(tmp_path: Path) -> None:
         call_command(
             "export_cfbd_snapshot", "--season", "2025", "--output", str(tmp_path / "o")
         )
+
+
+def _season_copy(tmp_path: Path, season: int) -> Path:
+    """Copy the committed recordings, retargeted at ``season``."""
+    folder = tmp_path / f"snap-{season}"
+    shutil.copytree(CFBD_FIXTURES_DIR, folder)
+    manifest = json.loads((folder / MANIFEST_NAME).read_text("utf-8"))
+    manifest["season"] = season
+    for entry in manifest["files"].values():
+        if "year" in entry["params"]:
+            entry["params"]["year"] = season
+    (folder / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+    return folder
+
+
+def test_several_sources_replay_oldest_season_first(tmp_path: Path) -> None:
+    """Repeated --from runs one seed per snapshot, sorted by season."""
+    newer, older = _season_copy(tmp_path, 2025), _season_copy(tmp_path, 2024)
+    output = _run("--from", str(newer), "--from", str(older))
+    assert list(SyncRun.objects.order_by("id").values_list("season", flat=True)) == [
+        2024,
+        2025,
+    ]
+    assert output.count("0 CFBD calls") == 2
+
+
+def test_season_is_refused_with_several_sources(tmp_path: Path) -> None:
+    """--season only makes sense for one snapshot."""
+    one, two = _season_copy(tmp_path, 2024), _season_copy(tmp_path, 2025)
+    with pytest.raises(CommandError, match="single"):
+        _run("--from", str(one), "--from", str(two), "--season", "2025")
+
+
+def _fake_release(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, seen: list[str | None]
+) -> None:
+    """Make the command's release lookup return local snapshot folders."""
+
+    def fake(spec: str, *, token: str | None = None) -> list[ReleaseAsset]:
+        """Record the token and return two per-season snapshots."""
+        seen.append(token)
+        return [
+            ReleaseAsset(
+                season, f"cfbd-{season}.tar.gz", str(_season_copy(tmp_path, season))
+            )
+            for season in (2024, 2025)
+        ]
+
+    monkeypatch.setattr(seed_command, "list_release_assets", fake)
+
+
+def test_release_seeds_every_asset_with_the_named_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """--release fetches each season's asset and uses the token variable."""
+    seen: list[str | None] = []
+    _fake_release(monkeypatch, tmp_path, seen)
+    monkeypatch.setenv("MY_TOKEN", "ghp_exampletoken0123456789")
+    output = _run("--release", "me/snaps@t", "--token-env", "MY_TOKEN")
+    assert seen == ["ghp_exampletoken0123456789"]
+    assert output.count("succeeded") == 2
+    assert ApiCallLog.objects.count() == 0
+
+
+def test_a_configured_release_is_used_with_the_configured_token(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, settings: Settings
+) -> None:
+    """With no source given, DEV_SEED_RELEASE and DEV_SEED_TOKEN apply."""
+    seen: list[str | None] = []
+    _fake_release(monkeypatch, tmp_path, seen)
+    settings.DEV_SEED_RELEASE = "me/snaps@t"
+    settings.DEV_SEED_TOKEN = CONFIGURED_VALUE
+    # Set last: overriding other settings first hides SETTINGS_MODULE otherwise.
+    settings.SETTINGS_MODULE = "config.settings.test"
+    _run("--if-empty")
+    assert seen == [CONFIGURED_VALUE]
+    assert SyncRun.objects.count() == 2
+
+
+def test_a_configured_release_that_fails_falls_back_to_the_sample(
+    monkeypatch: pytest.MonkeyPatch, settings: Settings
+) -> None:
+    """A release named by the setting is optional: the sample still seeds."""
+
+    def broken(spec: str, *, token: str | None = None) -> list[ReleaseAsset]:
+        """Fail like a 404 would."""
+        raise SnapshotError("Release lookup failed with HTTP 404")
+
+    monkeypatch.setattr(seed_command, "list_release_assets", broken)
+    settings.DEV_SEED_RELEASE = "me/snaps@t"
+    settings.SETTINGS_MODULE = "config.settings.test"
+    _run("--if-empty")
+    assert Game.objects.exists()
+
+
+def test_an_explicit_release_that_fails_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A release named on the command line must not silently fall back."""
+
+    def broken(spec: str, *, token: str | None = None) -> list[ReleaseAsset]:
+        """Fail like a 404 would."""
+        raise SnapshotError("Release lookup failed with HTTP 404")
+
+    monkeypatch.setattr(seed_command, "list_release_assets", broken)
+    with pytest.raises(CommandError, match="HTTP 404"):
+        _run("--release", "me/snaps@t")
+    assert not Game.objects.exists()
+
+
+def test_release_and_from_cannot_be_combined(tmp_path: Path) -> None:
+    """The two source kinds are exclusive."""
+    with pytest.raises(CommandError, match="not both"):
+        _run("--release", "me/snaps@t", "--from", str(tmp_path))
+
+
+def test_several_seasons_export_one_archive_each(tmp_path: Path) -> None:
+    """Each season becomes cfbd-<season>.tar.gz in the output folder."""
+    manifest = json.loads((CFBD_FIXTURES_DIR / MANIFEST_NAME).read_text("utf-8"))
+    entry = manifest["files"]["teams"]
+    body = json.loads((CFBD_FIXTURES_DIR / "teams.json").read_text("utf-8"))
+    for season in (2024, 2025):
+        _archive(entry["endpoint"], {"year": season}, body)
+    written = export_snapshots([2025, 2024], tmp_path / "out")
+    assert sorted(p.name for p in written) == ["cfbd-2024.tar.gz", "cfbd-2025.tar.gz"]
+    assert all(p.is_file() for p in written)
+
+
+@pytest.mark.parametrize(
+    ("seasons", "output", "message"),
+    [
+        ([2024, 2025], "x.tar.gz", "folder"),
+        ([2025, 2025], "out", "more than once"),
+    ],
+)
+def test_bad_multi_season_exports_are_refused(
+    tmp_path: Path, seasons: list[int], output: str, message: str
+) -> None:
+    """A file output for several seasons, or a repeated season, is an error."""
+    with pytest.raises(SnapshotError, match=message):
+        export_snapshots(seasons, tmp_path / output)
