@@ -35,7 +35,7 @@
   "portsAttributes": {
     "8000": {
       "label": "Django runserver",
-      "onAutoForward": "openPreview"
+      "onAutoForward": "notify"
     },
     "5432": {
       "label": "PostgreSQL",
