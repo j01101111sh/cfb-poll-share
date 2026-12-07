@@ -10,203 +10,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
-            "firstPlaceVotes": 28,
-            "points": 1606
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
+            "firstPlaceVotes": 29,
+            "points": 1724
           },
           {
             "rank": 2,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 20,
-            "points": 1565
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 21,
+            "points": 1680
           },
           {
             "rank": 3,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 14,
-            "points": 1525
+            "points": 1637
           },
           {
             "rank": 4,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 3,
-            "points": 1466
+            "points": 1574
           },
           {
             "rank": 5,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 1360
+            "points": 1460
           },
           {
             "rank": 6,
-            "teamId": 228,
-            "school": "Clemson",
-            "conference": "ACC",
+            "teamId": 436119,
+            "school": "Southern Corvton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 2,
-            "points": 1324
+            "points": 1421
           },
           {
             "rank": 7,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1307
+            "points": 1403
           },
           {
             "rank": 8,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1210
+            "points": 1299
           },
           {
             "rank": 9,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1056
+            "points": 1134
           },
           {
             "rank": 10,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 823
+            "points": 884
           },
           {
             "rank": 11,
-            "teamId": 9,
-            "school": "Arizona State",
-            "conference": "Big 12",
+            "teamId": 560114,
+            "school": "Eastern Thornstead",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 806
+            "points": 865
           },
           {
             "rank": 12,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 734
+            "points": 788
           },
           {
             "rank": 13,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 665
+            "points": 714
           },
           {
             "rank": 14,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 580
+            "points": 623
           },
           {
             "rank": 15,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 573
+            "points": 615
           },
           {
             "rank": 16,
-            "teamId": 2567,
-            "school": "SMU",
-            "conference": "ACC",
+            "teamId": 537467,
+            "school": "Olmfield Tech",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 555
+            "points": 596
           },
           {
             "rank": 17,
-            "teamId": 57,
-            "school": "Florida",
-            "conference": "SEC",
+            "teamId": 221176,
+            "school": "Wickmere State",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 498
+            "points": 535
           },
           {
             "rank": 18,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 492
+            "points": 528
           },
           {
             "rank": 19,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 460
+            "points": 494
           },
           {
             "rank": 20,
-            "teamId": 2306,
-            "school": "Kansas State",
-            "conference": "Big 12",
+            "teamId": 810108,
+            "school": "Eastern Wickmere",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 438
+            "points": 470
           },
           {
             "rank": 21,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 392
+            "points": 421
           },
           {
             "rank": 21,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 392
+            "points": 421
           },
           {
             "rank": 23,
-            "teamId": 252,
-            "school": "BYU",
-            "conference": "Big 12",
+            "teamId": 927250,
+            "school": "Eastern Perrmont",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 287
+            "points": 308
           },
           {
             "rank": 24,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 261
+            "points": 280
           },
           {
             "rank": 25,
-            "teamId": 68,
-            "school": "Boise State",
-            "conference": "Mountain West",
+            "teamId": 629701,
+            "school": "Bexlbury College",
+            "conference": "Dremville Plains",
             "firstPlaceVotes": 0,
-            "points": 246
+            "points": 264
           }
         ]
       },
@@ -216,203 +216,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2449,
-            "school": "North Dakota State",
-            "conference": "MVFC",
-            "firstPlaceVotes": 26,
-            "points": 650
+            "teamId": 504505,
+            "school": "Quenmont",
+            "conference": "Vellburg Valley",
+            "firstPlaceVotes": 27,
+            "points": 698
           },
           {
             "rank": 2,
-            "teamId": 147,
-            "school": "Montana State",
-            "conference": "Big Sky",
+            "teamId": 716631,
+            "school": "Ridgville Tech",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 612
+            "points": 657
           },
           {
             "rank": 3,
-            "teamId": 2571,
-            "school": "South Dakota State",
-            "conference": "MVFC",
+            "teamId": 880662,
+            "school": "Western Ruskville",
+            "conference": "Vellburg Valley",
+            "firstPlaceVotes": 0,
+            "points": 624
+          },
+          {
+            "rank": 4,
+            "teamId": 949158,
+            "school": "Corvton Tech",
+            "conference": "Ulmport Coast",
             "firstPlaceVotes": 0,
             "points": 581
           },
           {
-            "rank": 4,
-            "teamId": 2916,
-            "school": "Incarnate Word",
-            "conference": "Southland",
-            "firstPlaceVotes": 0,
-            "points": 541
-          },
-          {
             "rank": 5,
-            "teamId": 233,
-            "school": "South Dakota",
-            "conference": "MVFC",
+            "teamId": 153871,
+            "school": "Southern Halvton",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 521
+            "points": 559
           },
           {
             "rank": 6,
-            "teamId": 2287,
-            "school": "Illinois State",
-            "conference": "MVFC",
+            "teamId": 558455,
+            "school": "Western Prestport",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 466
+            "points": 500
           },
           {
             "rank": 7,
-            "teamId": 302,
-            "school": "UC Davis",
-            "conference": "Big Sky",
+            "teamId": 789878,
+            "school": "Perrville College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 456
+            "points": 490
           },
           {
             "rank": 8,
-            "teamId": 2627,
-            "school": "Tarleton State",
-            "conference": "UAC",
+            "teamId": 420332,
+            "school": "Halvwick College",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 454
+            "points": 487
           },
           {
             "rank": 9,
-            "teamId": 149,
-            "school": "Montana",
-            "conference": "Big Sky",
+            "teamId": 109132,
+            "school": "Northern Kellbury",
+            "conference": "Ormville Plains",
+            "firstPlaceVotes": 0,
+            "points": 480
+          },
+          {
+            "rank": 10,
+            "teamId": 782508,
+            "school": "Yellstead",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
             "points": 447
           },
           {
-            "rank": 10,
-            "teamId": 227,
-            "school": "Rhode Island",
-            "conference": "Coastal Athletic",
-            "firstPlaceVotes": 0,
-            "points": 416
-          },
-          {
             "rank": 11,
-            "teamId": 2382,
-            "school": "Mercer",
-            "conference": "Southern",
+            "teamId": 208650,
+            "school": "Embrbury",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
-            "points": 396
+            "points": 425
           },
           {
             "rank": 12,
-            "teamId": 70,
-            "school": "Idaho",
-            "conference": "Big Sky",
+            "teamId": 299348,
+            "school": "Lambridge",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 371
+            "points": 398
           },
           {
             "rank": 13,
-            "teamId": 222,
-            "school": "Villanova",
-            "conference": "Coastal Athletic",
+            "teamId": 739394,
+            "school": "Prestville Polytechnic",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 338
+            "points": 363
           },
           {
             "rank": 14,
-            "teamId": 16,
-            "school": "Sacramento State",
-            "conference": "Big Sky",
+            "teamId": 257862,
+            "school": "Bramwick College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 265
+            "points": 285
           },
           {
             "rank": 15,
-            "teamId": 2329,
-            "school": "Lehigh",
-            "conference": "Patriot",
+            "teamId": 103241,
+            "school": "Western Jorvford",
+            "conference": "Zornton Coast",
             "firstPlaceVotes": 0,
-            "points": 207
+            "points": 222
           },
           {
             "rank": 16,
-            "teamId": 2000,
-            "school": "Abilene Christian",
-            "conference": "UAC",
+            "teamId": 564521,
+            "school": "Nesford Polytechnic",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 203
+            "points": 218
           },
           {
             "rank": 17,
-            "teamId": 2296,
-            "school": "Jackson State",
-            "conference": "SWAC",
+            "teamId": 466253,
+            "school": "Gormfield Tech",
+            "conference": "Elbeton Valley",
             "firstPlaceVotes": 0,
-            "points": 200
+            "points": 215
           },
           {
             "rank": 18,
-            "teamId": 2464,
-            "school": "Northern Arizona",
-            "conference": "Big Sky",
+            "teamId": 944612,
+            "school": "Frostfield",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 168
+            "points": 180
           },
           {
             "rank": 19,
-            "teamId": 2717,
-            "school": "Western Carolina",
-            "conference": "Southern",
+            "teamId": 435268,
+            "school": "Southern Gillridge",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
-            "points": 147
+            "points": 158
           },
           {
             "rank": 20,
-            "teamId": 79,
-            "school": "Southern Illinois",
-            "conference": "MVFC",
+            "teamId": 299325,
+            "school": "Ashport Polytechnic",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 132
+            "points": 142
           },
           {
             "rank": 21,
-            "teamId": 2405,
-            "school": "Monmouth",
-            "conference": "Coastal Athletic",
+            "teamId": 854541,
+            "school": "Western Wexmont",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 116
+            "points": 125
           },
           {
             "rank": 22,
-            "teamId": 257,
-            "school": "Richmond",
-            "conference": "Patriot",
+            "teamId": 876470,
+            "school": "Jorvburg State",
+            "conference": "Zornton Coast",
             "firstPlaceVotes": 0,
-            "points": 111
+            "points": 119
           },
           {
             "rank": 22,
-            "teamId": 2635,
-            "school": "Tennessee Tech",
-            "conference": "OVC-Big South",
+            "teamId": 147457,
+            "school": "Olmridge State",
+            "conference": "Vornbury Valley",
             "firstPlaceVotes": 0,
-            "points": 111
+            "points": 119
           },
           {
             "rank": 24,
-            "teamId": 2617,
-            "school": "Stephen F. Austin",
-            "conference": "Southland",
+            "teamId": 191743,
+            "school": "Central Pellmere",
+            "conference": "Ulmport Coast",
             "firstPlaceVotes": 0,
-            "points": 82
+            "points": 88
           },
           {
             "rank": 25,
-            "teamId": 2619,
-            "school": "Stony Brook",
-            "conference": "Coastal Athletic",
+            "teamId": 168604,
+            "school": "Central Vellford",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 69
+            "points": 74
           }
         ]
       },
@@ -422,203 +422,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 3071,
-            "school": "North Central College",
-            "conference": "CCIW",
-            "firstPlaceVotes": 51,
-            "points": 1275
+            "teamId": 321106,
+            "school": "Western Harlmont",
+            "conference": "Dremstead Plains",
+            "firstPlaceVotes": 52,
+            "points": 1369
           },
           {
             "rank": 2,
-            "teamId": 426,
-            "school": "Mount Union",
-            "conference": "Ohio",
+            "teamId": 301272,
+            "school": "Northern Kellford",
+            "conference": "Dornford Collegiate",
             "firstPlaceVotes": 0,
-            "points": 1218
+            "points": 1308
           },
           {
             "rank": 3,
-            "teamId": 118,
-            "school": "Johns Hopkins",
-            "conference": "Centennial",
+            "teamId": 562652,
+            "school": "Ilmbury College",
+            "conference": "Bramville Collegiate",
             "firstPlaceVotes": 0,
-            "points": 1097
+            "points": 1178
           },
           {
             "rank": 4,
-            "teamId": 2600,
-            "school": "Saint John's (MN)",
-            "conference": "Minnesota",
+            "teamId": 902197,
+            "school": "Western Crestburg",
+            "conference": "Vanefield Athletic",
             "firstPlaceVotes": 0,
-            "points": 1058
+            "points": 1136
           },
           {
             "rank": 5,
-            "teamId": 216,
-            "school": "Susquehanna",
-            "conference": "Landmark Conference",
+            "teamId": 576957,
+            "school": "Eastern Wexwick",
+            "conference": "Islridge Athletic",
             "firstPlaceVotes": 0,
-            "points": 1016
+            "points": 1091
           },
           {
             "rank": 6,
-            "teamId": 2810,
-            "school": "Hardin Simmons",
-            "conference": "American Southwest",
+            "teamId": 330904,
+            "school": "Jennfield Polytechnic",
+            "conference": "Ashton Athletic",
             "firstPlaceVotes": 0,
-            "points": 975
+            "points": 1047
           },
           {
             "rank": 7,
-            "teamId": 2532,
-            "school": "Salisbury",
-            "conference": "New Jersey",
+            "teamId": 516861,
+            "school": "Eastern Moskdale",
+            "conference": "Kellbury Collegiate",
             "firstPlaceVotes": 0,
-            "points": 870
+            "points": 934
           },
           {
             "rank": 8,
-            "teamId": 2371,
-            "school": "Mary Hardin Baylor",
-            "conference": "American Southwest",
+            "teamId": 282737,
+            "school": "Western Murrford",
+            "conference": "Ashton Athletic",
             "firstPlaceVotes": 0,
-            "points": 861
+            "points": 924
           },
           {
             "rank": 9,
-            "teamId": 2685,
-            "school": "Wartburg",
-            "conference": "American Rivers",
+            "teamId": 489128,
+            "school": "Central Sarkport",
+            "conference": "Pellmont Athletic",
             "firstPlaceVotes": 0,
-            "points": 811
+            "points": 871
           },
           {
             "rank": 10,
-            "teamId": 2740,
-            "school": "Wisconsin La Crosse",
-            "conference": "Wisconsin",
+            "teamId": 477847,
+            "school": "Central Falbury",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 763
+            "points": 819
           },
           {
             "rank": 11,
-            "teamId": 2782,
-            "school": "SUNY Cortland",
-            "conference": "Empire 8",
+            "teamId": 677110,
+            "school": "Bexlport State",
+            "conference": "Murrville Valley",
             "firstPlaceVotes": 0,
-            "points": 742
+            "points": 797
           },
           {
             "rank": 12,
-            "teamId": 2802,
-            "school": "Bethel (MN)",
-            "conference": "Minnesota",
+            "teamId": 871122,
+            "school": "Kellburg Polytechnic",
+            "conference": "Vanefield Athletic",
             "firstPlaceVotes": 0,
-            "points": 706
+            "points": 758
           },
           {
             "rank": 13,
-            "teamId": 81,
-            "school": "Springfield",
-            "conference": "NEWMAC",
+            "teamId": 871721,
+            "school": "Western Bexlton",
+            "conference": "Ridgton Collegiate",
             "firstPlaceVotes": 0,
-            "points": 627
+            "points": 673
           },
           {
             "rank": 14,
-            "teamId": 272,
-            "school": "Wisconsin Platteville",
-            "conference": "Wisconsin",
+            "teamId": 860993,
+            "school": "Iverwick Christian",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 609
+            "points": 654
           },
           {
             "rank": 15,
-            "teamId": 203,
-            "school": "Linfield",
-            "conference": "Northwest",
+            "teamId": 494902,
+            "school": "Western Garrport",
+            "conference": "Garrville Athletic",
             "firstPlaceVotes": 0,
-            "points": 516
+            "points": 554
           },
           {
             "rank": 16,
-            "teamId": 83,
-            "school": "DePauw",
-            "conference": "North Coast",
+            "teamId": 470455,
+            "school": "Lundridge Polytechnic",
+            "conference": "Birkmere Athletic",
             "firstPlaceVotes": 0,
-            "points": 490
+            "points": 526
           },
           {
             "rank": 17,
-            "teamId": 396,
-            "school": "Wheaton (IL)",
-            "conference": "CCIW",
+            "teamId": 845494,
+            "school": "Birkwick College",
+            "conference": "Dremstead Plains",
             "firstPlaceVotes": 0,
-            "points": 423
+            "points": 454
           },
           {
             "rank": 18,
-            "teamId": 2102,
-            "school": "Carnegie Mellon",
-            "conference": "Presidents'",
+            "teamId": 224191,
+            "school": "Moskburg",
+            "conference": "Crestton Coast",
             "firstPlaceVotes": 0,
-            "points": 382
+            "points": 410
           },
           {
             "rank": 19,
-            "teamId": 2723,
-            "school": "Wisconsin River Falls",
-            "conference": "Wisconsin",
+            "teamId": 886722,
+            "school": "Selville Tech",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 354
+            "points": 380
           },
           {
             "rank": 20,
-            "teamId": 2812,
-            "school": "Hope",
-            "conference": "Michigan",
+            "teamId": 326767,
+            "school": "Moskridge",
+            "conference": "Amberville Plains",
             "firstPlaceVotes": 0,
-            "points": 332
+            "points": 356
           },
           {
             "rank": 21,
-            "teamId": 2516,
-            "school": "Randolph Macon",
-            "conference": "Old Dominion",
+            "teamId": 926763,
+            "school": "Central Tullbury",
+            "conference": "Tullmere Athletic",
             "firstPlaceVotes": 0,
-            "points": 254
+            "points": 273
           },
           {
             "rank": 22,
-            "teamId": 2745,
-            "school": "Wisconsin Whitewater",
-            "conference": "Wisconsin",
+            "teamId": 937018,
+            "school": "Tarnridge",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 238
+            "points": 256
           },
           {
             "rank": 23,
-            "teamId": 146,
-            "school": "Grove City",
-            "conference": "Presidents'",
+            "teamId": 860973,
+            "school": "Eastern Dunburg",
+            "conference": "Crestton Coast",
             "firstPlaceVotes": 0,
-            "points": 229
+            "points": 246
           },
           {
             "rank": 24,
-            "teamId": 2044,
-            "school": "Aurora",
-            "conference": "NACC",
+            "teamId": 611444,
+            "school": "Moskmere",
+            "conference": "Stavmoor Valley",
             "firstPlaceVotes": 0,
-            "points": 194
+            "points": 208
           },
           {
             "rank": 25,
-            "teamId": 2302,
-            "school": "John Carroll",
-            "conference": "Ohio",
+            "teamId": 602251,
+            "school": "Dremmere State",
+            "conference": "Dornford Collegiate",
             "firstPlaceVotes": 0,
-            "points": 128
+            "points": 137
           }
         ]
       },
@@ -628,203 +628,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
-            "firstPlaceVotes": 25,
-            "points": 1552
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
+            "firstPlaceVotes": 26,
+            "points": 1666
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 23,
-            "points": 1547
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 24,
+            "points": 1661
           },
           {
             "rank": 3,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 11,
-            "points": 1472
+            "points": 1580
           },
           {
             "rank": 4,
-            "teamId": 228,
-            "school": "Clemson",
-            "conference": "ACC",
+            "teamId": 436119,
+            "school": "Southern Corvton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 4,
-            "points": 1398
+            "points": 1501
           },
           {
             "rank": 5,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 1,
-            "points": 1331
+            "points": 1429
           },
           {
             "rank": 6,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 1325
+            "points": 1423
           },
           {
             "rank": 7,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 1,
-            "points": 1236
+            "points": 1327
           },
           {
             "rank": 8,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1179
+            "points": 1266
           },
           {
             "rank": 9,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1174
+            "points": 1260
           },
           {
             "rank": 10,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 889
+            "points": 954
           },
           {
             "rank": 11,
-            "teamId": 9,
-            "school": "Arizona State",
-            "conference": "Big 12",
+            "teamId": 560114,
+            "school": "Eastern Thornstead",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 791
+            "points": 849
           },
           {
             "rank": 12,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 713
+            "points": 765
           },
           {
             "rank": 13,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 667
+            "points": 716
           },
           {
             "rank": 14,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 662
+            "points": 711
           },
           {
             "rank": 15,
-            "teamId": 57,
-            "school": "Florida",
-            "conference": "SEC",
+            "teamId": 221176,
+            "school": "Wickmere State",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 626
+            "points": 672
           },
           {
             "rank": 16,
-            "teamId": 2567,
-            "school": "SMU",
-            "conference": "ACC",
+            "teamId": 537467,
+            "school": "Olmfield Tech",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 565
+            "points": 607
           },
           {
             "rank": 17,
-            "teamId": 2306,
-            "school": "Kansas State",
-            "conference": "Big 12",
+            "teamId": 810108,
+            "school": "Eastern Wickmere",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 512
+            "points": 550
           },
           {
             "rank": 18,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 463
+            "points": 497
           },
           {
             "rank": 19,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 434
+            "points": 466
           },
           {
             "rank": 20,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 423
+            "points": 454
           },
           {
             "rank": 21,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 370
+            "points": 397
           },
           {
             "rank": 22,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 309
+            "points": 332
           },
           {
             "rank": 23,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 274
+            "points": 294
           },
           {
             "rank": 24,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 192
+            "points": 206
           },
           {
             "rank": 25,
-            "teamId": 68,
-            "school": "Boise State",
-            "conference": "Mountain West",
+            "teamId": 629701,
+            "school": "Bexlbury College",
+            "conference": "Dremville Plains",
             "firstPlaceVotes": 0,
-            "points": 191
+            "points": 205
           }
         ]
       },
@@ -834,203 +834,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2222,
-            "school": "Ferris State",
-            "conference": "GLIAC",
-            "firstPlaceVotes": 30,
-            "points": 773
+            "teamId": 339098,
+            "school": "Western Amberton",
+            "conference": "Embrdale Collegiate",
+            "firstPlaceVotes": 31,
+            "points": 830
           },
           {
             "rank": 2,
-            "teamId": 2264,
-            "school": "Harding",
-            "conference": "Great American",
+            "teamId": 801118,
+            "school": "Vaneton",
+            "conference": "Murrfield Athletic",
             "firstPlaceVotes": 0,
-            "points": 734
+            "points": 788
           },
           {
             "rank": 3,
-            "teamId": 125,
-            "school": "Grand Valley State",
-            "conference": "GLIAC",
+            "teamId": 798850,
+            "school": "Southern Wexmoor",
+            "conference": "Embrdale Collegiate",
             "firstPlaceVotes": 0,
-            "points": 669
+            "points": 718
           },
           {
             "rank": 4,
-            "teamId": 215,
-            "school": "Slippery Rock",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 227375,
+            "school": "Southern Amberstead",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 1,
-            "points": 576
+            "points": 618
           },
           {
             "rank": 5,
-            "teamId": 2122,
-            "school": "Central Oklahoma",
-            "conference": "Mid America",
+            "teamId": 675950,
+            "school": "Yarrport Polytechnic",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 569
+            "points": 611
           },
           {
             "rank": 6,
-            "teamId": 2570,
-            "school": "CSU Pueblo",
-            "conference": "Rocky Mountain",
+            "teamId": 606879,
+            "school": "Heskstead",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 549
+            "points": 589
           },
           {
             "rank": 7,
-            "teamId": 2315,
-            "school": "Kutztown",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 363613,
+            "school": "Southern Jennbury",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 517
+            "points": 555
           },
           {
             "rank": 8,
-            "teamId": 110242,
-            "school": "West Florida",
-            "conference": "Gulf South",
+            "teamId": 979155,
+            "school": "Jennfield",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 504
+            "points": 541
           },
           {
             "rank": 9,
-            "teamId": 90,
-            "school": "Pittsburg State",
-            "conference": "Mid America",
+            "teamId": 759503,
+            "school": "Southern Prestport",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 451
+            "points": 484
           },
           {
             "rank": 10,
-            "teamId": 2714,
-            "school": "Western Colorado",
-            "conference": "Rocky Mountain",
+            "teamId": 882138,
+            "school": "Dunfield State",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 450
+            "points": 483
           },
           {
             "rank": 11,
-            "teamId": 2364,
-            "school": "Minnesota State",
-            "conference": "Northern Sun",
+            "teamId": 264495,
+            "school": "Yarrdale College",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 449
+            "points": 482
           },
           {
             "rank": 12,
-            "teamId": 2673,
-            "school": "Valdosta State",
-            "conference": "Gulf South",
+            "teamId": 629391,
+            "school": "Eastern Prestford",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 402
+            "points": 432
           },
           {
             "rank": 13,
-            "teamId": 2025,
-            "school": "Angelo State",
-            "conference": "Lone Star",
+            "teamId": 670415,
+            "school": "Western Moskhaven",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 352
+            "points": 378
           },
           {
             "rank": 14,
-            "teamId": 2128,
-            "school": "Charleston (WV)",
-            "conference": "Mountain East",
+            "teamId": 281816,
+            "school": "Amberwick",
+            "conference": "Frostwick Collegiate",
             "firstPlaceVotes": 0,
-            "points": 337
+            "points": 362
           },
           {
             "rank": 15,
-            "teamId": 2858,
-            "school": "California (PA)",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 952568,
+            "school": "Eastern Heskhaven",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 275
+            "points": 295
           },
           {
             "rank": 16,
-            "teamId": 132,
-            "school": "Bemidji State",
-            "conference": "Northern Sun",
+            "teamId": 154739,
+            "school": "Crestfield Polytechnic",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 254
+            "points": 273
           },
           {
             "rank": 17,
-            "teamId": 2331,
-            "school": "Lenoir Rhyne",
-            "conference": "South Atlantic",
+            "teamId": 384291,
+            "school": "Bexlville Christian",
+            "conference": "Elbestead Valley",
             "firstPlaceVotes": 0,
-            "points": 248
+            "points": 266
           },
           {
             "rank": 18,
-            "teamId": 2888,
-            "school": "Ouachita Baptist",
-            "conference": "Great American",
+            "teamId": 723095,
+            "school": "Western Kestbury",
+            "conference": "Murrfield Athletic",
             "firstPlaceVotes": 0,
-            "points": 246
+            "points": 264
           },
           {
             "rank": 19,
-            "teamId": 2676,
-            "school": "Virginia Union",
-            "conference": "CIAA",
+            "teamId": 281517,
+            "school": "Zeldmoor Christian",
+            "conference": "Aldford Athletic",
             "firstPlaceVotes": 0,
-            "points": 228
+            "points": 245
           },
           {
             "rank": 20,
-            "teamId": 2292,
-            "school": "Indianapolis",
-            "conference": "Great Lakes",
+            "teamId": 406867,
+            "school": "Dunville",
+            "conference": "Yellville Valley",
             "firstPlaceVotes": 0,
-            "points": 191
+            "points": 205
           },
           {
             "rank": 21,
-            "teamId": 2120,
-            "school": "Central Washington",
-            "conference": "Lone Star",
+            "teamId": 366728,
+            "school": "Northern Bramport",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 176
+            "points": 189
           },
           {
             "rank": 22,
-            "teamId": 2118,
-            "school": "Central Missouri",
-            "conference": "Mid America",
+            "teamId": 158173,
+            "school": "Central Marlport",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 149
+            "points": 160
           },
           {
             "rank": 23,
-            "teamId": 2043,
-            "school": "Augustana (SD)",
-            "conference": "Northern Sun",
+            "teamId": 852172,
+            "school": "Western Kesthaven",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 127
+            "points": 136
           },
           {
             "rank": 24,
-            "teamId": 308,
-            "school": "Ashland",
-            "conference": "Great Midwest Athletic",
+            "teamId": 101470,
+            "school": "Central Zimridge",
+            "conference": "Garrford Plains",
             "firstPlaceVotes": 0,
-            "points": 114
+            "points": 122
           },
           {
             "rank": 24,
-            "teamId": 2396,
-            "school": "Miles",
-            "conference": "SIAC",
+            "teamId": 833734,
+            "school": "Frostmoor College",
+            "conference": "Kellburg Plains",
             "firstPlaceVotes": 0,
-            "points": 114
+            "points": 122
           }
         ]
       }
@@ -1047,211 +1047,211 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2449,
-            "school": "North Dakota State",
-            "conference": "MVFC",
-            "firstPlaceVotes": 25,
-            "points": 649
+            "teamId": 504505,
+            "school": "Quenmont",
+            "conference": "Vellburg Valley",
+            "firstPlaceVotes": 26,
+            "points": 697
           },
           {
             "rank": 2,
-            "teamId": 2571,
-            "school": "South Dakota State",
-            "conference": "MVFC",
+            "teamId": 880662,
+            "school": "Western Ruskville",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 586
+            "points": 629
           },
           {
             "rank": 3,
-            "teamId": 2627,
-            "school": "Tarleton State",
-            "conference": "UAC",
+            "teamId": 420332,
+            "school": "Halvwick College",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 1,
-            "points": 567
+            "points": 609
           },
           {
             "rank": 3,
-            "teamId": 147,
-            "school": "Montana State",
-            "conference": "Big Sky",
+            "teamId": 716631,
+            "school": "Ridgville Tech",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 567
+            "points": 609
           },
           {
             "rank": 5,
-            "teamId": 302,
-            "school": "UC Davis",
-            "conference": "Big Sky",
+            "teamId": 789878,
+            "school": "Perrville College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 469
+            "points": 504
           },
           {
             "rank": 6,
-            "teamId": 233,
-            "school": "South Dakota",
-            "conference": "MVFC",
+            "teamId": 153871,
+            "school": "Southern Halvton",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 465
+            "points": 499
           },
           {
             "rank": 7,
-            "teamId": 2287,
-            "school": "Illinois State",
-            "conference": "MVFC",
+            "teamId": 558455,
+            "school": "Western Prestport",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 446
+            "points": 479
           },
           {
             "rank": 8,
-            "teamId": 227,
-            "school": "Rhode Island",
-            "conference": "Coastal Athletic",
+            "teamId": 782508,
+            "school": "Yellstead",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 440
+            "points": 472
           },
           {
             "rank": 9,
-            "teamId": 2916,
-            "school": "Incarnate Word",
-            "conference": "Southland",
+            "teamId": 949158,
+            "school": "Corvton Tech",
+            "conference": "Ulmport Coast",
+            "firstPlaceVotes": 0,
+            "points": 442
+          },
+          {
+            "rank": 10,
+            "teamId": 109132,
+            "school": "Northern Kellbury",
+            "conference": "Ormville Plains",
+            "firstPlaceVotes": 0,
+            "points": 432
+          },
+          {
+            "rank": 11,
+            "teamId": 299348,
+            "school": "Lambridge",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
             "points": 412
           },
           {
-            "rank": 10,
-            "teamId": 149,
-            "school": "Montana",
-            "conference": "Big Sky",
-            "firstPlaceVotes": 0,
-            "points": 402
-          },
-          {
-            "rank": 11,
-            "teamId": 70,
-            "school": "Idaho",
-            "conference": "Big Sky",
-            "firstPlaceVotes": 0,
-            "points": 384
-          },
-          {
             "rank": 12,
-            "teamId": 222,
-            "school": "Villanova",
-            "conference": "Coastal Athletic",
+            "teamId": 739394,
+            "school": "Prestville Polytechnic",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 338
+            "points": 363
           },
           {
             "rank": 13,
-            "teamId": 2329,
-            "school": "Lehigh",
-            "conference": "Patriot",
+            "teamId": 103241,
+            "school": "Western Jorvford",
+            "conference": "Zornton Coast",
             "firstPlaceVotes": 0,
-            "points": 291
+            "points": 312
           },
           {
             "rank": 14,
-            "teamId": 2296,
-            "school": "Jackson State",
-            "conference": "SWAC",
+            "teamId": 466253,
+            "school": "Gormfield Tech",
+            "conference": "Elbeton Valley",
             "firstPlaceVotes": 0,
-            "points": 268
+            "points": 288
           },
           {
             "rank": 15,
-            "teamId": 79,
-            "school": "Southern Illinois",
-            "conference": "MVFC",
+            "teamId": 299325,
+            "school": "Ashport Polytechnic",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 239
+            "points": 257
           },
           {
             "rank": 16,
-            "teamId": 16,
-            "school": "Sacramento State",
-            "conference": "Big Sky",
+            "teamId": 257862,
+            "school": "Bramwick College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 213
+            "points": 229
           },
           {
             "rank": 17,
-            "teamId": 2000,
-            "school": "Abilene Christian",
-            "conference": "UAC",
+            "teamId": 564521,
+            "school": "Nesford Polytechnic",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 211
+            "points": 227
           },
           {
             "rank": 18,
-            "teamId": 2405,
-            "school": "Monmouth",
-            "conference": "Coastal Athletic",
+            "teamId": 854541,
+            "school": "Western Wexmont",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 184
+            "points": 198
           },
           {
             "rank": 19,
-            "teamId": 2464,
-            "school": "Northern Arizona",
-            "conference": "Big Sky",
+            "teamId": 944612,
+            "school": "Frostfield",
+            "conference": "Ormville Plains",
+            "firstPlaceVotes": 0,
+            "points": 179
+          },
+          {
+            "rank": 20,
+            "teamId": 147457,
+            "school": "Olmridge State",
+            "conference": "Vornbury Valley",
+            "firstPlaceVotes": 0,
+            "points": 171
+          },
+          {
+            "rank": 21,
+            "teamId": 208650,
+            "school": "Embrbury",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
             "points": 167
           },
           {
-            "rank": 20,
-            "teamId": 2635,
-            "school": "Tennessee Tech",
-            "conference": "OVC-Big South",
-            "firstPlaceVotes": 0,
-            "points": 159
-          },
-          {
-            "rank": 21,
-            "teamId": 2382,
-            "school": "Mercer",
-            "conference": "Southern",
-            "firstPlaceVotes": 0,
-            "points": 156
-          },
-          {
             "rank": 22,
-            "teamId": 155,
-            "school": "North Dakota",
-            "conference": "MVFC",
+            "teamId": 934804,
+            "school": "Western Wexmoor",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 95
+            "points": 102
           },
           {
             "rank": 23,
-            "teamId": 2617,
-            "school": "Stephen F. Austin",
-            "conference": "Southland",
+            "teamId": 191743,
+            "school": "Central Pellmere",
+            "conference": "Ulmport Coast",
             "firstPlaceVotes": 0,
-            "points": 60
+            "points": 64
           },
           {
             "rank": 24,
-            "teamId": 2193,
-            "school": "East Tennessee State",
-            "conference": "Southern",
+            "teamId": 680024,
+            "school": "Eastern Jennmoor",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
-            "points": 58
+            "points": 62
           },
           {
             "rank": 25,
-            "teamId": 2447,
-            "school": "Nicholls",
-            "conference": "Southland",
+            "teamId": 911713,
+            "school": "Vellford Tech",
+            "conference": "Ulmport Coast",
             "firstPlaceVotes": 0,
-            "points": 57
+            "points": 61
           },
           {
             "rank": 25,
-            "teamId": 2717,
-            "school": "Western Carolina",
-            "conference": "Southern",
+            "teamId": 435268,
+            "school": "Southern Gillridge",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
-            "points": 57
+            "points": 61
           }
         ]
       },
@@ -1261,203 +1261,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2222,
-            "school": "Ferris State",
-            "conference": "GLIAC",
-            "firstPlaceVotes": 31,
-            "points": 775
+            "teamId": 339098,
+            "school": "Western Amberton",
+            "conference": "Embrdale Collegiate",
+            "firstPlaceVotes": 32,
+            "points": 832
           },
           {
             "rank": 2,
-            "teamId": 2264,
-            "school": "Harding",
-            "conference": "Great American",
+            "teamId": 801118,
+            "school": "Vaneton",
+            "conference": "Murrfield Athletic",
             "firstPlaceVotes": 0,
-            "points": 736
+            "points": 790
           },
           {
             "rank": 3,
-            "teamId": 125,
-            "school": "Grand Valley State",
-            "conference": "GLIAC",
+            "teamId": 798850,
+            "school": "Southern Wexmoor",
+            "conference": "Embrdale Collegiate",
             "firstPlaceVotes": 0,
-            "points": 706
+            "points": 758
           },
           {
             "rank": 4,
-            "teamId": 215,
-            "school": "Slippery Rock",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 227375,
+            "school": "Southern Amberstead",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 648
+            "points": 696
           },
           {
             "rank": 5,
-            "teamId": 2570,
-            "school": "CSU Pueblo",
-            "conference": "Rocky Mountain",
+            "teamId": 606879,
+            "school": "Heskstead",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 638
+            "points": 685
           },
           {
             "rank": 6,
-            "teamId": 110242,
-            "school": "West Florida",
-            "conference": "Gulf South",
+            "teamId": 979155,
+            "school": "Jennfield",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 612
+            "points": 657
           },
           {
             "rank": 7,
-            "teamId": 2315,
-            "school": "Kutztown",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 363613,
+            "school": "Southern Jennbury",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 557
+            "points": 598
           },
           {
             "rank": 8,
-            "teamId": 2364,
-            "school": "Minnesota State",
-            "conference": "Northern Sun",
+            "teamId": 264495,
+            "school": "Yarrdale College",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 550
+            "points": 590
           },
           {
             "rank": 9,
-            "teamId": 2714,
-            "school": "Western Colorado",
-            "conference": "Rocky Mountain",
+            "teamId": 882138,
+            "school": "Dunfield State",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 531
+            "points": 570
           },
           {
             "rank": 10,
-            "teamId": 2025,
-            "school": "Angelo State",
-            "conference": "Lone Star",
+            "teamId": 670415,
+            "school": "Western Moskhaven",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 467
+            "points": 501
           },
           {
             "rank": 11,
-            "teamId": 2673,
-            "school": "Valdosta State",
-            "conference": "Gulf South",
+            "teamId": 629391,
+            "school": "Eastern Prestford",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 430
+            "points": 462
           },
           {
             "rank": 12,
-            "teamId": 2128,
-            "school": "Charleston (WV)",
-            "conference": "Mountain East",
+            "teamId": 281816,
+            "school": "Amberwick",
+            "conference": "Frostwick Collegiate",
+            "firstPlaceVotes": 0,
+            "points": 432
+          },
+          {
+            "rank": 13,
+            "teamId": 759503,
+            "school": "Southern Prestport",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
             "points": 402
           },
           {
-            "rank": 13,
-            "teamId": 90,
-            "school": "Pittsburg State",
-            "conference": "Mid America",
-            "firstPlaceVotes": 0,
-            "points": 374
-          },
-          {
             "rank": 14,
-            "teamId": 2858,
-            "school": "California (PA)",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 952568,
+            "school": "Eastern Heskhaven",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 322
+            "points": 346
           },
           {
             "rank": 15,
-            "teamId": 2888,
-            "school": "Ouachita Baptist",
-            "conference": "Great American",
+            "teamId": 723095,
+            "school": "Western Kestbury",
+            "conference": "Murrfield Athletic",
             "firstPlaceVotes": 0,
-            "points": 311
+            "points": 334
           },
           {
             "rank": 16,
-            "teamId": 2676,
-            "school": "Virginia Union",
-            "conference": "CIAA",
+            "teamId": 281517,
+            "school": "Zeldmoor Christian",
+            "conference": "Aldford Athletic",
             "firstPlaceVotes": 0,
-            "points": 296
+            "points": 318
           },
           {
             "rank": 17,
-            "teamId": 2292,
-            "school": "Indianapolis",
-            "conference": "Great Lakes",
+            "teamId": 406867,
+            "school": "Dunville",
+            "conference": "Yellville Valley",
             "firstPlaceVotes": 0,
-            "points": 269
+            "points": 289
           },
           {
             "rank": 18,
-            "teamId": 2120,
-            "school": "Central Washington",
-            "conference": "Lone Star",
+            "teamId": 366728,
+            "school": "Northern Bramport",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 259
+            "points": 278
           },
           {
             "rank": 19,
-            "teamId": 2122,
-            "school": "Central Oklahoma",
-            "conference": "Mid America",
+            "teamId": 675950,
+            "school": "Yarrport Polytechnic",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 228
+            "points": 245
           },
           {
             "rank": 20,
-            "teamId": 2043,
-            "school": "Augustana (SD)",
-            "conference": "Northern Sun",
+            "teamId": 852172,
+            "school": "Western Kesthaven",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 211
+            "points": 227
           },
           {
             "rank": 21,
-            "teamId": 110243,
-            "school": "UT Permian Basin",
-            "conference": "Lone Star",
+            "teamId": 351909,
+            "school": "Eastern Kellburg",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 190
+            "points": 204
           },
           {
             "rank": 22,
-            "teamId": 2170,
-            "school": "Delta State",
-            "conference": "Gulf South",
+            "teamId": 965607,
+            "school": "Southern Heskford",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 98
+            "points": 105
           },
           {
             "rank": 23,
-            "teamId": 308,
-            "school": "Ashland",
-            "conference": "Great Midwest Athletic",
+            "teamId": 101470,
+            "school": "Central Zimridge",
+            "conference": "Garrford Plains",
             "firstPlaceVotes": 0,
-            "points": 84
+            "points": 90
           },
           {
             "rank": 24,
-            "teamId": 2331,
-            "school": "Lenoir Rhyne",
-            "conference": "South Atlantic",
+            "teamId": 384291,
+            "school": "Bexlville Christian",
+            "conference": "Elbestead Valley",
             "firstPlaceVotes": 0,
-            "points": 83
+            "points": 89
           },
           {
             "rank": 25,
-            "teamId": 2695,
-            "school": "West Alabama",
-            "conference": "Gulf South",
+            "teamId": 198218,
+            "school": "Dornville Polytechnic",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 73
+            "points": 78
           }
         ]
       },
@@ -1467,203 +1467,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 59,
-            "points": 1666
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 61,
+            "points": 1789
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 6,
-            "points": 1574
+            "points": 1690
           },
           {
             "rank": 3,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 1,
-            "points": 1518
+            "points": 1630
           },
           {
             "rank": 4,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 1,
-            "points": 1469
+            "points": 1577
           },
           {
             "rank": 5,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1381
+            "points": 1483
           },
           {
             "rank": 6,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1339
+            "points": 1438
           },
           {
             "rank": 7,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1304
+            "points": 1400
           },
           {
             "rank": 8,
-            "teamId": 228,
-            "school": "Clemson",
-            "conference": "ACC",
+            "teamId": 436119,
+            "school": "Southern Corvton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1067
+            "points": 1146
           },
           {
             "rank": 9,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 1038
+            "points": 1114
           },
           {
             "rank": 10,
-            "teamId": 9,
-            "school": "Arizona State",
-            "conference": "Big 12",
+            "teamId": 560114,
+            "school": "Eastern Thornstead",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 957
+            "points": 1027
           },
           {
             "rank": 11,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 915
+            "points": 982
           },
           {
             "rank": 12,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 909
+            "points": 976
           },
           {
             "rank": 13,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 725
+            "points": 778
           },
           {
             "rank": 14,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 668
+            "points": 717
           },
           {
             "rank": 15,
-            "teamId": 57,
-            "school": "Florida",
-            "conference": "SEC",
+            "teamId": 221176,
+            "school": "Wickmere State",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 638
+            "points": 685
           },
           {
             "rank": 16,
-            "teamId": 2567,
-            "school": "SMU",
-            "conference": "ACC",
+            "teamId": 537467,
+            "school": "Olmfield Tech",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 602
+            "points": 646
           },
           {
             "rank": 17,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 563
+            "points": 604
           },
           {
             "rank": 18,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 518
+            "points": 556
           },
           {
             "rank": 19,
-            "teamId": 52,
-            "school": "Florida State",
-            "conference": "ACC",
+            "teamId": 507529,
+            "school": "Zeldwick",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 491
+            "points": 527
           },
           {
             "rank": 20,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
+            "firstPlaceVotes": 0,
+            "points": 419
+          },
+          {
+            "rank": 21,
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 0,
+            "points": 396
+          },
+          {
+            "rank": 22,
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
             "points": 390
           },
           {
-            "rank": 21,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 0,
-            "points": 369
-          },
-          {
-            "rank": 22,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
-            "firstPlaceVotes": 0,
-            "points": 363
-          },
-          {
             "rank": 23,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 253
+            "points": 272
           },
           {
             "rank": 24,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 251
+            "points": 269
           },
           {
             "rank": 25,
-            "teamId": 252,
-            "school": "BYU",
-            "conference": "Big 12",
+            "teamId": 927250,
+            "school": "Eastern Perrmont",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 163
+            "points": 175
           }
         ]
       },
@@ -1673,203 +1673,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 55,
-            "points": 1636
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 56,
+            "points": 1756
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 7,
-            "points": 1558
+            "points": 1673
           },
           {
             "rank": 3,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 3,
-            "points": 1514
+            "points": 1625
           },
           {
             "rank": 4,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1410
+            "points": 1514
           },
           {
             "rank": 5,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1360
+            "points": 1460
           },
           {
             "rank": 6,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1302
+            "points": 1398
           },
           {
             "rank": 7,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1293
+            "points": 1388
           },
           {
             "rank": 8,
-            "teamId": 228,
-            "school": "Clemson",
-            "conference": "ACC",
+            "teamId": 436119,
+            "school": "Southern Corvton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1135
+            "points": 1219
           },
           {
             "rank": 9,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 1068
+            "points": 1147
           },
           {
             "rank": 10,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 882
+            "points": 947
           },
           {
             "rank": 11,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 855
+            "points": 918
           },
           {
             "rank": 12,
-            "teamId": 9,
-            "school": "Arizona State",
-            "conference": "Big 12",
+            "teamId": 560114,
+            "school": "Eastern Thornstead",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 850
+            "points": 913
           },
           {
             "rank": 13,
-            "teamId": 57,
-            "school": "Florida",
-            "conference": "SEC",
+            "teamId": 221176,
+            "school": "Wickmere State",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 737
+            "points": 791
           },
           {
             "rank": 14,
-            "teamId": 52,
-            "school": "Florida State",
-            "conference": "ACC",
+            "teamId": 507529,
+            "school": "Zeldwick",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 705
+            "points": 757
           },
           {
             "rank": 15,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 686
+            "points": 736
           },
           {
             "rank": 16,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 566
+            "points": 608
           },
           {
             "rank": 17,
-            "teamId": 2567,
-            "school": "SMU",
-            "conference": "ACC",
+            "teamId": 537467,
+            "school": "Olmfield Tech",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 561
+            "points": 602
           },
           {
             "rank": 18,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 519
+            "points": 557
           },
           {
             "rank": 19,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 424
+            "points": 455
           },
           {
             "rank": 20,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 393
+            "points": 422
           },
           {
             "rank": 21,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 360
+            "points": 386
           },
           {
             "rank": 22,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 339
+            "points": 364
           },
           {
             "rank": 23,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 257
+            "points": 276
           },
           {
             "rank": 24,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 247
+            "points": 265
           },
           {
             "rank": 25,
-            "teamId": 254,
-            "school": "Utah",
-            "conference": "Big 12",
+            "teamId": 454234,
+            "school": "Dunford College",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 227
+            "points": 244
           }
         ]
       }
@@ -1886,203 +1886,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 62,
-            "points": 1668
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 64,
+            "points": 1791
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 4,
-            "points": 1576
+            "points": 1692
           },
           {
             "rank": 3,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1488
+            "points": 1597
           },
           {
             "rank": 4,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 1,
-            "points": 1472
+            "points": 1580
           },
           {
             "rank": 5,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1423
+            "points": 1528
           },
           {
             "rank": 6,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1330
+            "points": 1428
           },
           {
             "rank": 7,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1288
+            "points": 1383
           },
           {
             "rank": 8,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 1041
+            "points": 1118
           },
           {
             "rank": 9,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1019
+            "points": 1094
           },
           {
             "rank": 10,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1007
+            "points": 1081
           },
           {
             "rank": 11,
-            "teamId": 228,
-            "school": "Clemson",
-            "conference": "ACC",
+            "teamId": 436119,
+            "school": "Southern Corvton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 995
+            "points": 1068
           },
           {
             "rank": 12,
-            "teamId": 52,
-            "school": "Florida State",
-            "conference": "ACC",
+            "teamId": 507529,
+            "school": "Zeldwick",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 843
+            "points": 905
           },
           {
             "rank": 13,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 803
+            "points": 862
           },
           {
             "rank": 14,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 794
+            "points": 852
           },
           {
             "rank": 15,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 733
+            "points": 787
           },
           {
             "rank": 16,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 693
+            "points": 744
           },
           {
             "rank": 17,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 514
+            "points": 552
           },
           {
             "rank": 18,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 436
+            "points": 468
           },
           {
             "rank": 19,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 425
+            "points": 456
           },
           {
             "rank": 20,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 362
+            "points": 389
           },
           {
             "rank": 21,
-            "teamId": 254,
-            "school": "Utah",
-            "conference": "Big 12",
+            "teamId": 454234,
+            "school": "Dunford College",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 270
+            "points": 290
           },
           {
             "rank": 22,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 241
+            "points": 259
           },
           {
             "rank": 23,
-            "teamId": 58,
-            "school": "South Florida",
-            "conference": "American Athletic",
+            "teamId": 929057,
+            "school": "Northern Perrwick",
+            "conference": "Jorvford Athletic",
             "firstPlaceVotes": 0,
-            "points": 232
+            "points": 249
           },
           {
             "rank": 24,
-            "teamId": 9,
-            "school": "Arizona State",
-            "conference": "Big 12",
+            "teamId": 560114,
+            "school": "Eastern Thornstead",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 206
+            "points": 221
           },
           {
             "rank": 25,
-            "teamId": 252,
-            "school": "BYU",
-            "conference": "Big 12",
+            "teamId": 927250,
+            "school": "Eastern Perrmont",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 169
+            "points": 181
           }
         ]
       },
@@ -2092,203 +2092,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2449,
-            "school": "North Dakota State",
-            "conference": "MVFC",
-            "firstPlaceVotes": 24,
-            "points": 648
+            "teamId": 504505,
+            "school": "Quenmont",
+            "conference": "Vellburg Valley",
+            "firstPlaceVotes": 25,
+            "points": 696
           },
           {
             "rank": 2,
-            "teamId": 2571,
-            "school": "South Dakota State",
-            "conference": "MVFC",
+            "teamId": 880662,
+            "school": "Western Ruskville",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 2,
-            "points": 623
+            "points": 669
           },
           {
             "rank": 3,
-            "teamId": 2627,
-            "school": "Tarleton State",
-            "conference": "UAC",
+            "teamId": 420332,
+            "school": "Halvwick College",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 594
+            "points": 638
           },
           {
             "rank": 4,
-            "teamId": 2287,
-            "school": "Illinois State",
-            "conference": "MVFC",
+            "teamId": 558455,
+            "school": "Western Prestport",
+            "conference": "Vellburg Valley",
+            "firstPlaceVotes": 0,
+            "points": 554
+          },
+          {
+            "rank": 5,
+            "teamId": 782508,
+            "school": "Yellstead",
+            "conference": "Quenstead Collegiate",
+            "firstPlaceVotes": 0,
+            "points": 546
+          },
+          {
+            "rank": 6,
+            "teamId": 716631,
+            "school": "Ridgville Tech",
+            "conference": "Ormville Plains",
+            "firstPlaceVotes": 0,
+            "points": 530
+          },
+          {
+            "rank": 7,
+            "teamId": 109132,
+            "school": "Northern Kellbury",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
             "points": 516
           },
           {
-            "rank": 5,
-            "teamId": 227,
-            "school": "Rhode Island",
-            "conference": "Coastal Athletic",
-            "firstPlaceVotes": 0,
-            "points": 509
-          },
-          {
-            "rank": 6,
-            "teamId": 147,
-            "school": "Montana State",
-            "conference": "Big Sky",
-            "firstPlaceVotes": 0,
-            "points": 494
-          },
-          {
-            "rank": 7,
-            "teamId": 149,
-            "school": "Montana",
-            "conference": "Big Sky",
-            "firstPlaceVotes": 0,
-            "points": 481
-          },
-          {
             "rank": 8,
-            "teamId": 2916,
-            "school": "Incarnate Word",
-            "conference": "Southland",
+            "teamId": 949158,
+            "school": "Corvton Tech",
+            "conference": "Ulmport Coast",
             "firstPlaceVotes": 0,
-            "points": 422
+            "points": 453
           },
           {
             "rank": 9,
-            "teamId": 302,
-            "school": "UC Davis",
-            "conference": "Big Sky",
+            "teamId": 789878,
+            "school": "Perrville College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 421
+            "points": 452
           },
           {
             "rank": 10,
-            "teamId": 70,
-            "school": "Idaho",
-            "conference": "Big Sky",
+            "teamId": 299348,
+            "school": "Lambridge",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 389
+            "points": 418
           },
           {
             "rank": 11,
-            "teamId": 222,
-            "school": "Villanova",
-            "conference": "Coastal Athletic",
+            "teamId": 739394,
+            "school": "Prestville Polytechnic",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 374
+            "points": 402
           },
           {
             "rank": 12,
-            "teamId": 2329,
-            "school": "Lehigh",
-            "conference": "Patriot",
+            "teamId": 103241,
+            "school": "Western Jorvford",
+            "conference": "Zornton Coast",
             "firstPlaceVotes": 0,
-            "points": 354
+            "points": 380
           },
           {
             "rank": 13,
-            "teamId": 2000,
-            "school": "Abilene Christian",
-            "conference": "UAC",
+            "teamId": 564521,
+            "school": "Nesford Polytechnic",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 297
+            "points": 319
           },
           {
             "rank": 14,
-            "teamId": 79,
-            "school": "Southern Illinois",
-            "conference": "MVFC",
+            "teamId": 299325,
+            "school": "Ashport Polytechnic",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 266
+            "points": 286
           },
           {
             "rank": 15,
-            "teamId": 2296,
-            "school": "Jackson State",
-            "conference": "SWAC",
+            "teamId": 466253,
+            "school": "Gormfield Tech",
+            "conference": "Elbeton Valley",
             "firstPlaceVotes": 0,
-            "points": 236
+            "points": 253
           },
           {
             "rank": 16,
-            "teamId": 2635,
-            "school": "Tennessee Tech",
-            "conference": "OVC-Big South",
+            "teamId": 147457,
+            "school": "Olmridge State",
+            "conference": "Vornbury Valley",
             "firstPlaceVotes": 0,
-            "points": 233
+            "points": 250
           },
           {
             "rank": 17,
-            "teamId": 155,
-            "school": "North Dakota",
-            "conference": "MVFC",
+            "teamId": 934804,
+            "school": "Western Wexmoor",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 230
+            "points": 247
           },
           {
             "rank": 18,
-            "teamId": 2405,
-            "school": "Monmouth",
-            "conference": "Coastal Athletic",
+            "teamId": 854541,
+            "school": "Western Wexmont",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 227
+            "points": 244
           },
           {
             "rank": 19,
-            "teamId": 2464,
-            "school": "Northern Arizona",
-            "conference": "Big Sky",
+            "teamId": 944612,
+            "school": "Frostfield",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 184
+            "points": 198
           },
           {
             "rank": 20,
-            "teamId": 233,
-            "school": "South Dakota",
-            "conference": "MVFC",
+            "teamId": 153871,
+            "school": "Southern Halvton",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 172
+            "points": 185
           },
           {
             "rank": 21,
-            "teamId": 16,
-            "school": "Sacramento State",
-            "conference": "Big Sky",
+            "teamId": 257862,
+            "school": "Bramwick College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 129
+            "points": 138
           },
           {
             "rank": 22,
-            "teamId": 2382,
-            "school": "Mercer",
-            "conference": "Southern",
+            "teamId": 208650,
+            "school": "Embrbury",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
-            "points": 82
+            "points": 88
           },
           {
             "rank": 23,
-            "teamId": 2046,
-            "school": "Austin Peay",
-            "conference": "UAC",
+            "teamId": 908371,
+            "school": "Eastern Dornmoor",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 73
+            "points": 78
           },
           {
             "rank": 24,
-            "teamId": 160,
-            "school": "New Hampshire",
-            "conference": "Coastal Athletic",
+            "teamId": 176488,
+            "school": "Western Vaneford",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 72
+            "points": 77
           },
           {
             "rank": 25,
-            "teamId": 2754,
-            "school": "Youngstown State",
-            "conference": "MVFC",
+            "teamId": 387152,
+            "school": "Central Tullhaven",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 56
+            "points": 60
           }
         ]
       },
@@ -2298,203 +2298,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 57,
-            "points": 1614
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 59,
+            "points": 1733
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 5,
-            "points": 1524
+            "points": 1636
           },
           {
             "rank": 3,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 2,
-            "points": 1487
+            "points": 1596
           },
           {
             "rank": 4,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 1,
-            "points": 1375
+            "points": 1476
           },
           {
             "rank": 5,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1360
+            "points": 1460
           },
           {
             "rank": 6,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1350
+            "points": 1449
           },
           {
             "rank": 7,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1248
+            "points": 1340
           },
           {
             "rank": 8,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 1086
+            "points": 1166
           },
           {
             "rank": 9,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1001
+            "points": 1075
           },
           {
             "rank": 10,
-            "teamId": 52,
-            "school": "Florida State",
-            "conference": "ACC",
+            "teamId": 507529,
+            "school": "Zeldwick",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 954
+            "points": 1024
           },
           {
             "rank": 11,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 927
+            "points": 995
           },
           {
             "rank": 12,
-            "teamId": 228,
-            "school": "Clemson",
-            "conference": "ACC",
+            "teamId": 436119,
+            "school": "Southern Corvton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 894
+            "points": 960
           },
           {
             "rank": 13,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 893
+            "points": 959
           },
           {
             "rank": 14,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 794
+            "points": 852
           },
           {
             "rank": 15,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 537
+            "points": 577
           },
           {
             "rank": 16,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 532
+            "points": 571
           },
           {
             "rank": 17,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 518
+            "points": 556
           },
           {
             "rank": 18,
-            "teamId": 58,
-            "school": "South Florida",
-            "conference": "American Athletic",
+            "teamId": 929057,
+            "school": "Northern Perrwick",
+            "conference": "Jorvford Athletic",
             "firstPlaceVotes": 0,
-            "points": 444
+            "points": 477
           },
           {
             "rank": 19,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 396
+            "points": 425
           },
           {
             "rank": 20,
-            "teamId": 254,
-            "school": "Utah",
-            "conference": "Big 12",
+            "teamId": 454234,
+            "school": "Dunford College",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 361
+            "points": 388
           },
           {
             "rank": 21,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 347
+            "points": 373
           },
           {
             "rank": 22,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 331
+            "points": 355
           },
           {
             "rank": 23,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 250
+            "points": 268
           },
           {
             "rank": 24,
-            "teamId": 2,
-            "school": "Auburn",
-            "conference": "SEC",
+            "teamId": 540423,
+            "school": "Yellmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 172
+            "points": 185
           },
           {
             "rank": 25,
-            "teamId": 142,
-            "school": "Missouri",
-            "conference": "SEC",
+            "teamId": 651367,
+            "school": "Southern Ulmford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 109
+            "points": 117
           }
         ]
       },
@@ -2504,203 +2504,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2222,
-            "school": "Ferris State",
-            "conference": "GLIAC",
-            "firstPlaceVotes": 31,
-            "points": 775
+            "teamId": 339098,
+            "school": "Western Amberton",
+            "conference": "Embrdale Collegiate",
+            "firstPlaceVotes": 32,
+            "points": 832
           },
           {
             "rank": 2,
-            "teamId": 2264,
-            "school": "Harding",
-            "conference": "Great American",
+            "teamId": 801118,
+            "school": "Vaneton",
+            "conference": "Murrfield Athletic",
             "firstPlaceVotes": 0,
-            "points": 738
+            "points": 792
           },
           {
             "rank": 3,
-            "teamId": 125,
-            "school": "Grand Valley State",
-            "conference": "GLIAC",
+            "teamId": 798850,
+            "school": "Southern Wexmoor",
+            "conference": "Embrdale Collegiate",
             "firstPlaceVotes": 0,
-            "points": 704
+            "points": 756
           },
           {
             "rank": 4,
-            "teamId": 215,
-            "school": "Slippery Rock",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 227375,
+            "school": "Southern Amberstead",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 646
+            "points": 694
           },
           {
             "rank": 5,
-            "teamId": 110242,
-            "school": "West Florida",
-            "conference": "Gulf South",
+            "teamId": 979155,
+            "school": "Jennfield",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 645
+            "points": 692
           },
           {
             "rank": 6,
-            "teamId": 2315,
-            "school": "Kutztown",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 363613,
+            "school": "Southern Jennbury",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 609
+            "points": 654
           },
           {
             "rank": 7,
-            "teamId": 2364,
-            "school": "Minnesota State",
-            "conference": "Northern Sun",
+            "teamId": 264495,
+            "school": "Yarrdale College",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 597
+            "points": 641
           },
           {
             "rank": 8,
-            "teamId": 2025,
-            "school": "Angelo State",
-            "conference": "Lone Star",
+            "teamId": 670415,
+            "school": "Western Moskhaven",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 543
+            "points": 583
           },
           {
             "rank": 9,
-            "teamId": 2714,
-            "school": "Western Colorado",
-            "conference": "Rocky Mountain",
+            "teamId": 882138,
+            "school": "Dunfield State",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 542
+            "points": 582
           },
           {
             "rank": 10,
-            "teamId": 2858,
-            "school": "California (PA)",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 952568,
+            "school": "Eastern Heskhaven",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 464
+            "points": 498
           },
           {
             "rank": 11,
-            "teamId": 2043,
-            "school": "Augustana (SD)",
-            "conference": "Northern Sun",
+            "teamId": 852172,
+            "school": "Western Kesthaven",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 381
+            "points": 409
           },
           {
             "rank": 12,
-            "teamId": 110243,
-            "school": "UT Permian Basin",
-            "conference": "Lone Star",
+            "teamId": 351909,
+            "school": "Eastern Kellburg",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 380
+            "points": 408
           },
           {
             "rank": 13,
-            "teamId": 2676,
-            "school": "Virginia Union",
-            "conference": "CIAA",
+            "teamId": 281517,
+            "school": "Zeldmoor Christian",
+            "conference": "Aldford Athletic",
             "firstPlaceVotes": 0,
-            "points": 364
+            "points": 391
           },
           {
             "rank": 14,
-            "teamId": 2570,
-            "school": "CSU Pueblo",
-            "conference": "Rocky Mountain",
+            "teamId": 606879,
+            "school": "Heskstead",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 337
+            "points": 362
           },
           {
             "rank": 15,
-            "teamId": 2122,
-            "school": "Central Oklahoma",
-            "conference": "Mid America",
+            "teamId": 675950,
+            "school": "Yarrport Polytechnic",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 336
+            "points": 361
           },
           {
             "rank": 16,
-            "teamId": 2170,
-            "school": "Delta State",
-            "conference": "Gulf South",
+            "teamId": 965607,
+            "school": "Southern Heskford",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 301
+            "points": 323
           },
           {
             "rank": 17,
-            "teamId": 2695,
-            "school": "West Alabama",
-            "conference": "Gulf South",
+            "teamId": 198218,
+            "school": "Dornville Polytechnic",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 200
+            "points": 215
           },
           {
             "rank": 18,
-            "teamId": 2120,
-            "school": "Central Washington",
-            "conference": "Lone Star",
+            "teamId": 366728,
+            "school": "Northern Bramport",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 199
+            "points": 214
           },
           {
             "rank": 18,
-            "teamId": 2128,
-            "school": "Charleston (WV)",
-            "conference": "Mountain East",
+            "teamId": 281816,
+            "school": "Amberwick",
+            "conference": "Frostwick Collegiate",
             "firstPlaceVotes": 0,
-            "points": 199
+            "points": 214
           },
           {
             "rank": 20,
-            "teamId": 308,
-            "school": "Ashland",
-            "conference": "Great Midwest Athletic",
+            "teamId": 101470,
+            "school": "Central Zimridge",
+            "conference": "Garrford Plains",
             "firstPlaceVotes": 0,
-            "points": 185
+            "points": 199
           },
           {
             "rank": 21,
-            "teamId": 2331,
-            "school": "Lenoir Rhyne",
-            "conference": "South Atlantic",
+            "teamId": 384291,
+            "school": "Bexlville Christian",
+            "conference": "Elbestead Valley",
             "firstPlaceVotes": 0,
-            "points": 120
+            "points": 129
           },
           {
             "rank": 22,
-            "teamId": 2673,
-            "school": "Valdosta State",
-            "conference": "Gulf South",
+            "teamId": 629391,
+            "school": "Eastern Prestford",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 110
+            "points": 118
           },
           {
             "rank": 23,
-            "teamId": 2105,
-            "school": "Carson Newman",
-            "conference": "South Atlantic",
+            "teamId": 711551,
+            "school": "Eastern Lambhaven",
+            "conference": "Elbestead Valley",
             "firstPlaceVotes": 0,
-            "points": 104
+            "points": 112
           },
           {
             "rank": 24,
-            "teamId": 90,
-            "school": "Pittsburg State",
-            "conference": "Mid America",
+            "teamId": 759503,
+            "school": "Southern Prestport",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 86
+            "points": 92
           },
           {
             "rank": 24,
-            "teamId": 134,
-            "school": "Minnesota Duluth",
-            "conference": "Northern Sun",
+            "teamId": 933884,
+            "school": "Norvwick Polytechnic",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 86
+            "points": 92
           }
         ]
       },
@@ -2710,203 +2710,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 3071,
-            "school": "North Central College",
-            "conference": "CCIW",
-            "firstPlaceVotes": 51,
-            "points": 1299
+            "teamId": 321106,
+            "school": "Western Harlmont",
+            "conference": "Dremstead Plains",
+            "firstPlaceVotes": 52,
+            "points": 1395
           },
           {
             "rank": 2,
-            "teamId": 426,
-            "school": "Mount Union",
-            "conference": "Ohio",
+            "teamId": 301272,
+            "school": "Northern Kellford",
+            "conference": "Dornford Collegiate",
             "firstPlaceVotes": 1,
-            "points": 1249
+            "points": 1341
           },
           {
             "rank": 3,
-            "teamId": 118,
-            "school": "Johns Hopkins",
-            "conference": "Centennial",
+            "teamId": 562652,
+            "school": "Ilmbury College",
+            "conference": "Bramville Collegiate",
             "firstPlaceVotes": 0,
-            "points": 1178
+            "points": 1265
           },
           {
             "rank": 4,
-            "teamId": 2600,
-            "school": "Saint John's (MN)",
-            "conference": "Minnesota",
+            "teamId": 902197,
+            "school": "Western Crestburg",
+            "conference": "Vanefield Athletic",
             "firstPlaceVotes": 0,
-            "points": 1108
+            "points": 1190
           },
           {
             "rank": 5,
-            "teamId": 216,
-            "school": "Susquehanna",
-            "conference": "Landmark Conference",
+            "teamId": 576957,
+            "school": "Eastern Wexwick",
+            "conference": "Islridge Athletic",
             "firstPlaceVotes": 0,
-            "points": 1065
+            "points": 1143
           },
           {
             "rank": 6,
-            "teamId": 2810,
-            "school": "Hardin Simmons",
-            "conference": "American Southwest",
+            "teamId": 330904,
+            "school": "Jennfield Polytechnic",
+            "conference": "Ashton Athletic",
             "firstPlaceVotes": 0,
-            "points": 946
+            "points": 1016
           },
           {
             "rank": 7,
-            "teamId": 2532,
-            "school": "Salisbury",
-            "conference": "New Jersey",
+            "teamId": 516861,
+            "school": "Eastern Moskdale",
+            "conference": "Kellbury Collegiate",
             "firstPlaceVotes": 0,
-            "points": 914
+            "points": 981
           },
           {
             "rank": 8,
-            "teamId": 2371,
-            "school": "Mary Hardin Baylor",
-            "conference": "American Southwest",
+            "teamId": 282737,
+            "school": "Western Murrford",
+            "conference": "Ashton Athletic",
             "firstPlaceVotes": 0,
-            "points": 903
+            "points": 969
           },
           {
             "rank": 9,
-            "teamId": 2740,
-            "school": "Wisconsin La Crosse",
-            "conference": "Wisconsin",
+            "teamId": 477847,
+            "school": "Central Falbury",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 844
+            "points": 906
           },
           {
             "rank": 10,
-            "teamId": 2685,
-            "school": "Wartburg",
-            "conference": "American Rivers",
+            "teamId": 489128,
+            "school": "Central Sarkport",
+            "conference": "Pellmont Athletic",
             "firstPlaceVotes": 0,
-            "points": 819
+            "points": 879
           },
           {
             "rank": 11,
-            "teamId": 272,
-            "school": "Wisconsin Platteville",
-            "conference": "Wisconsin",
+            "teamId": 860993,
+            "school": "Iverwick Christian",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 795
+            "points": 854
           },
           {
             "rank": 12,
-            "teamId": 2802,
-            "school": "Bethel (MN)",
-            "conference": "Minnesota",
+            "teamId": 871122,
+            "school": "Kellburg Polytechnic",
+            "conference": "Vanefield Athletic",
             "firstPlaceVotes": 0,
-            "points": 716
+            "points": 769
           },
           {
             "rank": 13,
-            "teamId": 83,
-            "school": "DePauw",
-            "conference": "North Coast",
+            "teamId": 470455,
+            "school": "Lundridge Polytechnic",
+            "conference": "Birkmere Athletic",
             "firstPlaceVotes": 0,
-            "points": 632
+            "points": 679
           },
           {
             "rank": 14,
-            "teamId": 2723,
-            "school": "Wisconsin River Falls",
-            "conference": "Wisconsin",
+            "teamId": 886722,
+            "school": "Selville Tech",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 557
+            "points": 598
           },
           {
             "rank": 15,
-            "teamId": 146,
-            "school": "Grove City",
-            "conference": "Presidents'",
+            "teamId": 860973,
+            "school": "Eastern Dunburg",
+            "conference": "Crestton Coast",
             "firstPlaceVotes": 0,
-            "points": 556
+            "points": 597
           },
           {
             "rank": 16,
-            "teamId": 2102,
-            "school": "Carnegie Mellon",
-            "conference": "Presidents'",
+            "teamId": 224191,
+            "school": "Moskburg",
+            "conference": "Crestton Coast",
             "firstPlaceVotes": 0,
-            "points": 507
+            "points": 544
           },
           {
             "rank": 17,
-            "teamId": 2812,
-            "school": "Hope",
-            "conference": "Michigan",
+            "teamId": 326767,
+            "school": "Moskridge",
+            "conference": "Amberville Plains",
             "firstPlaceVotes": 0,
-            "points": 449
+            "points": 482
           },
           {
             "rank": 18,
-            "teamId": 271,
-            "school": "Wisconsin Oshkosh",
-            "conference": "Wisconsin",
+            "teamId": 455596,
+            "school": "Northern Vaneton",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 424
+            "points": 455
           },
           {
             "rank": 19,
-            "teamId": 2745,
-            "school": "Wisconsin Whitewater",
-            "conference": "Wisconsin",
+            "teamId": 937018,
+            "school": "Tarnridge",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 372
+            "points": 399
           },
           {
             "rank": 20,
-            "teamId": 2516,
-            "school": "Randolph Macon",
-            "conference": "Old Dominion",
+            "teamId": 926763,
+            "school": "Central Tullbury",
+            "conference": "Tullmere Athletic",
             "firstPlaceVotes": 0,
-            "points": 348
+            "points": 374
           },
           {
             "rank": 21,
-            "teamId": 2302,
-            "school": "John Carroll",
-            "conference": "Ohio",
+            "teamId": 602251,
+            "school": "Dremmere State",
+            "conference": "Dornford Collegiate",
             "firstPlaceVotes": 0,
-            "points": 270
+            "points": 290
           },
           {
             "rank": 22,
-            "teamId": 396,
-            "school": "Wheaton (IL)",
-            "conference": "CCIW",
+            "teamId": 845494,
+            "school": "Birkwick College",
+            "conference": "Dremstead Plains",
             "firstPlaceVotes": 0,
-            "points": 269
+            "points": 289
           },
           {
             "rank": 23,
-            "teamId": 2782,
-            "school": "SUNY Cortland",
-            "conference": "Empire 8",
+            "teamId": 677110,
+            "school": "Bexlport State",
+            "conference": "Murrville Valley",
             "firstPlaceVotes": 0,
-            "points": 157
+            "points": 169
           },
           {
             "rank": 24,
-            "teamId": 203,
-            "school": "Linfield",
-            "conference": "Northwest",
+            "teamId": 494902,
+            "school": "Western Garrport",
+            "conference": "Garrville Athletic",
             "firstPlaceVotes": 0,
-            "points": 75
+            "points": 81
           },
           {
             "rank": 25,
-            "teamId": 81,
-            "school": "Springfield",
-            "conference": "NEWMAC",
+            "teamId": 871721,
+            "school": "Western Bexlton",
+            "conference": "Ridgton Collegiate",
             "firstPlaceVotes": 0,
-            "points": 62
+            "points": 67
           }
         ]
       }
@@ -2923,203 +2923,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 62,
-            "points": 1668
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 64,
+            "points": 1791
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 3,
-            "points": 1559
+            "points": 1674
           },
           {
             "rank": 3,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 1,
-            "points": 1501
+            "points": 1611
           },
           {
             "rank": 4,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 1,
-            "points": 1468
+            "points": 1576
           },
           {
             "rank": 5,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1444
+            "points": 1550
           },
           {
             "rank": 6,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1379
+            "points": 1480
           },
           {
             "rank": 7,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1209
+            "points": 1298
           },
           {
             "rank": 8,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1150
+            "points": 1235
           },
           {
             "rank": 9,
-            "teamId": 52,
-            "school": "Florida State",
-            "conference": "ACC",
+            "teamId": 507529,
+            "school": "Zeldwick",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1023
+            "points": 1098
           },
           {
             "rank": 10,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1003
+            "points": 1077
           },
           {
             "rank": 11,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 951
+            "points": 1021
           },
           {
             "rank": 12,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 906
+            "points": 973
           },
           {
             "rank": 13,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 896
+            "points": 962
           },
           {
             "rank": 14,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 630
+            "points": 676
           },
           {
             "rank": 15,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 625
+            "points": 671
           },
           {
             "rank": 16,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 563
+            "points": 604
           },
           {
             "rank": 17,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 550
+            "points": 590
           },
           {
             "rank": 18,
-            "teamId": 254,
-            "school": "Utah",
-            "conference": "Big 12",
+            "teamId": 454234,
+            "school": "Dunford College",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 510
+            "points": 548
           },
           {
             "rank": 19,
-            "teamId": 59,
-            "school": "Georgia Tech",
-            "conference": "ACC",
+            "teamId": 608488,
+            "school": "Dunton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 333
+            "points": 358
           },
           {
             "rank": 20,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 316
+            "points": 339
           },
           {
             "rank": 21,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 296
+            "points": 318
           },
           {
             "rank": 22,
-            "teamId": 142,
-            "school": "Missouri",
-            "conference": "SEC",
+            "teamId": 651367,
+            "school": "Southern Ulmford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 252
+            "points": 271
           },
           {
             "rank": 23,
-            "teamId": 238,
-            "school": "Vanderbilt",
-            "conference": "SEC",
+            "teamId": 175676,
+            "school": "Western Umbmoor",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 249
+            "points": 267
           },
           {
             "rank": 24,
-            "teamId": 2579,
-            "school": "South Carolina",
-            "conference": "SEC",
+            "teamId": 647033,
+            "school": "Western Perrfield",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 198
+            "points": 213
           },
           {
             "rank": 25,
-            "teamId": 2,
-            "school": "Auburn",
-            "conference": "SEC",
+            "teamId": 540423,
+            "school": "Yellmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 160
+            "points": 172
           }
         ]
       },
@@ -3129,203 +3129,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 194,
-            "school": "Ohio State",
-            "conference": "Big Ten",
-            "firstPlaceVotes": 55,
-            "points": 1631
+            "teamId": 944847,
+            "school": "Western Korbmere",
+            "conference": "Lornport Plains",
+            "firstPlaceVotes": 56,
+            "points": 1751
           },
           {
             "rank": 2,
-            "teamId": 213,
-            "school": "Penn State",
-            "conference": "Big Ten",
+            "teamId": 158830,
+            "school": "Umbmont Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 5,
-            "points": 1490
+            "points": 1600
           },
           {
             "rank": 3,
-            "teamId": 99,
-            "school": "LSU",
-            "conference": "SEC",
+            "teamId": 457708,
+            "school": "Embrdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 2,
-            "points": 1470
+            "points": 1578
           },
           {
             "rank": 4,
-            "teamId": 2390,
-            "school": "Miami",
-            "conference": "ACC",
+            "teamId": 338772,
+            "school": "Southern Korbhaven",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 3,
-            "points": 1434
+            "points": 1540
           },
           {
             "rank": 5,
-            "teamId": 61,
-            "school": "Georgia",
-            "conference": "SEC",
+            "teamId": 415146,
+            "school": "Gormhaven Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1428
+            "points": 1533
           },
           {
             "rank": 6,
-            "teamId": 2483,
-            "school": "Oregon",
-            "conference": "Big Ten",
+            "teamId": 343856,
+            "school": "Elbebury Christian",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 1,
-            "points": 1423
+            "points": 1528
           },
           {
             "rank": 7,
-            "teamId": 52,
-            "school": "Florida State",
-            "conference": "ACC",
+            "teamId": 507529,
+            "school": "Zeldwick",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 1123
+            "points": 1206
           },
           {
             "rank": 8,
-            "teamId": 251,
-            "school": "Texas",
-            "conference": "SEC",
+            "teamId": 739115,
+            "school": "Northern Norvmont",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1111
+            "points": 1193
           },
           {
             "rank": 9,
-            "teamId": 356,
-            "school": "Illinois",
-            "conference": "Big Ten",
+            "teamId": 138938,
+            "school": "Caldfield Polytechnic",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 1110
+            "points": 1192
           },
           {
             "rank": 10,
-            "teamId": 245,
-            "school": "Texas A&M",
-            "conference": "SEC",
+            "teamId": 829636,
+            "school": "Vellbury",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1101
+            "points": 1182
           },
           {
             "rank": 11,
-            "teamId": 201,
-            "school": "Oklahoma",
-            "conference": "SEC",
+            "teamId": 120373,
+            "school": "Ridgmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 1056
+            "points": 1134
           },
           {
             "rank": 12,
-            "teamId": 66,
-            "school": "Iowa State",
-            "conference": "Big 12",
+            "teamId": 504886,
+            "school": "Ravdale",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 820
+            "points": 880
           },
           {
             "rank": 13,
-            "teamId": 145,
-            "school": "Ole Miss",
-            "conference": "SEC",
+            "teamId": 519755,
+            "school": "Ruskford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 748
+            "points": 803
           },
           {
             "rank": 14,
-            "teamId": 333,
-            "school": "Alabama",
-            "conference": "SEC",
+            "teamId": 448155,
+            "school": "Birkdale College",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 599
+            "points": 643
           },
           {
             "rank": 15,
-            "teamId": 2633,
-            "school": "Tennessee",
-            "conference": "SEC",
+            "teamId": 603581,
+            "school": "Quenport Tech",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 583
+            "points": 626
           },
           {
             "rank": 16,
-            "teamId": 254,
-            "school": "Utah",
-            "conference": "Big 12",
+            "teamId": 454234,
+            "school": "Dunford College",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 573
+            "points": 615
           },
           {
             "rank": 17,
-            "teamId": 2641,
-            "school": "Texas Tech",
-            "conference": "Big 12",
+            "teamId": 358479,
+            "school": "Bexlford",
+            "conference": "Amberdale Valley",
             "firstPlaceVotes": 0,
-            "points": 538
+            "points": 578
           },
           {
             "rank": 18,
-            "teamId": 59,
-            "school": "Georgia Tech",
-            "conference": "ACC",
+            "teamId": 608488,
+            "school": "Dunton",
+            "conference": "Jennwick Plains",
             "firstPlaceVotes": 0,
-            "points": 511
+            "points": 549
           },
           {
             "rank": 19,
-            "teamId": 84,
-            "school": "Indiana",
-            "conference": "Big Ten",
+            "teamId": 985663,
+            "school": "Northern Kellton",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 458
+            "points": 492
           },
           {
             "rank": 20,
-            "teamId": 238,
-            "school": "Vanderbilt",
-            "conference": "SEC",
+            "teamId": 175676,
+            "school": "Western Umbmoor",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 397
+            "points": 426
           },
           {
             "rank": 21,
-            "teamId": 130,
-            "school": "Michigan",
-            "conference": "Big Ten",
+            "teamId": 136322,
+            "school": "Southern Crestridge",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 356
+            "points": 382
           },
           {
             "rank": 22,
-            "teamId": 2,
-            "school": "Auburn",
-            "conference": "SEC",
+            "teamId": 540423,
+            "school": "Yellmoor Christian",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 344
+            "points": 369
           },
           {
             "rank": 23,
-            "teamId": 142,
-            "school": "Missouri",
-            "conference": "SEC",
+            "teamId": 651367,
+            "school": "Southern Ulmford",
+            "conference": "Dunstead Athletic",
             "firstPlaceVotes": 0,
-            "points": 292
+            "points": 313
           },
           {
             "rank": 24,
-            "teamId": 87,
-            "school": "Notre Dame",
-            "conference": "FBS Independents",
+            "teamId": 626259,
+            "school": "Eastern Ridgville",
+            "conference": "Quarhaven Plains",
             "firstPlaceVotes": 0,
-            "points": 207
+            "points": 222
           },
           {
             "rank": 25,
-            "teamId": 30,
-            "school": "USC",
-            "conference": "Big Ten",
+            "teamId": 501752,
+            "school": "Garrport",
+            "conference": "Lornport Plains",
             "firstPlaceVotes": 0,
-            "points": 105
+            "points": 113
           }
         ]
       },
@@ -3335,203 +3335,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2449,
-            "school": "North Dakota State",
-            "conference": "MVFC",
-            "firstPlaceVotes": 25,
-            "points": 649
+            "teamId": 504505,
+            "school": "Quenmont",
+            "conference": "Vellburg Valley",
+            "firstPlaceVotes": 26,
+            "points": 697
           },
           {
             "rank": 2,
-            "teamId": 2571,
-            "school": "South Dakota State",
-            "conference": "MVFC",
+            "teamId": 880662,
+            "school": "Western Ruskville",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 1,
-            "points": 622
+            "points": 668
           },
           {
             "rank": 3,
-            "teamId": 2627,
-            "school": "Tarleton State",
-            "conference": "UAC",
+            "teamId": 420332,
+            "school": "Halvwick College",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 601
+            "points": 645
           },
           {
             "rank": 4,
-            "teamId": 2287,
-            "school": "Illinois State",
-            "conference": "MVFC",
+            "teamId": 558455,
+            "school": "Western Prestport",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 543
+            "points": 583
           },
           {
             "rank": 5,
-            "teamId": 149,
-            "school": "Montana",
-            "conference": "Big Sky",
+            "teamId": 109132,
+            "school": "Northern Kellbury",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 521
+            "points": 559
           },
           {
             "rank": 6,
-            "teamId": 147,
-            "school": "Montana State",
-            "conference": "Big Sky",
+            "teamId": 716631,
+            "school": "Ridgville Tech",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 519
+            "points": 557
           },
           {
             "rank": 6,
-            "teamId": 227,
-            "school": "Rhode Island",
-            "conference": "Coastal Athletic",
+            "teamId": 782508,
+            "school": "Yellstead",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 519
+            "points": 557
           },
           {
             "rank": 8,
-            "teamId": 70,
-            "school": "Idaho",
-            "conference": "Big Sky",
+            "teamId": 299348,
+            "school": "Lambridge",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 419
+            "points": 450
           },
           {
             "rank": 9,
-            "teamId": 302,
-            "school": "UC Davis",
-            "conference": "Big Sky",
+            "teamId": 789878,
+            "school": "Perrville College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 402
+            "points": 432
           },
           {
             "rank": 10,
-            "teamId": 2329,
-            "school": "Lehigh",
-            "conference": "Patriot",
+            "teamId": 103241,
+            "school": "Western Jorvford",
+            "conference": "Zornton Coast",
             "firstPlaceVotes": 0,
-            "points": 386
+            "points": 414
           },
           {
             "rank": 11,
-            "teamId": 79,
-            "school": "Southern Illinois",
-            "conference": "MVFC",
+            "teamId": 299325,
+            "school": "Ashport Polytechnic",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 343
+            "points": 368
           },
           {
             "rank": 12,
-            "teamId": 222,
-            "school": "Villanova",
-            "conference": "Coastal Athletic",
+            "teamId": 739394,
+            "school": "Prestville Polytechnic",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 310
+            "points": 333
           },
           {
             "rank": 12,
-            "teamId": 2635,
-            "school": "Tennessee Tech",
-            "conference": "OVC-Big South",
+            "teamId": 147457,
+            "school": "Olmridge State",
+            "conference": "Vornbury Valley",
             "firstPlaceVotes": 0,
-            "points": 310
+            "points": 333
           },
           {
             "rank": 14,
-            "teamId": 2916,
-            "school": "Incarnate Word",
-            "conference": "Southland",
+            "teamId": 949158,
+            "school": "Corvton Tech",
+            "conference": "Ulmport Coast",
             "firstPlaceVotes": 0,
-            "points": 267
+            "points": 287
           },
           {
             "rank": 15,
-            "teamId": 2000,
-            "school": "Abilene Christian",
-            "conference": "UAC",
+            "teamId": 564521,
+            "school": "Nesford Polytechnic",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 263
+            "points": 282
           },
           {
             "rank": 16,
-            "teamId": 2296,
-            "school": "Jackson State",
-            "conference": "SWAC",
+            "teamId": 466253,
+            "school": "Gormfield Tech",
+            "conference": "Elbeton Valley",
             "firstPlaceVotes": 0,
-            "points": 251
+            "points": 269
           },
           {
             "rank": 17,
-            "teamId": 155,
-            "school": "North Dakota",
-            "conference": "MVFC",
+            "teamId": 934804,
+            "school": "Western Wexmoor",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 206
+            "points": 221
           },
           {
             "rank": 18,
-            "teamId": 2405,
-            "school": "Monmouth",
-            "conference": "Coastal Athletic",
+            "teamId": 854541,
+            "school": "Western Wexmont",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 197
+            "points": 211
           },
           {
             "rank": 19,
-            "teamId": 2464,
-            "school": "Northern Arizona",
-            "conference": "Big Sky",
+            "teamId": 944612,
+            "school": "Frostfield",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 188
+            "points": 202
           },
           {
             "rank": 20,
-            "teamId": 2046,
-            "school": "Austin Peay",
-            "conference": "UAC",
+            "teamId": 908371,
+            "school": "Eastern Dornmoor",
+            "conference": "Prestfield Plains",
             "firstPlaceVotes": 0,
-            "points": 166
+            "points": 178
           },
           {
             "rank": 21,
-            "teamId": 233,
-            "school": "South Dakota",
-            "conference": "MVFC",
+            "teamId": 153871,
+            "school": "Southern Halvton",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 157
+            "points": 169
           },
           {
             "rank": 22,
-            "teamId": 16,
-            "school": "Sacramento State",
-            "conference": "Big Sky",
+            "teamId": 257862,
+            "school": "Bramwick College",
+            "conference": "Ormville Plains",
             "firstPlaceVotes": 0,
-            "points": 91
+            "points": 98
           },
           {
             "rank": 23,
-            "teamId": 160,
-            "school": "New Hampshire",
-            "conference": "Coastal Athletic",
+            "teamId": 176488,
+            "school": "Western Vaneford",
+            "conference": "Quenstead Collegiate",
             "firstPlaceVotes": 0,
-            "points": 88
+            "points": 94
           },
           {
             "rank": 24,
-            "teamId": 2754,
-            "school": "Youngstown State",
-            "conference": "MVFC",
+            "teamId": 387152,
+            "school": "Central Tullhaven",
+            "conference": "Vellburg Valley",
             "firstPlaceVotes": 0,
-            "points": 80
+            "points": 86
           },
           {
             "rank": 25,
-            "teamId": 2382,
-            "school": "Mercer",
-            "conference": "Southern",
+            "teamId": 208650,
+            "school": "Embrbury",
+            "conference": "Heskbury Coast",
             "firstPlaceVotes": 0,
-            "points": 78
+            "points": 84
           }
         ]
       },
@@ -3541,203 +3541,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 2222,
-            "school": "Ferris State",
-            "conference": "GLIAC",
-            "firstPlaceVotes": 31,
-            "points": 775
+            "teamId": 339098,
+            "school": "Western Amberton",
+            "conference": "Embrdale Collegiate",
+            "firstPlaceVotes": 32,
+            "points": 832
           },
           {
             "rank": 2,
-            "teamId": 2264,
-            "school": "Harding",
-            "conference": "Great American",
+            "teamId": 801118,
+            "school": "Vaneton",
+            "conference": "Murrfield Athletic",
             "firstPlaceVotes": 0,
-            "points": 719
+            "points": 772
           },
           {
             "rank": 3,
-            "teamId": 110242,
-            "school": "West Florida",
-            "conference": "Gulf South",
+            "teamId": 979155,
+            "school": "Jennfield",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 688
+            "points": 739
           },
           {
             "rank": 4,
-            "teamId": 215,
-            "school": "Slippery Rock",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 227375,
+            "school": "Southern Amberstead",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 669
+            "points": 718
           },
           {
             "rank": 5,
-            "teamId": 2315,
-            "school": "Kutztown",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 363613,
+            "school": "Southern Jennbury",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 648
+            "points": 696
           },
           {
             "rank": 6,
-            "teamId": 2025,
-            "school": "Angelo State",
-            "conference": "Lone Star",
+            "teamId": 670415,
+            "school": "Western Moskhaven",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 622
+            "points": 668
           },
           {
             "rank": 7,
-            "teamId": 2714,
-            "school": "Western Colorado",
-            "conference": "Rocky Mountain",
+            "teamId": 882138,
+            "school": "Dunfield State",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 569
+            "points": 611
           },
           {
             "rank": 8,
-            "teamId": 2858,
-            "school": "California (PA)",
-            "conference": "Pennsylvania State Athletic",
+            "teamId": 952568,
+            "school": "Eastern Heskhaven",
+            "conference": "Lornfield Valley",
             "firstPlaceVotes": 0,
-            "points": 501
+            "points": 538
           },
           {
             "rank": 9,
-            "teamId": 2043,
-            "school": "Augustana (SD)",
-            "conference": "Northern Sun",
+            "teamId": 852172,
+            "school": "Western Kesthaven",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 487
+            "points": 523
           },
           {
             "rank": 10,
-            "teamId": 125,
-            "school": "Grand Valley State",
-            "conference": "GLIAC",
+            "teamId": 798850,
+            "school": "Southern Wexmoor",
+            "conference": "Embrdale Collegiate",
             "firstPlaceVotes": 0,
-            "points": 477
+            "points": 512
           },
           {
             "rank": 11,
-            "teamId": 110243,
-            "school": "UT Permian Basin",
-            "conference": "Lone Star",
+            "teamId": 351909,
+            "school": "Eastern Kellburg",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 474
+            "points": 509
           },
           {
             "rank": 12,
-            "teamId": 2570,
-            "school": "CSU Pueblo",
-            "conference": "Rocky Mountain",
+            "teamId": 606879,
+            "school": "Heskstead",
+            "conference": "Islton Plains",
             "firstPlaceVotes": 0,
-            "points": 391
+            "points": 420
           },
           {
             "rank": 13,
-            "teamId": 2695,
-            "school": "West Alabama",
-            "conference": "Gulf South",
+            "teamId": 198218,
+            "school": "Dornville Polytechnic",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 375
+            "points": 403
           },
           {
             "rank": 14,
-            "teamId": 2364,
-            "school": "Minnesota State",
-            "conference": "Northern Sun",
+            "teamId": 264495,
+            "school": "Yarrdale College",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 352
+            "points": 378
           },
           {
             "rank": 15,
-            "teamId": 2122,
-            "school": "Central Oklahoma",
-            "conference": "Mid America",
+            "teamId": 675950,
+            "school": "Yarrport Polytechnic",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 347
+            "points": 373
           },
           {
             "rank": 16,
-            "teamId": 134,
-            "school": "Minnesota Duluth",
-            "conference": "Northern Sun",
+            "teamId": 933884,
+            "school": "Norvwick Polytechnic",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 299
+            "points": 321
           },
           {
             "rank": 17,
-            "teamId": 2120,
-            "school": "Central Washington",
-            "conference": "Lone Star",
+            "teamId": 366728,
+            "school": "Northern Bramport",
+            "conference": "Sarkwick Plains",
             "firstPlaceVotes": 0,
-            "points": 263
+            "points": 282
           },
           {
             "rank": 18,
-            "teamId": 90,
-            "school": "Pittsburg State",
-            "conference": "Mid America",
+            "teamId": 759503,
+            "school": "Southern Prestport",
+            "conference": "Umbford Coast",
             "firstPlaceVotes": 0,
-            "points": 221
+            "points": 237
           },
           {
             "rank": 19,
-            "teamId": 2331,
-            "school": "Lenoir Rhyne",
-            "conference": "South Atlantic",
+            "teamId": 384291,
+            "school": "Bexlville Christian",
+            "conference": "Elbestead Valley",
             "firstPlaceVotes": 0,
-            "points": 205
+            "points": 220
           },
           {
             "rank": 20,
-            "teamId": 2673,
-            "school": "Valdosta State",
-            "conference": "Gulf South",
+            "teamId": 629391,
+            "school": "Eastern Prestford",
+            "conference": "Vanedale Plains",
             "firstPlaceVotes": 0,
-            "points": 161
+            "points": 173
           },
           {
             "rank": 21,
-            "teamId": 2304,
-            "school": "Johnson C. Smith",
-            "conference": "CIAA",
+            "teamId": 427706,
+            "school": "Quenwick State",
+            "conference": "Aldford Athletic",
             "firstPlaceVotes": 0,
-            "points": 103
+            "points": 111
           },
           {
             "rank": 22,
-            "teamId": 2676,
-            "school": "Virginia Union",
-            "conference": "CIAA",
+            "teamId": 281517,
+            "school": "Zeldmoor Christian",
+            "conference": "Aldford Athletic",
             "firstPlaceVotes": 0,
-            "points": 101
+            "points": 108
           },
           {
             "rank": 23,
-            "teamId": 351,
-            "school": "Wingate",
-            "conference": "South Atlantic",
+            "teamId": 767345,
+            "school": "Halvville Tech",
+            "conference": "Elbestead Valley",
+            "firstPlaceVotes": 0,
+            "points": 96
+          },
+          {
+            "rank": 24,
+            "teamId": 801042,
+            "school": "Jorvford Christian",
+            "conference": "Embrdale Collegiate",
             "firstPlaceVotes": 0,
             "points": 89
           },
           {
-            "rank": 24,
-            "teamId": 2392,
-            "school": "Michigan Tech",
-            "conference": "GLIAC",
-            "firstPlaceVotes": 0,
-            "points": 83
-          },
-          {
             "rank": 25,
-            "teamId": 2894,
-            "school": "Sioux Falls",
-            "conference": "Northern Sun",
+            "teamId": 810970,
+            "school": "Ostemere Polytechnic",
+            "conference": "Norvmont Collegiate",
             "firstPlaceVotes": 0,
-            "points": 76
+            "points": 82
           }
         ]
       },
@@ -3747,203 +3747,203 @@
         "ranks": [
           {
             "rank": 1,
-            "teamId": 3071,
-            "school": "North Central College",
-            "conference": "CCIW",
-            "firstPlaceVotes": 52,
-            "points": 1300
+            "teamId": 321106,
+            "school": "Western Harlmont",
+            "conference": "Dremstead Plains",
+            "firstPlaceVotes": 53,
+            "points": 1396
           },
           {
             "rank": 2,
-            "teamId": 426,
-            "school": "Mount Union",
-            "conference": "Ohio",
+            "teamId": 301272,
+            "school": "Northern Kellford",
+            "conference": "Dornford Collegiate",
             "firstPlaceVotes": 0,
-            "points": 1248
+            "points": 1340
           },
           {
             "rank": 3,
-            "teamId": 118,
-            "school": "Johns Hopkins",
-            "conference": "Centennial",
+            "teamId": 562652,
+            "school": "Ilmbury College",
+            "conference": "Bramville Collegiate",
             "firstPlaceVotes": 0,
-            "points": 1173
+            "points": 1259
           },
           {
             "rank": 4,
-            "teamId": 2600,
-            "school": "Saint John's (MN)",
-            "conference": "Minnesota",
+            "teamId": 902197,
+            "school": "Western Crestburg",
+            "conference": "Vanefield Athletic",
             "firstPlaceVotes": 0,
-            "points": 1103
+            "points": 1184
           },
           {
             "rank": 5,
-            "teamId": 216,
-            "school": "Susquehanna",
-            "conference": "Landmark Conference",
+            "teamId": 576957,
+            "school": "Eastern Wexwick",
+            "conference": "Islridge Athletic",
             "firstPlaceVotes": 0,
-            "points": 1065
+            "points": 1143
           },
           {
             "rank": 6,
-            "teamId": 2532,
-            "school": "Salisbury",
-            "conference": "New Jersey",
+            "teamId": 516861,
+            "school": "Eastern Moskdale",
+            "conference": "Kellbury Collegiate",
             "firstPlaceVotes": 0,
-            "points": 968
+            "points": 1039
           },
           {
             "rank": 7,
-            "teamId": 2810,
-            "school": "Hardin Simmons",
-            "conference": "American Southwest",
+            "teamId": 330904,
+            "school": "Jennfield Polytechnic",
+            "conference": "Ashton Athletic",
             "firstPlaceVotes": 0,
-            "points": 959
+            "points": 1030
           },
           {
             "rank": 8,
-            "teamId": 2740,
-            "school": "Wisconsin La Crosse",
-            "conference": "Wisconsin",
+            "teamId": 477847,
+            "school": "Central Falbury",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 921
+            "points": 989
           },
           {
             "rank": 9,
-            "teamId": 2371,
-            "school": "Mary Hardin Baylor",
-            "conference": "American Southwest",
+            "teamId": 282737,
+            "school": "Western Murrford",
+            "conference": "Ashton Athletic",
             "firstPlaceVotes": 0,
-            "points": 891
+            "points": 957
           },
           {
             "rank": 10,
-            "teamId": 272,
-            "school": "Wisconsin Platteville",
-            "conference": "Wisconsin",
+            "teamId": 860993,
+            "school": "Iverwick Christian",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 822
+            "points": 882
           },
           {
             "rank": 11,
-            "teamId": 2685,
-            "school": "Wartburg",
-            "conference": "American Rivers",
+            "teamId": 489128,
+            "school": "Central Sarkport",
+            "conference": "Pellmont Athletic",
             "firstPlaceVotes": 0,
-            "points": 810
+            "points": 870
           },
           {
             "rank": 12,
-            "teamId": 2802,
-            "school": "Bethel (MN)",
-            "conference": "Minnesota",
+            "teamId": 871122,
+            "school": "Kellburg Polytechnic",
+            "conference": "Vanefield Athletic",
             "firstPlaceVotes": 0,
-            "points": 731
+            "points": 785
           },
           {
             "rank": 13,
-            "teamId": 2723,
-            "school": "Wisconsin River Falls",
-            "conference": "Wisconsin",
+            "teamId": 886722,
+            "school": "Selville Tech",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 662
+            "points": 711
           },
           {
             "rank": 14,
-            "teamId": 83,
-            "school": "DePauw",
-            "conference": "North Coast",
+            "teamId": 470455,
+            "school": "Lundridge Polytechnic",
+            "conference": "Birkmere Athletic",
             "firstPlaceVotes": 0,
-            "points": 651
+            "points": 699
           },
           {
             "rank": 15,
-            "teamId": 2812,
-            "school": "Hope",
-            "conference": "Michigan",
+            "teamId": 326767,
+            "school": "Moskridge",
+            "conference": "Amberville Plains",
             "firstPlaceVotes": 0,
-            "points": 558
+            "points": 599
           },
           {
             "rank": 16,
-            "teamId": 2745,
-            "school": "Wisconsin Whitewater",
-            "conference": "Wisconsin",
+            "teamId": 937018,
+            "school": "Tarnridge",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 536
+            "points": 575
           },
           {
             "rank": 17,
-            "teamId": 146,
-            "school": "Grove City",
-            "conference": "Presidents'",
+            "teamId": 860973,
+            "school": "Eastern Dunburg",
+            "conference": "Crestton Coast",
             "firstPlaceVotes": 0,
-            "points": 302
+            "points": 324
           },
           {
             "rank": 18,
-            "teamId": 396,
-            "school": "Wheaton (IL)",
-            "conference": "CCIW",
+            "teamId": 845494,
+            "school": "Birkwick College",
+            "conference": "Dremstead Plains",
             "firstPlaceVotes": 0,
-            "points": 270
+            "points": 290
           },
           {
             "rank": 19,
-            "teamId": 386,
-            "school": "Trinity (TX)",
-            "conference": "Southern Athletic",
+            "teamId": 559746,
+            "school": "Vaneburg Christian",
+            "conference": "Thornridge Valley",
             "firstPlaceVotes": 0,
-            "points": 249
+            "points": 267
           },
           {
             "rank": 20,
-            "teamId": 2102,
-            "school": "Carnegie Mellon",
-            "conference": "Presidents'",
+            "teamId": 224191,
+            "school": "Moskburg",
+            "conference": "Crestton Coast",
             "firstPlaceVotes": 0,
-            "points": 248
+            "points": 266
           },
           {
             "rank": 21,
-            "teamId": 271,
-            "school": "Wisconsin Oshkosh",
-            "conference": "Wisconsin",
+            "teamId": 455596,
+            "school": "Northern Vaneton",
+            "conference": "Prestport Athletic",
             "firstPlaceVotes": 0,
-            "points": 230
+            "points": 247
           },
           {
             "rank": 22,
-            "teamId": 2757,
-            "school": "Berry",
-            "conference": "Southern Athletic",
+            "teamId": 157481,
+            "school": "Southern Dremdale",
+            "conference": "Thornridge Valley",
             "firstPlaceVotes": 0,
-            "points": 205
+            "points": 220
           },
           {
             "rank": 23,
-            "teamId": 2302,
-            "school": "John Carroll",
-            "conference": "Ohio",
+            "teamId": 602251,
+            "school": "Dremmere State",
+            "conference": "Dornford Collegiate",
             "firstPlaceVotes": 0,
-            "points": 155
+            "points": 166
           },
           {
             "rank": 24,
-            "teamId": 2782,
-            "school": "SUNY Cortland",
-            "conference": "Empire 8",
+            "teamId": 677110,
+            "school": "Bexlport State",
+            "conference": "Murrville Valley",
             "firstPlaceVotes": 0,
-            "points": 154
+            "points": 165
           },
           {
             "rank": 25,
-            "teamId": 2964,
-            "school": "Central College",
-            "conference": "American Rivers",
+            "teamId": 108513,
+            "school": "Eastern Yarrdale",
+            "conference": "Pellmont Athletic",
             "firstPlaceVotes": 0,
-            "points": 128
+            "points": 137
           }
         ]
       }

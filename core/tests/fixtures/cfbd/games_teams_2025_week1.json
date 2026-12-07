@@ -1,13 +1,13 @@
 [
   {
-    "id": 401767620,
+    "id": 828076819,
     "teams": [
       {
-        "teamId": 2181,
-        "team": "Drake",
-        "conference": "Pioneer",
+        "teamId": 813383,
+        "team": "Garrbury College",
+        "conference": "Prestmere Collegiate",
         "homeAway": "home",
-        "points": 41,
+        "points": 46,
         "stats": [
           {
             "category": "rushingTDs",
@@ -15,7 +15,7 @@
           },
           {
             "category": "puntReturnYards",
-            "stat": "29"
+            "stat": "26"
           },
           {
             "category": "puntReturnTDs",
@@ -31,7 +31,7 @@
           },
           {
             "category": "kickReturnYards",
-            "stat": "10"
+            "stat": "8"
           },
           {
             "category": "kickReturnTDs",
@@ -43,7 +43,7 @@
           },
           {
             "category": "kickingPoints",
-            "stat": "11"
+            "stat": "9"
           },
           {
             "category": "interceptionYards",
@@ -67,7 +67,7 @@
           },
           {
             "category": "possessionTime",
-            "stat": "35:33"
+            "stat": "32:00"
           },
           {
             "category": "interceptions",
@@ -83,35 +83,35 @@
           },
           {
             "category": "totalPenaltiesYards",
-            "stat": "5-45"
+            "stat": "5-41"
           },
           {
             "category": "yardsPerRushAttempt",
-            "stat": "4.2"
+            "stat": "3.7"
           },
           {
             "category": "rushingAttempts",
-            "stat": "48"
+            "stat": "44"
           },
           {
             "category": "rushingYards",
-            "stat": "201"
+            "stat": "170"
           },
           {
             "category": "yardsPerPass",
-            "stat": "13.2"
+            "stat": "11.7"
           },
           {
             "category": "completionAttempts",
-            "stat": "16-21"
+            "stat": "14-19"
           },
           {
             "category": "netPassingYards",
-            "stat": "278"
+            "stat": "246"
           },
           {
             "category": "totalYards",
-            "stat": "479"
+            "stat": "416"
           },
           {
             "category": "fourthDownEff",
@@ -119,20 +119,20 @@
           },
           {
             "category": "thirdDownEff",
-            "stat": "10-16"
+            "stat": "9-14"
           },
           {
             "category": "firstDowns",
-            "stat": "25"
+            "stat": "22"
           }
         ]
       },
       {
-        "teamId": 389,
-        "team": "Upper Iowa",
-        "conference": "Great Lakes",
+        "teamId": 757684,
+        "team": "Wickdale Christian",
+        "conference": "Yellville Valley",
         "homeAway": "away",
-        "points": 7,
+        "points": 9,
         "stats": [
           {
             "category": "rushingTDs",
@@ -156,7 +156,7 @@
           },
           {
             "category": "kickReturnYards",
-            "stat": "108"
+            "stat": "98"
           },
           {
             "category": "kickReturnTDs",
@@ -192,7 +192,7 @@
           },
           {
             "category": "possessionTime",
-            "stat": "24:27"
+            "stat": "22:24"
           },
           {
             "category": "interceptions",
@@ -208,11 +208,11 @@
           },
           {
             "category": "totalPenaltiesYards",
-            "stat": "5-45"
+            "stat": "5-42"
           },
           {
             "category": "yardsPerRushAttempt",
-            "stat": "1.1"
+            "stat": "1.0"
           },
           {
             "category": "rushingAttempts",
@@ -220,23 +220,23 @@
           },
           {
             "category": "rushingYards",
-            "stat": "18"
+            "stat": "16"
           },
           {
             "category": "yardsPerPass",
-            "stat": "6.7"
+            "stat": "6.4"
           },
           {
             "category": "completionAttempts",
-            "stat": "18-30"
+            "stat": "17-28"
           },
           {
             "category": "netPassingYards",
-            "stat": "201"
+            "stat": "192"
           },
           {
             "category": "totalYards",
-            "stat": "219"
+            "stat": "208"
           },
           {
             "category": "fourthDownEff",
@@ -244,25 +244,25 @@
           },
           {
             "category": "thirdDownEff",
-            "stat": "4-11"
+            "stat": "4-10"
           },
           {
             "category": "firstDowns",
-            "stat": "12"
+            "stat": "11"
           }
         ]
       }
     ]
   },
   {
-    "id": 401767547,
+    "id": 861002351,
     "teams": [
       {
-        "teamId": 79,
-        "team": "Southern Illinois",
-        "conference": "MVFC",
+        "teamId": 299325,
+        "team": "Ashport Polytechnic",
+        "conference": "Vellburg Valley",
         "homeAway": "home",
-        "points": 49,
+        "points": 51,
         "stats": [
           {
             "category": "rushingTDs",
@@ -270,7 +270,7 @@
           },
           {
             "category": "puntReturnYards",
-            "stat": "27"
+            "stat": "25"
           },
           {
             "category": "puntReturnTDs",
@@ -286,7 +286,7 @@
           },
           {
             "category": "kickReturnYards",
-            "stat": "73"
+            "stat": "64"
           },
           {
             "category": "kickReturnTDs",
@@ -298,11 +298,11 @@
           },
           {
             "category": "kickingPoints",
-            "stat": "7"
+            "stat": "6"
           },
           {
             "category": "interceptionYards",
-            "stat": "41"
+            "stat": "37"
           },
           {
             "category": "interceptionTDs",
@@ -322,7 +322,7 @@
           },
           {
             "category": "possessionTime",
-            "stat": "26:48"
+            "stat": "24:14"
           },
           {
             "category": "interceptions",
@@ -338,35 +338,35 @@
           },
           {
             "category": "totalPenaltiesYards",
-            "stat": "6-60"
+            "stat": "5-52"
           },
           {
             "category": "yardsPerRushAttempt",
-            "stat": "4.2"
+            "stat": "3.9"
           },
           {
             "category": "rushingAttempts",
-            "stat": "35"
+            "stat": "31"
           },
           {
             "category": "rushingYards",
-            "stat": "148"
+            "stat": "128"
           },
           {
             "category": "yardsPerPass",
-            "stat": "8.2"
+            "stat": "7.2"
           },
           {
             "category": "completionAttempts",
-            "stat": "19-29"
+            "stat": "17-26"
           },
           {
             "category": "netPassingYards",
-            "stat": "238"
+            "stat": "210"
           },
           {
             "category": "totalYards",
-            "stat": "386"
+            "stat": "338"
           },
           {
             "category": "fourthDownEff",
@@ -374,20 +374,20 @@
           },
           {
             "category": "thirdDownEff",
-            "stat": "5-11"
+            "stat": "4-9"
           },
           {
             "category": "firstDowns",
-            "stat": "24"
+            "stat": "21"
           }
         ]
       },
       {
-        "teamId": 2646,
-        "team": "Thomas More",
-        "conference": "Great Midwest Athletic",
+        "teamId": 747747,
+        "team": "Eastern Crestfield",
+        "conference": "Garrford Plains",
         "homeAway": "away",
-        "points": 3,
+        "points": 8,
         "stats": [
           {
             "category": "rushingTDs",
@@ -411,7 +411,7 @@
           },
           {
             "category": "kickReturnYards",
-            "stat": "86"
+            "stat": "89"
           },
           {
             "category": "kickReturnTDs",
@@ -435,7 +435,7 @@
           },
           {
             "category": "possessionTime",
-            "stat": "33:12"
+            "stat": "32:50"
           },
           {
             "category": "interceptions",
@@ -455,31 +455,31 @@
           },
           {
             "category": "yardsPerRushAttempt",
-            "stat": "1.9"
+            "stat": "2.0"
           },
           {
             "category": "rushingAttempts",
-            "stat": "32"
+            "stat": "33"
           },
           {
             "category": "rushingYards",
-            "stat": "60"
+            "stat": "63"
           },
           {
             "category": "yardsPerPass",
-            "stat": "4.5"
+            "stat": "4.4"
           },
           {
             "category": "completionAttempts",
-            "stat": "18-29"
+            "stat": "19-30"
           },
           {
             "category": "netPassingYards",
-            "stat": "131"
+            "stat": "138"
           },
           {
             "category": "totalYards",
-            "stat": "191"
+            "stat": "201"
           },
           {
             "category": "fourthDownEff",
@@ -487,7 +487,7 @@
           },
           {
             "category": "thirdDownEff",
-            "stat": "2-13"
+            "stat": "2-14"
           },
           {
             "category": "firstDowns",
@@ -498,14 +498,14 @@
     ]
   },
   {
-    "id": 401767526,
+    "id": 857357759,
     "teams": [
       {
-        "teamId": 292,
-        "team": "UT Rio Grande Valley",
-        "conference": "Southland",
+        "teamId": 999382,
+        "team": "Northern Harlport",
+        "conference": "Ulmport Coast",
         "homeAway": "home",
-        "points": 66,
+        "points": 69,
         "stats": [
           {
             "category": "rushingTDs",
@@ -553,7 +553,7 @@
           },
           {
             "category": "possessionTime",
-            "stat": "30:37"
+            "stat": "29:56"
           },
           {
             "category": "interceptions",
@@ -569,35 +569,35 @@
           },
           {
             "category": "totalPenaltiesYards",
-            "stat": "8-71"
+            "stat": "8-70"
           },
           {
             "category": "yardsPerRushAttempt",
-            "stat": "6.7"
+            "stat": "6.3"
           },
           {
             "category": "rushingAttempts",
-            "stat": "35"
+            "stat": "33"
           },
           {
             "category": "rushingYards",
-            "stat": "236"
+            "stat": "228"
           },
           {
             "category": "yardsPerPass",
-            "stat": "16.2"
+            "stat": "15.1"
           },
           {
             "category": "completionAttempts",
-            "stat": "26-27"
+            "stat": "25-26"
           },
           {
             "category": "netPassingYards",
-            "stat": "438"
+            "stat": "400"
           },
           {
             "category": "totalYards",
-            "stat": "674"
+            "stat": "628"
           },
           {
             "category": "fourthDownEff",
@@ -609,16 +609,16 @@
           },
           {
             "category": "firstDowns",
-            "stat": "29"
+            "stat": "27"
           }
         ]
       },
       {
-        "teamId": 2834,
-        "team": "Sul Ross State",
-        "conference": "Lone Star",
+        "teamId": 636626,
+        "team": "Garrford State",
+        "conference": "Sarkwick Plains",
         "homeAway": "away",
-        "points": 0,
+        "points": 7,
         "stats": [
           {
             "category": "rushingTDs",
@@ -630,7 +630,7 @@
           },
           {
             "category": "kickReturnYards",
-            "stat": "128"
+            "stat": "108"
           },
           {
             "category": "kickReturnTDs",
@@ -638,7 +638,7 @@
           },
           {
             "category": "kickReturns",
-            "stat": "7"
+            "stat": "6"
           },
           {
             "category": "fumblesRecovered",
@@ -650,7 +650,7 @@
           },
           {
             "category": "possessionTime",
-            "stat": "29:23"
+            "stat": "24:11"
           },
           {
             "category": "interceptions",
@@ -666,35 +666,35 @@
           },
           {
             "category": "totalPenaltiesYards",
-            "stat": "12-70"
+            "stat": "10-60"
           },
           {
             "category": "yardsPerRushAttempt",
-            "stat": "1.1"
+            "stat": "1.0"
           },
           {
             "category": "rushingAttempts",
-            "stat": "31"
+            "stat": "27"
           },
           {
             "category": "rushingYards",
-            "stat": "33"
+            "stat": "28"
           },
           {
             "category": "yardsPerPass",
-            "stat": "2.9"
+            "stat": "2.4"
           },
           {
             "category": "completionAttempts",
-            "stat": "10-14"
+            "stat": "8-12"
           },
           {
             "category": "netPassingYards",
-            "stat": "41"
+            "stat": "34"
           },
           {
             "category": "totalYards",
-            "stat": "74"
+            "stat": "62"
           },
           {
             "category": "fourthDownEff",
@@ -702,11 +702,11 @@
           },
           {
             "category": "thirdDownEff",
-            "stat": "2-12"
+            "stat": "2-10"
           },
           {
             "category": "firstDowns",
-            "stat": "6"
+            "stat": "5"
           }
         ]
       }
