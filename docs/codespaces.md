@@ -61,7 +61,8 @@ The worker and scheduler can wait until your first sync. For frontend work,
 add a fourth terminal with `npmw`.
 
 Open the Ports tab, then port 8000, then Open in Browser. Forwarded ports
-are private to your GitHub login, which is what you want.
+are private to your GitHub login, which is what you want. If the page shows
+`401 Unauthorized`, see [Troubleshooting](#8-troubleshooting).
 
 ## 4. First admin
 
@@ -148,3 +149,34 @@ This deletes every synced season, every account and the raw response archive
 Redis holds only the cache and login throttles; `redis-cli -h redis flushall`
 clears it. The keys in `/workspace/.data` survive, so a CFBD key re-entered in
 the admin stays decryptable. Delete the codespace for a clean slate.
+
+## 8. Troubleshooting
+
+### `401 Unauthorized` at `https://<name>-8000.app.github.dev`
+
+This comes from GitHub's port forwarding, not from the app. Private ports
+need a GitHub login cookie for `*.app.github.dev`. A browser that blocks that
+cookie (Firefox with Enhanced Tracking Protection, strict cookie settings, a
+different GitHub account, or a pasted link opened in a new profile) is
+rejected before the request reaches Django. Pick one fix:
+
+1. **Make the port public.** In the Ports tab, right-click port 8000, choose
+   Port Visibility, then Public. Or from a Codespace terminal:
+
+   ```sh
+   gh codespace ports visibility 8000:public -c "$CODESPACE_NAME"
+   ```
+
+   Anyone with the URL can then reach your dev app, so use this only while
+   testing, and set it back with `8000:private` (Codespaces also resets it
+   when the codespace restarts). Do not leave a codespace with real CFBD keys
+   or accounts public.
+2. **Keep it private and open it from the Ports tab.** Click the globe icon
+   on the port 8000 row. This sets the login cookie for you. If Firefox still
+   returns 401, allow cookies for `*.app.github.dev` (the shield icon in the
+   address bar, then turn off Enhanced Tracking Protection for the site) and
+   reload.
+
+Also check that you are signed in to GitHub in that browser as the account
+that owns the codespace. If you were already in the page when the codespace
+restarted, reload it from the Ports tab.
