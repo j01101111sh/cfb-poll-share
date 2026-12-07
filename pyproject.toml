@@ -24,6 +24,7 @@ dev = [
     "django-coverage-plugin>=3.2.2",
     "django-types>=0.24.0",
     "factory-boy>=3.3.3",
+    "honcho>=2.0.0",
     "hypothesis>=6.170.28",
     "pre-commit>=4.7.0",
     "pytest>=9.2.0",
