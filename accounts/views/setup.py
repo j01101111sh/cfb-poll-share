@@ -22,7 +22,9 @@ from accounts.services.rate_limit import FailureLimit
 
 logger = logging.getLogger(__name__)
 
-WRONG_CODE_MESSAGE = "That setup token is not right. Copy it from the container log."
+WRONG_CODE_MESSAGE = (
+    "That setup token is not right. Copy it from the web server's log output."
+)
 TOO_MANY_ATTEMPTS = "Too many failed attempts. Wait a few minutes and try again."
 
 

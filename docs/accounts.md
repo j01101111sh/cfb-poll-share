@@ -19,8 +19,10 @@ A fresh install has exactly one way to claim the first admin. The startup hook
    hook warns and uses step 3.
 3. Otherwise it creates a `SetupToken` (`secrets.token_urlsafe(32)`) and
    writes it, with the `/setup/` URL, **straight to stderr**. It does not use
-   `logging`, because the redaction filter would mask it. Find it with
-   `docker compose logs web`.
+   `logging`, because the redaction filter would mask it. Find it in the web server's log
+   output: `docker compose logs web` under Docker, or the terminal running
+   the web server in a dev container or Codespace (there is no `docker` CLI
+   there).
 
 While no admin exists, every page except `/setup/` (and the health probes and
 static files, which are answered earlier) redirects to `/setup/`. The page asks
