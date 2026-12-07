@@ -128,6 +128,14 @@ Both boards have a "Columns" panel (`stats/services/column_picker.py`).
   category drops it, because the stats differ. "Default columns" clears it.
 - **Bad values:** unknown keys are ignored, and a list with no valid key is the
   default.
+- **Order (E14-04):** `cols` order is the display order. Under the checkboxes the
+  panel lists the columns after the sort stat, each with "Move left" and "Move
+  right" links (plain links to the same board with `cols` swapped, 44 px
+  targets, so they work with touch, mouse, keyboard and no JavaScript). The sort
+  stat always leads and has no controls; sorting and ranks do not change. Once
+  customised, the checkboxes list the shown stats first in order, so "Apply
+  columns" keeps the order. A saved default stores the same ordered list; an
+  older default simply keeps the order it was saved in. There is no drag handle.
 
 ## Saved default columns (E6-09)
 

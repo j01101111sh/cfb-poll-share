@@ -5,10 +5,11 @@ from django.http import QueryDict
 from django.test import Client
 
 from core.tests.support.layout import squash
-from stats.models import StatEntity
+from stats.models import StatDefinition, StatEntity
 from stats.services.column_picker import (
     DEFAULT_COLUMNS,
     MAX_COLUMNS,
+    build_picker,
     choose_columns,
     parse_columns,
 )
@@ -157,3 +158,83 @@ class TestPage:
         assert response.status_code == 200
         assert "Columns (custom)" in html
         assert f'value="{keys[3]}"' in html
+
+
+def _defs(keys: list[str]) -> dict[str, StatDefinition]:
+    """Return unsaved definitions labelled by key, enough for the picker."""
+    return {k: StatDefinition(key=k, label=k.upper()) for k in keys}
+
+
+def test_order_links_swap_neighbours_and_skip_the_sort_stat() -> None:
+    """The sort stat has no controls; the ends lack the outward link."""
+    picker = build_picker(
+        {},
+        _defs(AVAILABLE),
+        AVAILABLE,
+        ["a", "d", "c", "b"],
+        customised=True,
+        reset_href="?",
+        order_href=lambda cols: f"?cols={cols}",
+    )
+    assert [i.key for i in picker.order] == ["d", "c", "b"]
+    first, middle, last = picker.order
+    assert first.left_href is None
+    assert first.right_href == "?cols=c,d,b"
+    assert middle.left_href == "?cols=c,d,b"
+    assert middle.right_href == "?cols=d,b,c"
+    assert last.right_href is None
+
+
+def test_no_order_controls_for_a_single_movable_column() -> None:
+    """One column after the sort stat has nothing to swap with."""
+    picker = build_picker(
+        {},
+        _defs(AVAILABLE),
+        AVAILABLE,
+        ["a", "b"],
+        customised=True,
+        reset_href="?",
+        order_href=lambda cols: cols,
+    )
+    assert picker.order == ()
+
+
+def test_customised_checkboxes_list_shown_stats_first_in_order() -> None:
+    """Applying the checkboxes keeps the chosen order."""
+    picker = build_picker(
+        {},
+        _defs(AVAILABLE),
+        AVAILABLE,
+        ["a", "e", "c"],
+        customised=True,
+        reset_href="?",
+    )
+    assert [c.key for c in picker.choices][:3] == ["a", "e", "c"]
+
+
+def test_saved_default_order_and_old_default_without_order() -> None:
+    """Saved keys keep their order; an old default is just a list in its own order."""
+    assert choose_columns("c,a,b", AVAILABLE, "d")[0] == ["d", "c", "a", "b"]
+    assert choose_columns("a,b", AVAILABLE, "c")[0] == ["c", "a", "b"]
+
+
+@pytest.mark.django_db
+@pytest.mark.usefixtures("recorded_manifest")
+def test_page_renders_move_links_and_url_order_is_used(client: Client) -> None:
+    """The panel shows move links; the URL order drives the table order."""
+    keys = TABS[3].headline
+    TestPage()._data()  # reuse the fixture builder
+    response = client.get(
+        "/leaderboards/",
+        {"category": "efficiency", "cols": f"{keys[3]},{keys[2]}"},
+    )
+    html = squash(response.content.decode())
+    assert f'aria-label="Move Label {keys[2]} left"' in html
+    assert f'aria-label="Move Label {keys[3]} right"' in html
+    assert f'aria-label="Move Label {keys[3]} left"' not in html
+    board = build_team_leaderboard(
+        {"category": "efficiency", "cols": f"{keys[3]},{keys[2]}"}
+    )
+    assert board.table is not None
+    labels = [c.label for c in board.table.primary_columns]
+    assert labels[2:] == [keys[0][-5:], keys[3][-5:], keys[2][-5:]]

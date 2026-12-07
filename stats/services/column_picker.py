@@ -6,7 +6,7 @@ wholly invalid ``cols`` means the category's default columns. The sort stat is
 always shown, first. Stats not chosen stay in each row's drawer.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 from stats.models import StatDefinition
@@ -26,6 +26,20 @@ class ColumnChoice:
     key: str
     label: str
     checked: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class OrderItem:
+    """One reorderable column and the links that move it one place.
+
+    A link is None when the column cannot move that way (first or last).
+    "Left" is towards the sort stat, which always leads and never moves.
+    """
+
+    key: str
+    label: str
+    left_href: str | None
+    right_href: str | None
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -85,6 +99,7 @@ class ColumnPicker:
     customised: bool
     max_columns: int = MAX_COLUMNS
     save: SavePanel | None = None
+    order: tuple[OrderItem, ...] = ()
 
 
 def parse_columns(raw: str | None) -> list[str]:
@@ -127,20 +142,61 @@ def build_picker(
     customised: bool,
     reset_href: str,
     save: SavePanel | None = None,
+    order_href: Callable[[str], str] | None = None,
 ) -> ColumnPicker:
-    """Return the picker for a category with ``shown`` as the current columns."""
+    """Return the picker for a category with ``shown`` as the current columns.
+
+    ``order_href`` turns a ``cols`` value into a link, which gives each column
+    after the sort stat plain "move left/right" links (they work without
+    JavaScript). The checkboxes list the shown stats first, in order, once the
+    columns are customised, so applying them keeps the order.
+    """
     carried = tuple(
         (key, value)
         for key, value in params.items()
         if value and key not in _NOT_CARRIED
     )
+    listed = (
+        [*shown, *(k for k in available if k not in shown)] if customised else available
+    )
     return ColumnPicker(
         choices=tuple(
             ColumnChoice(key=key, label=definitions[key].label, checked=key in shown)
-            for key in available
+            for key in listed
         ),
+        order=_order_items(definitions, shown, order_href),
         hidden=carried,
         reset_href=reset_href,
         customised=customised,
         save=save,
+    )
+
+
+def _order_items(
+    definitions: Mapping[str, StatDefinition],
+    shown: Sequence[str],
+    order_href: Callable[[str], str] | None,
+) -> tuple[OrderItem, ...]:
+    """Return the movable columns (everything after the sort stat) with links."""
+    movable = list(shown[1:])
+    if order_href is None or len(movable) < 2:
+        return ()
+
+    def moved(index: int, step: int) -> str | None:
+        """Link to the order with the column at ``index`` swapped ``step`` places."""
+        target = index + step
+        if not 0 <= target < len(movable):
+            return None
+        swapped = list(movable)
+        swapped[index], swapped[target] = swapped[target], swapped[index]
+        return order_href(",".join(swapped))
+
+    return tuple(
+        OrderItem(
+            key=key,
+            label=definitions[key].label,
+            left_href=moved(i, -1),
+            right_href=moved(i, 1),
+        )
+        for i, key in enumerate(movable)
     )
