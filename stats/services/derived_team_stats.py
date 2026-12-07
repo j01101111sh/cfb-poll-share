@@ -127,6 +127,94 @@ EXPRESSIONS: dict[str, Expr] = {
     ),
 }
 
+# Net stats: the side of an offense/defense pair that is better when higher,
+# minus the other side. ``(name, better, worse)``. For most pairs that is the
+# offense minus what the defense allows; for stuff rate and havoc the defense
+# side is the "better when higher" one, so those read "created minus suffered".
+# Total PPA, play and drive counts are volumes, not efficiencies, so they have
+# no net version. Third-down rate has no defensive counterpart.
+NET_PAIRS: tuple[tuple[str, str, str], ...] = (
+    ("ppa", "team.off_ppa", "team.def_ppa"),
+    ("success_rate", "team.off_success_rate", "team.def_success_rate"),
+    ("explosiveness", "team.off_explosiveness", "team.def_explosiveness"),
+    ("power_success", "team.off_power_success", "team.def_power_success"),
+    ("stuff_rate", "team.def_stuff_rate", "team.off_stuff_rate"),
+    ("line_yards", "team.off_line_yards", "team.def_line_yards"),
+    (
+        "second_level_yards",
+        "team.off_second_level_yards",
+        "team.def_second_level_yards",
+    ),
+    ("open_field_yards", "team.off_open_field_yards", "team.def_open_field_yards"),
+    (
+        "points_per_opportunity",
+        "team.off_points_per_opportunity",
+        "team.def_points_per_opportunity",
+    ),
+    (
+        "avg_field_position",
+        "team.off_avg_field_position",
+        "team.def_avg_field_position",
+    ),
+    (
+        "standard_downs_ppa",
+        "team.off_standard_downs_ppa",
+        "team.def_standard_downs_ppa",
+    ),
+    (
+        "standard_downs_success_rate",
+        "team.off_standard_downs_success_rate",
+        "team.def_standard_downs_success_rate",
+    ),
+    ("passing_downs_ppa", "team.off_passing_downs_ppa", "team.def_passing_downs_ppa"),
+    (
+        "passing_downs_success_rate",
+        "team.off_passing_downs_success_rate",
+        "team.def_passing_downs_success_rate",
+    ),
+    ("rushing_ppa", "team.off_rushing_ppa", "team.def_rushing_ppa"),
+    (
+        "rushing_success_rate",
+        "team.off_rushing_success_rate",
+        "team.def_rushing_success_rate",
+    ),
+    (
+        "rushing_explosiveness",
+        "team.off_rushing_explosiveness",
+        "team.def_rushing_explosiveness",
+    ),
+    ("passing_ppa", "team.off_passing_ppa", "team.def_passing_ppa"),
+    (
+        "passing_success_rate",
+        "team.off_passing_success_rate",
+        "team.def_passing_success_rate",
+    ),
+    (
+        "passing_explosiveness",
+        "team.off_passing_explosiveness",
+        "team.def_passing_explosiveness",
+    ),
+    ("havoc_total", "team.def_havoc_total", "team.off_havoc_total"),
+    ("havoc_front_seven", "team.def_havoc_front_seven", "team.off_havoc_front_seven"),
+    ("havoc_db", "team.def_havoc_db", "team.off_havoc_db"),
+    ("yards_per_play", "team.yards_per_play", "team.yards_per_play_allowed"),
+)
+
+
+def _operand(key: str) -> Expr:
+    """Return the expression for ``key``: its own formula if derived, else a read."""
+    return EXPRESSIONS.get(key) or Stored(key)
+
+
+# Every net value is higher-is-better. A missing input on either side makes it
+# missing (never zero), by the same rule as every other derived stat.
+EXPRESSIONS.update(
+    {
+        f"team.net_{name}": Diff(_operand(better), _operand(worse))
+        for name, better, worse in NET_PAIRS
+    }
+)
+
 CALCULATIONS: dict[str, Callable[[Values], float | None]] = {
     key: partial(evaluate, expr) for key, expr in EXPRESSIONS.items()
 }

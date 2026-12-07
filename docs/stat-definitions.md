@@ -33,6 +33,26 @@ The CFBD field names were taken from the API documentation and the generated
 client, not from live responses (the host is blocked here). E5-07 and E5-09
 must confirm each against a recorded fixture and correct the file if needed.
 
+## Net stats
+
+A net stat is the better side of an offense/defense pair minus the other side,
+for example `team.net_success_rate` = success rate − success rate allowed. Each
+is derived (computed in SQL from the two stored inputs, never stored), always
+higher-is-better, and null when either input is missing. They are defined by
+`NET_PAIRS` in `stats/services/derived_team_stats.py`, which the audit test
+checks against the definitions file.
+
+For stuff rate and havoc the defense side is the better-when-higher one, so
+those read "created minus suffered" (defensive havoc rate − havoc rate the
+offense allows). Net yards per play is yards per play − yards per play allowed.
+
+Not given a net version, on purpose: total PPA, play and drive counts (volumes,
+not efficiencies); per-game yards and points (volume; scoring margin already
+exists); third-down rate (no defensive counterpart is synced). The label is the
+only description, so each says what it nets ("Net success rate"). They sit on
+the leaderboard column picker beside their source stats (Efficiency and Defense
+tabs).
+
 ## Seeding
 
 `seed_stat_definitions` upserts by `key`, writes only rows that differ, and
