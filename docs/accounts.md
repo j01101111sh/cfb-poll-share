@@ -24,6 +24,15 @@ A fresh install has exactly one way to claim the first admin. The startup hook
    the web server in a dev container or Codespace (there is no `docker` CLI
    there).
 
+   The token is also saved to `DATA_DIR/setup_token` (`/data/setup_token` in
+   the container, `/workspace/.data/setup_token` in the dev container) and the
+   banner prints that path, so you can `cat` it instead of hunting the log.
+   The file is created mode 0600 (private from the first byte, then renamed
+   into place), is replaced on each start, and is deleted as soon as an admin
+   exists. It is covered by `.gitignore` even if `DATA_DIR` is inside the
+   checkout. It is best-effort: an unwritable `DATA_DIR` logs a warning and the
+   console banner still works. Set `SETUP_TOKEN_FILE=false` to turn it off.
+
 While no admin exists, every page except `/setup/` (and the health probes and
 static files, which are answered earlier) redirects to `/setup/`. The page asks
 for the token, a username and a password, compares the token in constant time
@@ -34,7 +43,9 @@ count against the same per-IP limit as failed sign-ins. Once an admin exists,
 
 The token is stored as written, not hashed, so that the web, worker and
 scheduler containers all print the same value and a restart does not void the
-one you copied. It is deleted the moment an admin exists. Remove
+one you copied. It is deleted, with its file, the moment an admin exists.
+The file adds no new exposure: anyone who can read it can already read the
+database row, and `secret_key` sits beside it with the same mode. Remove
 `ADMIN_PASSWORD` from the environment after the first start.
 
 ## Rate limiting
