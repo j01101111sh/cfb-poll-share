@@ -39,94 +39,119 @@ cannot pile data onto a database you care about.
 - For a clean start, run `cfbresetdb` and then `cfbseed` (see
   [`codespaces.md`](codespaces.md), section 7).
 
-## 3. A full snapshot
+## 3. Full data: one snapshot per season
 
 A **snapshot** is a folder, `.zip` or `.tar.gz` holding
 `recorded_manifest.json` (each file name mapped to the `endpoint` and `params`
-that produced it) and one JSON body per request. You build one from a real
-sync, once, then reuse it in every codespace.
+that produced it) and one JSON body per request. You build them from a real
+sync, once, then reuse them in every codespace. Keep **one snapshot per
+season**: past seasons never change, so only the current season is ever
+re-exported.
 
-1. In a database that has a real sync, for example your first codespace after
-   adding your CFBD key (see [`codespaces.md`](codespaces.md), section 5), run
-   the sync for the season you want. Every response is archived as it arrives.
-2. Export it:
-
-   ```sh
-   uv run python manage.py export_cfbd_snapshot --season 2025 --output snapshot.tar.gz
-   ```
-
-   This keeps the newest archived response per request, for that season plus
-   season-less requests such as `/conferences`. It makes no CFBD calls.
-3. Seed any empty database from it:
+1. In a database that has real syncs, for example your first codespace after
+   adding your CFBD key, load the seasons you want. Use
+   `cfbd_backfill --seasons 2021-2025` for the past ones (see
+   [`backfill.md`](backfill.md), which estimates the calls first) and a normal
+   sync for the current season. Every response is archived as it arrives.
+2. Export one archive per season (no CFBD calls):
 
    ```sh
-   cfbseed --from ./snapshot.tar.gz
+   uv run python manage.py export_cfbd_snapshot \
+     --season 2021 --season 2022 --season 2023 --season 2024 --season 2025 \
+     --season 2026 --output snapshots/
    ```
 
-A request the snapshot does not hold is skipped and counted, so a partial
-snapshot still seeds what it has. Add `--season N` if the manifest names no
-season.
+   This writes `snapshots/cfbd-2021.tar.gz` through `cfbd-2026.tar.gz`, the
+   names `--release` looks for. Each keeps the newest archived response per
+   request for that season, plus season-less requests such as `/conferences`.
+   With a single `--season`, `--output` may also be one `.tar.gz` file.
+3. Seed any empty database from them. Several `--from` sources replay oldest
+   season first, so the newest season's team names and logos win:
 
-Do not commit the snapshot to this repository: it is large. Do not host it
-publicly without reading CollegeFootballData's terms for redistributing their
-data.
+   ```sh
+   cfbseed --from snapshots/cfbd-2024.tar.gz --from snapshots/cfbd-2025.tar.gz
+   ```
 
-## 4. Hosting it privately and seeding from the URL
+A request a snapshot does not hold is skipped and counted, so a partial
+snapshot still seeds what it has. `--season N` is only for a single `--from`
+whose manifest names no season.
 
-This keeps the snapshot out of the repo and lets every new codespace fetch it
-with a secret. The example uses a release asset in a private GitHub repository.
-Nothing in the app is tied to GitHub: any https URL that accepts a bearer token
-works.
+## 4. Hosting the snapshots privately
 
-1. **Create a private repository** to hold snapshots, for example
+CFBD's [terms](https://collegefootballdata.com/terms) allow you to cache their
+data privately but prohibit publishing it as a standalone dataset or bulk
+download. So host the snapshots **only** in a private repository that only you
+can read. Never make that repository public, never share the token, and do not
+give other people access: each developer builds their own snapshots from their
+own CFBD key.
+
+The example uses one release in a private GitHub repository. Nothing in the
+app is tied to GitHub for `--from`: any https URL that accepts a bearer token
+works. `--release` uses the GitHub API.
+
+1. **Create a private repository** for the snapshots, for example
    `<you>/cfb-snapshots`.
-2. **Upload the snapshot as a release asset** (from the machine that has
-   `snapshot.tar.gz`):
+2. **Upload every season as an asset of one release:**
 
    ```sh
-   gh release create snapshot-2025 snapshot.tar.gz --repo <you>/cfb-snapshots \
-     --title "2025 snapshot" --notes "Exported with export_cfbd_snapshot"
+   gh release create snapshot --repo <you>/cfb-snapshots \
+     --title "CFBD snapshots" --notes "Exported with export_cfbd_snapshot" \
+     snapshots/cfbd-*.tar.gz
    ```
-
-   To refresh it later, delete the asset and upload a new one:
-   `gh release upload snapshot-2025 snapshot.tar.gz --clobber --repo <you>/cfb-snapshots`.
-3. **Find the asset's API URL.** A private asset is downloaded through the API,
-   by id:
-
-   ```sh
-   gh api repos/<you>/cfb-snapshots/releases/tags/snapshot-2025 --jq '.assets[0].url'
-   ```
-
-   It looks like
-   `https://api.github.com/repos/<you>/cfb-snapshots/releases/assets/123456789`.
-   Do not use the browser `github.com/.../releases/download/...` link, which
-   needs a login cookie.
-4. **Create a token that can read only that repository.** GitHub Settings,
+3. **Create a token that can read only that repository.** GitHub Settings,
    Developer settings, Fine-grained personal access tokens: select the
    snapshots repository only, with **Contents: Read-only**, and a sensible
    expiry.
-5. **Store it as a Codespaces secret.** GitHub Settings, Codespaces, Secrets,
-   New secret: name it `SNAPSHOT_TOKEN` and select `cfb-poll-share` under
-   repository access. It arrives as an environment variable in new codespaces;
-   in an existing one, rebuild or open a fresh terminal after adding it. Also
-   keep the asset URL somewhere you can paste it from; it is not secret.
-6. **Seed from it** in any codespace:
+4. **Store the release and the token as Codespaces secrets.** GitHub Settings,
+   Codespaces, Secrets, New secret, each with `cfb-poll-share` selected under
+   repository access:
+   - `DEV_SEED_RELEASE` = `<you>/cfb-snapshots@snapshot`
+   - `DEV_SEED_TOKEN` = the token
+
+   Secrets arrive as environment variables in **new** codespaces; in an
+   existing one, rebuild it or open a fresh terminal after adding them.
+5. **Seed from the release.** Every asset named `cfbd-<year>.tar.gz` is
+   fetched and replayed, oldest season first; other assets are ignored:
 
    ```sh
    cfbresetdb   # only if the database already has data
-   cfbseed --from "https://api.github.com/repos/<you>/cfb-snapshots/releases/assets/123456789" \
-     --token-env SNAPSHOT_TOKEN
+   cfbseed --release <you>/cfb-snapshots@snapshot --token-env MY_TOKEN
    ```
 
-   `--token-env` takes the **name** of the variable, never the token itself, so
-   the token does not land in your shell history. It is sent only as a bearer
-   header over https, masked in logs, and dropped if a redirect leaves the
-   original host (GitHub redirects the download to its storage host).
+   With `DEV_SEED_RELEASE` and `DEV_SEED_TOKEN` set, plain `cfbseed` does the
+   same. `--token-env` takes the **name** of a variable, never the token, so it
+   stays out of shell history. The token is sent only over https to the
+   GitHub API, masked in logs, and dropped if a redirect leaves the original
+   host (GitHub redirects downloads to its storage host).
 
-If you see `Download failed with HTTP 404`, the token cannot read the
-repository or the asset id is stale (uploading a new asset gives it a new id).
-`HTTP 401` means the token is wrong or expired. Plain `http://` URLs are
-refused, and downloads over 512 MB are cut off.
+### Automatic seeding on create
+
+A new codespace runs `seed_dev_data --if-empty` after migrating. With the two
+secrets set it seeds from the release; otherwise it seeds the committed
+sample. If the release cannot be fetched (expired token, no network) it logs a
+warning and falls back to the sample, so creating a codespace never fails
+because of seeding. A release named on the command line with `--release` does
+not fall back: it is an error.
+
+### Refreshing
+
+Past seasons do not change, so in-season you only replace the current one,
+from a database that has synced it:
+
+```sh
+uv run python manage.py export_cfbd_snapshot --season 2026 --output snapshots/cfbd-2026.tar.gz
+gh release upload snapshot snapshots/cfbd-2026.tar.gz --clobber --repo <you>/cfb-snapshots
+```
+
+When a new season starts, export it and `gh release upload` it without
+`--clobber`; the older assets stay as they are. Codespaces created afterwards
+pick it up. An existing database is not changed: `cfbresetdb` and `cfbseed`
+reload it.
+
+If you see `HTTP 404`, the token cannot read the repository or the release tag
+is wrong. `HTTP 401` means the token is wrong or expired. `The release has no
+cfbd-<season>.tar.gz assets` means the asset names do not match. Plain
+`http://` URLs are refused, and a single download over 512 MB is cut off.
 
 ## Reference
 
@@ -136,9 +161,10 @@ refused, and downloads over 512 MB are cut off.
 | `cfbseed --force` | Seed a database that already has games |
 | `cfbseed --if-empty` | Seed only when there are no games |
 | `cfbseed --season N` | Season to load; default is the snapshot's |
-| `cfbseed --from SRC` | Folder, `.zip`, `.tar.gz` or https URL |
+| `cfbseed --from SRC` | Folder, `.zip`, `.tar.gz` or https URL; repeat for several seasons |
 | `cfbseed --from URL --token-env NAME` | Bearer token read from `$NAME` |
-| `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive |
+| `cfbseed --release owner/repo@tag` | Every `cfbd-<season>.tar.gz` asset of a release, oldest first |
+| `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; repeat `--season` for a folder of per-season archives |
 
 Team logos are still downloaded from their image host during the teams sync.
 That is not a CFBD call, and a failed download is logged and ignored.

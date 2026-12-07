@@ -10,11 +10,15 @@ import pytest
 
 from stats.services.snapshot_fetch import (
     extract,
+    list_release_assets,
     open_snapshot,
     read_token,
 )
 from stats.services.snapshot_source import MANIFEST_NAME, SnapshotError, SnapshotSource
 from stats.tests.test_snapshot_source import make_snapshot
+
+# A made-up credential for tests.
+EXAMPLE_VALUE = "ghp_exampletoken0123456789"
 
 
 def _snapshot(folder: Path) -> Path:
@@ -156,3 +160,62 @@ def test_a_missing_path_is_an_error(tmp_path: Path) -> None:
         open_snapshot(str(tmp_path / "nope")),
     ):
         pass
+
+
+def _release_payload(*names: str) -> dict[str, object]:
+    """Return a GitHub release body with one asset per name."""
+    return {
+        "assets": [
+            {"name": n, "url": f"https://api.github.com/assets/{i}"}
+            for i, n in enumerate(names)
+        ]
+    }
+
+
+def test_release_assets_are_filtered_and_sorted_by_season(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Only cfbd-<year>.tar.gz assets count, oldest season first, with the token sent."""
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """Record the request and serve a release."""
+        seen.append(request)
+        return httpx.Response(
+            200,
+            json=_release_payload(
+                "cfbd-2026.tar.gz", "notes.txt", "cfbd-2021.tar.gz", "cfbd-24.tar.gz"
+            ),
+        )
+
+    assets = list_release_assets(
+        "me/snaps@snapshot-v1",
+        token=EXAMPLE_VALUE,
+        transport=httpx.MockTransport(handler),
+    )
+    assert [a.season for a in assets] == [2021, 2026]
+    assert seen[0].url.path == "/repos/me/snaps/releases/tags/snapshot-v1"
+    assert seen[0].headers["Authorization"] == "Bearer ghp_exampletoken0123456789"
+
+
+@pytest.mark.parametrize("spec", ["nope", "a/b", "a/b@", "a b/c@d"])
+def test_a_malformed_release_spec_is_refused(spec: str) -> None:
+    """The spec must look like owner/repo@tag."""
+    with pytest.raises(SnapshotError, match="owner/repo@tag"):
+        list_release_assets(spec)
+
+
+def test_a_release_with_no_snapshots_is_an_error() -> None:
+    """A release with no matching asset cannot seed anything."""
+    transport = httpx.MockTransport(
+        lambda _: httpx.Response(200, json=_release_payload("readme.md"))
+    )
+    with pytest.raises(SnapshotError, match="no cfbd-"):
+        list_release_assets("me/snaps@t", transport=transport)
+
+
+def test_a_missing_release_hints_at_the_token() -> None:
+    """A 404 on a private repo usually means a missing token."""
+    transport = httpx.MockTransport(lambda _: httpx.Response(404))
+    with pytest.raises(SnapshotError, match=r"HTTP 404.*token"):
+        list_release_assets("me/snaps@t", transport=transport)

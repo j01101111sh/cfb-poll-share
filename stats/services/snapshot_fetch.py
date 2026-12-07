@@ -8,12 +8,14 @@ registered for log redaction and never logged.
 
 import logging
 import os
+import re
 import shutil
 import tarfile
 import tempfile
 import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Final
 
@@ -45,6 +47,73 @@ def read_token(env_name: str | None) -> str | None:
         raise SnapshotError(f"Environment variable {env_name} is not set")
     register_secret(token)
     return token
+
+
+_RELEASE_RE: Final = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)@(?P<tag>[\w./-]+)$")
+_ASSET_RE: Final = re.compile(r"^cfbd-(?P<season>\d{4})\.tar\.gz$")
+_GITHUB_API: Final = "https://api.github.com"
+
+
+@dataclass(frozen=True, slots=True)
+class ReleaseAsset:
+    """One per-season snapshot attached to a GitHub release."""
+
+    season: int
+    name: str
+    # The API URL; a private asset is only downloadable through it.
+    url: str
+
+
+def list_release_assets(
+    spec: str,
+    *,
+    token: str | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> list[ReleaseAsset]:
+    """Return the ``cfbd-<season>.tar.gz`` assets of a release, oldest season first.
+
+    Args:
+        spec: ``owner/repo@tag``.
+        token: A GitHub token that can read the repository, for a private one.
+        transport: An httpx transport; tests pass a ``MockTransport``.
+
+    Raises:
+        SnapshotError: On a malformed spec, an HTTP error, or no matching asset.
+    """
+    match = _RELEASE_RE.match(spec)
+    if match is None:
+        raise SnapshotError("A release must look like owner/repo@tag")
+    headers = {"Accept": "application/vnd.github+json"}
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+    url = f"{_GITHUB_API}/repos/{match['repo']}/releases/tags/{match['tag']}"
+    try:
+        with httpx.Client(timeout=_TIMEOUT_SECONDS, transport=transport) as client:
+            response = client.get(url, headers=headers)
+    except httpx.HTTPError as error:
+        raise SnapshotError(f"Release lookup failed: {type(error).__name__}") from error
+    if response.status_code != httpx.codes.OK:
+        raise SnapshotError(
+            f"Release lookup failed with HTTP {response.status_code}"
+            + (
+                " (is the token valid?)"
+                if response.status_code in {401, 403, 404}
+                else ""
+            )
+        )
+    payload = response.json()
+    raw = payload.get("assets", []) if isinstance(payload, dict) else []
+    assets = [
+        ReleaseAsset(int(found["season"]), item["name"], item["url"])
+        for item in raw
+        if isinstance(item, dict)
+        and isinstance(item.get("name"), str)
+        and isinstance(item.get("url"), str)
+        and (found := _ASSET_RE.match(item["name"]))
+    ]
+    if not assets:
+        raise SnapshotError("The release has no cfbd-<season>.tar.gz assets")
+    return sorted(assets, key=lambda asset: asset.season)
 
 
 def download(
@@ -158,14 +227,16 @@ def open_snapshot(
     location: str,
     *,
     auth_env: str | None = None,
+    token: str | None = None,
     transport: httpx.BaseTransport | None = None,
 ) -> Generator[Path]:
     """Yield a folder holding the snapshot at ``location``.
 
     ``location`` is a folder, a ``.zip`` or ``.tar.gz`` file, or an https URL
-    to one of those. Temporary files are removed on exit.
+    to one of those. Temporary files are removed on exit. The bearer token is
+    the one in environment variable ``auth_env``, or ``token`` when given.
     """
-    token = read_token(auth_env)
+    token = token if token is not None else read_token(auth_env)
     work = Path(tempfile.mkdtemp(prefix="cfb-snapshot-"))
     try:
         if location.startswith(("https://", "http://")):
