@@ -138,6 +138,16 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "for the friends profile and 25 for public.",
     ),
     RuntimeSetting(
+        key="LOCK_LEAD_MINUTES",
+        kind="int",
+        min_value=1,
+        max_value=1440,
+        default=60,
+        description="Minutes before kickoff that a model's pick for a game is "
+        "made and locked. Picks use only data known at that moment, so a shorter "
+        "lead uses fresher data but leaves less room if the worker is down.",
+    ),
+    RuntimeSetting(
         key="SYNC_ENABLED",
         kind="bool",
         default=True,
