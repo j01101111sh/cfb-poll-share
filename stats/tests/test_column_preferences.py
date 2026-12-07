@@ -349,3 +349,13 @@ def test_return_query_keeps_only_checked_settings() -> None:
     )
     assert return_query({"category": "//evil.example/x y"}) == ""
     assert return_query({}) == ""
+
+
+@pytest.mark.django_db
+def test_saved_default_keeps_the_order_of_the_columns() -> None:
+    """A saved default round-trips in the order given, not the category's order."""
+    user = UserFactory.create()
+    keys = list(TABS[0].stat_keys[:3])
+    reordered = [keys[2], keys[0], keys[1]]
+    assert save_columns(user, "team", TABS[0].slug, ",".join(reordered)) == reordered
+    assert saved_columns(user, "team", TABS[0].slug) == ",".join(reordered)
