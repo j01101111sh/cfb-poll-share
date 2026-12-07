@@ -19,8 +19,8 @@ version 1. On a ranking's page, **Make predictive** posts to
 - The slug is `<base_slug>-v<version>`. `base_slug` comes from the name; if
   another model already uses it, a short random suffix is added.
 - `hfa_points` defaults to 2.5 and must be between -10 and 15.
-- `k` and `sigma` stay empty until pick generation fits or defaults them
-  ([ADR 0006](adr/0006-composite-to-margin-and-win-probability.md)).
+- `k` and `sigma` stay empty until the first pick run fits or defaults them
+  ([ADR 0006](adr/0006-composite-to-margin-and-win-probability.md), [picks](picks.md)).
 - `first_locked_at`, `parent` and `retired_at` are for locking, forking and
   retiring (E8-03, E8-05).
 

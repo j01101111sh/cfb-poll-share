@@ -24,8 +24,9 @@ class PredictiveModel(models.Model):
     ``base_slug`` and ``version``; ``slug`` is ``<base_slug>-v<version>``.
 
     ``k`` and ``sigma`` are the margin parameters from ADR 0006. They stay null
-    until pick generation fits or defaults them (E8-04), and are then stored so
-    a forecast can be reproduced.
+    until the first pick run fits or defaults them (E8-04). They are then stored
+    once and never refitted, with ``params_fitted`` saying which, so a forecast
+    can be reproduced.
 
     A model tracks games from its creation on: it only ever predicts games
     that kick off after ``created_at`` (see ``services/tracking.py``), so
@@ -69,6 +70,11 @@ class PredictiveModel(models.Model):
         null=True,
         blank=True,
         help_text="Spread of forecast errors in points. Blank until fitted.",
+    )
+    params_fitted = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="True if k and sigma were fitted, False if the defaults were used.",
     )
     visibility = models.CharField(
         max_length=16,
