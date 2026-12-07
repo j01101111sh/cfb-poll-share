@@ -29,6 +29,12 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   rank too. Their inputs are totalled from counted `Game` rows (see
   `docs/team-season-stats.md`), which costs one extra query for the shown
   teams' totals (four queries a page instead of three).
+- **Net efficiency stats:** `team.net_*` (24 of them) are derived stats equal to
+  what a team does minus what it allows, such as net success rate = success rate
+  minus success rate allowed. Havoc and stuff rate are defence minus offence
+  (created minus allowed). Net stats are always higher-is-better, are null when
+  either side is null, and sit in the Efficiency tab. Total PPA (a volume) and
+  stats with no allowed counterpart (third-down rate) have no net version.
 - **Limits:** derived player stats (such as `player.games_played`) show as `None`.
 
 ## Team leaderboard page (E6-03)

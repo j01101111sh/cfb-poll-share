@@ -41,6 +41,7 @@ TABS: tuple[LeaderboardTab, ...] = (
             "team.rushing_tds",
             "team.first_downs",
             "team.off_points_per_opportunity",
+            "team.net_line_yards",
         ),
     ),
     LeaderboardTab(
@@ -89,6 +90,11 @@ TABS: tuple[LeaderboardTab, ...] = (
         more=(
             "team.off_explosiveness",
             "team.def_explosiveness",
+            "team.net_ppa",
+            "team.net_success_rate",
+            "team.net_explosiveness",
+            "team.net_havoc",
+            "team.net_yards_per_play",
             "team.third_down_rate",
             "team.off_standard_downs_success_rate",
             "team.off_passing_downs_success_rate",
