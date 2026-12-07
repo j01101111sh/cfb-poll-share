@@ -308,6 +308,7 @@ Epic issue: [#101][E11] · Milestone: M5 Analytics & ops
 | [E11-04] | Build the head-to-head matchup comparator | M | P0 | mobile | [E11-02], [E8-04] |
 | [E11-05] | Add streaming CSV and JSON exports | M | P0 |  | [E6-01], [E7-06], [E10-03] |
 | [E11-06] | Add team and player search | S | P2 |  | [E5-06] |
+| [E11-07] | Build the home page | S | P2 |  | [E6-03], [E7-09] |
 
 ### E12 Admin & operations
 
@@ -457,7 +458,7 @@ dependencies come earlier in the list or in an earlier milestone.
 21. [E10-05] Rank leaderboard entries against matched baselines
 22. [E9-06] Add optional historical calibration backtests
 
-**M5 Analytics & ops** (16 issues)
+**M5 Analytics & ops** (17 issues)
 
 1. [E11-01] Build split and trend query services
 2. [E11-02] Build the team profile page
@@ -475,6 +476,7 @@ dependencies come earlier in the list or in an earlier milestone.
 14. [E12-07] Show lock sweeps and missed locks on the ops dashboard
 15. [E6-08] Link leaderboard rows to team and player profiles
 16. [E7-11] Compute rankings as of a past week from game-level stats
+17. [E11-07] Build the home page
 
 **M6 v1.0** (10 issues)
 
@@ -614,6 +616,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E11-04]: https://github.com/j01101111sh/cfb-poll-share/issues/193
 [E11-05]: https://github.com/j01101111sh/cfb-poll-share/issues/194
 [E11-06]: https://github.com/j01101111sh/cfb-poll-share/issues/195
+[E11-07]: https://github.com/j01101111sh/cfb-poll-share/issues/333
 [E12]: https://github.com/j01101111sh/cfb-poll-share/issues/102
 [E12-01]: https://github.com/j01101111sh/cfb-poll-share/issues/196
 [E12-02]: https://github.com/j01101111sh/cfb-poll-share/issues/197
