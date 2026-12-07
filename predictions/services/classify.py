@@ -14,7 +14,7 @@ from accounts.models import User
 from predictions.models import PredictiveModel
 from predictions.services.margin import DEFAULT_HFA
 from rankings.models import RankingConfig
-from rankings.services.access import require_view
+from rankings.services.access import require_edit
 
 logger = logging.getLogger(__name__)
 
@@ -99,15 +99,15 @@ def make_predictive(
     until they publish it. It tracks games that kick off after this moment;
     nothing is back-filled.
 
-    Anyone who may open the ranking may classify it, in the same way anyone may
-    fork it, because the model is their own copy.
+    Only the ranking's owner may classify it, the same rule as editing it. Others
+    fork the ranking first and classify their own copy.
 
     Raises:
-        PermissionDenied: If ``user`` may not open ``ranking``.
+        PermissionDenied: If ``user`` does not own ``ranking``.
         ValidationError: If the ranking has no stats or ``hfa_points`` is out
             of range.
     """
-    require_view(user, ranking)
+    require_edit(user, ranking)
     snapshot = snapshot_config(ranking)
     if not snapshot["components"]:
         raise ValidationError({"__all__": "Add at least one stat before classifying."})

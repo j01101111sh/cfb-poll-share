@@ -13,7 +13,9 @@ version 1. On a ranking's page, **Make predictive** posts to
   `PredictiveModel.config_snapshot`, with a SHA-256 `config_hash` of the
   canonical JSON. Editing or deleting the ranking later never changes the model.
 - The model belongs to the member who classified it and starts `link_only`.
-  Anyone who may open the ranking may classify it, like forking.
+  Only the ranking's owner may classify it (the same rule as editing it); to
+  predict from someone else's ranking, fork it first. The button is shown to
+  the owner only.
 - The slug is `<base_slug>-v<version>`. `base_slug` comes from the name; if
   another model already uses it, a short random suffix is added.
 - `hfa_points` defaults to 2.5 and must be between -10 and 15.

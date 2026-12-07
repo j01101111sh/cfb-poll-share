@@ -21,8 +21,8 @@ logger = logging.getLogger(__name__)
 class ClassifyRankingView(LoginRequiredMixin, View):
     """On POST, make version 1 of a predictive model from the ranking.
 
-    Permission is checked in ``make_predictive``; a ranking the member cannot
-    open answers 403 and an unknown slug 404. The model page and the full form
+    Permission is checked in ``make_predictive``; anyone but the ranking's owner
+    answers 403 and an unknown slug 404. The model page and the full form
     arrive with E8-07 and E8-08, so for now the member lands back on the ranking.
     """
 

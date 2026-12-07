@@ -81,9 +81,9 @@ def test_same_recipe_gives_same_hash() -> None:
 
 def test_duplicate_names_get_distinct_slugs() -> None:
     """A name that is taken gets a random suffix, not an error."""
-    ranking = _ranking(title="Same Name")
-    first = make_predictive(UserFactory.create(), ranking)
-    second = make_predictive(UserFactory.create(), ranking)
+    one, two = UserFactory.create(), UserFactory.create()
+    first = make_predictive(one, _ranking(title="Same Name", owner=one))
+    second = make_predictive(two, _ranking(title="Same Name", owner=two))
     assert first.slug == "same-name-v1"
     assert second.slug != first.slug
     assert second.slug.endswith("-v1")
@@ -93,7 +93,7 @@ def test_duplicate_names_get_distinct_slugs() -> None:
 def test_empty_or_symbol_name_falls_back() -> None:
     """A title with no letters still gets a usable slug."""
     user = UserFactory.create()
-    model = make_predictive(user, _ranking(title="!!!"))
+    model = make_predictive(user, _ranking(title="!!!", owner=user))
     assert model.slug == "model-v1"
 
 
@@ -114,11 +114,13 @@ def test_hfa_out_of_range_is_refused(hfa: float) -> None:
         make_predictive(user, _ranking(owner=user), hfa_points=hfa)
 
 
-def test_hidden_ranking_cannot_be_classified_by_others() -> None:
-    """Someone who cannot open the ranking cannot copy its recipe."""
-    ranking = _ranking(hidden_by_staff=True)
+@pytest.mark.parametrize("traits", [{}, {"staff": True}], ids=["member", "staff"])
+def test_only_the_owner_can_classify(traits: dict[str, bool]) -> None:
+    """Other members and staff are refused; the owner is not."""
+    ranking = _ranking()
     with pytest.raises(PermissionDenied):
-        make_predictive(UserFactory.create(), ranking)
+        make_predictive(UserFactory.create(**traits), ranking)
+    assert not PredictiveModel.objects.exists()
 
 
 def test_database_rejects_duplicate_version_and_bad_numbers() -> None:
@@ -184,18 +186,13 @@ def test_view_get_is_not_allowed(client: Client) -> None:
 
 
 @pytest.mark.parametrize("traits", [{}, {"staff": True}], ids=["member", "staff"])
-def test_view_creates_model_for_the_member(
-    client: Client, traits: dict[str, bool]
-) -> None:
-    """Owner, other member and staff each get their own model."""
+def test_view_refuses_non_owners(client: Client, traits: dict[str, bool]) -> None:
+    """Another member and staff both get 403 and nothing is created."""
     ranking = _ranking()
     _login(client, **traits)
     response = client.post(reverse("predictions:classify", args=[ranking.slug]))
-    assert response.status_code == 302
-    assert response["Location"] == reverse("rankings:detail", args=[ranking.slug])
-    [model] = PredictiveModel.objects.all()
-    assert model.owner is not None
-    assert model.source_ranking == ranking
+    assert response.status_code == 403
+    assert not PredictiveModel.objects.exists()
 
 
 def test_view_owner_creates_model(client: Client) -> None:
@@ -207,16 +204,9 @@ def test_view_owner_creates_model(client: Client) -> None:
         client.post(reverse("predictions:classify", args=[ranking.slug])).status_code
         == 302
     )
-    assert PredictiveModel.objects.count() == 1
-
-
-def test_view_hidden_ranking_is_forbidden(client: Client) -> None:
-    """A ranking hidden by staff answers 403 to other members."""
-    ranking = _ranking(hidden_by_staff=True)
-    _login(client)
-    response = client.post(reverse("predictions:classify", args=[ranking.slug]))
-    assert response.status_code == 403
-    assert not PredictiveModel.objects.exists()
+    [model] = PredictiveModel.objects.all()
+    assert model.owner == ranking.owner
+    assert model.source_ranking == ranking
 
 
 def test_view_unknown_slug_is_404(client: Client) -> None:
@@ -230,10 +220,22 @@ def test_view_unknown_slug_is_404(client: Client) -> None:
 def test_view_empty_ranking_shows_an_error(client: Client) -> None:
     """A ranking with no stats redirects back with an error, creating nothing."""
     ranking = RankingConfigFactory.create()
-    _login(client)
+    assert ranking.owner is not None
+    client.login(username=ranking.owner.username, password=DEFAULT_PASSWORD)
     response = client.post(
         reverse("predictions:classify", args=[ranking.slug]), follow=True
     )
     assert response.status_code == 200
     assert "Add at least one stat" in response.content.decode()
     assert not PredictiveModel.objects.exists()
+
+
+def test_button_is_shown_to_the_owner_only(client: Client) -> None:
+    """The ranking page offers Make predictive to its owner and nobody else."""
+    ranking = _ranking()
+    assert ranking.owner is not None
+    url = reverse("rankings:detail", args=[ranking.slug])
+    _login(client)
+    assert "Make predictive" not in client.get(url).content.decode()
+    client.login(username=ranking.owner.username, password=DEFAULT_PASSWORD)
+    assert "Make predictive" in client.get(url).content.decode()
