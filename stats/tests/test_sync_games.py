@@ -19,6 +19,7 @@ from stats.services.sync_games import (
 from stats.services.sync_registry import GAMES, TEAMS, SyncContext, SyncResult, registry
 from stats.signals import kickoff_changed
 from stats.tests.factories import (
+    GameFactory,
     SeasonFactory,
     SyncRunFactory,
     TeamFactory,
@@ -327,3 +328,73 @@ def test_parse_start_date(value: JSONValue, expected: datetime | None) -> None:
 def test_non_list_payload_stores_nothing() -> None:
     """A body that is not a list is logged and ignored."""
     assert parse_games({"error": "x"}, SeasonType.REGULAR) == []
+
+
+def _lower_division_game(
+    game_id: int, home: str | None, away: str | None
+) -> dict[str, JSONValue]:
+    """Return a ``/games`` row between two teams of the given classifications."""
+    return {
+        "id": game_id,
+        "season": 2025,
+        "week": 1,
+        "seasonType": "regular",
+        "startDate": "2025-08-30T19:30:00.000Z",
+        "completed": False,
+        "homeId": 5000 + game_id % 1000,
+        "homeTeam": f"Home {game_id}",
+        "homeClassification": home,
+        "awayId": 6000 + game_id % 1000,
+        "awayTeam": f"Away {game_id}",
+        "awayClassification": away,
+    }
+
+
+def test_games_without_a_division_one_team_are_not_stored(
+    regular: list[JSONValue],
+) -> None:
+    """Division II or III against each other, or unclassified, is dropped.
+
+    Josh's rule (E5-23): store only games with an FBS or FCS team. The real
+    2025 feed held 3,745 regular-season games, many with no Division I side.
+    """
+    body = [
+        *regular,
+        _lower_division_game(7001, "ii", "ii"),
+        _lower_division_game(7002, "iii", None),
+        _lower_division_game(7003, None, None),
+    ]
+    _run(FakeClient({"regular": body}))
+    assert set(Game.objects.values_list("cfbd_id", flat=True)) == {401752677, 401752678}
+    assert not TeamSeason.objects.filter(team__school__startswith="Home 70").exists()
+
+
+@pytest.mark.parametrize(
+    ("home", "away"), [("fcs", "ii"), ("iii", "fbs"), ("fbs", None), (None, "fcs")]
+)
+def test_a_game_with_one_division_one_team_is_stored(
+    home: str | None, away: str | None
+) -> None:
+    """A single FBS or FCS side is enough, whatever the opponent is."""
+    _run(FakeClient({"regular": [_lower_division_game(7010, home, away)]}))
+    assert Game.objects.filter(cfbd_id=7010).exists()
+
+
+def test_skipped_games_still_count_as_in_the_feed() -> None:
+    """A game stored before this rule, still in the feed, is not flagged missing.
+
+    Games the rule skips are in the feed, so the missing check must see them;
+    otherwise every old lower-division row would be flagged on the next sync.
+    """
+    old = GameFactory.create(
+        cfbd_id=7020, season__year=2025, week=1, season_type=SeasonType.REGULAR
+    )
+    other = GameFactory.create(
+        cfbd_id=7021, season__year=2025, week=1, season_type=SeasonType.REGULAR
+    )
+    body: list[JSONValue] = [_lower_division_game(7020, "ii", "ii")]
+    _run(FakeClient({"regular": body}))
+    old.refresh_from_db()
+    other.refresh_from_db()
+    assert old.missing_from_feed is False
+    assert other.missing_from_feed is True

@@ -25,9 +25,19 @@ A change to `start_date` or `start_time_tbd` on a stored game appends a
 is sent with `game` and `change`. The lock scheduler (E8-05) is expected to
 connect to it; nothing listens yet.
 
-## Opponents outside FBS and FCS
+## Division I only
 
-`/teams` lists only FBS and FCS, so a Division II or III opponent has no
+Only games with an FBS or FCS team are stored. `/games` returns every NCAA
+game, so a Division II or III team playing another lower-division team (or an
+unclassified one) is skipped, and the run logs how many. Skipped games still
+count as being in the feed, so the `missing_from_feed` check does not flag a
+stored game just because it is not Division I.
+
+Rows stored before this rule are not deleted by the sync. To remove them, delete
+the `Game` rows whose two `TeamSeason`s are both classified `other`.
+
+`/teams` lists FBS and FCS (and also Division II and III, which the teams sync
+skips), so a Division II or III opponent of an FBS or FCS team has no
 `TeamSeason`. The games sync creates a `Team` and a `TeamSeason` for it from the
 `/games` row, with classification `other` (or `fcs`/`fbs` if CFBD says so and
 the teams sync has not stored it yet). Existing rows are never edited here.
