@@ -5,15 +5,16 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import override
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
+from core.log.command_file import FileLoggedCommand
 from stats.services.snapshot_export import export_snapshots
 from stats.services.snapshot_source import SnapshotError
 
 logger = logging.getLogger(__name__)
 
 
-class Command(BaseCommand):
+class Command(FileLoggedCommand):
     """Write archived CFBD responses in the layout ``seed_dev_data --from`` reads."""
 
     help = (

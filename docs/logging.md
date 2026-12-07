@@ -22,6 +22,18 @@ that the redaction filter sees the rendered message.
   `logger`, `request_id`, `message`, `exception` and `stack` when present, and
   any scalar `extra=` values.
 
+## Command log files (dev)
+
+In dev (`config.settings.dev`), `cfbd_backfill`, `export_cfbd_snapshot` and
+`seed_dev_data` also write their log to a new file per run,
+`$DATA_DIR/logs/<command>-<UTC timestamp>.log` (in the dev container,
+`/workspace/.data/logs/`, which is gitignored). The command prints the path
+first. The file uses the console's text format and the same redaction filters;
+the newest 20 files per command are kept. Prod and the test suite leave
+`COMMAND_LOG_DIR` unset and log to the console only. A backfill run by the
+worker (without `--foreground`) logs through the worker's console, not a file.
+To add another command, inherit from `core.log.command_file.FileLoggedCommand`.
+
 ## Request ids
 
 `RequestIdMiddleware` gives every request a fresh 16-character id and returns

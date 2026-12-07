@@ -637,6 +637,9 @@ LOG_LEVEL = parse_log_level(
 # Plain text here; prod switches to one JSON object per line.
 LOGGING = build_logging_config(level=LOG_LEVEL, json_output=False)
 
+# Folder for per-run command log files. Only the dev settings set it.
+COMMAND_LOG_DIR: Path | None = None
+
 
 # Dev seed (E5-24); see docs/dev-seed.md. Only the dev and test settings seed.
 

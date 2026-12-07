@@ -4,15 +4,16 @@ import logging
 from argparse import ArgumentParser
 from typing import override
 
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
+from core.log.command_file import FileLoggedCommand
 from stats.services import backfill
 from stats.tasks.backfill import run_backfill as run_backfill_task
 
 logger = logging.getLogger(__name__)
 
 
-class Command(BaseCommand):
+class Command(FileLoggedCommand):
     """Show the call plan for extra seasons, then run it in the background."""
 
     help = (
