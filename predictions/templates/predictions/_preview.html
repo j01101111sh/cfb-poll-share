@@ -1,0 +1,69 @@
+{% comment %}
+A not-locked preview of next week's picks.
+
+Include with:
+  preview  a predictions.services.preview.Preview (required)
+{% endcomment %}
+<section aria-labelledby="preview-title" class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center gap-2">
+        <h2 id="preview-title" class="text-xl font-semibold">Next week's picks</h2>
+        <span class="rounded-full border border-line bg-surface-muted px-3 py-1 text-xs font-semibold">Not locked</span>
+    </div>
+    <p class="text-sm text-ink-muted">
+        A preview only. Nothing here is stored or graded, and it can change until the model makes its first pick,
+        when picks lock before kickoff.
+        {% if not preview.params_stored %}
+            It uses the default k and spread of results shown above; the model may fit its own from earlier seasons at its first pick.
+        {% endif %}
+    </p>
+    {% if preview.rows %}
+        <p class="text-sm text-ink-muted">
+            {{ preview.rows|length }} game{{ preview.rows|length|pluralize }}, {{ preview.season }} week {{ preview.week }}, scored from games played before now.
+        </p>
+        <div role="region"
+             aria-label="Preview of next week's picks"
+             tabindex="0"
+             class="overflow-x-auto rounded-lg border border-line bg-surface">
+            <table class="w-full border-collapse text-sm">
+                <caption class="sr-only">Preview of next week's picks (not locked)</caption>
+                <thead>
+                    <tr class="bg-surface-muted">
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Game</th>
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Pick</th>
+                        <th scope="col" class="px-3 py-2 text-right font-semibold">Margin</th>
+                        <th scope="col" class="px-3 py-2 text-right font-semibold">Home win</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in preview.rows %}
+                        <tr class="border-t border-line">
+                            <td class="px-3 py-2">
+                                {{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}
+                                {% if row.game.neutral_site %}<span class="text-xs text-ink-muted">(neutral)</span>{% endif %}
+                            </td>
+                            {% if row.reason %}
+                                <td class="px-3 py-2 text-ink-muted" colspan="3">No pick: {{ row.reason.label }}</td>
+                            {% else %}
+                                <td class="px-3 py-2">
+                                    {% if row.pick_home %}
+                                        {{ row.game.home_team_season.team }}
+                                    {% else %}
+                                        {{ row.game.away_team_season.team }}
+                                    {% endif %}
+                                    {% if row.toss_up %}<span class="text-xs text-ink-muted">(toss-up)</span>{% endif %}
+                                </td>
+                                <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">{{ row.margin|floatformat:1 }}</td>
+                                <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                    {% widthratio row.home_win_probability 1 100 as percent %}{{ percent }}%
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-ink-muted">Margin is home minus away, in points.</p>
+    {% else %}
+        {% include "ui/empty_state.html#empty_state" with empty_title="No games to preview" empty_message="There are no upcoming games in the data yet. Picks appear once the schedule is synced." %}
+    {% endif %}
+</section>
