@@ -44,5 +44,7 @@ are never refitted, so a locked model stays reproducible.
 
 ## Not here
 
-Locking before kickoff (E8-05/E8-06), grading (E9) and the pages that show picks.
-Nothing schedules `generate_picks` yet.
+Grading (E9), moved and cancelled games (E8-06) and the pages that show picks.
+`generate_picks` is scheduled by the lock sweep: see [lock-sweep.md](lock-sweep.md).
+A pick is only made inside its game's lock window and the window is rechecked
+in the transaction that writes it.
