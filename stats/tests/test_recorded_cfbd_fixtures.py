@@ -249,3 +249,20 @@ def test_poll_names_split_into_kept_and_ignored() -> None:
     assert kept
     assert kept <= {"AP Top 25", "Coaches Poll", "Playoff Committee Rankings"}
     assert all("Division" not in n and "FCS" not in n for n in kept)
+
+
+@needs_recordings
+def test_games_without_scores_are_lower_division_only() -> None:
+    """In the 2025 recording, finished games with no score are all Division II.
+
+    This is why ``cancelled`` has not mattered yet (E5-22): no FBS or FCS game
+    needed it. If a re-recording breaks this, raise that issue's priority.
+    """
+    games = _load_list("games_2025_regular") + _load_list("games_2025_postseason")
+    missing = [g for g in games if g["homePoints"] is None or g["awayPoints"] is None]
+    assert missing, "the recorder is meant to keep these rows"
+    assert all(
+        g["homeClassification"] not in ("fbs", "fcs")
+        and g["awayClassification"] not in ("fbs", "fcs")
+        for g in missing
+    )

@@ -45,9 +45,11 @@ class RecordingSpec:
         params: Query parameters, as the sync sends them.
         group_of: Key that keeps records of one group together (for example a
             team, so a team's stat rows are all kept or all dropped).
-        signature_of: Groups with an unseen signature are kept first, so the
+        signature_of: Groups whose signature is rarest are kept first, so the
             fixture shows every variety (FCS opponents, unplayed games, null
-            spreads) before it fills up with more of the common kind.
+            spreads, missing scores) before it fills up with the common kind.
+        always_keep: Groups whose first record matches are kept before anything
+            else (up to ``groups``): records the sample must not lose.
         groups: How many groups the fixture keeps.
     """
 
@@ -56,6 +58,7 @@ class RecordingSpec:
     params: Mapping[str, ParamValue] = field(default_factory=dict)
     group_of: KeyFunc = lambda record: json.dumps(record, sort_keys=True)
     signature_of: KeyFunc = lambda record: ""
+    always_keep: Callable[[Record], bool] = lambda record: False
     groups: int = 6
 
 
@@ -81,12 +84,12 @@ def build_specs(season: int) -> list[RecordingSpec]:
     game_regular: dict[str, ParamValue] = {**regular, "week": 1}
     game_post: dict[str, ParamValue] = {**post, "week": 1}
 
-    def games_signature(record: Record) -> str:
-        """Group games by finish state, classification, venue and missing scores.
+    def no_score(record: Record) -> bool:
+        """Whether a game has no score for one side (CFBD sends no ``status``)."""
+        return record.get("homePoints") is None or record.get("awayPoints") is None
 
-        CFBD has no ``status`` field, so a finished game without points is the
-        closest thing to a cancelled one the recording can keep.
-        """
+    def games_signature(record: Record) -> str:
+        """Group games by finish state, classification and venue."""
         return key_of(
             record,
             "status",
@@ -94,8 +97,6 @@ def build_specs(season: int) -> list[RecordingSpec]:
             "homeClassification",
             "awayClassification",
             "neutralSite",
-        ) + json.dumps(
-            [record.get("homePoints") is None, record.get("awayPoints") is None]
         )
 
     return [
@@ -113,6 +114,7 @@ def build_specs(season: int) -> list[RecordingSpec]:
             "/games",
             regular,
             signature_of=games_signature,
+            always_keep=no_score,
             groups=12,
         ),
         RecordingSpec(
@@ -120,6 +122,7 @@ def build_specs(season: int) -> list[RecordingSpec]:
             "/games",
             post,
             signature_of=games_signature,
+            always_keep=no_score,
             groups=6,
         ),
         RecordingSpec(
@@ -200,8 +203,9 @@ def trim(payload: JSONValue, spec: RecordingSpec) -> JSONValue:
     """Return a small, varied sample of ``payload`` for use as a fixture.
 
     Bodies that are not lists of objects (``/info``) are kept whole. Records are
-    kept or dropped by group; groups with a new signature come first, then the
-    earliest remaining groups fill up to ``spec.groups``. Original order holds.
+    kept or dropped by group; groups matching ``always_keep`` first, then one group
+    per signature is taken, rarest signature
+    first, then the earliest remaining groups fill up to ``spec.groups``. Original order holds.
     """
     if not isinstance(payload, list):
         return payload
@@ -209,13 +213,18 @@ def trim(payload: JSONValue, spec: RecordingSpec) -> JSONValue:
     grouped: dict[str, list[Record]] = {}
     for record in records:
         grouped.setdefault(spec.group_of(record), []).append(record)
-    chosen: list[str] = []
-    seen: set[str] = set()
+    # Rarest signatures first, so a handful of odd records (a game with no
+    # score) are kept even when the common varieties already fill the sample.
+    by_signature: dict[str, list[str]] = {}
     for key, members in grouped.items():
-        signature = spec.signature_of(members[0])
-        if signature not in seen and len(chosen) < spec.groups:
-            seen.add(signature)
-            chosen.append(key)
+        by_signature.setdefault(spec.signature_of(members[0]), []).append(key)
+    rarest_first = sorted(by_signature.values(), key=len)
+    chosen: list[str] = [
+        key for key, members in grouped.items() if spec.always_keep(members[0])
+    ][: spec.groups]
+    for keys in rarest_first:
+        if len(chosen) < spec.groups and keys[0] not in chosen:
+            chosen.append(keys[0])
     for key in grouped:
         if len(chosen) >= spec.groups:
             break

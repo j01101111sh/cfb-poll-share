@@ -200,3 +200,27 @@ def test_command_records_through_the_logging_client(
     assert ApiCallLog.objects.count() == 15
     assert all("test-key" not in p.read_text() for p in tmp_path.iterdir())
     assert "Done: 15 calls" in out.getvalue()
+
+
+def test_trim_always_keeps_matching_records_when_the_sample_is_full() -> None:
+    """A record the sample must not lose survives even when many varieties compete.
+
+    Regression for E5-20: more game varieties than the sample could hold pushed
+    out the games with no score, which were the ones worth recording.
+    """
+    games: list[JSONValue] = [
+        _game(i, "completed", "fbs" if i % 2 else "fcs") for i in range(30)
+    ]
+    games.append({"id": 99, "completed": True, "homePoints": None})
+    spec = RecordingSpec(
+        "g",
+        "/games",
+        group_of=lambda r: cfbd_recording.key_of(r, "id"),
+        # Every game has its own signature, so only ``always_keep`` can save it.
+        signature_of=lambda r: cfbd_recording.key_of(r, "id"),
+        always_keep=lambda r: "homePoints" in r and r["homePoints"] is None,
+        groups=4,
+    )
+    kept = cfbd_recording.trim(games, spec)
+    assert isinstance(kept, list)
+    assert 99 in [g["id"] for g in kept if isinstance(g, dict)]
