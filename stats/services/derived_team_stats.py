@@ -127,6 +127,56 @@ EXPRESSIONS: dict[str, Expr] = {
     ),
 }
 
+# Net efficiency stats: what a team does minus what it allows, so higher is
+# always better. Each entry is (net key, "plus" input, "minus" input). Havoc
+# and stuff rate are written the other way round because the defensive side is
+# the good one: havoc created minus havoc allowed. Volume stats (total PPA) and
+# stats with no allowed counterpart (third-down rate) have no net version.
+_NET_PAIRS: tuple[tuple[str, Expr, Expr], ...] = (
+    *(
+        (f"team.net_{name}", Stored(f"team.off_{name}"), Stored(f"team.def_{name}"))
+        for name in (
+            "ppa",
+            "success_rate",
+            "explosiveness",
+            "power_success",
+            "line_yards",
+            "second_level_yards",
+            "open_field_yards",
+            "points_per_opportunity",
+            "avg_field_position",
+            "standard_downs_ppa",
+            "standard_downs_success_rate",
+            "passing_downs_ppa",
+            "passing_downs_success_rate",
+            "rushing_ppa",
+            "rushing_success_rate",
+            "rushing_explosiveness",
+            "passing_ppa",
+            "passing_success_rate",
+            "passing_explosiveness",
+        )
+    ),
+    ("team.net_havoc", Stored("team.def_havoc_total"), Stored("team.off_havoc_total")),
+    (
+        "team.net_havoc_front_seven",
+        Stored("team.def_havoc_front_seven"),
+        Stored("team.off_havoc_front_seven"),
+    ),
+    ("team.net_havoc_db", Stored("team.def_havoc_db"), Stored("team.off_havoc_db")),
+    (
+        "team.net_stuff_rate",
+        Stored("team.def_stuff_rate"),
+        Stored("team.off_stuff_rate"),
+    ),
+    (
+        "team.net_yards_per_play",
+        EXPRESSIONS["team.yards_per_play"],
+        EXPRESSIONS["team.yards_per_play_allowed"],
+    ),
+)
+EXPRESSIONS.update({key: Diff(plus, minus) for key, plus, minus in _NET_PAIRS})
+
 CALCULATIONS: dict[str, Callable[[Values], float | None]] = {
     key: partial(evaluate, expr) for key, expr in EXPRESSIONS.items()
 }
