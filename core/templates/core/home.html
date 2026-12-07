@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block content %}
+    <div class="-mx-gutter -mt-6 flex flex-col gap-10 md:-mx-6">
+        <section class="bg-brand px-gutter py-12 text-brand-ink md:px-6 md:py-16">
+            <div class="mx-auto flex max-w-page flex-col items-start gap-4">
+                <p class="text-sm font-semibold tracking-widest uppercase opacity-80">Self-hosted college football stats</p>
+                <h1 class="max-w-3xl text-4xl leading-tight font-extrabold md:text-5xl">
+                    Rank teams your way. Prove it before kickoff.
+                </h1>
+                <p class="max-w-2xl text-lg opacity-90">
+                    {{ site_name }} turns CollegeFootballData into leaderboards, rankings you build yourself, and predictions that lock before every game and get graded against Vegas and the polls.
+                </p>
+                <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                    {% if user.is_authenticated %}
+                        {% for section in home.sections %}
+                            {% if forloop.first %}
+                                <a href="{{ section.url }}" class="btn btn-secondary">Open {{ section.spec.title|lower }}</a>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <a href="{% url 'accounts:login' %}" class="btn btn-secondary">Sign in</a>
+                        {% if home.can_sign_up %}
+                            <a href="{% url 'accounts:signup' %}"
+                               class="btn border border-brand-ink text-brand-ink">Create an account</a>
+                        {% endif %}
+                    {% endif %}
+                    <a href="#how-it-works"
+                       class="btn border border-brand-ink text-brand-ink">How it works</a>
+                </div>
+                {% if not user.is_authenticated and home.invite_only %}
+                    <p class="text-sm opacity-80">Accounts on this instance are by invitation.</p>
+                {% endif %}
+            </div>
+        </section>
+        <div class="mx-auto flex w-full max-w-page flex-col gap-10 px-gutter md:px-6">
+            <section aria-labelledby="what-heading" class="flex flex-col gap-4">
+                <h2 id="what-heading" class="text-2xl font-bold">What you can do</h2>
+                {% if home.sections %}
+                    <ul class="grid gap-4 md:grid-cols-3">
+                        {% for section in home.sections %}
+                            <li class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5">
+                                <h3 class="text-lg font-semibold">{{ section.spec.title }}</h3>
+                                <p class="text-ink-muted">{{ section.spec.summary }}</p>
+                                <ul class="flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted">
+                                    {% for bullet in section.spec.bullets %}<li>{{ bullet }}</li>{% endfor %}
+                                </ul>
+                                <a href="{{ section.url }}" class="btn btn-secondary mt-auto self-start">Open</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    {% include "ui/empty_state.html#empty_state" with empty_title="Nothing to open yet" empty_message="Sections appear here as they are switched on." %}
+
+                {% endif %}
+            </section>
+            <section aria-labelledby="live-heading" class="grid gap-6 md:grid-cols-2">
+                <div class="flex flex-col gap-3">
+                    <h2 id="live-heading" class="text-2xl font-bold">Top teams</h2>
+                    {% if home.top_teams %}
+                        <p class="text-sm text-ink-muted">By {{ home.top_teams_label }}</p>
+                        <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+                            {% for team in home.top_teams %}
+                                <li class="flex min-h-tap items-center gap-3 px-4 py-2">
+                                    <span class="w-6 text-right text-ink-muted tabular-nums">{{ team.rank }}</span>
+                                    <span class="flex-1 font-medium">{{ team.name }}</span>
+                                    <span class="tabular-nums">{{ team.value }}</span>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                        <a href="{% url 'stats:leaderboards' %}"
+                           class="btn btn-secondary self-start">Full leaderboards</a>
+                    {% else %}
+                        {% include "ui/empty_state.html#empty_state" with empty_title="No team stats yet" empty_message="Leaderboards fill in once the first data sync has run." %}
+
+                    {% endif %}
+                </div>
+                <div class="flex flex-col gap-3">
+                    <h2 class="text-2xl font-bold">Featured rankings</h2>
+                    {% if home.featured_rankings %}
+                        <ul class="flex flex-col gap-3">
+                            {% for entry in home.featured_rankings %}
+                                <li class="flex flex-col rounded-lg border border-line bg-surface p-4">
+                                    <a href="{% url 'rankings:detail' entry.config.slug %}"
+                                       class="inline-flex min-h-tap items-center font-semibold">{{ entry.config.title }}</a>
+                                    <p class="text-sm text-ink-muted">
+                                        By {{ entry.owner_name }} · {{ entry.fork_count }} fork{{ entry.fork_count|pluralize }}
+                                    </p>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <a href="{% url 'rankings:index' %}"
+                           class="btn btn-secondary self-start">All rankings</a>
+                    {% elif user.is_authenticated %}
+                        {% include "ui/empty_state.html#empty_state" with empty_title="No shared rankings yet" empty_message="Build one and share it with this instance." empty_action_url=ranking_new_url empty_action_label="New ranking" %}
+
+                    {% else %}
+                        {% include "ui/empty_state.html#empty_state" with empty_title="Sign in to see shared rankings" empty_message="Rankings are shared with members of this instance." empty_action_url=login_url empty_action_label="Sign in" %}
+
+                    {% endif %}
+                </div>
+            </section>
+            <section id="how-it-works"
+                     aria-labelledby="how-heading"
+                     class="flex flex-col gap-4 pb-6">
+                <h2 id="how-heading" class="text-2xl font-bold">How it works</h2>
+                <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <h3 class="font-semibold">1. Sync</h3>
+                        <p class="text-sm text-ink-muted">
+                            Background jobs pull games, stats, lines and polls from CollegeFootballData into your own database.
+                        </p>
+                    </li>
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <h3 class="font-semibold">2. Build</h3>
+                        <p class="text-sm text-ink-muted">Pick stats and weights to make a ranking, then turn it into a model.</p>
+                    </li>
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <h3 class="font-semibold">3. Lock</h3>
+                        <p class="text-sm text-ink-muted">Each pick locks before kickoff with the line and poll ranks known then.</p>
+                    </li>
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <h3 class="font-semibold">4. Grade</h3>
+                        <p class="text-sm text-ink-muted">Finished games grade every pick, and the standings update on their own.</p>
+                    </li>
+                </ol>
+                <p class="max-w-prose text-sm text-ink-muted">
+                    Pages read only from your own database. Only background jobs call the CollegeFootballData API, so a normal instance stays within the free tier.
+                </p>
+            </section>
+        </div>
+    </div>
+{% endblock content %}
