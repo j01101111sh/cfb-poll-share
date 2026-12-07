@@ -7,8 +7,9 @@ from pathlib import Path
 from typing import override
 
 from django.conf import settings
-from django.core.management.base import BaseCommand, CommandError
+from django.core.management.base import CommandError
 
+from core.log.command_file import FileLoggedCommand
 from core.log.redaction import register_secret
 from stats.models import Game, SyncRun
 from stats.services import seed_dev_data
@@ -28,7 +29,7 @@ def _sample_dir() -> Path:
     return Path(settings.BASE_DIR) / "core" / "tests" / "fixtures" / "cfbd"
 
 
-class Command(BaseCommand):
+class Command(FileLoggedCommand):
     """Load recorded CFBD responses through the normal syncs."""
 
     help = (
