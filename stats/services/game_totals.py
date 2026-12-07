@@ -16,6 +16,7 @@ SQL path (``game_total_subquery``) share ``counted_games`` so they agree.
 import logging
 from collections import defaultdict
 from collections.abc import Collection
+from datetime import datetime
 
 from django.db.models import (
     Case,
@@ -41,13 +42,13 @@ POINTS_AGAINST_KEY = "game.points_against"
 GAME_KEYS = frozenset({GAMES_KEY, POINTS_FOR_KEY, POINTS_AGAINST_KEY})
 
 
-def counted_games() -> QuerySet[Game]:
-    """Return the games whose results count, as of now.
+def counted_games(as_of: datetime | None = None) -> QuerySet[Game]:
+    """Return the games whose results count, as of ``as_of`` (default now).
 
     Cancelled games, games missing a score and games that have not kicked off
     are left out, so a result can never appear before its game started.
     """
-    now = timezone.now()
+    now = as_of or timezone.now()
     return Game.objects.filter(
         Q(start_date__lte=now) | Q(start_date__isnull=True),
         completed=True,
