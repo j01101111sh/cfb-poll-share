@@ -50,6 +50,11 @@ A model only predicts games that kick off after it was created
 (`predictions.services.tracking.tracks_game`). Nothing is back-filled into
 forward results, and a retired model tracks nothing new.
 
+## Backtests
+
+How a recipe would have done in past seasons, kept apart from forward
+results: [backtests.md](backtests.md).
+
 ## Not built yet
 
 The full classification form with HFA input (E8-07), the "Fork as v{n+1}"
