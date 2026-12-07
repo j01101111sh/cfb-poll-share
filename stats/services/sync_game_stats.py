@@ -37,6 +37,8 @@ from stats.models import (
 from stats.services.cfbd_client import JSONValue
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
 from stats.services.game_stat_sources import (
+    IGNORED_PLAYER_GAME_TYPES,
+    IGNORED_TEAM_GAME_FIELDS,
     PLAYER_GAME_STATS,
     TEAM_GAME_STATS,
     Target,
@@ -180,7 +182,8 @@ def _team_rows(
                     TEAM_GAME_STATS.get(category) if isinstance(category, str) else None
                 )
                 if target is None:
-                    tally.unknown_fields[f"{category}"] += 1
+                    if category not in IGNORED_TEAM_GAME_FIELDS:
+                        tally.unknown_fields[f"{category}"] += 1
                     continue
                 for key, value in parse_values(stat.get("stat"), target):
                     if key in definitions:
@@ -240,7 +243,8 @@ def _player_values(
                         else None
                     )
                     if target is None:
-                        tally.unknown_fields[f"{cat_name}/{type_name}"] += 1
+                        if type_name not in IGNORED_PLAYER_GAME_TYPES:
+                            tally.unknown_fields[f"{cat_name}/{type_name}"] += 1
                         continue
                     for athlete in _dicts(stat_type.get("athletes")):
                         raw_player = athlete.get("id")

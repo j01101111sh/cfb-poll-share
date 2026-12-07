@@ -42,7 +42,19 @@ TEAM_GAME_STATS: dict[str, Target] = {
     "puntReturns": "team.punt_returns",
     "puntReturnYards": "team.punt_return_yards",
     "puntReturnTDs": "team.punt_return_tds",
+    "defensiveTDs": "team.defensive_tds",
+    "interceptionTDs": "team.interception_tds",
+    "interceptionYards": "team.interception_return_yards",
+    "qbHurries": "team.qb_hurries",
+    "tackles": "team.tackles",
+    "totalFumbles": "team.fumbles",
 }
+
+# ``/games/teams`` categories left out on purpose: per-play averages that derive
+# from stored counts. Not logged as unmapped, so a warning means a new field.
+IGNORED_TEAM_GAME_FIELDS: frozenset[str] = frozenset(
+    {"yardsPerPass", "yardsPerRushAttempt"}
+)
 
 # ``/games/players``: (category, type) -> definition key (or keys).
 PLAYER_GAME_STATS: dict[tuple[str, str], Target] = {
@@ -83,10 +95,17 @@ PLAYER_GAME_STATS: dict[tuple[str, str], Target] = {
     ("kickReturns", "NO"): "player.kick_returns",
     ("kickReturns", "YDS"): "player.kick_return_yards",
     ("kickReturns", "TD"): "player.kick_return_tds",
+    ("kickReturns", "LONG"): "player.kick_return_long",
     ("puntReturns", "NO"): "player.punt_returns",
     ("puntReturns", "YDS"): "player.punt_return_yards",
     ("puntReturns", "TD"): "player.punt_return_tds",
+    ("puntReturns", "LONG"): "player.punt_return_long",
 }
+
+# ``/games/players`` types left out on purpose, so they are not logged as
+# unmapped: averages and percentages derive from stored counts, and a single
+# game's QBR is a rate that cannot be added across games.
+IGNORED_PLAYER_GAME_TYPES: frozenset[str] = frozenset({"AVG", "PCT", "QBR"})
 
 
 def target_keys(target: Target) -> tuple[str, ...]:

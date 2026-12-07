@@ -27,7 +27,11 @@ the seeded key (`team.total_yards`, `player.passing_yards`). Values arrive as
 text: numbers are parsed, `31:22` becomes seconds, and pairs such as `12-20`
 (completions and attempts) or `1/2` (field goals) split into two stats.
 Averages and percentages are not stored, because they derive from the counts.
-Unmapped fields are logged once per endpoint per run, never dropped silently.
+Those fields are listed in `IGNORED_TEAM_GAME_FIELDS` (`yardsPerPass`,
+`yardsPerRushAttempt`) and `IGNORED_PLAYER_GAME_TYPES` (`AVG`, `PCT`, `QBR`; a
+single game's QBR is a rate that cannot be added across games), so the sync
+skips them without a warning. Any other unmapped field is logged once per
+endpoint per run, never dropped silently, so a warning means CFBD added a field.
 Yards and points allowed are the opponent's row, not stored separately.
 
 A player missing from the roster gets a `Player` and a `PlayerSeason` (blank
@@ -65,9 +69,10 @@ From `games_teams_2025_week1.json`, `games_teams_2025_postseason1.json` and
   `"35:33"`). `/games/players` rows carry `team` and `homeAway` but no `teamId`;
   players are `{id, name, stat}` under `categories[].types[]`.
 - Every key in `TEAM_GAME_STATS` and `PLAYER_GAME_STATS` is a real category or
-  type (`test_game_stat_maps_name_real_categories`). Real names not mapped,
-  and so logged: `defensiveTDs`, `interceptionTDs`, `interceptionYards`,
-  `qbHurries`, `tackles`, `totalFumbles`, `yardsPerPass`, `yardsPerRushAttempt`
-  and the `AVG`, `LONG`, `PCT` and `QBR` types.
+  type (`test_game_stat_maps_name_real_categories`). Real names that
+  were first left unmapped (`defensiveTDs`, `interceptionTDs`,
+  `interceptionYards`, `qbHurries`, `tackles`, `totalFumbles` and the
+  kick and punt return `LONG` types) are now stored; the averages, `PCT` and
+  `QBR` are ignored on purpose.
 - `seasonType=postseason&week=1` returned all 50 postseason games, matching
   the `week` 1 that `/games` gives them.
