@@ -67,8 +67,8 @@ def build_fit_samples(
             away = scores.get(game.away_team_season.team_id)
             if home is None or away is None:
                 continue
-            assert game.home_points is not None  # filtered above
-            assert game.away_points is not None  # filtered above
+            if game.home_points is None or game.away_points is None:
+                continue  # pragma: no cover  # filtered by _finished_games
             yield FitSample(
                 season=game.season_id,
                 home_composite=home.composite,
@@ -118,8 +118,8 @@ def parameters_for(
         model.sigma,
         model.params_fitted,
     )
-    assert model.k is not None
-    assert model.sigma is not None
+    if model.k is None or model.sigma is None:  # pragma: no cover
+        raise RuntimeError("Margin parameters were not stored")
     return MarginParameters(
         k=model.k,
         hfa=model.hfa_points,
