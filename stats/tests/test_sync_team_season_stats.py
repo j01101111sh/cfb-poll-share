@@ -123,7 +123,7 @@ def test_parse_advanced_flattens_to_dotted_paths() -> None:
 
 def test_parse_ratings_skips_rows_without_a_team_or_rating() -> None:
     """Only rows with a school name and a numeric rating are kept."""
-    body = [
+    body: JSONValue = [
         {"team": "A", "rating": 12.5},
         {"team": None, "rating": 0.0},
         {"team": "B", "rating": None},
