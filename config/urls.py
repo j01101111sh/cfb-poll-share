@@ -16,6 +16,7 @@ urlpatterns = [
     path("setup/", SetupView.as_view(), name="setup"),
     path("accounts/", include("accounts.urls")),
     path("", include("rankings.urls")),
+    path("", include("predictions.urls")),
     path("", include("stats.urls")),
     path("", include("core.urls")),
 ]
