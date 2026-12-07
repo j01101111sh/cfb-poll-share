@@ -324,6 +324,13 @@ def test_claim_refuses_when_an_admin_appeared_first() -> None:
 
 
 @pytest.mark.usefixtures("setup_redirect")
+@pytest.mark.parametrize("path", ["/favicon.ico", "/site.webmanifest"])
+def test_site_icon_urls_are_not_redirected_to_setup(client: Client, path: str) -> None:
+    """The setup page links the icon and manifest, so they must answer directly."""
+    assert client.get(path).status_code == 200
+
+
+@pytest.mark.usefixtures("setup_redirect")
 @pytest.mark.parametrize("path", ["/", "/ui-kit/", "/accounts/login/", "/nope/"])
 def test_every_page_redirects_to_setup_without_an_admin(
     client: Client, path: str

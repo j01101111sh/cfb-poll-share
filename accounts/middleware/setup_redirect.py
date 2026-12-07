@@ -8,6 +8,10 @@ from django.shortcuts import redirect
 from accounts.services.first_admin import setup_required
 from accounts.services.setup_token import SETUP_PATH
 
+# Site-icon URLs the setup page itself links to; redirecting them would hand the
+# browser an HTML page where it expects an image or JSON.
+SETUP_EXEMPT_PATHS: frozenset[str] = frozenset({"/favicon.ico", "/site.webmanifest"})
+
 
 class SetupRedirectMiddleware:
     """Redirect to ``/setup/`` while the site has no admin.
@@ -22,6 +26,9 @@ class SetupRedirectMiddleware:
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
         """Redirect to the setup screen, or pass the request on."""
-        if request.path_info != SETUP_PATH and setup_required():
+        exempt = (
+            request.path_info == SETUP_PATH or request.path_info in SETUP_EXEMPT_PATHS
+        )
+        if not exempt and setup_required():
             return redirect(SETUP_PATH)
         return self.get_response(request)
