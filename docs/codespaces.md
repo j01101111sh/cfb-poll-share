@@ -135,7 +135,8 @@ through the normal syncs. It makes **zero CFBD calls**, so a new codespace, or
 one you just reset, has teams, games, stats, polls and lines straight away. It
 refuses to run under production settings, and on a database that already has
 games unless you add `--force`. A fresh codespace runs it once on create when
-the database is empty.
+the database is empty. Full guide, including full snapshots and private
+hosting: [`dev-seed.md`](dev-seed.md).
 
 ```sh
 cfbseed                                  # the small recorded sample in core/tests/fixtures/cfbd
