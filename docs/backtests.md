@@ -5,7 +5,7 @@ A backtest shows how a ranking recipe would have forecast a past season. It is
 forward accuracy or the predictive leaderboard.
 
 ```
-uv run python manage.py backtest_model --ranking <slug> --season 2024 \
+uv run python manage.py backtest_model --ranking=<slug> --season 2024 \
     [--history 2019-2023] [--hfa 2.5]
 ```
 
