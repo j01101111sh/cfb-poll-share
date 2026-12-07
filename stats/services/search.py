@@ -8,10 +8,12 @@ from django.contrib.postgres.search import (
 )
 from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
+from django.utils.http import urlencode
 
 from stats.models.player import Player
 from stats.models.player_season import PlayerSeason
 from stats.models.team import Team
+from stats.models.team_season import TeamSeason
 
 logger = logging.getLogger(__name__)
 
@@ -25,28 +27,46 @@ DEFAULT_LIMIT = 8
 SIMILARITY_THRESHOLD = 0.4
 
 
-def profile_url(url_name: str, cfbd_id: int | str) -> str | None:
-    """Return the profile page URL, or ``None`` until that page exists.
+def _profile_url(url_name: str, pk: int) -> str | None:
+    """Return the profile page URL for ``pk``, or ``None`` until that page exists.
 
-    Profiles (E11) own the ``stats:team`` and ``stats:player`` URL names, the
-    same way the navigation waits for its pages.
+    The names match ``stats.services.profile_links``: E11 profile pages register
+    ``stats:team-profile`` and ``stats:player-profile`` taking ``pk``.
     """
     try:
-        return reverse(url_name, kwargs={"cfbd_id": cfbd_id})
+        return reverse(url_name, kwargs={"pk": pk})
     except NoReverseMatch:
         return None
 
 
+def _leaderboard_url(url_name: str, **params: str | int) -> str:
+    """Return a leaderboard link with ``params`` as its query string."""
+    return f"{reverse(url_name)}?{urlencode(params)}"
+
+
 @dataclass(frozen=True, slots=True, kw_only=True)
 class TeamHit:
-    """A team that matched the query."""
+    """A team that matched the query, with its newest season for context."""
 
     team: Team
+    latest: TeamSeason | None = None
 
     @property
     def url(self) -> str | None:
-        """Return the team's profile URL, if that page exists."""
-        return profile_url("stats:team", self.team.cfbd_id)
+        """Return the team's profile, else its conference's team leaderboard.
+
+        With no season on file there is nowhere useful to go, so no link.
+        """
+        profile = _profile_url("stats:team-profile", self.team.pk)
+        if profile is not None or self.latest is None:
+            return profile
+        params: dict[str, str | int] = {
+            "season": self.latest.season_id,
+            "division": self.latest.classification,
+        }
+        if self.latest.conference_id is not None:
+            params["conference"] = self.latest.conference_id
+        return _leaderboard_url("stats:leaderboards", **params)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -58,8 +78,23 @@ class PlayerHit:
 
     @property
     def url(self) -> str | None:
-        """Return the player's profile URL, if that page exists."""
-        return profile_url("stats:player", self.player.cfbd_id)
+        """Return the player's profile, else the player leaderboard for their team.
+
+        With no roster row on file there is nowhere useful to go, so no link.
+        """
+        profile = _profile_url("stats:player-profile", self.player.pk)
+        if profile is not None or self.latest is None:
+            return profile
+        team_season = self.latest.team_season
+        params: dict[str, str | int] = {
+            "season": self.latest.season_id,
+            "division": team_season.classification,
+        }
+        if team_season.conference_id is not None:
+            params["conference"] = team_season.conference_id
+        if self.latest.position:
+            params["position"] = self.latest.position
+        return _leaderboard_url("stats:player-leaderboards", **params)
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -96,7 +131,13 @@ def search_teams(query: str, limit: int = DEFAULT_LIMIT) -> tuple[TeamHit, ...]:
         )
         .order_by("-score", "school")[:limit]
     )
-    return tuple(TeamHit(team=team) for team in rows)
+    teams = list(rows)
+    # One query for every hit's newest season; the first per team wins.
+    latest: dict[int, TeamSeason] = {}
+    seasons = TeamSeason.objects.filter(team_id__in=[t.pk for t in teams])
+    for row in seasons.order_by("-season_id"):
+        latest.setdefault(row.team_id, row)
+    return tuple(TeamHit(team=t, latest=latest.get(t.pk)) for t in teams)
 
 
 def search_players(query: str, limit: int = DEFAULT_LIMIT) -> tuple[PlayerHit, ...]:

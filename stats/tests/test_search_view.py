@@ -7,7 +7,12 @@ from django.urls import reverse
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
-from stats.tests.factories import PlayerFactory, PlayerSeasonFactory, TeamFactory
+from stats.tests.factories import (
+    PlayerFactory,
+    PlayerSeasonFactory,
+    TeamFactory,
+    TeamSeasonFactory,
+)
 
 pytestmark = [
     pytest.mark.django_db,
@@ -102,26 +107,58 @@ def test_query_is_escaped(client: Client) -> None:
     assert "&lt;b&gt;zz" in html
 
 
-def test_rows_link_when_a_profile_url_exists(
+def test_team_rows_link_to_their_conference_leaderboard(client: Client) -> None:
+    """Regression: team hits are clickable even before profile pages exist."""
+    season = TeamSeasonFactory.create(team__school="Alabama", season__year=2025)
+    html = client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode()
+    href = f"/leaderboards/?season=2025&amp;division=fbs&amp;conference={season.conference_id}"
+    assert f'href="{href}"' in html
+    response = client.get(
+        "/leaderboards/",
+        {"season": 2025, "division": "fbs", "conference": season.conference_id},
+    )
+    assert response.status_code == 200
+
+
+def test_player_rows_link_to_their_team_leaderboard(client: Client) -> None:
+    """Regression: player hits link to the player board for their newest season."""
+    row = PlayerSeasonFactory.create(
+        player__name="Joe Smith", position="WR", team_season__season__year=2025
+    )
+    html = client.get(URL, {"q": "joe smith"}, headers=PARTIAL).content.decode()
+    conference = row.team_season.conference_id
+    href = (
+        "/leaderboards/players/?season=2025&amp;division=fbs"
+        f"&amp;conference={conference}&amp;position=WR"
+    )
+    assert f'href="{href}"' in html
+    response = client.get(
+        "/leaderboards/players/",
+        {"season": 2025, "division": "fbs", "conference": conference, "position": "WR"},
+    )
+    assert response.status_code == 200
+
+
+def test_profile_pages_win_when_they_exist(
     client: Client, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Hits become links once the profile pages provide their URL names."""
-    TeamFactory.create(school="Alabama", cfbd_id=333)
+    """Once E11 registers the profile names, rows link to them by primary key."""
+    team = TeamFactory.create(school="Alabama")
     real_reverse = reverse
 
     def fake_reverse(name: str, *, kwargs: dict[str, object] | None = None) -> str:
         """Resolve the future profile names; defer to Django for the rest."""
-        if name == "stats:team" and kwargs is not None:
-            return f"/teams/{kwargs['cfbd_id']}/"
+        if name == "stats:team-profile" and kwargs is not None:
+            return f"/teams/{kwargs['pk']}/"
         return real_reverse(name, kwargs=kwargs)
 
     monkeypatch.setattr("stats.services.search.reverse", fake_reverse)
     html = client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode()
-    assert 'href="/teams/333/"' in html
+    assert f'href="/teams/{team.pk}/"' in html
 
 
-def test_rows_are_plain_text_without_profile_pages(client: Client) -> None:
-    """Until profiles exist, rows are not dead links."""
+def test_rows_without_any_season_are_plain_text(client: Client) -> None:
+    """A team with no season on file has nowhere to link, so it is not a dead link."""
     TeamFactory.create(school="Alabama")
     html = client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode()
     assert "<a " not in html
