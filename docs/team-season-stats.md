@@ -15,11 +15,12 @@ kickoff. A stat that disappears from the feed keeps its last value.
 
 ## CFBD calls (quota-impact)
 
-Two per run: `/stats/season?year=` and `/stats/season/advanced?year=`. The
+Three per run: `/stats/season?year=`, `/stats/season/advanced?year=` and
+`/ratings/sp?year=` (SP+ ratings, added for strength of record, ADR 0008). The
 figures are season to date, so the call count does not depend on the week.
 
-- Backfill or full run: 2 calls per season.
-- Weekly in-season refresh (about 15 weeks): 2 x 15 = 30 calls a month
+- Backfill or full run: 3 calls per season.
+- Weekly in-season refresh (about 15 weeks): 3 x 15 = 45 calls a month
   at most, for the current season only.
 
 Page requests never call CFBD.
@@ -70,3 +71,16 @@ Recorded 2025 responses (`stats_season.json`, `stats_season_advanced.json`):
 - The definitions `kickingPoints` and `passesDeflected` name `stats/season`,
   but CFBD does not send them there (they exist in `/games/teams`); they stay
   empty at season level.
+
+## Records, schedule strength and strength of record (E14-06)
+
+Defined in [ADR 0008](adr/0008-strength-of-schedule-and-record.md). Wins,
+losses, win percentage and strength of schedule (`team.wins`, `team.losses`,
+`team.win_pct`, `team.strength_of_schedule`) are derived from counted games
+like points per game, through the `game.wins`, `game.losses`, `game.win_credit`
+and `game.opp_win_pct` inputs in `stats/services/game_totals.py`, and rank in
+SQL. Strength of record (`team.strength_of_record`, lower is better) is built
+from the stored `team.sp_rating` in `stats/services/strength_of_record.py`,
+computed per season and passed to the database as constants. SP+ is a snapshot:
+as-of-week rankings list these stats as unavailable. Schedule strength costs
+one extra query on the leaderboard (it reads the opponents' games).

@@ -38,6 +38,7 @@ from stats.models import Classification, SyncRun, TeamSeason, TeamSeasonStat
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
 from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
 from stats.services.season import current_season
+from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
 logger = logging.getLogger(__name__)
 
@@ -138,6 +139,14 @@ def build_matrix(
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id].update(totals[team_season_id])
+    if SOR_KEY in stat_keys:
+        # Worked out per season from every team's rating, then matched to teams.
+        records = strength_of_record(season)
+        cohort = TeamSeason.objects.filter(
+            cohort_filter(config, ""), season_id=season, pk__in=records.keys()
+        ).values_list("team_id", "pk")
+        for team_id, team_season_id in cohort:
+            stored[team_id][SOR_KEY] = records[team_season_id]
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in stored.items():

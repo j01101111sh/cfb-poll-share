@@ -50,6 +50,7 @@ from stats.services.derived_team_stats import (
     input_keys,
 )
 from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
+from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
 logger = logging.getLogger(__name__)
 
@@ -236,7 +237,7 @@ def _cohort(query: LeaderboardQuery, sort_stat: StatDefinition) -> QuerySet[Any]
     paths = _paths(query, sort_stat)
     if sort_stat.is_derived:
         rows: QuerySet[Any] = TeamSeason.objects.annotate(
-            value=derived_value(sort_stat.key)
+            value=derived_value(sort_stat.key, season=query.season)
         ).filter(value__isnull=False)
     else:
         rows = _facts(query.entity).filter(stat_definition=sort_stat)
@@ -366,9 +367,17 @@ def _page_values(
         if needs_games
         else {}
     )
+    # Strength of record is worked out per season, then looked up per team.
+    records = (
+        strength_of_record(query.season)
+        if query.entity == "team" and SOR_KEY in wanted
+        else {}
+    )
     for owner, values in stored.items():
         inputs = {**values, **games.get(owner, {})}
         combined = {**values, **derive_team_stats(inputs)} if derived else values
+        if owner in records:
+            combined[SOR_KEY] = records[owner]
         result[owner] = {key: combined.get(key) for key in wanted}
     return result
 

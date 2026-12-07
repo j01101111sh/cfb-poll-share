@@ -1,8 +1,9 @@
 """Sync season-long team stats and advanced metrics from CFBD.
 
-Two requests per run: ``/stats/season`` (box-score totals) and
-``/stats/season/advanced`` (PPA, success rate, explosiveness, havoc and more).
-Both identify teams by school name only, so rows are matched to the season's
+Three requests per run: ``/stats/season`` (box-score totals),
+``/stats/season/advanced`` (PPA, success rate, explosiveness, havoc and more)
+and ``/ratings/sp`` (the SP+ rating strength of record is built on, ADR 0008).
+All identify teams by school name only, so rows are matched to the season's
 ``TeamSeason`` rows by name or alternate name.
 
 Values are stored as ``TeamSeasonStat`` rows keyed to ``StatDefinition`` and
@@ -30,6 +31,7 @@ logger = logging.getLogger(__name__)
 TEAM_SEASON_STATS = "team_season_stats"
 BASIC_ENDPOINT = "stats/season"
 ADVANCED_ENDPOINT = "stats/season/advanced"
+RATINGS_ENDPOINT = "ratings/sp"
 
 # Advanced stats nest by side then topic; each side becomes a path prefix.
 _ADVANCED_SIDES = ("offense", "defense")
@@ -109,6 +111,20 @@ def parse_advanced(payload: JSONValue) -> RawValues:
     return dict(teams)
 
 
+def parse_ratings(payload: JSONValue) -> RawValues:
+    """Map school name to ``{"rating": SP+}`` from a ``/ratings/sp`` body.
+
+    Rows without a team name (CFBD's national-average row has none) or a
+    numeric rating are skipped.
+    """
+    teams: RawValues = {}
+    for row in _rows(payload, RATINGS_ENDPOINT):
+        team, rating = row.get("team"), _number(row.get("rating"))
+        if isinstance(team, str) and rating is not None:
+            teams[team] = {"rating": rating}
+    return teams
+
+
 def _team_season_ids(season: int) -> dict[str, int]:
     """Map lowercase school and alternate names to ``TeamSeason`` ids."""
     names: dict[str, int] = {}
@@ -138,6 +154,7 @@ def build_facts(
     season: int,
     basic: RawValues,
     advanced: RawValues,
+    ratings: RawValues | None = None,
 ) -> list[TeamSeasonStat]:
     """Turn parsed responses into unsaved stat rows for ``season``.
 
@@ -150,7 +167,12 @@ def build_facts(
     unknown: dict[str, set[str]] = {}
     unmatched: set[str] = set()
 
-    for endpoint, by_team in ((BASIC_ENDPOINT, basic), (ADVANCED_ENDPOINT, advanced)):
+    sources = (
+        (BASIC_ENDPOINT, basic),
+        (ADVANCED_ENDPOINT, advanced),
+        (RATINGS_ENDPOINT, ratings or {}),
+    )
+    for endpoint, by_team in sources:
         for school, values in by_team.items():
             team_season_id = team_ids.get(school.lower())
             for field, value in values.items():
@@ -186,7 +208,7 @@ def build_facts(
 def sync_team_season_stats(context: SyncContext) -> SyncResult:
     """Sync team season and advanced stats for ``context.season``.
 
-    Costs two CFBD calls per run, whatever the week: the figures are season
+    Costs three CFBD calls per run, whatever the week: the figures are season
     to date, so each run refreshes them in place. Rerunning against an
     unchanged source writes nothing.
     """
@@ -197,7 +219,8 @@ def sync_team_season_stats(context: SyncContext) -> SyncResult:
     params = {"year": context.season}
     basic = parse_basic(context.client.get(BASIC_ENDPOINT, params))
     advanced = parse_advanced(context.client.get(ADVANCED_ENDPOINT, params))
-    facts = build_facts(context.season, basic, advanced)
+    ratings = parse_ratings(context.client.get(RATINGS_ENDPOINT, params))
+    facts = build_facts(context.season, basic, advanced, ratings)
     if not facts:
         logger.error("CFBD returned no usable team stats for %d", context.season)
         return SyncResult()
@@ -215,6 +238,6 @@ registry.register(
     TEAM_SEASON_STATS,
     sync_team_season_stats,
     depends_on=[TEAMS],
-    season_calls=2,
-    week_calls=2,
+    season_calls=3,
+    week_calls=3,
 )

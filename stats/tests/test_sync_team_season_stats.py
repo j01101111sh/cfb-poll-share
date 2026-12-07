@@ -15,6 +15,7 @@ from stats.services.sync_team_season_stats import (
     TEAM_SEASON_STATS,
     parse_advanced,
     parse_basic,
+    parse_ratings,
     sync_team_season_stats,
 )
 from stats.tests.factories import SyncRunFactory, TeamFactory, TeamSeasonFactory
@@ -43,6 +44,7 @@ def client(cfbd_fixture: Callable[[str], JSONValue]) -> FakeClient:
         {
             "stats/season": cfbd_fixture("stats_season_example"),
             "stats/season/advanced": cfbd_fixture("stats_season_advanced_example"),
+            "ratings/sp": cfbd_fixture("ratings_sp_example"),
         }
     )
 
@@ -119,12 +121,23 @@ def test_parse_advanced_flattens_to_dotted_paths() -> None:
     }
 
 
+def test_parse_ratings_skips_rows_without_a_team_or_rating() -> None:
+    """Only rows with a school name and a numeric rating are kept."""
+    body = [
+        {"team": "A", "rating": 12.5},
+        {"team": None, "rating": 0.0},
+        {"team": "B", "rating": None},
+    ]
+    assert parse_ratings(body) == {"A": {"rating": 12.5}}
+
+
 def test_first_sync_stores_basic_and_advanced_facts(client: FakeClient) -> None:
-    """One run makes two calls and stores both kinds of stat, matching aliases."""
+    """One run makes three calls and stores both kinds of stat, matching aliases."""
     written = _run(client)
     assert [call[0] for call in client.calls] == [
         "stats/season",
         "stats/season/advanced",
+        "ratings/sp",
     ]
     assert all(call[1] == {"year": 2025} for call in client.calls)
     assert written == TeamSeasonStat.objects.count()
@@ -133,6 +146,8 @@ def test_first_sync_stores_basic_and_advanced_facts(client: FakeClient) -> None:
     assert _value("Home State", "team.def_havoc_total") == 0.14
     assert _value("Home State", "team.off_avg_field_position") == 29.5
     assert _value("Coastal Tech", "team.turnovers_lost") == 14
+    assert _value("Home State", "team.sp_rating") == 18.4
+    assert _value("Coastal Tech", "team.sp_rating") == -2.1
 
 
 def test_null_metric_and_outside_teams_are_not_stored(client: FakeClient) -> None:

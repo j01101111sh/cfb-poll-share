@@ -3820,6 +3820,44 @@
       "is_rate": true,
       "is_derived": true,
       "deprecated": false
+    },
+    {
+      "key": "team.sp_rating",
+      "label": "SP+ rating",
+      "short_label": "SP+",
+      "entity": "team",
+      "category": "general",
+      "unit": "points",
+      "higher_is_better": true,
+      "source_endpoint": "ratings/sp",
+      "source_field": "rating",
+      "decimals": 1,
+      "sample_basis": "none",
+      "default_qualifier_minimum": null,
+      "applicable_positions": [],
+      "family": "sp_rating",
+      "is_rate": false,
+      "is_derived": false,
+      "deprecated": false
+    },
+    {
+      "key": "team.strength_of_record",
+      "label": "Strength of record",
+      "short_label": "SOR",
+      "entity": "team",
+      "category": "general",
+      "unit": "fraction",
+      "higher_is_better": false,
+      "source_endpoint": "",
+      "source_field": "",
+      "decimals": 1,
+      "sample_basis": "games",
+      "default_qualifier_minimum": 6,
+      "applicable_positions": [],
+      "family": "strength_of_record",
+      "is_rate": true,
+      "is_derived": true,
+      "deprecated": false
     }
   ]
 }

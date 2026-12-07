@@ -1,0 +1,23 @@
+[
+  {
+    "year": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "rating": 18.4,
+    "ranking": 12
+  },
+  {
+    "year": 2025,
+    "team": "Coastal Tech",
+    "conference": "Example Conference",
+    "rating": -2.1,
+    "ranking": 70
+  },
+  {
+    "year": 2025,
+    "team": null,
+    "conference": null,
+    "rating": 0.0,
+    "ranking": null
+  }
+]

@@ -14,7 +14,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from functools import partial
 
-from stats.models import TeamSeasonStat
+from stats.models import TeamSeason, TeamSeasonStat
 from stats.services.game_totals import (
     GAMES_KEY,
     LOSSES_KEY,
@@ -25,6 +25,7 @@ from stats.services.game_totals import (
     WINS_KEY,
     game_totals,
 )
+from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
 logger = logging.getLogger(__name__)
 
@@ -214,4 +215,10 @@ def team_season_values(team_season_id: int) -> dict[str, float]:
             team_season_id, {}
         ),
     }
-    return {**inputs, **derive_team_stats(inputs)}
+    values = {**inputs, **derive_team_stats(inputs)}
+    team_season = TeamSeason.objects.filter(pk=team_season_id).first()
+    if team_season is not None:
+        record = strength_of_record(team_season.season_id).get(team_season_id)
+        if record is not None:
+            values[SOR_KEY] = record
+    return values
