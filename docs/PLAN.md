@@ -363,7 +363,7 @@ New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and a
 
 | ID | Issue | Size | Priority | Flags | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| _None yet_ | | | | | |
+| [E14-01] | Show a progress bar for backfills and exports | M | P2 | quota-impact | — |
 
 ## Suggested order
 
@@ -650,6 +650,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E12-07]: https://github.com/j01101111sh/cfb-poll-share/issues/315
 [E13]: https://github.com/j01101111sh/cfb-poll-share/issues/103
 [E14]: https://github.com/j01101111sh/cfb-poll-share/issues/354
+[E14-01]: https://github.com/j01101111sh/cfb-poll-share/issues/358
 [E13-01]: https://github.com/j01101111sh/cfb-poll-share/issues/202
 [E13-02]: https://github.com/j01101111sh/cfb-poll-share/issues/203
 [E13-03]: https://github.com/j01101111sh/cfb-poll-share/issues/204
