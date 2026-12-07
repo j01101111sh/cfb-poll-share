@@ -55,7 +55,13 @@
                     <dd>
                         {% if model.k is not None %}
                             {{ model.k|floatformat:2 }}
-                            <span class="text-xs text-ink-muted">{% if model.params_fitted %}fitted{% else %}default{% endif %}</span>
+                            <span class="text-xs text-ink-muted">
+                                {% if model.params_fitted %}
+                                    fitted
+                                {% else %}
+                                    default
+                                {% endif %}
+                            </span>
                         {% else %}
                             Set at the first pick
                         {% endif %}
@@ -88,13 +94,17 @@
                         {% if version.pk == model.pk %}
                             <strong>v{{ version.version }}</strong> (this page)
                         {% else %}
-                            <a href="{% url 'predictions:model' version.slug %}"
-                               class="underline">v{{ version.version }}</a>
+                            <a href="{% url 'predictions:model' version.slug %}" class="underline">v{{ version.version }}</a>
                         {% endif %}
                         <span class="text-sm text-ink-muted">
                             · made {{ version.created_at|date:"M j, Y" }}
                             {% if version.parent %}· forked from v{{ version.parent.version }}{% endif %}
-                            · {% if version.first_locked_at %}locked{% else %}not locked{% endif %}
+                            ·
+                            {% if version.first_locked_at %}
+                                locked
+                            {% else %}
+                                not locked
+                            {% endif %}
                         </span>
                     </li>
                 {% endfor %}
@@ -128,13 +138,16 @@
                 {% for component in components %}
                     <li>
                         {{ component.stat }}
-                        <span class="text-sm text-ink-muted">· weight {{ component.weight }}{% if not component.higher_is_better %} · lower is better{% endif %}</span>
+                        <span class="text-sm text-ink-muted">· weight {{ component.weight }}
+                            {% if not component.higher_is_better %}· lower is better{% endif %}
+                        </span>
                     </li>
                 {% endfor %}
             </ul>
         </section>
         {% if preview %}
             {% include "predictions/_preview.html" %}
+
         {% endif %}
     </div>
 {% endblock content %}

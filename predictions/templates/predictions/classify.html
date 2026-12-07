@@ -61,11 +61,14 @@
     class="underline">ADR 0006</a>.
             </p>
             <div class="flex flex-wrap gap-3">
-                <button type="submit" class="btn btn-primary" {% if not has_stats %}disabled{% endif %}>Make predictive model</button>
+                <button type="submit"
+                        class="btn btn-primary"
+                        {% if not has_stats %}disabled{% endif %}>Make predictive model</button>
                 <a href="{% url 'rankings:detail' ranking.slug %}"
                    class="btn btn-secondary">Cancel</a>
             </div>
         </form>
         {% include "predictions/_preview.html" %}
+
     </div>
 {% endblock content %}
