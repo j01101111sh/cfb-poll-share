@@ -120,7 +120,16 @@ def extract(archive: Path, target: Path) -> None:
                 raise SnapshotError("Archive has an unsafe file name")
             if sum(i.file_size for i in infos) > MAX_UNPACKED_BYTES:
                 raise SnapshotError("Archive unpacks to more than the limit")
-            zf.extractall(target)
+            for info in infos:
+                destination = (target / info.filename).resolve()
+                if not destination.is_relative_to(target.resolve()):
+                    raise SnapshotError("Archive has an unsafe file name")
+                if info.is_dir():
+                    destination.mkdir(parents=True, exist_ok=True)
+                    continue
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                with zf.open(info) as src, destination.open("wb") as out:
+                    shutil.copyfileobj(src, out)
     elif magic.startswith(_GZIP_MAGIC):
         with tarfile.open(archive, "r:gz") as tf:
             members = tf.getmembers()
@@ -148,7 +157,7 @@ def _find_manifest_dir(root: Path) -> Path:
 def open_snapshot(
     location: str,
     *,
-    token_env: str | None = None,
+    auth_env: str | None = None,
     transport: httpx.BaseTransport | None = None,
 ) -> Generator[Path]:
     """Yield a folder holding the snapshot at ``location``.
@@ -156,7 +165,7 @@ def open_snapshot(
     ``location`` is a folder, a ``.zip`` or ``.tar.gz`` file, or an https URL
     to one of those. Temporary files are removed on exit.
     """
-    token = read_token(token_env)
+    token = read_token(auth_env)
     work = Path(tempfile.mkdtemp(prefix="cfb-snapshot-"))
     try:
         if location.startswith(("https://", "http://")):

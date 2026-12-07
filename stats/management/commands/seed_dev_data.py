@@ -70,7 +70,7 @@ class Command(BaseCommand):
         token_env = options["token_env"]
         try:
             with open_snapshot(
-                str(location), token_env=str(token_env) if token_env else None
+                str(location), auth_env=str(token_env) if token_env else None
             ) as directory:
                 report = seed_dev_data.seed(
                     directory, season=season if isinstance(season, int) else None

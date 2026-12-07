@@ -111,7 +111,7 @@ def test_a_url_download_sends_the_token(
     monkeypatch.setenv("SNAP_TOKEN", "ghp_exampletoken0123456789")
     with open_snapshot(
         "https://example.test/asset",
-        token_env="SNAP_TOKEN",
+        auth_env="SNAP_TOKEN",
         transport=httpx.MockTransport(handler),
     ) as found:
         assert (found / MANIFEST_NAME).is_file()
@@ -133,7 +133,7 @@ def test_a_failed_download_names_the_status_not_the_token(
     transport = httpx.MockTransport(lambda _: httpx.Response(404))
     with (
         pytest.raises(SnapshotError, match="HTTP 404") as info,
-        open_snapshot("https://x.test/a", token_env="SNAP_TOKEN", transport=transport),
+        open_snapshot("https://x.test/a", auth_env="SNAP_TOKEN", transport=transport),
     ):
         pass
     assert "ghp_" not in str(info.value)
