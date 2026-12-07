@@ -25,6 +25,9 @@ password `postgres`, database `cfb`) and `redis:7`. Then it runs:
    `static/dist/` exists. It is not run on every start: that would race the
    Vite watcher that `cfbup` starts on open, and Vite refuses to run two
    builds of one project ("Found another Vite build process").
+4. `manage.py seed_dev_data --if-empty`, which fills an empty database from the
+   recorded CFBD responses with zero API calls (section 5). A failure here is
+   reported and does not stop the codespace from being created.
 
 These are already set for you:
 
@@ -36,7 +39,7 @@ These are already set for you:
 | `SYNC_ENABLED` | `false`, so the scheduler spends no CFBD calls until you say so |
 | `APP_BASE_URL` | `https://<codespace>-8000.app.github.dev` (see below) |
 
-Terminal aliases: `cfbup`, `cfbweb`, `cfbworker`, `cfbscheduler`, `cfbresetdb`, `dj`
+Terminal aliases: `cfbup`, `cfbweb`, `cfbworker`, `cfbscheduler`, `cfbresetdb`, `cfbseed`, `dj`
 (manage.py), `djt` (pytest), `pcr` (pre-commit run), `npmw` (Vite watch).
 
 `APP_BASE_URL` is computed in `/etc/bash.bashrc` from `CODESPACE_NAME` and
@@ -123,6 +126,44 @@ only background syncs do, and every retry counts.
    [`manual-sync.md`](manual-sync.md) and [`backfill.md`](backfill.md).
 4. Check progress with `cfbd_backfill --seasons 2026 --status` or `/ops/`.
 
+### Fill the database without spending calls
+
+`manage.py seed_dev_data` (alias `cfbseed`) replays recorded CFBD responses
+through the normal syncs. It makes **zero CFBD calls**, so a new codespace, or
+one you just reset, has teams, games, stats, polls and lines straight away. It
+refuses to run under production settings, and on a database that already has
+games unless you add `--force`. A fresh codespace runs it once on create when
+the database is empty.
+
+```sh
+cfbseed                                  # the small recorded sample in core/tests/fixtures/cfbd
+cfbseed --force                          # again, on a database that already has games
+cfbseed --from ./snapshot.tar.gz         # a full snapshot: folder, .zip or .tar.gz
+cfbseed --from https://example.com/snapshot.tar.gz --token-env SNAPSHOT_TOKEN
+```
+
+The default sample is a trimmed slice of one season, enough to click through
+the app but not a whole season. For full data, build a snapshot once from a
+database that holds a real sync, and keep it somewhere private:
+
+```sh
+uv run python manage.py export_cfbd_snapshot --season 2025 --output snapshot.tar.gz
+```
+
+A snapshot is a folder, `.zip` or `.tar.gz` holding `recorded_manifest.json`
+(the file `record_cfbd_fixtures` writes: each file name mapped to its
+`endpoint` and `params`) and one JSON body per request. Host it wherever you
+like; nothing is hard-coded. For a private location add a Codespaces secret
+(for example `SNAPSHOT_TOKEN`, a GitHub token that can read a private
+repository's release asset), and pass its **name** to `--token-env`. The token
+is only sent as a bearer header over https and is never logged. Check
+CollegeFootballData's terms before hosting their data anywhere public.
+
+Requests a snapshot lacks (say, box scores for weeks it did not record) are
+skipped and counted, so a partial snapshot still seeds what it has. Team logos
+are still downloaded from their CDN, which is not a CFBD call; a failure there
+is logged and ignored. The run is recorded as a `rederive` run on `/ops/`.
+
 Every successful CFBD response is also archived in the database, so a stat
 that parses wrongly can be rebuilt with zero calls (see
 [`cfbd-client.md`](cfbd-client.md)). `uv run python manage.py raw_archive_size`
@@ -164,7 +205,8 @@ This deletes every synced season, every account and the raw response archive
 
 1. Stop the app (Ctrl-C in the `cfbup` terminal).
 2. Run `cfbresetdb` (drops and recreates `cfb`, then migrates).
-3. Restart `cfbup` and set up the admin again (section 4).
+3. Run `cfbseed` to refill it with zero API calls (section 5), or leave it empty.
+4. Restart `cfbup` and set up the admin again (section 4).
 
 Redis holds only the cache and login throttles; `redis-cli -h redis flushall`
 clears it. The keys in `/workspace/.data` survive, so a CFBD key re-entered in

@@ -1,0 +1,158 @@
+"""Tests for finding a snapshot in a folder, an archive or at an https URL."""
+
+import io
+import tarfile
+import zipfile
+from pathlib import Path
+
+import httpx
+import pytest
+
+from stats.services.snapshot_fetch import (
+    extract,
+    open_snapshot,
+    read_token,
+)
+from stats.services.snapshot_source import MANIFEST_NAME, SnapshotError, SnapshotSource
+from stats.tests.test_snapshot_source import make_snapshot
+
+
+def _snapshot(folder: Path) -> Path:
+    """Build a one-file snapshot in ``folder``."""
+    folder.mkdir()
+    return make_snapshot(folder, {"t": ("/teams", {"year": 2025}, [{"id": 1}])})
+
+
+def _zip(folder: Path, target: Path) -> Path:
+    """Zip the files of ``folder`` into ``target``."""
+    with zipfile.ZipFile(target, "w") as zf:
+        for path in folder.iterdir():
+            zf.write(path, path.name)
+    return target
+
+
+def _tar(folder: Path, target: Path, prefix: str = "") -> Path:
+    """Write ``folder`` into a ``.tar.gz`` under an optional top-level folder."""
+    with tarfile.open(target, "w:gz") as tf:
+        for path in folder.iterdir():
+            tf.add(path, arcname=f"{prefix}{path.name}")
+    return target
+
+
+def test_a_folder_is_used_in_place(tmp_path: Path) -> None:
+    """A folder with a manifest opens without copying."""
+    folder = _snapshot(tmp_path / "snap")
+    with open_snapshot(str(folder)) as found:
+        assert found == folder
+
+
+@pytest.mark.parametrize("kind", ["zip", "tar", "tar-nested"])
+def test_archives_unpack_by_content(tmp_path: Path, kind: str) -> None:
+    """Zip and tar.gz open, even under a top-level folder or with no suffix."""
+    folder = _snapshot(tmp_path / "snap")
+    archive = tmp_path / "download"
+    if kind == "zip":
+        _zip(folder, archive)
+    else:
+        _tar(folder, archive, "snapshot/" if kind == "tar-nested" else "")
+    with open_snapshot(str(archive)) as found:
+        assert SnapshotSource(found).get("/teams", {"year": 2025}) == [{"id": 1}]
+    assert not found.exists()
+
+
+def test_unsafe_archive_members_are_refused(tmp_path: Path) -> None:
+    """A tar member that climbs out of the target is rejected."""
+    archive = tmp_path / "bad.tar.gz"
+    with tarfile.open(archive, "w:gz") as tf:
+        info = tarfile.TarInfo("../evil.json")
+        info.size = 2
+        tf.addfile(info, io.BytesIO(b"[]"))
+    target = tmp_path / "out"
+    target.mkdir()
+    with pytest.raises(SnapshotError, match="unsafe"):
+        extract(archive, target)
+    assert not (tmp_path / "evil.json").exists()
+
+
+def test_a_zip_with_a_traversal_name_is_refused(tmp_path: Path) -> None:
+    """A zip entry that climbs out of the target is rejected."""
+    archive = tmp_path / "bad.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        zf.writestr("../evil.json", "[]")
+    with pytest.raises(SnapshotError, match="unsafe"):
+        extract(archive, tmp_path)
+
+
+def test_a_tar_link_is_refused(tmp_path: Path) -> None:
+    """Symlinks in an archive are not followed or created."""
+    archive = tmp_path / "link.tar.gz"
+    with tarfile.open(archive, "w:gz") as tf:
+        info = tarfile.TarInfo("a.json")
+        info.type = tarfile.SYMTYPE
+        info.linkname = "/etc/passwd"
+        tf.addfile(info)
+    with pytest.raises(SnapshotError, match="link"):
+        extract(archive, tmp_path)
+
+
+def test_a_url_download_sends_the_token(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An https URL is fetched with the bearer token from the named variable."""
+    folder = _snapshot(tmp_path / "snap")
+    payload = _zip(folder, tmp_path / "snap.zip").read_bytes()
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        """Record the request and serve the archive."""
+        seen.append(request)
+        return httpx.Response(200, content=payload)
+
+    monkeypatch.setenv("SNAP_TOKEN", "ghp_exampletoken0123456789")
+    with open_snapshot(
+        "https://example.test/asset",
+        token_env="SNAP_TOKEN",
+        transport=httpx.MockTransport(handler),
+    ) as found:
+        assert (found / MANIFEST_NAME).is_file()
+    assert seen[0].headers["Authorization"] == "Bearer ghp_exampletoken0123456789"
+    assert seen[0].headers["Accept"] == "application/octet-stream"
+
+
+def test_plain_http_is_refused(tmp_path: Path) -> None:
+    """Only https URLs are downloaded."""
+    with pytest.raises(SnapshotError, match="https"), open_snapshot("http://x.test/a"):
+        pass
+
+
+def test_a_failed_download_names_the_status_not_the_token(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 404 gives a hint about the token and never echoes it."""
+    monkeypatch.setenv("SNAP_TOKEN", "ghp_exampletoken0123456789")
+    transport = httpx.MockTransport(lambda _: httpx.Response(404))
+    with (
+        pytest.raises(SnapshotError, match="HTTP 404") as info,
+        open_snapshot("https://x.test/a", token_env="SNAP_TOKEN", transport=transport),
+    ):
+        pass
+    assert "ghp_" not in str(info.value)
+
+
+def test_a_named_but_unset_token_variable_is_an_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Naming a variable that is not set fails early."""
+    monkeypatch.delenv("NOPE_TOKEN", raising=False)
+    with pytest.raises(SnapshotError, match="NOPE_TOKEN"):
+        read_token("NOPE_TOKEN")
+    assert read_token(None) is None
+
+
+def test_a_missing_path_is_an_error(tmp_path: Path) -> None:
+    """A path that does not exist is reported."""
+    with (
+        pytest.raises(SnapshotError, match="does not exist"),
+        open_snapshot(str(tmp_path / "nope")),
+    ):
+        pass

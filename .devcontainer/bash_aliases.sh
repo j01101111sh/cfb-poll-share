@@ -8,6 +8,8 @@ alias djt='uv run pytest'
 alias djc='dj collectstatic --noinput'
 alias djmm='dj makemigrations'
 alias djm='dj migrate'
+# Fill an empty dev database from recorded CFBD responses (zero API calls).
+alias cfbseed='dj seed_dev_data'
 alias prunelocal="git fetch --prune && git branch -vv | grep ': gone]' | awk '{print \$1}' | xargs git branch -D"
 alias gac='git add . && pcr'
 alias npmw='npm run dev'
