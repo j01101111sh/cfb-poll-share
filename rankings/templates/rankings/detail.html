@@ -188,6 +188,10 @@
                 <button type="submit" class="btn btn-primary">Fork this ranking</button>
             </form>
         {% endif %}
+        <form method="post" action="{% url 'predictions:classify' config.slug %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-secondary">Make predictive</button>
+        </form>
         <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Back to the gallery</a>
     </div>
 </div>

@@ -1,0 +1,143 @@
+"""Make a predictive model from a ranking ("Make predictive")."""
+
+import hashlib
+import json
+import logging
+import secrets
+from typing import Any
+
+from django.core.exceptions import ValidationError
+from django.db import IntegrityError, transaction
+from django.utils.text import slugify
+
+from accounts.models import User
+from predictions.models import PredictiveModel
+from predictions.services.margin import DEFAULT_HFA
+from rankings.models import RankingConfig
+from rankings.services.access import require_view
+
+logger = logging.getLogger(__name__)
+
+# Bump when the snapshot's shape changes, so old hashes stay distinguishable.
+SNAPSHOT_VERSION = 1
+
+# Longest base slug; ``PredictiveModel.base_slug`` allows 40.
+BASE_SLUG_LENGTH = 40
+
+# Tries at finding a free slug before giving up (each retry adds new randomness).
+SLUG_ATTEMPTS = 5
+
+
+def snapshot_config(config: RankingConfig) -> dict[str, Any]:
+    """Return ``config``'s recipe as plain JSON-serializable data.
+
+    Everything that can change the ranking's result is copied by value: the
+    options and each component's stat key, weight and polarity. A blank season
+    stays ``None`` (the current season), as in ``config_hash``. Components are
+    sorted by stat key so the snapshot does not depend on row order.
+    """
+    components = sorted(
+        (
+            {
+                "stat": row.stat.key,
+                "weight": format(row.weight.normalize(), "f"),
+                "higher_is_better": row.stat.higher_is_better,
+            }
+            for row in config.components.select_related("stat")
+        ),
+        key=lambda item: str(item["stat"]),
+    )
+    return {
+        "v": SNAPSHOT_VERSION,
+        "season": config.season_id,
+        "cohort": config.cohort,
+        "conference": config.conference_id,
+        "normalization": config.normalization,
+        "missing_policy": config.missing_policy,
+        "components": components,
+    }
+
+
+def hash_snapshot(snapshot: dict[str, Any]) -> str:
+    """Return a SHA-256 hex digest of ``snapshot`` in canonical JSON form."""
+    encoded = json.dumps(snapshot, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode()).hexdigest()
+
+
+def _base_slug(name: str) -> str:
+    """Return a slug stem for ``name``, never empty."""
+    return slugify(name)[:BASE_SLUG_LENGTH].strip("-") or "model"
+
+
+def _free_base_slug(name: str) -> str:
+    """Return a base slug whose version 1 is not taken yet.
+
+    The slug is unique across the instance, so a name another member already
+    used gets a short random suffix (``secrets``, since slugs are public).
+    """
+    base = _base_slug(name)
+    candidate = base
+    for _ in range(SLUG_ATTEMPTS):
+        if not PredictiveModel.objects.filter(base_slug=candidate).exists():
+            return candidate
+        suffix = f"-{secrets.token_hex(2)}"
+        candidate = base[: BASE_SLUG_LENGTH - len(suffix)] + suffix
+    raise RuntimeError("Could not find a free model slug")  # pragma: no cover
+
+
+def make_predictive(
+    user: User,
+    ranking: RankingConfig,
+    *,
+    name: str | None = None,
+    hfa_points: float = DEFAULT_HFA,
+) -> PredictiveModel:
+    """Create version 1 of a predictive model from ``ranking``'s current recipe.
+
+    The recipe is copied, so editing or deleting the ranking afterwards never
+    changes the model. The new model belongs to ``user`` and is ``link_only``
+    until they publish it. It tracks games that kick off after this moment;
+    nothing is back-filled.
+
+    Anyone who may open the ranking may classify it, in the same way anyone may
+    fork it, because the model is their own copy.
+
+    Raises:
+        PermissionDenied: If ``user`` may not open ``ranking``.
+        ValidationError: If the ranking has no stats or ``hfa_points`` is out
+            of range.
+    """
+    require_view(user, ranking)
+    snapshot = snapshot_config(ranking)
+    if not snapshot["components"]:
+        raise ValidationError({"__all__": "Add at least one stat before classifying."})
+    model_name = (name or ranking.title).strip()[:120] or "Model"
+    with transaction.atomic():
+        for _ in range(SLUG_ATTEMPTS):
+            base = _free_base_slug(model_name)
+            model = PredictiveModel(
+                owner=user,
+                name=model_name,
+                base_slug=base,
+                version=1,
+                slug=f"{base}-v1",
+                source_ranking=ranking,
+                config_snapshot=snapshot,
+                config_hash=hash_snapshot(snapshot),
+                hfa_points=hfa_points,
+            )
+            model.clean()
+            try:
+                with transaction.atomic():
+                    model.save()
+            except IntegrityError:
+                # Two members picked the same name at the same moment.
+                continue
+            logger.info(
+                "Predictive model %s made from ranking %s by user %s",
+                model.pk,
+                ranking.pk,
+                user.pk,
+            )
+            return model
+    raise RuntimeError("Could not save the model")  # pragma: no cover
