@@ -17,7 +17,9 @@ cfbseed
 
 This loads the small sample recorded by `record_cfbd_fixtures`, which lives in
 `core/tests/fixtures/cfbd/` (a trimmed slice of one season: a handful of teams,
-games, stats, polls and lines). It prints a line such as
+games, stats, polls and lines). The sample is **synthetic**: team, player and
+venue names are invented and the numbers are not real, so you will not see
+real teams on the pages. For real data use a snapshot (section 3). It prints a line such as
 `Seed run 1 succeeded: 1234 rows, 15 recorded requests, 0 CFBD calls.`
 
 A new codespace runs it once on create when the database is empty. Check the

@@ -27,9 +27,6 @@
           "nulls": 0,
           "types": [
             "boolean"
-          ],
-          "values": [
-            "False"
           ]
         },
         "features.graphQl": {
@@ -37,9 +34,6 @@
           "nulls": 0,
           "types": [
             "boolean"
-          ],
-          "values": [
-            "False"
           ]
         },
         "features.livePlayByPlay": {
@@ -47,9 +41,6 @@
           "nulls": 0,
           "types": [
             "boolean"
-          ],
-          "values": [
-            "False"
           ]
         },
         "features.scoreboard": {
@@ -57,9 +48,6 @@
           "nulls": 0,
           "types": [
             "boolean"
-          ],
-          "values": [
-            "False"
           ]
         },
         "features.weather": {
@@ -67,9 +55,6 @@
           "nulls": 0,
           "types": [
             "boolean"
-          ],
-          "values": [
-            "False"
           ]
         },
         "monthlyLimit": {
@@ -614,10 +599,6 @@
           "types": [
             "null",
             "number"
-          ],
-          "values": [
-            "0",
-            "1"
           ]
         },
         "awayPregameElo": {
@@ -740,10 +721,6 @@
           "types": [
             "null",
             "number"
-          ],
-          "values": [
-            "0",
-            "1"
           ]
         },
         "homePregameElo": {
@@ -950,10 +927,6 @@
           "types": [
             "null",
             "number"
-          ],
-          "values": [
-            "0",
-            "1"
           ]
         },
         "awayPregameElo": {
@@ -1071,10 +1044,6 @@
           "types": [
             "null",
             "number"
-          ],
-          "values": [
-            "0",
-            "1"
           ]
         },
         "homePregameElo": {
@@ -1145,16 +1114,6 @@
           "nulls": 0,
           "types": [
             "string"
-          ],
-          "values": [
-            "College Football Playoff First Round Game",
-            "College Football Playoff National Championship Presented by AT&T",
-            "Cotton Bowl",
-            "Fiesta Bowl",
-            "Orange Bowl",
-            "Peach Bowl",
-            "Rose Bowl",
-            "Sugar Bowl"
           ]
         },
         "playoff.bracketSlot": {
@@ -1610,20 +1569,6 @@
           "nulls": 0,
           "types": [
             "string"
-          ],
-          "values": [
-            "ACC",
-            "American Athletic",
-            "Big 12",
-            "Big Sky",
-            "Big Ten",
-            "Coastal Athletic",
-            "Conference USA",
-            "Mid-American",
-            "Mountain West",
-            "SEC",
-            "SWAC",
-            "Sun Belt"
           ]
         },
         "homeScore": {
@@ -1704,19 +1649,6 @@
           "types": [
             "null",
             "number"
-          ],
-          "values": [
-            "41",
-            "42",
-            "46",
-            "48",
-            "49",
-            "50",
-            "52",
-            "56",
-            "57",
-            "58",
-            "59"
           ]
         },
         "lines[].provider": {
@@ -2124,19 +2056,6 @@
           "nulls": 0,
           "types": [
             "string"
-          ],
-          "values": [
-            "ACC",
-            "American Athletic",
-            "Big 12",
-            "Big Ten",
-            "Conference USA",
-            "FBS Independents",
-            "Mid-American",
-            "Mountain West",
-            "Pac-12",
-            "SEC",
-            "Sun Belt"
           ]
         },
         "season": {
@@ -2200,19 +2119,6 @@
           "nulls": 0,
           "types": [
             "string"
-          ],
-          "values": [
-            "ACC",
-            "American Athletic",
-            "Big 12",
-            "Big Ten",
-            "Conference USA",
-            "FBS Independents",
-            "Mid-American",
-            "Mountain West",
-            "Pac-12",
-            "SEC",
-            "Sun Belt"
           ]
         },
         "defense": {
@@ -2255,14 +2161,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "65",
-            "67",
-            "69",
-            "70",
-            "71",
-            "73"
           ]
         },
         "defense.havoc": {
@@ -2312,9 +2210,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "1"
           ]
         },
         "defense.openFieldYardsTotal": {
@@ -2322,9 +2217,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "0"
           ]
         },
         "defense.passingDowns": {
@@ -2423,9 +2315,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "4"
           ]
         },
         "defense.powerSuccess": {
@@ -2601,16 +2490,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "64",
-            "68",
-            "69",
-            "70",
-            "71",
-            "72",
-            "73",
-            "74"
           ]
         },
         "offense.havoc": {
@@ -2758,10 +2637,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "4",
-            "5"
           ]
         },
         "offense.powerSuccess": {
@@ -2825,9 +2700,6 @@
           "nulls": 0,
           "types": [
             "number"
-          ],
-          "values": [
-            "1"
           ]
         },
         "offense.secondLevelYardsTotal": {
@@ -3203,18 +3075,6 @@
           "nulls": 0,
           "types": [
             "string"
-          ],
-          "values": [
-            "defensive",
-            "fumbles",
-            "interceptions",
-            "kickReturns",
-            "kicking",
-            "passing",
-            "puntReturns",
-            "punting",
-            "receiving",
-            "rushing"
           ]
         },
         "teams[].categories[].types": {
@@ -3423,5 +3283,6 @@
         }
       }
     }
-  }
+  },
+  "anonymized": true
 }
