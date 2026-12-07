@@ -34,7 +34,11 @@ class Command(BaseCommand):
     @override
     def add_arguments(self, parser: ArgumentParser) -> None:
         """Add the ranking, season and fit options."""
-        parser.add_argument("--ranking", required=True, help="Ranking share slug.")
+        parser.add_argument(
+            "--ranking",
+            required=True,
+            help="Ranking share slug. Write --ranking=<slug>: a slug may start with -.",
+        )
         parser.add_argument("--season", required=True, type=int)
         parser.add_argument(
             "--history",

@@ -29,6 +29,12 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   rank too. Their inputs are totalled from counted `Game` rows (see
   `docs/team-season-stats.md`), which costs one extra query for the shown
   teams' totals (four queries a page instead of three).
+- **Net efficiency stats:** `team.net_*` (24 of them) are derived stats equal to
+  what a team does minus what it allows, such as net success rate = success rate
+  minus success rate allowed. Havoc and stuff rate are defence minus offence
+  (created minus allowed). Net stats are always higher-is-better, are null when
+  either side is null, and sit in the Efficiency tab. Total PPA (a volume) and
+  stats with no allowed counterpart (third-down rate) have no net version.
 - **Limits:** derived player stats (such as `player.games_played`) show as `None`.
 
 ## Team leaderboard page (E6-03)
@@ -128,6 +134,14 @@ Both boards have a "Columns" panel (`stats/services/column_picker.py`).
   category drops it, because the stats differ. "Default columns" clears it.
 - **Bad values:** unknown keys are ignored, and a list with no valid key is the
   default.
+- **Order (E14-04):** `cols` order is the display order. Under the checkboxes the
+  panel lists the columns after the sort stat, each with "Move left" and "Move
+  right" links (plain links to the same board with `cols` swapped, 44 px
+  targets, so they work with touch, mouse, keyboard and no JavaScript). The sort
+  stat always leads and has no controls; sorting and ranks do not change. Once
+  customised, the checkboxes list the shown stats first in order, so "Apply
+  columns" keeps the order. A saved default stores the same ordered list; an
+  older default simply keeps the order it was saved in. There is no drag handle.
 
 ## Saved default columns (E6-09)
 

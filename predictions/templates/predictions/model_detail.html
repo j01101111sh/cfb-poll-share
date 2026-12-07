@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ model.name }} v{{ model.version }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="model-title" class="flex flex-col gap-2">
+            <h1 id="model-title" class="text-2xl font-bold">
+                {{ model.name }} <span class="text-ink-muted">v{{ model.version }}</span>
+            </h1>
+            <p class="text-ink-muted">By {{ owner_name }}</p>
+            <p class="text-sm text-ink-muted">
+                {% if model.visibility == "instance_public" %}
+                    Shared with everyone on this instance
+                {% else %}
+                    Only people with the link
+                {% endif %}
+                {% if model.retired_at %}· Retired{% endif %}
+            </p>
+        </section>
+        <section aria-labelledby="status-title" class="flex flex-col gap-3">
+            <h2 id="status-title" class="text-xl font-semibold">Status</h2>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div>
+                    <dt class="text-xs text-ink-muted">Lock status</dt>
+                    <dd>
+                        {% if model.is_locked %}
+                            Locked since {{ model.first_locked_at|date:"M j, Y H:i" }} UTC
+                        {% else %}
+                            Not locked yet
+                        {% endif %}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Tracking started</dt>
+                    <dd>
+                        {{ model.created_at|date:"M j, Y H:i" }} UTC
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Picks made</dt>
+                    <dd>
+                        {{ pick_count }}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Home-field advantage</dt>
+                    <dd>
+                        {{ model.hfa_points|floatformat:1 }} points
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">k</dt>
+                    <dd>
+                        {% if model.k is not None %}
+                            {{ model.k|floatformat:2 }}
+                            <span class="text-xs text-ink-muted">
+                                {% if model.params_fitted %}
+                                    fitted
+                                {% else %}
+                                    default
+                                {% endif %}
+                            </span>
+                        {% else %}
+                            Set at the first pick
+                        {% endif %}
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Sigma</dt>
+                    <dd>
+                        {% if model.sigma is not None %}
+                            {{ model.sigma|floatformat:1 }}
+                        {% else %}
+                            Set at the first pick
+                        {% endif %}
+                    </dd>
+                </div>
+            </dl>
+            <p class="text-sm text-ink-muted">
+                {% if model.is_locked %}
+                    The recipe, home-field advantage, k and sigma are frozen. Change them by forking a new version.
+                {% else %}
+                    The model locks when it makes its first pick. Only games that kick off after it was made are tracked.
+                {% endif %}
+            </p>
+        </section>
+        <section aria-labelledby="versions-title" class="flex flex-col gap-3">
+            <h2 id="versions-title" class="text-xl font-semibold">Versions</h2>
+            <ul class="flex flex-col gap-1">
+                {% for version in versions %}
+                    <li>
+                        {% if version.pk == model.pk %}
+                            <strong>v{{ version.version }}</strong> (this page)
+                        {% else %}
+                            <a href="{% url 'predictions:model' version.slug %}" class="underline">v{{ version.version }}</a>
+                        {% endif %}
+                        <span class="text-sm text-ink-muted">
+                            · made {{ version.created_at|date:"M j, Y" }}
+                            {% if version.parent %}· forked from v{{ version.parent.version }}{% endif %}
+                            ·
+                            {% if version.first_locked_at %}
+                                locked
+                            {% else %}
+                                not locked
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if fork_form %}
+                <form method="post"
+                      action="{% url 'predictions:fork' model.slug %}"
+                      class="flex flex-col gap-2">
+                    {% csrf_token %}
+                    <label for="{{ fork_form.hfa_points.id_for_label }}"
+                           class="text-sm font-semibold">{{ fork_form.hfa_points.label }}</label>
+                    {{ fork_form.hfa_points }}
+                    <p class="text-xs text-ink-muted">
+                        The fork starts unlocked, keeps this recipe and tracks games from the moment it is made. This version keeps tracking its own games.
+                    </p>
+                    <div>
+                        <button type="submit" class="btn btn-secondary">Fork as v{{ next_version }}</button>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+        <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
+            <h2 id="recipe-title" class="text-xl font-semibold">Recipe</h2>
+            {% if source %}
+                <p class="text-sm text-ink-muted">
+                    Copied from <a href="{% url 'rankings:detail' source.slug %}" class="underline">{{ source.title }}</a>
+                    when the model was made.
+                </p>
+            {% endif %}
+            <ul class="flex flex-col gap-1">
+                {% for component in components %}
+                    <li>
+                        {{ component.stat }}
+                        <span class="text-sm text-ink-muted">· weight {{ component.weight }}
+                            {% if not component.higher_is_better %}· lower is better{% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </section>
+        {% if preview %}
+            {% include "predictions/_preview.html" %}
+
+        {% endif %}
+    </div>
+{% endblock content %}

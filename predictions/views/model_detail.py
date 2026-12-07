@@ -1,0 +1,63 @@
+"""A predictive model's page: lock status, versions and a not-locked preview."""
+
+from typing import Any, override
+
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.http import Http404
+from django.views.generic import TemplateView
+
+from accounts.services.member_names import member_name
+from predictions.forms.fork import ForkForm
+from predictions.models import Pick, PredictiveModel
+from predictions.services.access import can_edit_model, require_model_view
+from predictions.services.lineage import next_version_number, versions_of
+from predictions.services.preview import preview_picks
+from rankings.services.access import can_view
+
+
+class ModelDetailView(LoginRequiredMixin, TemplateView):
+    """Show one model by its slug (``<base>-v<n>``).
+
+    Any signed-in member may open it by link. Only the owner sees the fork
+    button. A model that has not locked yet shows a preview of next week's games;
+    it is labelled as not locked and nothing in it is stored.
+    """
+
+    template_name = "predictions/model_detail.html"
+
+    @override
+    def get_context_data(self, **kwargs: object) -> dict[str, Any]:
+        """Add the model, its lineage, its parameters and the preview."""
+        context = super().get_context_data(**kwargs)
+        try:
+            model = PredictiveModel.objects.select_related(
+                "owner", "source_ranking", "parent"
+            ).get(slug=self.kwargs["slug"])
+        except PredictiveModel.DoesNotExist:
+            raise Http404 from None
+        require_model_view(self.request.user, model)
+        is_owner = can_edit_model(self.request.user, model)
+        source = model.source_ranking
+        # A locked model's picks are its own; a live recompute would only confuse.
+        preview = (
+            preview_picks(model)
+            if not model.is_locked and model.retired_at is None
+            else None
+        )
+        context.update(
+            model=model,
+            owner_name=member_name(model.owner),
+            is_owner=is_owner,
+            versions=versions_of(model),
+            next_version=next_version_number(model),
+            fork_form=ForkForm(initial={"hfa_points": model.hfa_points})
+            if is_owner and model.is_locked
+            else None,
+            source=source
+            if source is not None and can_view(self.request.user, source)
+            else None,
+            components=model.config_snapshot.get("components", []),
+            pick_count=Pick.objects.filter(model=model).count(),
+            preview=preview,
+        )
+        return context

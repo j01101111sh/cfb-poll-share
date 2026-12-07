@@ -47,7 +47,7 @@ is required (1 to 20).
 | Poll comparison | Deltas use the same code as formula rankings. The ranking is pinned to its week, so the week selector offers only that week. If no poll was released that week every delta is a dash. |
 | As-of week | Not applicable: the order *is* the week's view. Any `?week=` other than the ranking's own is ignored. |
 | Score column | Hand-ordered rankings have no score, so the table leaves the column out. Notes appear in the row drawer. |
-| Predictive classification | **Not allowed.** There is no formula to snapshot or grade, and a hand-made order cannot be shown to ignore results that came after it was written, so the no-lookahead rule cannot be met. The detail page hides **Make predictive**, and `make_predictive` raises a `ValidationError` with the reason. |
+| Predictive classification | **Not allowed.** There is no formula to snapshot or grade, and a hand-made order cannot be shown to ignore results that came after it was written, so the no-lookahead rule cannot be met. The detail page hides **Make predictive**, the page answers 404, and `make_predictive` raises a `ValidationError` with the reason. |
 | Switching mode | **Blocked.** A ranking keeps the mode it was created in (`mode` is not an editable field). The formula builder redirects a manual ranking to its own page, and the order page answers 404 for a formula ranking. To change approach, make a new ranking. |
 | Forking | A fork copies the mode, week, order and notes, starts `link_only`, and has the same `config_hash` until edited. |
 | `config_hash` | For manual rankings it covers the mode, week and team order (not notes). Formula rankings keep exactly the hash they had before. |

@@ -317,10 +317,9 @@ def test_cannot_be_made_predictive(client: Client, world: World) -> None:
     other = UserFactory.create()
     with pytest.raises(PermissionDenied):
         make_predictive(other, config)
-    response = _login(client, owner).post(
-        f"/rankings/{config.slug}/make-predictive/", follow=True
-    )
-    assert b"cannot be made predictive" in response.content
+    url = f"/rankings/{config.slug}/make-predictive/"
+    assert _login(client, owner).get(url).status_code == 404
+    assert client.post(url).status_code == 404
 
 
 def test_fork_copies_order_and_mode(world: World) -> None:

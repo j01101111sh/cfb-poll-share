@@ -1,0 +1,14 @@
+{% comment %}
+  A progress bar for work that is partly done.
+  Needs: value (finished), max (total), label (what it measures).
+  No inline style: the native <progress> element carries the width, and the
+  explicit role and aria values keep it readable by assistive technology.
+{% endcomment %}
+<progress class="h-3 w-full appearance-none overflow-hidden rounded-full [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-surface-muted [&::-webkit-progress-value]:bg-brand"
+          role="progressbar"
+          value="{{ value }}"
+          max="{{ max }}"
+          aria-valuemin="0"
+          aria-valuenow="{{ value }}"
+          aria-valuemax="{{ max }}"
+          aria-label="{{ label }}">{{ value }} of {{ max }}</progress>
