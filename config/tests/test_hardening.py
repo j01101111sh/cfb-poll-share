@@ -106,6 +106,8 @@ def test_security_headers_are_explicit() -> None:
     assert settings.SECURE_CROSS_ORIGIN_OPENER_POLICY == "same-origin"
 
 
+@pytest.mark.django_db
+@pytest.mark.usefixtures("recorded_manifest")
 def test_responses_carry_the_security_headers() -> None:
     """A real response has Referrer-Policy, nosniff and COOP headers."""
     response = Client().get("/", HTTP_HOST="localhost")
