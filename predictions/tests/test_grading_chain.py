@@ -15,7 +15,7 @@ from predictions.services.grading_queue import (
 )
 from predictions.services.score_hash import final_score_hash
 from predictions.tasks.grade_games import grade_games as grade_games_task
-from predictions.tests.factories import PickFactory
+from predictions.tests.factories import MissedLockFactory, PickFactory
 from stats.models import Game, SyncRun
 from stats.signals import sync_completed
 from stats.tests.factories import GameFactory, SyncRunFactory
@@ -180,3 +180,11 @@ def test_advisory_lock_excludes_a_second_session() -> None:
         thread.join()
     close_old_connections()
     assert results == [False]
+
+
+def test_pick_with_a_missed_lock_is_not_graded() -> None:
+    """A game whose only pick belongs to a model that missed its lock is skipped."""
+    game = _final_game()
+    pick = game.picks.get()
+    MissedLockFactory.create(model=pick.model, game=game)
+    assert games_needing_grading(game.season_id, [game.week]) == []

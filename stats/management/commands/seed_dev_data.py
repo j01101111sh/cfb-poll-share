@@ -11,6 +11,7 @@ from django.core.management.base import CommandError
 
 from core.log.command_file import FileLoggedCommand
 from core.log.redaction import register_secret
+from core.services.progress_bar import reporter_for
 from stats.models import Game, SyncRun
 from stats.services import seed_dev_data
 from stats.services.snapshot_fetch import (
@@ -20,6 +21,7 @@ from stats.services.snapshot_fetch import (
 )
 from stats.services.snapshot_source import SnapshotError
 from stats.services.sync_lock import SyncAlreadyRunningError
+from stats.services.sync_registry import registry
 
 logger = logging.getLogger(__name__)
 
@@ -139,9 +141,27 @@ class Command(FileLoggedCommand):
                     directories.append(
                         stack.enter_context(open_snapshot(location, auth_env=token_env))
                     )
-            if len(directories) == 1:
-                return [seed_dev_data.seed(directories[0], season=season)]
-            return seed_dev_data.seed_all(directories)
+            reporter = reporter_for(self.stdout)
+            try:
+                if len(directories) == 1:
+                    per_season = len(registry.names())
+
+                    def observe(run: SyncRun) -> None:
+                        """Show resources finished for the one season."""
+                        reporter.update(
+                            len(run.completed_resources),
+                            per_season,
+                            f"season {run.season}",
+                        )
+
+                    return [
+                        seed_dev_data.seed(
+                            directories[0], season=season, on_update=observe
+                        )
+                    ]
+                return seed_dev_data.seed_all(directories, on_progress=reporter.update)
+            finally:
+                reporter.finish()
 
     def _report(self, reports: list[seed_dev_data.SeedReport]) -> None:
         """Print one line per run and fail if a run failed."""

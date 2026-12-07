@@ -8,6 +8,7 @@ from typing import override
 from django.core.management.base import CommandError
 
 from core.log.command_file import FileLoggedCommand
+from core.services.progress_bar import reporter_for
 from stats.services.snapshot_export import export_snapshots
 from stats.services.snapshot_source import SnapshotError
 
@@ -46,9 +47,14 @@ class Command(FileLoggedCommand):
         seasons, output = options["season"], options["output"]
         if not isinstance(seasons, list) or not isinstance(output, Path):
             raise CommandError("--season and --output are required")
+        reporter = reporter_for(self.stdout)
         try:
-            written = export_snapshots([int(s) for s in seasons], output)
+            written = export_snapshots(
+                [int(s) for s in seasons], output, on_progress=reporter.update
+            )
         except SnapshotError as error:
             raise CommandError(str(error)) from error
+        finally:
+            reporter.finish()
         for path in written:
             self.stdout.write(f"Wrote {path}.")

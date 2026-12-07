@@ -18,6 +18,15 @@ from stats.services.sync_registry import registry
 
 
 @dataclass(frozen=True, slots=True)
+class ResourceState:
+    """One resource of a running sync and whether it has finished."""
+
+    name: str
+    # "done", "running" (the one in progress) or "pending".
+    state: str
+
+
+@dataclass(frozen=True, slots=True)
 class RunningRow:
     """A running sync and how far it has got."""
 
@@ -25,17 +34,35 @@ class RunningRow:
     done: int
     total: int
     percent: int
+    resources: tuple[ResourceState, ...]
+
+
+def _resource_states(run: SyncRun, names: list[str]) -> tuple[ResourceState, ...]:
+    """Mark each resource done, running (the first unfinished) or pending."""
+    states: list[ResourceState] = []
+    running_marked = False
+    for name in names:
+        if name in run.completed_resources:
+            states.append(ResourceState(name, "done"))
+        elif not running_marked:
+            states.append(ResourceState(name, "running"))
+            running_marked = True
+        else:
+            states.append(ResourceState(name, "pending"))
+    return tuple(states)
 
 
 def running_rows() -> list[RunningRow]:
     """Describe each running sync by resources finished over resources to run."""
-    total = len(registry.names())
+    names = registry.names()
+    total = len(names)
     return [
         RunningRow(
             run=run,
             done=len(run.completed_resources),
             total=total,
             percent=min(100, 100 * len(run.completed_resources) // max(total, 1)),
+            resources=_resource_states(run, names),
         )
         for run in manual_sync.running_runs()
     ]

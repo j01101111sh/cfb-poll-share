@@ -373,6 +373,7 @@ def build_player_leaderboard(
             shown,
             customised=columns.customised,
             reset_href=build_href(params, cols=None),
+            order_href=lambda cols: build_href(params, cols=cols),
             save=save_panel(
                 user, "player", tab.slug, columns, params, saved is not None
             ),

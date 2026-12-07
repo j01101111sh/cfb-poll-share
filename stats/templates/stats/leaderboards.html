@@ -73,6 +73,34 @@
                                     {% endfor %}
                                 </ul>
                             </fieldset>
+                            {% if picker.order %}
+                                <div class="flex flex-col gap-1">
+                                    <p id="column-order-label" class="text-sm text-ink-muted">
+                                        Order of the columns after the sorted stat. Left is closer to the rank.
+                                    </p>
+                                    <ol aria-labelledby="column-order-label" class="flex flex-col">
+                                        {% for item in picker.order %}
+                                            <li class="flex items-center justify-between gap-2 text-sm">
+                                                <span>{{ item.label }}</span>
+                                                <span class="flex gap-1">
+                                                    {% if item.left_href %}
+                                                        <a href="{{ item.left_href }}"
+                                                           aria-label="Move {{ item.label }} left"
+                                                           class="btn btn-secondary min-h-11 min-w-11">←</a>
+                                                    {% else %}
+                                                        <span class="min-w-11" aria-hidden="true"></span>
+                                                    {% endif %}
+                                                    {% if item.right_href %}
+                                                        <a href="{{ item.right_href }}"
+                                                           aria-label="Move {{ item.label }} right"
+                                                           class="btn btn-secondary min-h-11 min-w-11">→</a>
+                                                    {% endif %}
+                                                </span>
+                                            </li>
+                                        {% endfor %}
+                                    </ol>
+                                </div>
+                            {% endif %}
                             <div class="flex gap-2">
                                 <button type="submit" class="btn btn-primary">Apply columns</button>
                                 <a href="{{ picker.reset_href }}" class="btn btn-secondary">

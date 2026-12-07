@@ -6,8 +6,21 @@ A predictive model is a frozen copy of a ranking recipe that makes picks
 ## Making a model
 
 `predictions.services.classify.make_predictive(user, ranking)` creates
-version 1. On a ranking's page, **Make predictive** posts to
-`/rankings/<slug>/make-predictive/`, which calls it.
+version 1. On a ranking's page, **Make predictive model** (owner only) opens
+the form at `/rankings/<slug>/make-predictive/` (E8-07): a name (default: the
+ranking's title) and home-field advantage (default 2.5, range -10 to 15). It
+shows the default `k` and sigma, which are set automatically at the first
+pick, and a preview of next week's games labelled **Not locked**. The preview
+(`predictions.services.preview.preview_picks`) stores nothing and never locks.
+Submitting calls `make_predictive` and opens the model page.
+
+## The model page (E8-07)
+
+`/models/<slug>/` shows lock status, when tracking started, `k`/sigma/HFA, the
+recipe, every version (lineage) and, until the model locks, the same
+not-locked preview. Any signed-in member can open it by link. The owner of a
+locked model also sees **Fork as v{n+1}** with an HFA field, which posts to
+`/models/<slug>/fork/` and calls `fork_model`; staff and other members get 403.
 
 - The ranking's options and weighted stats are copied by value into
   `PredictiveModel.config_snapshot`, with a SHA-256 `config_hash` of the

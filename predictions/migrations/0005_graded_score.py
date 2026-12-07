@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("predictions", "0003_lock_trigger"),
+        ("predictions", "0004_missed_lock"),
         ("stats", "0003_leaderboard_column_preference"),
     ]
 

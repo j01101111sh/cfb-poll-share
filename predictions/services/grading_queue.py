@@ -10,9 +10,10 @@ import logging
 from collections.abc import Iterable
 
 from django.db import connection, transaction
+from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
-from predictions.models import GradedScore, Pick, PickStatus
+from predictions.models import GradedScore, MissedLock, Pick, PickStatus
 from predictions.services.score_hash import final_score_hash
 from stats.models import Game
 
@@ -31,7 +32,14 @@ def games_needing_grading(season: int, weeks: Iterable[int]) -> list[int]:
     week_list = sorted(set(weeks))
     if not week_list:
         return []
-    picked = Pick.objects.filter(status=PickStatus.PICK).values("game_id")
+    # A pick whose model missed its lock window for the game is excluded from
+    # grading (E8-05); such a pick should not exist, so this is a backstop.
+    missed = MissedLock.objects.filter(model=OuterRef("model"), game=OuterRef("game"))
+    picked = (
+        Pick.objects.filter(status=PickStatus.PICK)
+        .exclude(Exists(missed))
+        .values("game_id")
+    )
     games = Game.objects.filter(
         season__year=season, week__in=week_list, pk__in=picked, completed=True
     ).select_related("graded_score")
