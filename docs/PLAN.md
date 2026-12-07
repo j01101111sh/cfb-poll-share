@@ -366,10 +366,14 @@ New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and a
 | ID | Issue | Size | Priority | Flags | Depends on |
 | --- | --- | --- | --- | --- | --- |
 | [E14-01] | Show a progress bar for backfills and exports | M | P2 | quota-impact | — |
+| [E14-02] | Log backfill and export runs to a file in dev | S | P2 |  | — |
+| [E14-03] | Fix completion and field goal percent showing 0.7% instead of 65.8% | XS | P1 |  | — |
 | [E14-04] | Reorder columns on leaderboards | S | P2 |  | [E6-09] |
 | [E14-05] | Add net versions of efficiency stats | M | P2 |  | — |
 | [E14-06] | Add strength of schedule, strength of record, and raw wins and losses | L | P2 |  | — |
 | [E14-07] | Add manual ranking mode | L | P2 |  | — |
+| [E14-08] | Fix local VS Code dev container setup | S | P2 |  | — |
+| [E14-09] | Store remaining CFBD game stats and stop warning on ignored averages | S | P2 |  | — |
 
 ## Suggested order
 
@@ -661,10 +665,14 @@ dependencies come earlier in the list or in an earlier milestone.
 [E13]: https://github.com/j01101111sh/cfb-poll-share/issues/103
 [E14]: https://github.com/j01101111sh/cfb-poll-share/issues/354
 [E14-01]: https://github.com/j01101111sh/cfb-poll-share/issues/358
+[E14-02]: https://github.com/j01101111sh/cfb-poll-share/issues/361
+[E14-03]: https://github.com/j01101111sh/cfb-poll-share/issues/362
 [E14-04]: https://github.com/j01101111sh/cfb-poll-share/issues/364
 [E14-05]: https://github.com/j01101111sh/cfb-poll-share/issues/365
 [E14-06]: https://github.com/j01101111sh/cfb-poll-share/issues/366
 [E14-07]: https://github.com/j01101111sh/cfb-poll-share/issues/367
+[E14-08]: https://github.com/j01101111sh/cfb-poll-share/issues/372
+[E14-09]: https://github.com/j01101111sh/cfb-poll-share/issues/370
 [E13-01]: https://github.com/j01101111sh/cfb-poll-share/issues/202
 [E13-02]: https://github.com/j01101111sh/cfb-poll-share/issues/203
 [E13-03]: https://github.com/j01101111sh/cfb-poll-share/issues/204
