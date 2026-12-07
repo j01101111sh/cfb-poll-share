@@ -195,3 +195,34 @@ def derive_site_security(
         csrf_cookie_secure=secure,
         secure_hsts_seconds=hsts_seconds if secure else 0,
     )
+
+
+def dev_trusted_origins(origins: Sequence[str], base_url: str) -> list[str]:
+    """Extend ``origins`` with the extra origins a dev server is reached by.
+
+    Development only; never call this from prod settings. Port forwarding (a
+    Codespace, a dev container, an SSH tunnel) often hands Django a request that
+    names ``localhost`` while the browser address is something else, with either
+    scheme, so the CSRF origin check would reject every POST. This trusts the
+    local names over http and https on the base URL's port. In a Codespace
+    ``APP_BASE_URL`` is the forwarded address, which stays trusted as well.
+
+    Args:
+        origins: The origins already derived from ``APP_BASE_URL``.
+        base_url: ``APP_BASE_URL``; only its port is used.
+
+    Raises:
+        ImproperlyConfigured: If ``base_url`` is invalid.
+    """
+    try:
+        _scheme, _host, port = parse_base_url(base_url)
+    except ValueError as exc:
+        raise ImproperlyConfigured(
+            f"APP_BASE_URL is invalid: {exc} (got {base_url!r})"
+        ) from None
+    extra = [
+        _origin(scheme, host, port)
+        for host in ("localhost", "127.0.0.1", "[::1]")
+        for scheme in ("http", "https")
+    ]
+    return list(dict.fromkeys([*origins, *extra]))

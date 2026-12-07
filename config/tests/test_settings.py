@@ -94,6 +94,34 @@ def test_dev_settings_enable_debug_and_local_hosts() -> None:
     assert {"localhost", "127.0.0.1"} <= set(dev.ALLOWED_HOSTS)
 
 
+def test_dev_settings_trust_localhost_origins_on_both_schemes() -> None:
+    """Dev trusts localhost over http and https, as Codespaces forwarding needs."""
+    dev = importlib.import_module("config.settings.dev")
+    assert {"http://localhost:8000", "https://localhost:8000"} <= set(
+        dev.CSRF_TRUSTED_ORIGINS
+    )
+    assert "https://[::1]:8000" in dev.CSRF_TRUSTED_ORIGINS
+
+
+def test_dev_trusted_origins_keep_base_origin_and_port() -> None:
+    """The dev helper keeps the derived origin and uses the base URL's port."""
+    from config.base_url import dev_trusted_origins
+
+    base = "https://x-8000.app.github.dev"
+    origins = dev_trusted_origins([base], base)
+    assert origins[0] == base
+    assert "https://localhost" in origins  # no port in the URL means 443
+    assert len(origins) == len(set(origins))
+
+
+def test_prod_settings_do_not_trust_localhost_origins() -> None:
+    """Prod trusts only the origin derived from APP_BASE_URL."""
+    from config.base_url import derive_site_security
+
+    origins = derive_site_security("https://stats.example.com").csrf_trusted_origins
+    assert origins == ["https://stats.example.com"]
+
+
 def test_env_example_lists_every_registered_variable() -> None:
     """``.env.example`` names each registered variable exactly once."""
     names = _env_example_names()

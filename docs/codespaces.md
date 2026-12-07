@@ -196,3 +196,14 @@ rejected before the request reaches Django. Pick one fix:
 Also check that you are signed in to GitHub in that browser as the account
 that owns the codespace. If you were already in the page when the codespace
 restarted, reload it from the Ports tab.
+
+### `403 CSRF verification failed. Origin checking failed - https://localhost:8000 does not match any trusted origins`
+
+Port forwarding can hand Django a request that names `localhost` while your
+browser uses the `*.app.github.dev` address, so the CSRF origin check rejects
+every form POST (the setup page, login). The dev settings now trust
+`http` and `https` origins for `localhost`, `127.0.0.1` and `[::1]` on the
+`APP_BASE_URL` port, next to the Codespaces address itself. Production settings
+are unchanged. If you still see it on an older checkout, pull and restart the
+app, or as a stopgap run `export EXTRA_ALLOWED_HOSTS=localhost:8000` and
+restart (`cfbup` or `cfbweb`).
