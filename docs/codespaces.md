@@ -166,6 +166,18 @@ A codespace stops after 30 idle minutes (the default), which also stops the
 worker and scheduler. A run that was cut off resumes after the resources that
 finished, with no repeat calls.
 
+### The GitHub CLI
+
+`gh` is installed in the dev container (the `github-cli` dev container
+feature). In a codespace it authenticates with the codespace's `GITHUB_TOKEN`,
+which is scoped to this repository only. That is enough for `gh api` and
+releases on this repo, but not for a separate private snapshot repository or
+for user Codespaces secrets (`gh secret set --app codespaces`). For those, run
+`unset GITHUB_TOKEN && gh auth login` (or `gh auth refresh -s codespace` to add
+scopes to an existing login), as the snapshot workflow in
+[`dev-seed.md`](dev-seed.md) needs. Rebuild the codespace once after this
+change lands so `gh` appears.
+
 ## 6. Tests and checks
 
 ```sh
