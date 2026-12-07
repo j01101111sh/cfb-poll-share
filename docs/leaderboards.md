@@ -129,6 +129,26 @@ Both boards have a "Columns" panel (`stats/services/column_picker.py`).
 - **Bad values:** unknown keys are ignored, and a list with no valid key is the
   default.
 
+## Column order (E14-04)
+
+The Columns panel has a "Column order" list under the checkboxes.
+
+- **Moving:** each column except the sorted stat has "Earlier" and "Later"
+  links (`aria-label` "Move X earlier"). They are plain links that swap the
+  column with its neighbour and rewrite `cols`, so they work with touch, mouse
+  and keyboard and need no script. The sorted stat stays first and cannot move.
+- **URL state:** the order is the order of `cols`, so a view with a custom order
+  is shareable and survives a reload. Reordering never changes the sort stat,
+  the direction or the ranks.
+- **Applying the checkboxes:** the form also sends `order` (the order on screen).
+  `flatten_query` arranges the ticked stats by it, putting newly ticked ones
+  last, and drops `order`, so ticking a box keeps the member's order.
+- **Saved default:** "Save as my default" already stores the ordered list, so it
+  now keeps the order too. A default saved before this feature holds the stats
+  in the order the checkboxes sent them (the category's order), which is shown
+  as saved. Unknown keys are ignored when it is read.
+- No drag handle: links cover every input method, and there is no frontend code.
+
 ## Saved default columns (E6-09)
 
 A signed-in member can keep their own column choice.

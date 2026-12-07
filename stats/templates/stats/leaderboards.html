@@ -54,6 +54,7 @@
                               action="{{ request.path }}"
                               class="mt-3 flex flex-col gap-3">
                             {% for name, value in picker.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
+                            <input type="hidden" name="order" value="{{ picker.order_value }}" />
                             <fieldset class="flex flex-col gap-1">
                                 <legend class="text-sm text-ink-muted">
                                     Choose up to {{ picker.max_columns }} stats to show in each row. The sorted stat is always shown; the rest stay in the row's details.
@@ -84,6 +85,35 @@
                                 </a>
                             </div>
                         </form>
+                        <section aria-labelledby="column-order-title"
+                                 class="mt-3 flex flex-col gap-2 border-t border-line pt-3">
+                            <h3 id="column-order-title" class="text-sm font-medium">Column order</h3>
+                            <p class="text-sm text-ink-muted">
+                                Columns run in this order. The sorted stat stays first. Moving a column keeps the sort and the ranks.
+                            </p>
+                            <ol class="flex flex-col gap-1">
+                                {% for column in picker.ordered %}
+                                    <li class="flex min-h-11 items-center gap-2 text-sm">
+                                        <span class="w-6 text-right tabular-nums text-ink-muted">{{ column.position }}.</span>
+                                        <span class="grow">{{ column.label }}</span>
+                                        {% if column.pinned %}
+                                            <span class="text-ink-muted">sorted stat</span>
+                                        {% else %}
+                                            {% if column.earlier_href %}
+                                                <a href="{{ column.earlier_href }}"
+                                                   class="btn btn-secondary min-w-11"
+                                                   aria-label="Move {{ column.label }} earlier">Earlier</a>
+                                            {% endif %}
+                                            {% if column.later_href %}
+                                                <a href="{{ column.later_href }}"
+                                                   class="btn btn-secondary min-w-11"
+                                                   aria-label="Move {{ column.label }} later">Later</a>
+                                            {% endif %}
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        </section>
                         {% if picker.save %}
                             <form method="post"
                                   action="{% url 'stats:save-columns' %}"

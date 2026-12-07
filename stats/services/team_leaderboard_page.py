@@ -399,6 +399,7 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
             shown,
             customised=columns.customised,
             reset_href=build_href(params, cols=None),
+            columns_href=lambda cols: build_href(params, cols=cols),
             save=save_panel(user, "team", tab.slug, columns, params, saved is not None),
         ),
     )
