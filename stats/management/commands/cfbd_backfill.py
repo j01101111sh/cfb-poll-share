@@ -7,6 +7,7 @@ from typing import override
 from django.core.management.base import CommandError
 
 from core.log.command_file import FileLoggedCommand
+from core.services.progress_bar import reporter_for
 from stats.services import backfill
 from stats.tasks.backfill import run_backfill as run_backfill_task
 
@@ -68,7 +69,7 @@ class Command(FileLoggedCommand):
         if not options["yes"] and not self._confirmed(plan.total_calls):
             raise CommandError("Not confirmed; nothing was run.")
         if options["foreground"]:
-            result = backfill.run_backfill(seasons)
+            result = self._run_with_progress(seasons)
             self.stdout.write(result.stopped or "Backfill finished.")
             return
         run_backfill_task.enqueue(seasons=seasons)
@@ -77,6 +78,27 @@ class Command(FileLoggedCommand):
             "Backfill started in the background. Check progress with the same "
             "command plus --status."
         )
+
+    def _run_with_progress(self, seasons: list[int]) -> backfill.BackfillResult:
+        """Run in the foreground, showing progress read back from ``SyncRun``."""
+        reporter = reporter_for(self.stdout)
+
+        def show(_run: object = None, *, force: bool = False) -> None:
+            """Redraw from the database, which the orchestrator just saved."""
+            state = backfill.backfill_progress(seasons)
+            position = min(state.seasons_done + 1, state.seasons_total)
+            label = (
+                f"{state.current or 'finishing'}, season {position} of "
+                f"{state.seasons_total}, {state.done}/{state.total} resources"
+            )
+            reporter.update(state.done, state.total, label, force=force)
+
+        try:
+            result = backfill.run_backfill(seasons, on_update=show)
+            show(force=True)  # the last state, even if it was just drawn
+            return result
+        finally:
+            reporter.finish()
 
     def _confirmed(self, calls: int) -> bool:
         """Ask the operator to type ``yes``; no terminal means no."""

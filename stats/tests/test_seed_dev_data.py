@@ -269,3 +269,34 @@ def test_bad_multi_season_exports_are_refused(
     """A file output for several seasons, or a repeated season, is an error."""
     with pytest.raises(SnapshotError, match=message):
         export_snapshots(seasons, tmp_path / output)
+
+
+def test_seed_shows_progress_without_control_characters() -> None:
+    """The seed reports resources finished as plain lines when output is a file."""
+    output = _run()
+    assert "100%" in output
+    assert "\x1b" not in output
+    assert "\r" not in output
+
+
+def test_export_shows_progress_and_keeps_it_out_of_the_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Export prints a progress line per file, and none of it reaches the logs."""
+    manifest = json.loads((CFBD_FIXTURES_DIR / MANIFEST_NAME).read_text("utf-8"))
+    entry = manifest["files"]["conferences"]
+    body = json.loads((CFBD_FIXTURES_DIR / "conferences.json").read_text("utf-8"))
+    _archive(entry["endpoint"], entry["params"], body)
+    out = StringIO()
+    with caplog.at_level("DEBUG"):
+        call_command(
+            "export_cfbd_snapshot",
+            "--season",
+            "2025",
+            "--output",
+            str(tmp_path / "snap.tar.gz"),
+            stdout=out,
+        )
+    assert "100%" in out.getvalue()
+    assert "\x1b" not in out.getvalue()
+    assert "[#" not in caplog.text

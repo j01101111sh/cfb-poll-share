@@ -200,3 +200,50 @@ def test_cancel_flags_running_syncs(client: Client) -> None:
     assert staff.post("/ops/sync/cancel/")["Location"] == "/ops/sync/?notice=cancelled"
     run.refresh_from_db()
     assert run.cancel_requested
+
+
+def _panel(client: Client) -> str:
+    """Return the running panel as htmx would fetch it."""
+    response = _staff(client).get(
+        "/ops/sync/running/", **{"HTTP_HX_REQUEST_TYPE": "partial"}
+    )
+    return squash(response.content.decode())
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+@pytest.mark.parametrize("finished", [0, 3, "all"])
+def test_progress_bar_at_zero_partial_and_complete(
+    client: Client, finished: int | str
+) -> None:
+    """The bar is an accessible progressbar whose values follow the run."""
+    names = registry.names()
+    done = names if finished == "all" else names[: int(finished)]
+    SyncRunFactory.create(
+        status=SyncRun.Status.RUNNING,
+        kind=SyncRun.Kind.BACKFILL,
+        completed_resources=done,
+    )
+    html = _panel(client)
+    assert 'role="progressbar"' in html
+    assert 'aria-valuemin="0"' in html
+    assert f'aria-valuenow="{len(done)}"' in html
+    assert f'aria-valuemax="{len(names)}"' in html
+    assert f"{len(done)} of {len(names)}" in html
+    assert "style=" not in html
+    assert "<script" not in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_running_panel_lists_each_resource_with_its_state(client: Client) -> None:
+    """Finished resources say done, the next says running, the rest waiting."""
+    names = registry.names()
+    SyncRunFactory.create(
+        status=SyncRun.Status.RUNNING,
+        kind=SyncRun.Kind.BACKFILL,
+        completed_resources=names[:1],
+    )
+    html = _panel(client)
+    assert f"{names[0]}<span" in html
+    assert html.count("done") >= 1
+    assert html.count("running") >= 1
+    assert html.count("waiting") == len(names) - 2
