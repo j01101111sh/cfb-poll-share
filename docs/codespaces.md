@@ -11,6 +11,12 @@ starts the app only through a VS Code task (section 3), or by running `cfbup`.
   declares it, so it arrives as an environment variable. An environment
   variable wins over the admin setting and makes it read-only there. Skip it
   to enter the key in the admin instead, where it is stored encrypted.
+- Running the dev container in a local VS Code instead? Codespaces secrets do
+  not exist there. Copy `.devcontainer/.env.example` to `.devcontainer/.env`
+  (git-ignored) and fill in `CFBD_API_KEY`, and optionally `DEV_SEED_RELEASE`
+  and `DEV_SEED_TOKEN`. Compose reads the file when the container is created,
+  so run "Dev Containers: Rebuild Container" after changing it. Leave a line
+  empty to leave that variable unset.
 - Pick a 4-core machine. The container asks for 4 CPUs and 8 GB.
 
 ## 2. Create it and what starts
@@ -263,3 +269,23 @@ every form POST (the setup page, login). The dev settings now trust
 are unchanged. If you still see it on an older checkout, pull and restart the
 app, or as a stopgap run `export EXTRA_ALLOWED_HOSTS=localhost:8000` and
 restart (`cfbup` or `cfbweb`).
+
+### `PermissionError` on `~/.cache/pre-commit` while creating the container
+
+Older versions of the dev container left `~/.cache` owned by root. Pre-commit
+now keeps its cache in `/workspace/.data/pre-commit`, `~/.cache` is chowned on
+create, and a failing `pre-commit install` no longer stops the migrate and seed
+steps. Rebuild the container to pick this up, or run `pre-commit install` by
+hand.
+
+### Tests fail locally but pass in CI
+
+The suite clears `DATA_DIR`, `SECRET_KEY`, `FIELD_ENCRYPTION_KEY`,
+`SYNC_ENABLED` and `CFBD_API_KEY` from the environment for every test, so the
+dev container's values (such as `SYNC_ENABLED=false`) cannot leak in.
+
+### `devcontainer-lock.json`
+
+VS Code pins the dev container features in `.devcontainer/devcontainer-lock.json`.
+It is committed so builds are reproducible; update it with "Dev Containers:
+Update lockfile" when you change a feature.
