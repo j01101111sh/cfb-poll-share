@@ -82,7 +82,11 @@ def build_specs(season: int) -> list[RecordingSpec]:
     game_post: dict[str, ParamValue] = {**post, "week": 1}
 
     def games_signature(record: Record) -> str:
-        """Group games by status, finish state, classification and venue."""
+        """Group games by finish state, classification, venue and missing scores.
+
+        CFBD has no ``status`` field, so a finished game without points is the
+        closest thing to a cancelled one the recording can keep.
+        """
         return key_of(
             record,
             "status",
@@ -90,6 +94,8 @@ def build_specs(season: int) -> list[RecordingSpec]:
             "homeClassification",
             "awayClassification",
             "neutralSite",
+        ) + json.dumps(
+            [record.get("homePoints") is None, record.get("awayPoints") is None]
         )
 
     return [

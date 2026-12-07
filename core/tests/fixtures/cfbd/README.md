@@ -72,3 +72,12 @@ the recordings; commit them and the manifest together.
   `cfbd-python` models. It has AP, Coaches (no team id), an FCS poll to ignore,
   an empty CFP week, an unknown team, and a postseason CFP poll. Poll names are
   unverified against the live API.
+
+## Recorded files (2025 season)
+
+Real responses, trimmed to a varied sample; `recorded_manifest.json` surveys the
+whole bodies. `conferences`, `teams`, `info`, `games_2025_*`, `lines_2025_*`,
+`rankings_2025`, `roster`, `stats_season`, `stats_season_advanced`,
+`stats_player_season`, `games_teams_2025_*` and `games_players_2025_week1`.
+The `*_example.json` files are hand-written edge cases; they stay for the cases
+a finished season does not show (unplayed games, cancellations, duplicates).

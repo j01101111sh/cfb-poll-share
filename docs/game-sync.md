@@ -35,15 +35,25 @@ the teams sync has not stored it yet). Existing rows are never edited here.
 ## Flags for E8-06
 
 - `cancelled`: set when the row has a `status` of `canceled` or `cancelled`.
-  The `status` field is unverified against the live API.
+  Real `/games` rows have no `status`, so this never fires today (see below).
 - `missing_from_feed`: set when a stored, unfinished game is absent from a feed
   that covers it (same season, season type and, for a week run, week). Cleared
   when the game reappears. An empty feed flags nothing. A game that moved to
   another week is flagged by a week run until a full-season run sees it again.
 
-## Unverified
+## Verified against a recording
 
-Response shapes come from `cfbd-python` and the hand-written fixtures in
-`core/tests/fixtures/cfbd/`. Whether `/games` without a `classification`
-parameter returns FCS games is unverified; until a real recording exists, FCS
-coverage rests on that assumption.
+From `games_2025_regular.json` and `games_2025_postseason.json` (3,745 and 86
+games):
+
+- `/games` without a `classification` returns FCS games and games against
+  Division II and III teams. A side's classification is `fbs`, `fcs`, `ii`,
+  `iii` or null (47 away and 16 home sides); `ii`, `iii` and null all map to
+  `other`.
+- There is **no `status` field**. Every game has `completed` (all `true` for a
+  finished season). So `cancelled` is never set from real data today. A few
+  finished games have null points (2 home, 1 away of 3,745) and may be the
+  cancelled or forfeited ones; the recorder now keeps such rows, so a
+  re-recording will show what they look like before `cancelled` is derived.
+- Postseason games carry `week` 1 and up and a `playoff` object (round, seeds,
+  bowl name).

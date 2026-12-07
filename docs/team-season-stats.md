@@ -51,9 +51,22 @@ counts when it is completed, not cancelled, has both scores and has kicked off
 by the read time. A team with no counted games has no value. These games count
 whatever the opponent's division, since the season stats do too.
 
-## Unverified
+## Verified against a recording
 
-Field names and shapes come from `cfbd-python`, not live responses; the
-fixtures in `core/tests/fixtures/cfbd/` are hand-written. E5-11 (or a manual
-recording) should confirm them, in particular `/stats/season/advanced` key
-names and that `/stats/season` returns FCS teams.
+Recorded 2025 responses (`stats_season.json`, `stats_season_advanced.json`):
+
+- Both endpoints return **FBS teams only** (136 teams, FBS conferences). FCS
+  teams get no team season stats from CFBD; they appear on leaderboards only
+  through game-derived stats.
+- `/stats/season` sends long rows (`statName`, `statValue`), 63 names per team.
+  Each stat also comes as `<name>Opponent`; those are not stored.
+- `/stats/season/advanced` sends nested objects (`offense`, `defense`) with 79
+  leaf keys per team. Every advanced definition names a key that exists
+  (`test_advanced_definitions_name_real_keys`). CFBD's own typo
+  `totalOpportunies` is sent and has no definition.
+- Not stored, so logged as "no StatDefinition": the `*Opponent` names,
+  `interceptionTDs`/`interceptionYards`, and advanced totals and rates such as
+  `lineYardsTotal` and `standardDowns.rate`.
+- The definitions `kickingPoints` and `passesDeflected` name `stats/season`,
+  but CFBD does not send them there (they exist in `/games/teams`); they stay
+  empty at season level.

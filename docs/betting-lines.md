@@ -57,46 +57,25 @@ A run every day of a 15-week regular season with the week narrowed is about
 30 calls a month; a daily full-season run is about 60. E5-14 decides the real
 schedule and owns that total.
 
-## Unverified, and what to record
+## Verified against a recording
 
-The fixture `core/tests/fixtures/cfbd/lines_example.json` is hand-written from
-`cfbd-python`, not recorded. To replace it, with your own key (each request
-counts against the 1,000-a-month free tier, so 3 calls cover this):
+`lines_2025_regular.json` and `lines_2025_postseason.json` are real. Every
+recorded line passes `spread_matches`, which `test_spread_is_from_the_home_perspective`
+checks:
 
-```
-curl -H "Authorization: Bearer $CFBD_API_KEY" \
-  "https://api.collegefootballdata.com/lines?year=2025&seasonType=regular&week=1" > lines_2025_week1.json
-curl -H "Authorization: Bearer $CFBD_API_KEY" \
-  "https://api.collegefootballdata.com/games?year=2025&seasonType=regular&week=1" > games_2025_week1.json
-curl -H "Authorization: Bearer $CFBD_API_KEY" \
-  "https://api.collegefootballdata.com/info" > info.json
-```
+1. **Spread sign.** `spread` is from the home team's side: negative means the
+   home team is favored. `formattedSpread` names the favorite with a positive
+   number after a minus, for example `Kennesaw State -3.0` with the home team
+   Jacksonville State has `spread` 3. This is the convention the code assumes.
+2. **Providers.** `Bovada`, `DraftKings` and `ESPN Bet`. There is no
+   `consensus` provider, so the median rule is the one in use.
+3. **Team names.** `formattedSpread` uses `homeTeam` or `awayTeam` exactly;
+   nothing was rejected.
+4. **Other fields.** `overUnder`, `spreadOpen`, `overUnderOpen`,
+   `homeMoneyline` and `awayMoneyline` are numbers or `null`; a missing
+   `spread` is `null`.
+5. Lines come per game with `homeClassification`/`awayClassification`, so FCS
+   games carry lines too.
 
-Trim each to a handful of rows, keep CFBD's field names and values exactly, and
-leave out the key and headers. Then check:
-
-1. **Spread sign.** Pick a game where the home team is favored and one where the
-   away team is. Is `spread` negative for the home favorite, and does
-   `formattedSpread` name the same team? If the sign is the other way round,
-   the sync will fail with `LineSignMismatchError` on the first run; fix the
-   convention in `spread_matches` and the docs together.
-2. **Providers.** Is there a `consensus` provider, and what exactly is it
-   called (case, spelling)? If not, the median rule is the one in use.
-3. **Pick'em.** What do `spread` and `formattedSpread` look like for a game
-   with no favorite (`0` and `EVEN`, `PICK`, `Team 0`)? Add the word to
-   `_PICK_WORDS` if it is new.
-4. **Team names.** `formattedSpread` names a team; is it exactly `homeTeam` or
-   `awayTeam`? Names with parentheses or abbreviations (for example
-   "Miami (FL)") would be rejected.
-5. **Other fields.** Names and types of `overUnder`, `spreadOpen`,
-   `overUnderOpen` and the moneylines, and whether nulls appear as `null` or
-   are absent.
-
-From the other two recordings, answer the questions earlier syncs left open:
-
-6. **`/games` `status`.** The field name and its values for a cancelled,
-   postponed and finished game (`sync_games` reads `status`, `canceled`).
-7. **FCS games.** Does `/games` with no `classification` return games with FCS
-   teams, and do they carry `homeClassification`/`awayClassification`?
-8. **`/info`.** The real field names for calls used and the monthly limit
-   (`quota_monitor` assumes some; see `docs/quota-monitoring.md`).
+Still unrecorded: what a pick'em (no favorite) looks like. None of the sampled
+lines had a spread of 0, so `_PICK_WORDS` is a guess.
