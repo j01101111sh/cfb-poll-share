@@ -214,12 +214,37 @@ def _resolve_team_seasons(
     return stored
 
 
+_DIVISION_ONE = frozenset({Classification.FBS, Classification.FCS})
+
+
+def involves_division_one(record: GameRecord) -> bool:
+    """Return whether FBS or FCS plays in ``record`` (a Division I game)."""
+    return (
+        record.home.classification in _DIVISION_ONE
+        or record.away.classification in _DIVISION_ONE
+    )
+
+
 def _store(
     context: SyncContext, season_type: SeasonType, records: list[GameRecord]
 ) -> SyncResult:
-    """Store one feed's games, kickoff changes and flags; return what changed."""
+    """Store one feed's games, kickoff changes and flags; return what changed.
+
+    Games with no FBS or FCS side (Division II against Division II and so on)
+    are not stored. They still count as in the feed, so a stored game is never
+    flagged ``missing_from_feed`` just because it is not Division I.
+    """
     year = context.season
     seen = {r.cfbd_id for r in records}
+    kept = [r for r in records if involves_division_one(r)]
+    if len(kept) < len(records):
+        logger.info(
+            "CFBD /games %s %d: skipped %d games with no FBS or FCS team",
+            season_type,
+            year,
+            len(records) - len(kept),
+        )
+    records = kept
     changes: list[KickoffChange] = []
     weeks: set[int] = set()
     written = 0
@@ -297,7 +322,7 @@ def _store(
             )
 
         # An empty feed is more likely a CFBD hiccup than a wiped schedule.
-        if records:
+        if seen:
             scope = Game.objects.filter(
                 season_id=year,
                 season_type=season_type,
