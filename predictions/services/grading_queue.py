@@ -1,0 +1,105 @@
+"""Pick the games to grade after a sync, and grade each under a lock (E9-01).
+
+Grading is driven by data arriving: a successful sync finds games that became
+final, or whose final score changed since they were last graded (compared by
+score hash), and enqueues one grading task for them. A failed sync never
+announces completion, so it enqueues nothing.
+"""
+
+import logging
+from collections.abc import Iterable
+
+from django.db import connection, transaction
+from django.db.models import Exists, OuterRef
+from django.utils import timezone
+
+from predictions.models import GradedScore, MissedLock, Pick, PickStatus
+from predictions.services.score_hash import final_score_hash
+from stats.models import Game
+
+logger = logging.getLogger(__name__)
+
+# Namespace for per-game advisory locks, distinct from the sync and startup locks.
+_GRADE_LOCK_NAMESPACE = int.from_bytes(b"gr", "big")
+
+
+def games_needing_grading(season: int, weeks: Iterable[int]) -> list[int]:
+    """Return ids of final games in ``weeks`` of ``season`` not graded at their score.
+
+    Only games with at least one real pick count; a game nobody picked has
+    nothing to grade.
+    """
+    week_list = sorted(set(weeks))
+    if not week_list:
+        return []
+    # A pick whose model missed its lock window for the game is excluded from
+    # grading (E8-05); such a pick should not exist, so this is a backstop.
+    missed = MissedLock.objects.filter(model=OuterRef("model"), game=OuterRef("game"))
+    picked = (
+        Pick.objects.filter(status=PickStatus.PICK)
+        .exclude(Exists(missed))
+        .values("game_id")
+    )
+    games = Game.objects.filter(
+        season__year=season, week__in=week_list, pk__in=picked, completed=True
+    ).select_related("graded_score")
+    needed: list[int] = []
+    for game in games:
+        current = final_score_hash(game)
+        if current is None:
+            continue
+        graded = getattr(game, "graded_score", None)
+        if graded is None or graded.score_hash != current:
+            needed.append(game.pk)
+    return sorted(needed)
+
+
+def _try_game_lock(game_id: int) -> bool:
+    """Take a transaction-scoped advisory lock on ``game_id`` without waiting."""
+    key = (_GRADE_LOCK_NAMESPACE << 32) | game_id
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_xact_lock(%s)", [key])
+        row = cursor.fetchone()
+    return bool(row and row[0])
+
+
+def grade_game(game: Game, score_hash: str) -> None:
+    """Grade ``game`` at ``score_hash`` and record that this score was graded.
+
+    Per-pick results (``GradeResult``) arrive with E9-02; this records the
+    score that was graded so the next sync only re-enqueues real changes.
+    """
+    GradedScore.objects.update_or_create(
+        game=game,
+        defaults={"score_hash": score_hash, "graded_at": timezone.now()},
+    )
+
+
+def grade_games(game_ids: Iterable[int]) -> int:
+    """Grade each game that still needs it; return how many were graded.
+
+    Each game is graded in its own transaction under an advisory lock, so two
+    tasks never grade the same game at once: the second skips it. The hash is
+    rechecked under the lock, so a game the first task already graded is not
+    graded again.
+    """
+    graded = 0
+    for game_id in game_ids:
+        with transaction.atomic():
+            if not _try_game_lock(game_id):
+                logger.info("Game %s is being graded elsewhere; skipped", game_id)
+                continue
+            game = (
+                Game.objects.filter(pk=game_id).select_related("graded_score").first()
+            )
+            if game is None:
+                continue
+            current = final_score_hash(game)
+            if current is None:
+                continue
+            existing = getattr(game, "graded_score", None)
+            if existing is not None and existing.score_hash == current:
+                continue
+            grade_game(game, current)
+            graded += 1
+    return graded
