@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("predictions", "0001_initial"),
+        ("predictions", "0002_pick_and_team_score_snapshot"),
     ]
 
     operations = [
@@ -29,6 +29,7 @@ class Migration(migrations.Migration):
                     OR NEW.hfa_points IS DISTINCT FROM OLD.hfa_points
                     OR NEW.k IS DISTINCT FROM OLD.k
                     OR NEW.sigma IS DISTINCT FROM OLD.sigma
+                    OR NEW.params_fitted IS DISTINCT FROM OLD.params_fitted
                     OR NEW.first_locked_at IS DISTINCT FROM OLD.first_locked_at
                 ) THEN
                     RAISE EXCEPTION 'predictive model % is locked', OLD.id

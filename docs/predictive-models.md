@@ -19,19 +19,20 @@ version 1. On a ranking's page, **Make predictive** posts to
 - The slug is `<base_slug>-v<version>`. `base_slug` comes from the name; if
   another model already uses it, a short random suffix is added.
 - `hfa_points` defaults to 2.5 and must be between -10 and 15.
-- `k` and `sigma` stay empty until pick generation fits or defaults them
-  ([ADR 0006](adr/0006-composite-to-margin-and-win-probability.md)).
+- `k` and `sigma` stay empty until the first pick run fits or defaults them
+  ([ADR 0006](adr/0006-composite-to-margin-and-win-probability.md), [picks](picks.md)).
 - `retired_at` is for retiring (E8-05).
 
 ## Locking and versions (E8-03)
 
-Pick generation calls `services.lock.lock_model(model)` before a model's first
-pick, which sets `first_locked_at` once. From then on the recipe
-(`config_snapshot`, `config_hash`), `hfa_points`, `k` and `sigma` are frozen:
+`generate_picks` fits `k`/`sigma`, then calls `services.lock.lock_model(model)`
+before the model's first pick, which sets `first_locked_at` once. From then on
+the recipe (`config_snapshot`, `config_hash`), `hfa_points`, `k`, `sigma` and
+`params_fitted` are frozen:
 
 - `PredictiveModel.save()` raises `ModelLockedError` (a `ValidationError`) if
   any of them differ from the stored row.
-- A PostgreSQL trigger (`predictions_locked_model_guard`, migration 0002)
+- A PostgreSQL trigger (`predictions_locked_model_guard`, migration 0003)
   rejects the same changes, so a bulk `QuerySet.update()` cannot bypass the rule.
 - Name, description and visibility stay editable. The admin makes the frozen
   fields read-only on a locked model.

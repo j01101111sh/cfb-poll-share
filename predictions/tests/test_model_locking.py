@@ -235,3 +235,24 @@ def test_admin_post_cannot_change_locked_model() -> None:
     assert model.name == "Admin name"
     assert model.hfa_points == 2.5
     assert model.created_at < timezone.now() + timedelta(seconds=1)
+
+
+def test_pick_generation_locks_the_model_and_freezes_parameters() -> None:
+    """The first pick run stores k and sigma, then locks; later edits are refused."""
+    from predictions.services.picks import generate_picks
+    from predictions.tests.test_picks import NOW, _upcoming, _world
+
+    fixture, model = _world()
+    _upcoming(fixture, "Alpha", "Bravo")
+    assert model.first_locked_at is None
+    generate_picks(model, now=NOW)
+    model.refresh_from_db()
+    assert model.first_locked_at is not None
+    assert model.k is not None
+    assert model.params_fitted is not None
+    model.k = 99.0
+    with pytest.raises(ModelLockedError):
+        model.save()
+    model.refresh_from_db()
+    with pytest.raises(IntegrityError), transaction.atomic():
+        PredictiveModel.objects.filter(pk=model.pk).update(params_fitted=True)
