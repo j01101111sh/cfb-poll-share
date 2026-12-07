@@ -31,9 +31,9 @@
       "description": "Optional. Fine-grained GitHub token with Contents read on the DEV_SEED_RELEASE repository."
     }
   },
-  "onCreateCommand": "sudo chown vscode:vscode node_modules /home/vscode/.cache/uv && uv sync --frozen && npm ci --no-audit --no-fund && npm run build",
+  "onCreateCommand": "sudo chown vscode:vscode node_modules /home/vscode/.cache /home/vscode/.cache/uv && uv sync --frozen && npm ci --no-audit --no-fund && npm run build",
   "updateContentCommand": "uv sync --frozen && npm ci --no-audit --no-fund && npm run build",
-  "postCreateCommand": "mkdir -p /workspace/.data && uv run pre-commit install --install-hooks && uv run python manage.py migrate --noinput && (uv run python manage.py seed_dev_data --if-empty || echo 'Seed skipped: run cfbseed to retry')",
+  "postCreateCommand": "mkdir -p /workspace/.data && (uv run pre-commit install --install-hooks || echo 'Pre-commit hooks skipped: run pre-commit install') && uv run python manage.py migrate --noinput && (uv run python manage.py seed_dev_data --if-empty || echo 'Seed skipped: run cfbseed to retry')",
   "forwardPorts": [
     8000,
     5432

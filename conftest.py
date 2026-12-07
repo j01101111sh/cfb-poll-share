@@ -25,6 +25,25 @@ from core.tests.support.task_backends import (
 pytest_plugins = ["core.tests.support.coverage_gate"]
 
 
+# Variables a developer's shell or dev container may set that change what the
+# tests see: the dev container turns syncs off and keeps generated keys in
+# DATA_DIR, and CI sets none of them. Tests that need one set it themselves.
+AMBIENT_ENV_VARS: tuple[str, ...] = (
+    "DATA_DIR",
+    "SECRET_KEY",
+    "FIELD_ENCRYPTION_KEY",
+    "SYNC_ENABLED",
+    "CFBD_API_KEY",
+)
+
+
+@pytest.fixture(autouse=True)
+def hermetic_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Remove ambient variables, in this process and in child processes it starts."""
+    for name in AMBIENT_ENV_VARS:
+        monkeypatch.delenv(name, raising=False)
+
+
 @pytest.fixture(autouse=True)
 def clear_cache() -> Generator[None]:
     """Empty the cache around every test, so cached pages never leak between them."""

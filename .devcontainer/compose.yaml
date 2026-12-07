@@ -10,6 +10,11 @@ services:
       dockerfile: Dockerfile
     # Keeps the container alive; VS Code attaches to it.
     command: sleep infinity
+    # Secrets for a local VS Code, which has no Codespaces secrets. The file is
+    # optional and git-ignored; .devcontainer/.env.example lists the names.
+    env_file:
+      - path: .env
+        required: false
     environment:
       DJANGO_SETTINGS_MODULE: config.settings.dev
       DATABASE_URL: postgres://postgres:postgres@postgres:5432/cfb
@@ -17,6 +22,9 @@ services:
       # /data is not writable here, so the generated secret keys live in the
       # checkout (git-ignored), which a codespace keeps across restarts.
       DATA_DIR: /workspace/.data
+      # Keeps pre-commit's cache in the checkout: the parent ~/.cache is created
+      # by Docker for the uv volume and is owned by root.
+      PRE_COMMIT_HOME: /workspace/.data/pre-commit
       # Scheduled syncs spend CFBD calls from a 1,000 a month allowance. Off
       # until you run one on purpose (docs/codespaces.md); set it to true or
       # remove this line to let the scheduler sync by itself.
