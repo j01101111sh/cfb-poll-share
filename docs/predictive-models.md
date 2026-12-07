@@ -21,8 +21,27 @@ version 1. On a ranking's page, **Make predictive** posts to
 - `hfa_points` defaults to 2.5 and must be between -10 and 15.
 - `k` and `sigma` stay empty until pick generation fits or defaults them
   ([ADR 0006](adr/0006-composite-to-margin-and-win-probability.md)).
-- `first_locked_at`, `parent` and `retired_at` are for locking, forking and
-  retiring (E8-03, E8-05).
+- `retired_at` is for retiring (E8-05).
+
+## Locking and versions (E8-03)
+
+Pick generation calls `services.lock.lock_model(model)` before a model's first
+pick, which sets `first_locked_at` once. From then on the recipe
+(`config_snapshot`, `config_hash`), `hfa_points`, `k` and `sigma` are frozen:
+
+- `PredictiveModel.save()` raises `ModelLockedError` (a `ValidationError`) if
+  any of them differ from the stored row.
+- A PostgreSQL trigger (`predictions_locked_model_guard`, migration 0002)
+  rejects the same changes, so a bulk `QuerySet.update()` cannot bypass the rule.
+- Name, description and visibility stay editable. The admin makes the frozen
+  fields read-only on a locked model.
+- `services.edit.update_model` edits a model (owner only); `services.fork.fork_model`
+  creates the next version (`<base>-v<n+1>`) with `parent` set. The fork starts
+  unlocked and tracks games from its own creation; the old version keeps
+  tracking. A new recipe clears `k` and `sigma` so they refit.
+
+Changing the frozen field list means changing `LOCKED_FIELDS` and a new
+migration for the trigger.
 
 ## What a model tracks
 
@@ -32,6 +51,6 @@ forward results, and a retired model tracks nothing new.
 
 ## Not built yet
 
-The full classification form with HFA input (E8-07), immutability after the
-first lock and forking versions (E8-03), pick generation (E8-04) and the picks
-pages (E8-08).
+The full classification form with HFA input (E8-07), the "Fork as v{n+1}"
+button and edit page (E8-07/E8-08), pick generation (E8-04) and the picks pages
+(E8-08).
