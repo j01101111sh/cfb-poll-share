@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <style>
+    .tile { fill: #0b4c92; }
+    .post { stroke: #fcfcfc; }
+    .ball { fill: #b07100; }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #6fa7ee; }
+      .post { stroke: #0c121a; }
+      .ball { fill: #e9b452; }
+    }
+  </style>
+  <rect class="tile" width="64" height="64" rx="14"/>
+  <path class="post" d="M17 11v17a15 15 0 0 0 30 0V11M32 43v12" fill="none" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="ball" cx="32" cy="22" r="5"/>
+</svg>

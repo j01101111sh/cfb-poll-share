@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from core.views.favicon import FaviconView
 from core.views.home import HomeView
 from core.views.ops_dashboard import OpsDashboardView, OpsPanelView
 from core.views.ops_sync_backfill import OpsBackfillView
@@ -9,6 +10,7 @@ from core.views.ops_sync_cancel import OpsSyncCancelView
 from core.views.ops_sync_manual import OpsManualSyncView
 from core.views.ops_sync_page import OpsSyncRunningView, OpsSyncView
 from core.views.ui_kit import UiKitView
+from core.views.web_manifest import WebManifestView
 
 app_name = "core"
 
@@ -21,5 +23,7 @@ urlpatterns = [
     path("ops/sync/manual/", OpsManualSyncView.as_view(), name="ops-sync-manual"),
     path("ops/sync/backfill/", OpsBackfillView.as_view(), name="ops-sync-backfill"),
     path("ops/sync/cancel/", OpsSyncCancelView.as_view(), name="ops-sync-cancel"),
+    path("favicon.ico", FaviconView.as_view(), name="favicon"),
+    path("site.webmanifest", WebManifestView.as_view(), name="web-manifest"),
     path("ui-kit/", UiKitView.as_view(), name="ui-kit"),
 ]
