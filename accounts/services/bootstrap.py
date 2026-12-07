@@ -16,7 +16,8 @@ def bootstrap_admin() -> None:
 
     - an admin exists: drop any leftover token and stop;
     - ``ADMIN_USERNAME`` and ``ADMIN_PASSWORD`` are both set: create the admin;
-    - otherwise: make (or reuse) a setup token and print it to stderr.
+    - otherwise: make (or reuse) a setup token, save it to a 0600 file in
+      ``DATA_DIR`` and print it to stderr.
     """
     if first_admin.admin_exists():
         setup_token.discard_tokens()
@@ -34,4 +35,5 @@ def bootstrap_admin() -> None:
         setup_token.discard_tokens()
         return
 
-    setup_token.announce(setup_token.ensure_token())
+    token = setup_token.ensure_token()
+    setup_token.announce(token, token_file=setup_token.write_token_file(token))
