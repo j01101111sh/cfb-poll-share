@@ -11,6 +11,7 @@ import "htmx.org";
 
 import { initCopyButtons } from "./copy.ts";
 import { initRankingBuilder } from "./ranking-builder.ts";
+import { initReorderLists } from "./reorder-list.ts";
 import { initSearchBoxes } from "./search.ts";
 import { initTableDrawers } from "./table-drawers.ts";
 import { initToasts } from "./toasts.ts";
@@ -33,3 +34,4 @@ initCopyButtons();
 initTableDrawers();
 initSearchBoxes();
 initRankingBuilder();
+initReorderLists();

@@ -116,10 +116,12 @@ class ResultRow:
     team_season_id: int
     team: str
     conference: str
-    composite: float
+    composite: float | None
     contributions: dict[str, float]
     imputed: tuple[str, ...]
     deltas: dict[str, PollDelta]
+    # A hand-ordered ranking has no score; its owner's note for the team rides here.
+    note: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -169,6 +171,8 @@ class RankingResults:
     has_polls: bool = False
     # Set when the ranking is as of a past week; None means season-to-date.
     as_of: AsOfNote | None = None
+    # One sentence on what the order is based on, shown above the table.
+    basis: str = "Ranked on season-to-date stats."
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -274,6 +278,8 @@ def build_results(
     Scoring goes through ``compute_ranking``, so it is cached until the config
     or the season's data changes.
     """
+    if config.is_manual:
+        return _manual_results(config, requested_poll)
     season = resolve_season(config)
     stored_components = list(config.components.select_related("stat"))
     every_week = poll_weeks(season)
@@ -419,4 +425,92 @@ def _row(
             poll_type: _delta(score.rank, ranks.get(poll_type), team_season.pk)
             for poll_type in POLL_ORDER
         },
+    )
+
+
+def _conference_name(team_season: TeamSeason) -> str:
+    """Return the team's conference name, or an empty string without one."""
+    conference = team_season.conference
+    return conference.name if conference is not None else ""
+
+
+def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResults:
+    """Show a hand-ordered ranking beside the polls of the week it is for.
+
+    The order is the owner's, so there are no scores, components or exclusions.
+    The week is fixed: the selector offers only that week, even when no poll was
+    released in it (then every delta is a dash). Only the teams the owner
+    ranked are listed, so a team the polls rank but the owner left out simply
+    does not appear.
+    """
+    season = resolve_season(config)
+    every_week = poll_weeks(season)
+    selected_poll = parse_poll(requested_poll)
+    stored = next((w for w in every_week if w.key == config.week_key), None)
+    week = stored or PollWeek(
+        key=config.week_key,
+        season_type=config.week_season_type,
+        week=config.week or 0,
+        label=(
+            f"{'Postseason' if config.week_season_type == SeasonType.POSTSEASON else 'Week'}"
+            f" {config.week}"
+        ),
+        poll_names=(),
+    )
+    ranks = _poll_ranks(season, week)
+    columns = tuple(
+        PollColumn(
+            poll_type=poll_type,
+            name=str(PollType(poll_type).label),
+            released=poll_type in ranks,
+        )
+        for poll_type in POLL_ORDER
+        if not selected_poll or poll_type == selected_poll
+    )
+    entries = list(config.manual_entries.select_related("team"))
+    team_seasons = {
+        ts.team_id: ts
+        for ts in TeamSeason.objects.filter(
+            season_id=season, team_id__in=[e.team_id for e in entries]
+        ).select_related("conference")
+    }
+    rows = tuple(
+        ResultRow(
+            rank=entry.position,
+            team_season_id=team_seasons[entry.team_id].pk,
+            team=entry.team.school,
+            conference=_conference_name(team_seasons[entry.team_id]),
+            composite=None,
+            contributions={},
+            imputed=(),
+            deltas={
+                poll_type: _delta(
+                    entry.position,
+                    ranks.get(poll_type),
+                    team_seasons[entry.team_id].pk,
+                )
+                for poll_type in POLL_ORDER
+            },
+            note=entry.note,
+        )
+        for entry in entries
+        if entry.team_id in team_seasons
+    )
+    count = len(rows)
+    return RankingResults(
+        season=season,
+        components=(),
+        rows=rows,
+        excluded_count=0,
+        warnings=(),
+        weeks=(week,),
+        selected_week=week,
+        poll_columns=columns,
+        max_contribution=0.0,
+        selected_poll=selected_poll,
+        has_polls=bool(every_week),
+        basis=(
+            f"Hand-ordered by its owner for {week.label}: {count} "
+            f"team{'s' if count != 1 else ''}, no stats involved."
+        ),
     )

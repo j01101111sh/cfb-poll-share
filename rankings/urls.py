@@ -8,6 +8,7 @@ from rankings.views.detail import RankingDetailView
 from rankings.views.fork import RankingForkView
 from rankings.views.gallery import RankingGalleryView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
+from rankings.views.manual import ManualRankingView
 
 app_name = "rankings"
 
@@ -15,9 +16,13 @@ urlpatterns = [
     path("rankings/", RankingGalleryView.as_view(), name="index"),
     # Fixed paths come before the slug route so "new" is never read as a slug.
     path("rankings/new/", RankingBuilderView.as_view(), name="new"),
+    path("rankings/new/manual/", ManualRankingView.as_view(), name="new_manual"),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("rankings/<slug:slug>/", RankingLegacyRedirectView.as_view(), name="legacy"),
     path("rankings/<slug:slug>/edit/", RankingBuilderView.as_view(), name="edit"),
+    path(
+        "rankings/<slug:slug>/order/", ManualRankingView.as_view(), name="edit_manual"
+    ),
     path("rankings/<slug:slug>/fork/", RankingForkView.as_view(), name="fork"),
 ]

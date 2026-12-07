@@ -67,21 +67,25 @@ def _component_column(info: ComponentInfo) -> Column:
 
 def build_results_table(results: RankingResults) -> Table:
     """Build the ranked table: rank and team stay put, bars sit in the drawer."""
+    scored = any(row.composite is not None for row in results.rows)
+    noted = any(row.note for row in results.rows)
     columns = (
         Column(label="Rank", numeric=True, frozen=True),
         Column(label="Team", frozen=True),
-        Column(label="Score", numeric=True),
+        *((Column(label="Score", numeric=True),) if scored or not results.rows else ()),
         *(Column(label=f"{c.name} Δ", numeric=True) for c in results.poll_columns),
         Column(label="Conference", secondary=True),
+        *((Column(label="Note", secondary=True),) if noted else ()),
         *(_component_column(info) for info in results.components),
     )
     rows = [
         (
             row.rank,
             row.team,
-            f"{row.composite:+.2f}",
+            *((f"{row.composite:+.2f}",) if scored or not results.rows else ()),
             *(delta_badge(row.deltas[c.poll_type]) for c in results.poll_columns),
             row.conference or "—",
+            *((row.note or "—",) if noted else ()),
             *(
                 contribution_bar(
                     row.contributions[info.key], info.label, results.max_contribution

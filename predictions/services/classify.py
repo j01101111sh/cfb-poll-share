@@ -104,10 +104,18 @@ def make_predictive(
 
     Raises:
         PermissionDenied: If ``user`` does not own ``ranking``.
-        ValidationError: If the ranking has no stats or ``hfa_points`` is out
+        ValidationError: If the ranking is hand-ordered, has no stats or ``hfa_points`` is out
             of range.
     """
     require_edit(user, ranking)
+    if ranking.is_manual:
+        raise ValidationError(
+            {
+                "__all__": "A hand-ordered ranking cannot be made predictive: it has "
+                "no formula to grade, and a hand-made order cannot be proven to "
+                "ignore results that came after it was written."
+            }
+        )
     snapshot = snapshot_config(ranking)
     if not snapshot["components"]:
         raise ValidationError({"__all__": "Add at least one stat before classifying."})
