@@ -26,7 +26,7 @@
   },
   "onCreateCommand": "sudo chown vscode:vscode node_modules /home/vscode/.cache/uv && uv sync --frozen && npm ci --no-audit --no-fund && npm run build",
   "updateContentCommand": "uv sync --frozen && npm ci --no-audit --no-fund && npm run build",
-  "postCreateCommand": "mkdir -p /workspace/.data && uv run pre-commit install --install-hooks && uv run python manage.py migrate --noinput",
+  "postCreateCommand": "mkdir -p /workspace/.data && uv run pre-commit install --install-hooks && uv run python manage.py migrate --noinput && (uv run python manage.py seed_dev_data --if-empty || echo 'Seed skipped: run cfbseed to retry')",
   "forwardPorts": [
     8000,
     5432
