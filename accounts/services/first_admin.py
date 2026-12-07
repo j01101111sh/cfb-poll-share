@@ -105,6 +105,7 @@ def claim_first_admin(*, token: str, username: str, password: str) -> User:
             username=username, email=None, password=password
         )
         SetupToken.objects.all().delete()
+    setup_token.remove_token_file()
     _admin_seen = True
     logger.info("Created the first admin through the setup screen: user_id=%s", user.pk)
     return user

@@ -1,6 +1,7 @@
 """Fixtures shared by the accounts tests."""
 
 from collections.abc import Generator
+from pathlib import Path
 
 import pytest
 from django.core.cache import cache
@@ -36,3 +37,10 @@ def fresh_admin_memory() -> Generator[None]:
 def setup_redirect(settings: Settings) -> None:
     """Switch the setup redirect middleware on, as it is in production."""
     settings.MIDDLEWARE = [*settings.MIDDLEWARE, SETUP_REDIRECT_MIDDLEWARE]
+
+
+@pytest.fixture(autouse=True)
+def data_dir(settings: Settings, tmp_path: Path) -> Path:
+    """Point DATA_DIR at a temporary directory so no test writes a real token file."""
+    settings.DATA_DIR = tmp_path / "data"
+    return Path(settings.DATA_DIR)

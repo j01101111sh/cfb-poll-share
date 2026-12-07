@@ -224,6 +224,13 @@ ADMIN_PASSWORD = env.get_str(
     "Later starts never change an existing password. Remove it after first start.",
     secret=True,
 )
+SETUP_TOKEN_FILE = env.get_bool(
+    "SETUP_TOKEN_FILE",
+    default=True,
+    description="Also save the first-admin setup token to DATA_DIR/setup_token "
+    "(mode 0600) so it can be read without the console log. The file is deleted "
+    "once an admin exists. Set false to keep the token out of the volume.",
+)
 
 
 # Content Security Policy

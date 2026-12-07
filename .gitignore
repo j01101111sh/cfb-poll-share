@@ -228,3 +228,8 @@ node_modules/
 
 # Dev container: secret keys the entrypoint generates (DATA_DIR)
 .data/
+
+# First-admin setup token export (DATA_DIR/setup_token), in case DATA_DIR is
+# inside the checkout, plus the temporary file it is renamed from
+setup_token
+.setup_token.*.tmp

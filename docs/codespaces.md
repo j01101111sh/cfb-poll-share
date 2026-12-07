@@ -89,7 +89,9 @@ Until an admin exists every page redirects to `/setup/`. Either:
   starts. It is in the terminal running `cfbup` (its output is prefixed
   `web`) or `cfbweb`. Do not use `docker compose logs web`: the dev container
   has no `docker` CLI. Then pick a username and password on the page. A
-  restart prints the same token until an admin exists.
+  restart prints the same token until an admin exists. The token is also in
+  `/workspace/.data/setup_token` (the banner prints the path), so
+  `cat /workspace/.data/setup_token` works from any terminal.
 - Or start the app as
   `ADMIN_USERNAME=admin ADMIN_PASSWORD='<a strong password>' cfbup` (or
   `cfbweb`). An
