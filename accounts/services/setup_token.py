@@ -15,8 +15,8 @@ from accounts.models import SetupToken
 logger = logging.getLogger(__name__)
 
 SETUP_PATH = "/setup/"
-TOKEN_FILE_NAME = "setup_token"
-TOKEN_FILE_MODE = 0o600
+SETUP_FILE_NAME = "setup_token"
+SETUP_FILE_MODE = 0o600
 
 
 def ensure_token() -> str:
@@ -31,7 +31,7 @@ def token_file_path() -> Path | None:
     """Return where the token file lives, or ``None`` if exporting is turned off."""
     if not settings.SETUP_TOKEN_FILE:
         return None
-    return Path(settings.DATA_DIR) / TOKEN_FILE_NAME
+    return Path(settings.DATA_DIR) / SETUP_FILE_NAME
 
 
 def write_token_file(token: str) -> Path | None:
@@ -50,11 +50,11 @@ def write_token_file(token: str) -> Path | None:
     try:
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         descriptor = os.open(
-            temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, TOKEN_FILE_MODE
+            temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, SETUP_FILE_MODE
         )
         try:
             # The umask can only remove bits, but set the mode explicitly anyway.
-            os.fchmod(descriptor, TOKEN_FILE_MODE)
+            os.fchmod(descriptor, SETUP_FILE_MODE)
             os.write(descriptor, f"{token}\n".encode("ascii"))
         finally:
             os.close(descriptor)
