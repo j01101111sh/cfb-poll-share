@@ -351,6 +351,20 @@ Epic issue: [#103][E13] · Milestone: M6 v1.0
 | [E13-09] | Fix docs that no longer match main | XS | P2 |  | — |
 | [E13-10] | Add a favicon and web app manifest | S | P2 | mobile | — |
 
+### E14 Future features & backlog
+
+Epic issue: [#354][E14] · Milestone: none (backlog)
+
+**Goal:** A standing home for ideas and follow-ups that come up after the plan was written, so they are not attached to closed epics.
+
+**Exit:** None. This epic stays open for the life of the project. Issues move into a milestone when they are scheduled.
+
+New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and added as sub-issues of #354. Bugs and gaps in an epic that is still open belong in that epic.
+
+| ID | Issue | Size | Priority | Flags | Depends on |
+| --- | --- | --- | --- | --- | --- |
+| [E14-01] | Show a progress bar for backfills and exports | M | P2 | quota-impact | — |
+
 ## Suggested order
 
 A dependency-safe order within each milestone, P0 first. Each issue's
@@ -502,7 +516,8 @@ dependencies come earlier in the list or in an earlier milestone.
 - When an issue is added, split, renumbered or re-milestoned, update its
   epic table, the suggested order and the link list below in the same PR.
 - Closing an issue needs no change here; status lives on GitHub.
-- New epics get the next free number (`E14`) and a section above.
+- New epics get the next free number (`E15`) and a section above.
+- New feature ideas go under [E14] as `E14-NN` issues, not under closed epics.
 
 [M0]: https://github.com/j01101111sh/cfb-poll-share/milestone/6
 [M1]: https://github.com/j01101111sh/cfb-poll-share/milestone/7
@@ -634,6 +649,8 @@ dependencies come earlier in the list or in an earlier milestone.
 [E12-06]: https://github.com/j01101111sh/cfb-poll-share/issues/201
 [E12-07]: https://github.com/j01101111sh/cfb-poll-share/issues/315
 [E13]: https://github.com/j01101111sh/cfb-poll-share/issues/103
+[E14]: https://github.com/j01101111sh/cfb-poll-share/issues/354
+[E14-01]: https://github.com/j01101111sh/cfb-poll-share/issues/358
 [E13-01]: https://github.com/j01101111sh/cfb-poll-share/issues/202
 [E13-02]: https://github.com/j01101111sh/cfb-poll-share/issues/203
 [E13-03]: https://github.com/j01101111sh/cfb-poll-share/issues/204
