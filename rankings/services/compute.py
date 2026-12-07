@@ -36,7 +36,7 @@ from rankings.services.scoring import (
 from rankings.services.stat_checks import StatInfo
 from stats.models import Classification, SyncRun, TeamSeason, TeamSeasonStat
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
-from stats.services.game_totals import GAME_KEYS, game_totals
+from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
 from stats.services.season import current_season
 
 logger = logging.getLogger(__name__)
@@ -130,7 +130,9 @@ def build_matrix(
     if stored_keys & GAME_KEYS:
         # Points and games come from game results, not stored stats, so a team
         # with games but no stored stats is still in the cohort.
-        totals = game_totals(season_id=season)
+        totals = game_totals(
+            season_id=season, include_opponents=OPP_WIN_PCT_KEY in stored_keys
+        )
         cohort = TeamSeason.objects.filter(
             cohort_filter(config, ""), season_id=season, pk__in=totals.keys()
         ).values_list("team_id", "pk")

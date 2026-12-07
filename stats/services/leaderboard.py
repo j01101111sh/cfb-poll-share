@@ -49,7 +49,7 @@ from stats.services.derived_team_stats import (
     derive_team_stats,
     input_keys,
 )
-from stats.services.game_totals import GAME_KEYS, game_totals
+from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
 
 logger = logging.getLogger(__name__)
 
@@ -356,7 +356,16 @@ def _page_values(
     result: dict[int, dict[str, float | None]] = {}
     # Points and games come from game results, read once for the shown teams.
     needs_games = any(input_keys(EXPRESSIONS[key]) & GAME_KEYS for key in derived)
-    games = game_totals(team_season_ids=owner_ids) if needs_games else {}
+    games = (
+        game_totals(
+            team_season_ids=owner_ids,
+            include_opponents=any(
+                OPP_WIN_PCT_KEY in input_keys(EXPRESSIONS[key]) for key in derived
+            ),
+        )
+        if needs_games
+        else {}
+    )
     for owner, values in stored.items():
         inputs = {**values, **games.get(owner, {})}
         combined = {**values, **derive_team_stats(inputs)} if derived else values

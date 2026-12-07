@@ -17,8 +17,12 @@ from functools import partial
 from stats.models import TeamSeasonStat
 from stats.services.game_totals import (
     GAMES_KEY,
+    LOSSES_KEY,
+    OPP_WIN_PCT_KEY,
     POINTS_AGAINST_KEY,
     POINTS_FOR_KEY,
+    WIN_CREDIT_KEY,
+    WINS_KEY,
     game_totals,
 )
 
@@ -102,6 +106,10 @@ _TURNOVER_MARGIN = Diff(_TAKEAWAYS, Stored("team.turnovers_lost"))
 # The single definition of each derived stat. The leaderboard turns the same
 # expressions into SQL, so the Python and SQL results cannot drift apart.
 EXPRESSIONS: dict[str, Expr] = {
+    "team.wins": Stored(WINS_KEY),
+    "team.losses": Stored(LOSSES_KEY),
+    "team.win_pct": Ratio(Stored(WIN_CREDIT_KEY), Stored(GAMES_KEY)),
+    "team.strength_of_schedule": Stored(OPP_WIN_PCT_KEY),
     "team.points_per_game": Ratio(Stored(POINTS_FOR_KEY), Stored(GAMES_KEY)),
     "team.points_allowed_per_game": Ratio(
         Stored(POINTS_AGAINST_KEY), Stored(GAMES_KEY)
@@ -202,6 +210,8 @@ def team_season_values(team_season_id: int) -> dict[str, float]:
     }
     inputs = {
         **stored,
-        **game_totals(team_season_ids=[team_season_id]).get(team_season_id, {}),
+        **game_totals(team_season_ids=[team_season_id], include_opponents=True).get(
+            team_season_id, {}
+        ),
     }
     return {**inputs, **derive_team_stats(inputs)}
