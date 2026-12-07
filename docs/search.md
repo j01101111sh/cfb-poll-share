@@ -33,5 +33,9 @@ Search never calls CFBD; it reads the warehouse only.
 
 ## Profile links
 
-Rows link to the `stats:team` and `stats:player` URL names (kwarg `cfbd_id`).
-Until the profile pages (E11) define them, rows render as plain text.
+Rows link to the `stats:team-profile` and `stats:player-profile` routes (kwarg
+`pk`), the same names `stats/services/profile_links.py` uses. Until the profile
+pages (E11) register them, rows fall back to the leaderboards: a team opens the
+team leaderboard for its newest season, division and conference; a player opens
+the player leaderboard for their newest season, conference and position. A hit
+with no season or roster row on file is plain text.
