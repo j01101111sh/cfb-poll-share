@@ -13,7 +13,7 @@ alias gac='git add . && pcr'
 alias npmw='npm run dev'
 
 # Start web, worker, scheduler and the frontend watcher together (Procfile.dev).
-alias cfbup='uv run honcho -f Procfile.dev start'
+alias cfbup='/workspace/scripts/cfbup.sh'
 
 # Or run the app processes one terminal each (docs/codespaces.md). They go
 # through the entrypoint so the stat seed and first-admin setup run too.

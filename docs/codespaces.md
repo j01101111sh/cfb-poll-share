@@ -21,7 +21,10 @@ password `postgres`, database `cfb`) and `redis:7`. Then it runs:
 
 1. `uv sync --frozen` and `npm ci`.
 2. `pre-commit install --install-hooks` and `manage.py migrate`.
-3. `npm run build` on every start, so `static/dist/` exists.
+3. `npm run build` once when the codespace is created or updated, so
+   `static/dist/` exists. It is not run on every start: that would race the
+   Vite watcher that `cfbup` starts on open, and Vite refuses to run two
+   builds of one project ("Found another Vite build process").
 
 These are already set for you:
 
@@ -48,7 +51,8 @@ opens: VS Code asks once to allow automatic tasks, then runs `cfbup` in a
 dedicated terminal. To run it by hand, or if you declined, use one terminal:
 
 ```sh
-cfbup   # web on :8000, worker, scheduler and the Vite watcher; Ctrl-C stops all
+cfbup   # one at a time; a second run exits with "already running"
+# web on :8000, worker, scheduler and the Vite watcher; Ctrl-C stops all
 ```
 
 `cfbup` runs [honcho](https://github.com/nickstenning/honcho) on
@@ -167,6 +171,17 @@ clears it. The keys in `/workspace/.data` survive, so a CFBD key re-entered in
 the admin stays decryptable. Delete the codespace for a clean slate.
 
 ## 8. Troubleshooting
+
+### `Found another Vite build process for this project`
+
+Something else is already running a Vite build or watch. Usually `cfbup` is
+already running in the terminal tab that opened with the codespace, or a
+leftover `npm run dev` / `npmw` is. A second `cfbup` now stops with "cfbup is
+already running". To clear a stray Vite process:
+
+```sh
+pkill -f 'vite build'
+```
 
 ### `401 Unauthorized` at `https://<name>-8000.app.github.dev`
 
