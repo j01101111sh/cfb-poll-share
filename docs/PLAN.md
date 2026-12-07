@@ -347,6 +347,7 @@ Epic issue: [#103][E13] · Milestone: M6 v1.0
 | [E13-07] | Define the release process and ship v1.0 | S | P0 |  | [E13-01], [E13-04], [E2-05] |
 | [E13-08] | Cover key pages at 360 px in the E2E suite | S | P1 | mobile | [E13-04] |
 | [E13-09] | Fix docs that no longer match main | XS | P2 |  | — |
+| [E13-10] | Add a favicon and web app manifest | S | P2 | mobile | — |
 
 ## Suggested order
 
@@ -478,7 +479,7 @@ dependencies come earlier in the list or in an earlier milestone.
 16. [E7-11] Compute rankings as of a past week from game-level stats
 17. [E11-07] Build the home page
 
-**M6 v1.0** (10 issues)
+**M6 v1.0** (11 issues)
 
 1. [E13-01] Write the self-hosting guide
 2. [E13-04] Build the end-to-end test suite
@@ -490,6 +491,7 @@ dependencies come earlier in the list or in an earlier milestone.
 8. [E13-03] Write the user guide
 9. [E13-06] Run performance and query-count checks
 10. [E13-09] Fix docs that no longer match main
+11. [E13-10] Add a favicon and web app manifest
 
 ## Keeping this file current
 
@@ -635,3 +637,4 @@ dependencies come earlier in the list or in an earlier milestone.
 [E13-07]: https://github.com/j01101111sh/cfb-poll-share/issues/208
 [E13-08]: https://github.com/j01101111sh/cfb-poll-share/issues/317
 [E13-09]: https://github.com/j01101111sh/cfb-poll-share/issues/318
+[E13-10]: https://github.com/j01101111sh/cfb-poll-share/issues/337
