@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from core.views.home import HomeView
 from core.views.ops_dashboard import OpsDashboardView, OpsPanelView
 from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
@@ -12,6 +13,7 @@ from core.views.ui_kit import UiKitView
 app_name = "core"
 
 urlpatterns = [
+    path("", HomeView.as_view(), name="home"),
     path("ops/", OpsDashboardView.as_view(), name="ops-dashboard"),
     path("ops/panels/<slug:panel>/", OpsPanelView.as_view(), name="ops-panel"),
     path("ops/sync/", OpsSyncView.as_view(), name="ops-sync"),
