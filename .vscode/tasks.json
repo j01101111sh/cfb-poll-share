@@ -7,8 +7,13 @@
       "command": "uv run honcho -f Procfile.dev start",
       "isBackground": true,
       "problemMatcher": [],
-      "presentation": { "reveal": "always", "panel": "dedicated" },
-      "runOptions": { "runOn": "folderOpen" }
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "runOptions": {
+        "runOn": "folderOpen"
+      }
     }
   ]
 }
