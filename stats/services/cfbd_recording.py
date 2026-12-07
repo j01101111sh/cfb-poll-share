@@ -6,6 +6,11 @@ keeps a small, varied sample of each as a fixture, and writes a manifest that
 surveys the *whole* body (field names, types, null counts, short value lists)
 so shape questions can be answered without committing megabytes of data.
 
+Every body is run through ``Anonymizer`` before it is written, so real CFBD
+records are never saved (CFBD's terms do not allow republishing its data and
+this repository is public). The manifest keeps the *shape* of the real bodies
+(paths, types, null counts) but not their values, apart from vocabulary fields.
+
 Calls go through the normal ``CfbdClient``, so they are logged in the quota
 ledger like any other. Nothing here is imported by page requests or syncs.
 """
@@ -18,6 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Final, cast
 
+from stats.services.cfbd_anonymizer import MARKER, Anonymizer, kind_of
 from stats.services.cfbd_client import JSONValue, ParamValue, ResponseSource
 
 logger = logging.getLogger(__name__)
@@ -321,6 +327,7 @@ def record_all(
     *,
     only: frozenset[str] | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    anonymizer: Anonymizer | None = None,
 ) -> list[RecordedFile]:
     """Request every spec for ``season`` and write fixtures plus a manifest.
 
@@ -332,6 +339,9 @@ def record_all(
         only: Record just these fixture names; the manifest keeps the entries
             of the rest.
         now: Clock for the manifest, injectable for tests.
+        anonymizer: Rewrites every body into synthetic data before it is
+            written. A fresh one is used when omitted; there is no way to write
+            a raw body.
 
     Raises:
         CfbdRequestError: On the first failed request. Fixtures written before
@@ -347,13 +357,15 @@ def record_all(
         )
         entries.update(loaded.get("files", {}))
 
+    anonymize = anonymizer or Anonymizer()
     recorded: list[RecordedFile] = []
     for spec in build_specs(season):
         if only is not None and spec.name not in only:
             continue
         logger.info("Recording %s %s", spec.endpoint, dict(spec.params))
         body = client.get(spec.endpoint, spec.params)
-        kept = trim(body, spec)
+        kept = anonymize.anonymize(spec.name, trim(body, spec))
+        anonymize.assert_no_leaks(spec.name, kept)
         total = len(body) if isinstance(body, list) else 1
         size = len(kept) if isinstance(kept, list) else 1
         (out_dir / f"{spec.name}.json").write_text(
@@ -365,13 +377,60 @@ def record_all(
             "recorded_at": now().isoformat(timespec="seconds"),
             "records_total": total,
             "records_kept": size,
-            "fields": survey(body),
+            "fields": anonymize.sanitize_survey(survey(body)),
         }
         recorded.append(
             RecordedFile(spec.name, spec.endpoint, dict(spec.params), total, size)
         )
-    manifest = {"season": season, "files": entries}
+    manifest = {"season": season, MARKER: True, "files": entries}
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return recorded
+
+
+class AlreadyAnonymizedError(Exception):
+    """The folder's manifest says its recordings are already synthetic."""
+
+
+def anonymize_directory(
+    directory: Path, anonymizer: Anonymizer | None = None
+) -> list[str]:
+    """Rewrite the recordings in ``directory`` into synthetic data, in place.
+
+    For a folder recorded before the recorder anonymized (or by hand): each file
+    named in the manifest is rewritten, the manifest's value lists are dropped
+    and the manifest is marked. Files not in the manifest (hand-written
+    examples) are left alone. Returns the names rewritten.
+
+    Raises:
+        AlreadyAnonymizedError: If the manifest is already marked, because a
+            second pass would only scramble synthetic data again.
+        FileNotFoundError: If the folder has no manifest.
+    """
+    manifest_path = directory / MANIFEST_NAME
+    manifest = cast(
+        "dict[str, object]", json.loads(manifest_path.read_text(encoding="utf-8"))
+    )
+    if manifest.get(MARKER):
+        msg = f"{manifest_path} is already anonymized"
+        raise AlreadyAnonymizedError(msg)
+    anonymize = anonymizer or Anonymizer()
+    files = cast("dict[str, dict[str, object]]", manifest["files"])
+    # Teams first, so a team's alternate spellings map to the same invented team.
+    names = sorted(files, key=lambda n: (kind_of(n) not in {"conferences", "teams"}, n))
+    for name in names:
+        path = directory / f"{name}.json"
+        body = cast("JSONValue", json.loads(path.read_text(encoding="utf-8")))
+        fixture = anonymize.anonymize(name, body)
+        anonymize.assert_no_leaks(name, fixture)
+        path.write_text(
+            json.dumps(fixture, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        fields = cast("dict[str, dict[str, object]]", files[name].get("fields", {}))
+        files[name]["fields"] = anonymize.sanitize_survey(fields)
+    manifest[MARKER] = True
+    manifest_path.write_text(
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return names

@@ -1,449 +1,449 @@
 [
   {
     "season": 2025,
-    "team": "Air Force",
-    "conference": "Mountain West",
+    "team": "Dremfield Christian",
+    "conference": "Dremville Plains",
     "offense": {
-      "plays": 823,
-      "drives": 117,
-      "ppa": 0.23520828311579026,
-      "totalPPA": 193.57641700429537,
-      "successRate": 0.47630619684082626,
-      "explosiveness": 1.2013665208389686,
-      "powerSuccess": 0.788235294117647,
-      "stuffRate": 0.11856474258970359,
-      "lineYards": 3.2709828393135725,
-      "lineYardsTotal": 2097,
-      "secondLevelYards": 1.0374414976599065,
-      "secondLevelYardsTotal": 665,
-      "openFieldYards": 0.9407176287051482,
-      "openFieldYardsTotal": 603,
-      "totalOpportunies": 72,
-      "pointsPerOpportunity": 4.597222222222222,
+      "plays": 793,
+      "drives": 107,
+      "ppa": 0.2131538262445937,
+      "totalPPA": 183.82796116830733,
+      "successRate": 0.4448369757526737,
+      "explosiveness": 1.0974444058249506,
+      "powerSuccess": 0.7532025407432649,
+      "stuffRate": 0.10707999777052744,
+      "lineYards": 3.0378969372070905,
+      "lineYardsTotal": 2014,
+      "secondLevelYards": 0.9907871435866825,
+      "secondLevelYardsTotal": 609,
+      "openFieldYards": 0.8573358767289267,
+      "openFieldYardsTotal": 576,
+      "totalOpportunies": 66,
+      "pointsPerOpportunity": 4.430015087204821,
       "fieldPosition": {
-        "averageStart": 71.8,
-        "averagePredictedPoints": 1.24
+        "averageStart": 66.53070190273343,
+        "averagePredictedPoints": 1.1745175306793005
       },
       "havoc": {
-        "total": 0.09,
-        "frontSeven": 0.066,
-        "db": 0.024
+        "total": 0.08603399333397799,
+        "frontSeven": 0.0637328640760119,
+        "db": 0.022778452487969787
       },
       "standardDowns": {
-        "rate": 0.7594167679222357,
-        "ppa": 0.21952406935878818,
-        "successRate": 0.5248,
-        "explosiveness": 1.0357838872062495
+        "rate": 0.6966231627943652,
+        "ppa": 0.19998965308085065,
+        "successRate": 0.48253489279633593,
+        "explosiveness": 0.9558560236530217
       },
       "passingDowns": {
-        "rate": 0.24058323207776428,
-        "ppa": 0.28471653361137755,
-        "successRate": 0.32323232323232326,
-        "explosiveness": 2.0499775182066546
+        "rate": 0.21911962459489256,
+        "ppa": 0.2718552492992672,
+        "successRate": 0.29284421504660474,
+        "explosiveness": 1.9512178184431919
       },
       "rushingPlays": {
-        "rate": 0.778857837181045,
-        "ppa": 0.20229663801931658,
-        "totalPPA": 129.6721449703819,
-        "successRate": 0.48205928237129486,
-        "explosiveness": 0.9488883936121759
+        "rate": 0.7279154609504027,
+        "ppa": 0.19450317759575303,
+        "totalPPA": 123.67415538348294,
+        "successRate": 0.438433785395876,
+        "explosiveness": 0.8906942555029591
       },
       "passingPlays": {
-        "rate": 0.20899149453219928,
-        "ppa": 0.4189576082526138,
-        "totalPPA": 72.06070861944958,
-        "successRate": 0.47093023255813954,
-        "explosiveness": 2.1339353422617204
+        "rate": 0.20188894243290645,
+        "ppa": 0.38949102187157814,
+        "totalPPA": 68.91960439808538,
+        "successRate": 0.430360192173783,
+        "explosiveness": 1.9598238033645914
       }
     },
     "defense": {
-      "plays": 704,
-      "drives": 118,
-      "ppa": 0.359858976390341,
-      "totalPPA": 253.34071937880003,
-      "successRate": 0.4943181818181818,
-      "explosiveness": 1.3555862894292154,
-      "powerSuccess": 0.7551020408163265,
-      "stuffRate": 0.13953488372093023,
-      "lineYards": 3.270058139534884,
-      "lineYardsTotal": 1125,
-      "secondLevelYards": 1.194767441860465,
-      "secondLevelYardsTotal": 411,
-      "openFieldYards": 1.5581395348837208,
+      "plays": 636,
+      "drives": 113,
+      "ppa": 0.3488901902640821,
+      "totalPPA": 231.53215464049953,
+      "successRate": 0.46556016030799036,
+      "explosiveness": 1.311938679312191,
+      "powerSuccess": 0.6866541479759695,
+      "stuffRate": 0.12774032655451495,
+      "lineYards": 3.128263623806236,
+      "lineYardsTotal": 1014,
+      "secondLevelYards": 1.0988871819043269,
+      "secondLevelYardsTotal": 387,
+      "openFieldYards": 1.4618597142921186,
       "openFieldYardsTotal": 0,
-      "totalOpportunies": 69,
-      "pointsPerOpportunity": 4.27536231884058,
+      "totalOpportunies": 67,
+      "pointsPerOpportunity": 4.084565867331064,
       "fieldPosition": {
-        "averageStart": 71.5,
-        "averagePredictedPoints": -1.286
+        "averageStart": 67.52513832681059,
+        "averagePredictedPoints": -1.2064775412322373
       },
       "havoc": {
-        "total": 0.107,
-        "frontSeven": 0.063,
-        "db": 0.044
+        "total": 0.10335508379729788,
+        "frontSeven": 0.057073841347691376,
+        "db": 0.0418900964899046
       },
       "standardDowns": {
-        "rate": 0.7215909090909091,
-        "ppa": 0.2319249274442725,
-        "successRate": 0.5295275590551181,
-        "explosiveness": 1.0965160715610132
+        "rate": 0.6976453296675339,
+        "ppa": 0.21559391638746148,
+        "successRate": 0.5052813136000796,
+        "explosiveness": 0.9920281211129909
       },
       "passingDowns": {
-        "rate": 0.2784090909090909,
-        "ppa": 0.6914431440668858,
-        "totalPPA": 159.43141679218036,
-        "successRate": 0.4030612244897959,
-        "explosiveness": 2.237736778119677
+        "rate": 0.26009396970906634,
+        "ppa": 0.6227170405386387,
+        "totalPPA": 149.86284835652918,
+        "successRate": 0.3744744534686437,
+        "explosiveness": 2.128792032113335
       },
       "rushingPlays": {
-        "rate": 0.48863636363636365,
-        "ppa": 0.2600372793065746,
-        "totalPPA": 89.45282408146167,
-        "successRate": 0.45348837209302323,
-        "explosiveness": 1.1776057962451871
+        "rate": 0.4671777771888974,
+        "ppa": 0.23512242978101452,
+        "totalPPA": 80.31243754933182,
+        "successRate": 0.43153475203357744,
+        "explosiveness": 1.1360193965743985
       },
       "passingPlays": {
-        "rate": 0.49573863636363635,
-        "ppa": 0.4568235438171357,
-        "totalPPA": 159.43141679218036,
-        "successRate": 0.5358166189111748,
-        "explosiveness": 1.4647699209453076
+        "rate": 0.47763190742620826,
+        "ppa": 0.4342995764097898,
+        "totalPPA": 148.8515398545509,
+        "successRate": 0.5032160976107999,
+        "explosiveness": 1.3653560948976584
       }
     }
   },
   {
     "season": 2025,
-    "team": "Akron",
-    "conference": "Mid-American",
+    "team": "Iverbury State",
+    "conference": "Pellfield Collegiate",
     "offense": {
-      "plays": 848,
-      "drives": 155,
-      "ppa": 0.005769690767948091,
-      "totalPPA": 4.89269777121998,
-      "successRate": 0.39504716981132076,
-      "explosiveness": 1.1633150421507914,
-      "powerSuccess": 0.7,
-      "stuffRate": 0.2,
-      "lineYards": 2.83875,
-      "lineYardsTotal": 1136,
-      "secondLevelYards": 1.115,
-      "secondLevelYardsTotal": 446,
-      "openFieldYards": 0.8575,
-      "openFieldYardsTotal": 343,
-      "totalOpportunies": 75,
-      "pointsPerOpportunity": 3.2533333333333334,
+      "plays": 742,
+      "drives": 141,
+      "ppa": 0.005329984962928867,
+      "totalPPA": 4.300320998720975,
+      "successRate": 0.3497127428102928,
+      "explosiveness": 1.036952093690516,
+      "powerSuccess": 0.6376565322916259,
+      "stuffRate": 0.18398009639594998,
+      "lineYards": 2.6173086757814095,
+      "lineYardsTotal": 1022,
+      "secondLevelYards": 0.9663832325153346,
+      "secondLevelYardsTotal": 393,
+      "openFieldYards": 0.7853078867265366,
+      "openFieldYardsTotal": 314,
+      "totalOpportunies": 64,
+      "pointsPerOpportunity": 2.9066941715737666,
       "fieldPosition": {
-        "averageStart": 70.6,
-        "averagePredictedPoints": 1.37
+        "averageStart": 60.579472721118314,
+        "averagePredictedPoints": 1.2052412496110225
       },
       "havoc": {
-        "total": 0.179,
-        "frontSeven": 0.102,
-        "db": 0.077
+        "total": 0.16416035246732597,
+        "frontSeven": 0.09329313781950169,
+        "db": 0.06638483709658291
       },
       "standardDowns": {
-        "rate": 0.6627358490566038,
-        "ppa": -0.012611121289420713,
-        "successRate": 0.4555160142348754,
-        "explosiveness": 0.9291748165808916
+        "rate": 0.5985532969700592,
+        "ppa": -0.011398731828421953,
+        "successRate": 0.4157670150360462,
+        "explosiveness": 0.8443216449936375
       },
       "passingDowns": {
-        "rate": 0.33726415094339623,
-        "ppa": 0.04188862914641406,
-        "successRate": 0.2762237762237762,
-        "explosiveness": 1.9220479250102132
+        "rate": 0.30155426136320157,
+        "ppa": 0.03597870877374439,
+        "successRate": 0.23938013757138676,
+        "explosiveness": 1.7337584095636644
       },
       "rushingPlays": {
-        "rate": 0.4716981132075472,
-        "ppa": -0.03593349154595081,
-        "totalPPA": -14.373396618380326,
-        "successRate": 0.4225,
-        "explosiveness": 0.7466860224580435
+        "rate": 0.418901252458552,
+        "ppa": -0.032420906014229915,
+        "totalPPA": -12.631984801645833,
+        "successRate": 0.3857203607755776,
+        "explosiveness": 0.6611258553241084
       },
       "passingPlays": {
-        "rate": 0.5047169811320755,
-        "ppa": 0.09961349239832264,
-        "totalPPA": 42.63457474648209,
-        "successRate": 0.37850467289719625,
-        "explosiveness": 1.571895582607505
+        "rate": 0.43537770789453417,
+        "ppa": 0.0913814578954027,
+        "totalPPA": 36.544905925781805,
+        "successRate": 0.33036043654618197,
+        "explosiveness": 1.3942782238195506
       }
     },
     "defense": {
-      "plays": 791,
-      "drives": 152,
-      "ppa": 0.08623519489551923,
-      "totalPPA": 68.21203916235571,
-      "successRate": 0.40328697850821743,
-      "explosiveness": 1.3123645169284703,
-      "powerSuccess": 0.5967741935483871,
-      "stuffRate": 0.2097560975609756,
-      "lineYards": 2.90609756097561,
-      "lineYardsTotal": 1192,
-      "secondLevelYards": 1.075609756097561,
-      "secondLevelYardsTotal": 441,
-      "openFieldYards": 1.4804878048780488,
+      "plays": 711,
+      "drives": 131,
+      "ppa": 0.0784130521901789,
+      "totalPPA": 61.0534615641897,
+      "successRate": 0.3498958960809224,
+      "explosiveness": 1.1614005717737437,
+      "powerSuccess": 0.5275540234739489,
+      "stuffRate": 0.1860736390031284,
+      "lineYards": 2.506241965652966,
+      "lineYardsTotal": 1094,
+      "secondLevelYards": 0.9688076646238603,
+      "secondLevelYardsTotal": 395,
+      "openFieldYards": 1.3186332334905764,
       "openFieldYardsTotal": 0,
-      "totalOpportunies": 73,
-      "pointsPerOpportunity": 3.684931506849315,
+      "totalOpportunies": 65,
+      "pointsPerOpportunity": 3.2406127594704115,
       "fieldPosition": {
-        "averageStart": 68.3,
-        "averagePredictedPoints": -1.542
+        "averageStart": 62.097015452972556,
+        "averagePredictedPoints": -1.3503152640523517
       },
       "havoc": {
-        "total": 0.173,
-        "frontSeven": 0.11,
-        "db": 0.063
+        "total": 0.15872983413168384,
+        "frontSeven": 0.0954340729634084,
+        "db": 0.056548244507839684
       },
       "standardDowns": {
-        "rate": 0.7130214917825537,
-        "ppa": 0.04439487674716273,
-        "successRate": 0.4592198581560284,
-        "explosiveness": 1.0976726956737732
+        "rate": 0.6149441637660622,
+        "ppa": 0.04034099701712497,
+        "successRate": 0.3919785029353598,
+        "explosiveness": 0.984037650556665
       },
       "passingDowns": {
-        "rate": 0.28697850821744625,
-        "ppa": 0.19019087522888076,
-        "totalPPA": 63.9797196841383,
-        "successRate": 0.2643171806167401,
-        "explosiveness": 2.2391175453445795
+        "rate": 0.25384053104992604,
+        "ppa": 0.16549170691969797,
+        "totalPPA": 56.78693739300579,
+        "successRate": 0.2385828810219164,
+        "explosiveness": 1.9507159084560288
       },
       "rushingPlays": {
-        "rate": 0.5183312262958281,
-        "ppa": 0.057072860005100846,
-        "totalPPA": 23.399872602091346,
-        "successRate": 0.4268292682926829,
-        "explosiveness": 1.0137670999627735
+        "rate": 0.4533242476123927,
+        "ppa": 0.052508641081036464,
+        "totalPPA": 20.882274496450016,
+        "successRate": 0.3792179673733394,
+        "explosiveness": 0.9141488785434388
       },
       "passingPlays": {
-        "rate": 0.47281921618204803,
-        "ppa": 0.17106876920892594,
-        "totalPPA": 63.9797196841383,
-        "successRate": 0.3850267379679144,
-        "explosiveness": 1.6752433222687269
+        "rate": 0.4231768390918664,
+        "ppa": 0.15172808094406737,
+        "totalPPA": 55.053259282062086,
+        "successRate": 0.33373384912569165,
+        "explosiveness": 1.4380755886903391
       }
     }
   },
   {
     "season": 2025,
-    "team": "Alabama",
-    "conference": "SEC",
+    "team": "Birkdale College",
+    "conference": "Dunstead Athletic",
     "offense": {
-      "plays": 1001,
-      "drives": 160,
-      "ppa": 0.16895767642987009,
-      "totalPPA": 169.12663410629995,
-      "successRate": 0.4325674325674326,
-      "explosiveness": 1.2659306316684529,
-      "powerSuccess": 0.6774193548387096,
-      "stuffRate": 0.1917808219178082,
-      "lineYards": 2.8059360730593608,
-      "lineYardsTotal": 1229,
-      "secondLevelYards": 0.8721461187214612,
-      "secondLevelYardsTotal": 382,
-      "openFieldYards": 0.6621004566210046,
-      "openFieldYardsTotal": 290,
-      "totalOpportunies": 95,
-      "pointsPerOpportunity": 4.042105263157895,
+      "plays": 850,
+      "drives": 142,
+      "ppa": 0.14858255836687362,
+      "totalPPA": 147.29523729356004,
+      "successRate": 0.359852420013291,
+      "explosiveness": 1.0516197776538954,
+      "powerSuccess": 0.5901529775122539,
+      "stuffRate": 0.16932618747352293,
+      "lineYards": 2.503222077303953,
+      "lineYardsTotal": 1042,
+      "secondLevelYards": 0.7667777246734144,
+      "secondLevelYardsTotal": 323,
+      "openFieldYards": 0.5592654079939073,
+      "openFieldYardsTotal": 252,
+      "totalOpportunies": 81,
+      "pointsPerOpportunity": 3.594004235716142,
       "fieldPosition": {
-        "averageStart": 69.7,
-        "averagePredictedPoints": 1.415
+        "averageStart": 61.97930176168033,
+        "averagePredictedPoints": 1.2517874015947374
       },
       "havoc": {
-        "total": 0.135,
-        "frontSeven": 0.082,
-        "db": 0.053
+        "total": 0.1115311979783351,
+        "frontSeven": 0.06873539801964489,
+        "db": 0.04561854656616649
       },
       "standardDowns": {
-        "rate": 0.7042957042957043,
-        "ppa": 0.08290054528560022,
-        "successRate": 0.475177304964539,
-        "explosiveness": 1.0284026463769493
+        "rate": 0.5983753563047837,
+        "ppa": 0.07280197973206519,
+        "successRate": 0.40030137322207165,
+        "explosiveness": 0.8633560698649186
       },
       "passingDowns": {
-        "rate": 0.2957042957042957,
-        "ppa": 0.3739248299998371,
-        "successRate": 0.3310810810810811,
-        "explosiveness": 2.0778885405730825
+        "rate": 0.25608172799038875,
+        "ppa": 0.31362902902634565,
+        "successRate": 0.2945951241386769,
+        "explosiveness": 1.7475185530357944
       },
       "rushingPlays": {
-        "rate": 0.43756243756243757,
-        "ppa": 0.019180382378302774,
-        "totalPPA": 8.401007481696615,
-        "successRate": 0.408675799086758,
-        "explosiveness": 0.8331518147393935
+        "rate": 0.36681449023506196,
+        "ppa": 0.015887777937957676,
+        "totalPPA": 7.451964952383658,
+        "successRate": 0.3654912101615352,
+        "explosiveness": 0.6910446703659574
       },
       "passingPlays": {
-        "rate": 0.5504495504495505,
-        "ppa": 0.3015015389070647,
-        "totalPPA": 166.12734793779265,
-        "successRate": 0.4573502722323049,
-        "explosiveness": 1.5685825238211195
+        "rate": 0.4548794715240853,
+        "ppa": 0.2688671175190979,
+        "totalPPA": 141.56684433765363,
+        "successRate": 0.3782166407582006,
+        "explosiveness": 1.3962671889977414
       }
     },
     "defense": {
-      "plays": 921,
-      "drives": 167,
-      "ppa": 0.020103820411695686,
-      "totalPPA": 18.515618599171727,
-      "successRate": 0.3745928338762215,
-      "explosiveness": 1.2302497348153671,
-      "powerSuccess": 0.75,
-      "stuffRate": 0.19834710743801653,
-      "lineYards": 2.728099173553719,
-      "lineYardsTotal": 1320,
-      "secondLevelYards": 0.9504132231404959,
-      "secondLevelYardsTotal": 460,
-      "openFieldYards": 1.1136363636363635,
+      "plays": 805,
+      "drives": 143,
+      "ppa": 0.017462289264718354,
+      "totalPPA": 16.225357181465476,
+      "successRate": 0.32191808798904475,
+      "explosiveness": 1.0545811918120622,
+      "powerSuccess": 0.6523043327559834,
+      "stuffRate": 0.16756265136518586,
+      "lineYards": 2.342679724078089,
+      "lineYardsTotal": 1174,
+      "secondLevelYards": 0.8409619770985514,
+      "secondLevelYardsTotal": 387,
+      "openFieldYards": 0.9701834862489046,
       "openFieldYardsTotal": 0,
-      "totalOpportunies": 69,
-      "pointsPerOpportunity": 3.6521739130434785,
+      "totalOpportunies": 59,
+      "pointsPerOpportunity": 3.1972040781224265,
       "fieldPosition": {
-        "averageStart": 71.1,
-        "averagePredictedPoints": -1.305
+        "averageStart": 62.71606260244303,
+        "averagePredictedPoints": -1.1539626330433495
       },
       "havoc": {
-        "total": 0.177,
-        "frontSeven": 0.113,
-        "db": 0.064
+        "total": 0.1491752098451364,
+        "frontSeven": 0.0995894021567773,
+        "db": 0.055620110334562024
       },
       "standardDowns": {
-        "rate": 0.6492942453854506,
-        "ppa": -0.05482081320860004,
-        "successRate": 0.4297658862876254,
-        "explosiveness": 0.9797077587740993
+        "rate": 0.5625779752158332,
+        "ppa": -0.04849542119862095,
+        "successRate": 0.35915917906045214,
+        "explosiveness": 0.8730142544722058
       },
       "passingDowns": {
-        "rate": 0.3507057546145494,
-        "ppa": 0.15881877677372927,
-        "totalPPA": 27.254943894472234,
-        "successRate": 0.2724458204334365,
-        "explosiveness": 1.9619461875722513
+        "rate": 0.3027348676480396,
+        "ppa": 0.1336864362645391,
+        "totalPPA": 24.22887057539701,
+        "successRate": 0.22567136849273337,
+        "explosiveness": 1.752001007377709
       },
       "rushingPlays": {
-        "rate": 0.5255157437567861,
-        "ppa": 0.026456041951848825,
-        "totalPPA": 12.804724304694831,
-        "successRate": 0.378099173553719,
-        "explosiveness": 0.979011592804933
+        "rate": 0.44747280390722116,
+        "ppa": 0.022055682656101187,
+        "totalPPA": 10.632548155329188,
+        "successRate": 0.33505946425386257,
+        "explosiveness": 0.8573898722430128
       },
       "passingPlays": {
-        "rate": 0.4549402823018458,
-        "ppa": 0.06504759879348983,
-        "totalPPA": 27.254943894472234,
-        "successRate": 0.3794749403341289,
-        "explosiveness": 1.5296629960071748
+        "rate": 0.3845535408600047,
+        "ppa": 0.05488115631938748,
+        "totalPPA": 23.120369976417397,
+        "successRate": 0.3259107822895811,
+        "explosiveness": 1.3664976228186698
       }
     }
   },
   {
     "season": 2025,
-    "team": "App State",
-    "conference": "Sun Belt",
+    "team": "Central Ridgbury",
+    "conference": "Quenville Athletic",
     "offense": {
-      "plays": 928,
-      "drives": 154,
-      "ppa": 0.044544646625003445,
-      "totalPPA": 41.337432068003196,
-      "successRate": 0.4084051724137931,
-      "explosiveness": 1.1883953666790756,
-      "powerSuccess": 0.7,
-      "stuffRate": 0.16752577319587628,
-      "lineYards": 2.968556701030928,
-      "lineYardsTotal": 1152,
-      "secondLevelYards": 1.038659793814433,
-      "secondLevelYardsTotal": 403,
-      "openFieldYards": 1.0128865979381443,
-      "openFieldYardsTotal": 393,
-      "totalOpportunies": 84,
-      "pointsPerOpportunity": 3.5,
+      "plays": 995,
+      "drives": 165,
+      "ppa": 0.04825848638537353,
+      "totalPPA": 43.234040262315,
+      "successRate": 0.44062693581866363,
+      "explosiveness": 1.2157411330278893,
+      "powerSuccess": 0.7151992840594696,
+      "stuffRate": 0.17639241348952098,
+      "lineYards": 3.1051019170875866,
+      "lineYardsTotal": 1208,
+      "secondLevelYards": 1.108915590838326,
+      "secondLevelYardsTotal": 434,
+      "openFieldYards": 1.074856976104419,
+      "openFieldYardsTotal": 403,
+      "totalOpportunies": 88,
+      "pointsPerOpportunity": 3.7751227973484123,
       "fieldPosition": {
-        "averageStart": 72,
-        "averagePredictedPoints": 1.246
+        "averageStart": 78,
+        "averagePredictedPoints": 1.356471347662616
       },
       "havoc": {
-        "total": 0.167,
-        "frontSeven": 0.078,
-        "db": 0.089
+        "total": 0.17531388653481159,
+        "frontSeven": 0.08440597188990681,
+        "db": 0.09590751326187337
       },
       "standardDowns": {
-        "rate": 0.6681034482758621,
-        "ppa": -0.024397064613184607,
-        "successRate": 0.45806451612903226,
-        "explosiveness": 0.9754868821468344
+        "rate": 0.6961959056907587,
+        "ppa": -0.025740995239464305,
+        "successRate": 0.4771965225378655,
+        "explosiveness": 1.0
       },
       "passingDowns": {
-        "rate": 0.33189655172413796,
-        "ppa": 0.1833234160005768,
-        "successRate": 0.30844155844155846,
-        "explosiveness": 1.824879678333355
+        "rate": 0.3596015544614283,
+        "ppa": 0.19609032410042151,
+        "successRate": 0.31740853299513755,
+        "explosiveness": 1.896525377234681
       },
       "rushingPlays": {
-        "rate": 0.41810344827586204,
-        "ppa": 0.06261156918485068,
-        "totalPPA": 24.293288843722067,
-        "successRate": 0.43041237113402064,
-        "explosiveness": 0.7633538118044568
+        "rate": 0.4372571149762342,
+        "ppa": 0.0639295975844781,
+        "totalPPA": 26.170524527402577,
+        "successRate": 0.45764864280432865,
+        "explosiveness": 0.7746669194122141
       },
       "passingPlays": {
-        "rate": 0.5625,
-        "ppa": 0.09936838603055231,
-        "totalPPA": 51.87029750794831,
-        "successRate": 0.39655172413793105,
-        "explosiveness": 1.5369248044964423
+        "rate": 0.5874491779329355,
+        "ppa": 0.10288022886462311,
+        "totalPPA": 54.575154832365136,
+        "successRate": 0.412421753096158,
+        "explosiveness": 1.671514934342254
       }
     },
     "defense": {
-      "plays": 945,
-      "drives": 156,
-      "ppa": 0.12822327665857908,
-      "totalPPA": 121.17099644235722,
-      "successRate": 0.4497354497354497,
-      "explosiveness": 1.1697672520165068,
-      "powerSuccess": 0.703125,
-      "stuffRate": 0.18018018018018017,
-      "lineYards": 2.8704954954954953,
-      "lineYardsTotal": 1275,
-      "secondLevelYards": 1.0405405405405406,
-      "secondLevelYardsTotal": 462,
-      "openFieldYards": 1.105855855855856,
+      "plays": 959,
+      "drives": 168,
+      "ppa": 0.13682551765361572,
+      "totalPPA": 132.2527335392714,
+      "successRate": 0.484271632980958,
+      "explosiveness": 1.2155740685917256,
+      "powerSuccess": 0.7603196590936022,
+      "stuffRate": 0.19710740498679286,
+      "lineYards": 3.0073752288141535,
+      "lineYardsTotal": 1392,
+      "secondLevelYards": 1.10748424644607,
+      "secondLevelYardsTotal": 494,
+      "openFieldYards": 1.1576487122693258,
       "openFieldYardsTotal": 0,
-      "totalOpportunies": 82,
-      "pointsPerOpportunity": 4.2439024390243905,
+      "totalOpportunies": 85,
+      "pointsPerOpportunity": 4.407491381914186,
       "fieldPosition": {
-        "averageStart": 69.5,
-        "averagePredictedPoints": -1.44
+        "averageStart": 71.5434714710262,
+        "averagePredictedPoints": -1.5660910484053054
       },
       "havoc": {
-        "total": 0.166,
-        "frontSeven": 0.098,
-        "db": 0.068
+        "total": 0.16975339257683453,
+        "frontSeven": 0.10032050251301936,
+        "db": 0.06913633930995469
       },
       "standardDowns": {
-        "rate": 0.6867724867724868,
-        "ppa": 0.05709586127913143,
-        "successRate": 0.50231124807396,
-        "explosiveness": 0.9047323142614856
+        "rate": 0.7112402113569395,
+        "ppa": 0.06029057260409583,
+        "successRate": 0.5434066819823234,
+        "explosiveness": 0.9370633599458906
       },
       "passingDowns": {
-        "rate": 0.31322751322751324,
-        "ppa": 0.2841749407844626,
-        "totalPPA": 113.21368388214357,
-        "successRate": 0.3344594594594595,
-        "explosiveness": 2.042508562199708
+        "rate": 0.33287712258028107,
+        "ppa": 0.3102821054642015,
+        "totalPPA": 117.1270705950308,
+        "successRate": 0.36633370334554,
+        "explosiveness": 2.1889354068782425
       },
       "rushingPlays": {
-        "rate": 0.46984126984126984,
-        "ppa": 0.058787495733631706,
-        "totalPPA": 26.101648105732476,
-        "successRate": 0.4527027027027027,
-        "explosiveness": 0.8129872110978502
+        "rate": 0.5122554136381019,
+        "ppa": 0.06298278640382278,
+        "totalPPA": 26.700789799130643,
+        "successRate": 0.46205854245606276,
+        "explosiveness": 0.8476663557708284
       },
       "passingPlays": {
-        "rate": 0.5153439153439153,
-        "ppa": 0.23247163014813874,
-        "totalPPA": 113.21368388214357,
-        "successRate": 0.45585215605749485,
-        "explosiveness": 1.4845097574719224
+        "rate": 0.5342352716371023,
+        "ppa": 0.23897998606822202,
+        "totalPPA": 118.9161195085711,
+        "successRate": 0.4922387854853042,
+        "explosiveness": 1.6184636836070938
       }
     }
   }

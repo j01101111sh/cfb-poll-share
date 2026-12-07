@@ -1,9 +1,12 @@
-"""Check the sync parsers against real CFBD recordings (E5-20).
+"""Check the sync parsers against recorded CFBD responses (E5-20).
 
-These tests only run for fixtures made by ``manage.py record_cfbd_fixtures``
-(named in ``recorded_manifest.json``). The hand-written ``*_example.json``
-files are covered by the per-sync tests. A parser that silently drops most of a
-real response fails here, which is the failure the hand-written files hid.
+The recordings are anonymized: invented names and ids and nudged numbers, with
+the keys, types, nulls, enumerations and edge cases of the real 2025 responses
+(see ``core/tests/fixtures/cfbd/README.md``). These tests only run for fixtures
+made by ``manage.py record_cfbd_fixtures`` (named in ``recorded_manifest.json``).
+The hand-written ``*_example.json`` files are covered by the per-sync tests. A
+parser that silently drops most of a real response fails here, which is the
+failure the hand-written files hid.
 """
 
 import json
@@ -270,16 +273,27 @@ def test_games_without_scores_are_lower_division_only() -> None:
 
 @needs_recordings
 def test_recorded_unplayed_game_is_cancelled_and_a_forfeit_is_not() -> None:
-    """Delta State vs Kentucky State has no scores; Sul Ross State has one.
+    """A finished game with no scores is cancelled; one with a single score is not.
 
-    The two real 2025 games without scores (E5-22). Both are Division II, so
-    the sync does not store them, but the parser still has to call them right.
+    The two real 2025 games without scores (E5-22) survive anonymizing: one has
+    neither score (a cancellation) and one has a score for a single side (a
+    forfeit). Both are Division II, so the sync does not store them, but the
+    parser still has to call them right.
     """
+    games = _load_list("games_2025_regular")
+    neither = {
+        g["id"] for g in games if g["homePoints"] is None and g["awayPoints"] is None
+    }
+    one_side = {
+        g["id"] for g in games if (g["homePoints"] is None) != (g["awayPoints"] is None)
+    }
+    assert neither
+    assert one_side
     records = {
         r.cfbd_id: r
         for r in sync_games.parse_games(
             load_cfbd_fixture("games_2025_regular"), SeasonType.REGULAR
         )
     }
-    assert records[401833535].cancelled is True
-    assert records[401773541].cancelled is False
+    assert all(records[int(str(i))].cancelled is True for i in neither)
+    assert all(records[int(str(i))].cancelled is False for i in one_side)
