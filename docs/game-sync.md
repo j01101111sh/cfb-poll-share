@@ -51,9 +51,11 @@ games):
   `iii` or null (47 away and 16 home sides); `ii`, `iii` and null all map to
   `other`.
 - There is **no `status` field**. Every game has `completed` (all `true` for a
-  finished season). So `cancelled` is never set from real data today. A few
-  finished games have null points (2 home, 1 away of 3,745) and may be the
-  cancelled or forfeited ones; the recorder now keeps such rows, so a
-  re-recording will show what they look like before `cancelled` is derived.
+  finished season). So `cancelled` is never set from real data today.
+- Two of the 3,745 regular-season games have missing scores while `completed`
+  is `true`: week 9 Sul Ross State vs Angelo State (home points null, away 62)
+  and week 12 Delta State vs Kentucky State (both null, no line scores). Both
+  are Division II against Division II, so no FBS or FCS game in 2025 needed a
+  cancelled flag. The sync stores every game `/games` returns, including these.
 - Postseason games carry `week` 1 and up and a `playoff` object (round, seeds,
   bowl name).
