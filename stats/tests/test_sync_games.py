@@ -239,13 +239,61 @@ def test_malformed_rows_are_skipped_and_dates_parsed(
     assert [r.cancelled for r in records] == [False, True]
 
 
-def test_cancelled_status_flags_the_game(
+def test_finished_game_with_no_scores_is_flagged_cancelled(
     cfbd_fixture: Callable[[str], JSONValue],
 ) -> None:
-    """A game CFBD reports as canceled is flagged for E8-06."""
+    """``/games`` has no ``status``; an unplayed game arrives finished, unscored.
+
+    Regression for E5-20/E5-22: the old rule read a ``status`` that real rows
+    never carry, so ``cancelled`` was never set.
+    """
     _run(FakeClient({"regular": cfbd_fixture("games_divisions")}))
     assert Game.objects.get(cfbd_id=401752701).cancelled is True
     assert Game.objects.get(cfbd_id=401752700).cancelled is False
+
+
+@pytest.mark.parametrize(
+    ("completed", "home", "away", "cancelled"),
+    [
+        (True, None, None, True),
+        (True, None, 62, False),  # one side only: a forfeit, not a cancellation
+        (True, 0, 0, False),  # a real scoreless tie is a result
+        (True, 31, 17, False),
+        (False, None, None, False),  # not played yet
+    ],
+)
+def test_cancelled_rule(
+    regular: list[JSONValue],
+    completed: bool,
+    home: int | None,
+    away: int | None,
+    cancelled: bool,
+) -> None:
+    """Only a finished game with no score on either side is cancelled."""
+    row = _row(regular, 0)
+    row |= {"completed": completed, "homePoints": home, "awayPoints": away}
+    records = parse_games([row], SeasonType.REGULAR)
+    assert records[0].cancelled is cancelled
+
+
+def test_a_status_field_is_ignored(regular: list[JSONValue]) -> None:
+    """CFBD sends no ``status``; one that appears does not set ``cancelled``."""
+    row = _row(regular, 1)
+    row["status"] = "canceled"
+    assert parse_games([row], SeasonType.REGULAR)[0].cancelled is False
+
+
+def test_resync_corrects_a_game_stored_as_not_cancelled(
+    regular: list[JSONValue],
+) -> None:
+    """A game stored before this rule is updated on the next sync."""
+    client = FakeClient({"regular": list(regular)})
+    _run(client)
+    row = _row(regular, 1)
+    row |= {"completed": True, "homePoints": None, "awayPoints": None}
+    client.bodies["regular"] = [regular[0], row]
+    _run(client)
+    assert Game.objects.get(cfbd_id=401752678).cancelled is True
 
 
 def test_game_missing_from_feed_is_flagged_then_cleared(
