@@ -200,6 +200,13 @@ def test_setup_page_renders_for_anonymous_visitors(client: Client) -> None:
     assert 'autocomplete="new-password"' in html
 
 
+def test_setup_page_log_hint_works_without_docker(client: Client) -> None:
+    """The token hint names both Docker and the dev-container terminal."""
+    html = client.get(SETUP_URL).content.decode()
+    assert "docker compose logs web" in html
+    assert "terminal running the web server" in html
+
+
 def test_setup_with_the_right_token_creates_and_signs_in_the_admin(
     client: Client,
 ) -> None:

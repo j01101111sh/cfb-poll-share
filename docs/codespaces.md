@@ -81,11 +81,14 @@ are private to your GitHub login, which is what you want. If the page shows
 
 Until an admin exists every page redirects to `/setup/`. Either:
 
-- Copy the setup token the web terminal prints (with the `/setup/` URL) when
-  it starts, then pick a username and password on the page. A restart prints
-  the same token until an admin exists.
-- Or start the web terminal as
-  `ADMIN_USERNAME=admin ADMIN_PASSWORD='<a strong password>' cfbweb`. An
+- Copy the setup token printed (with the `/setup/` URL) when the web server
+  starts. It is in the terminal running `cfbup` (its output is prefixed
+  `web`) or `cfbweb`. Do not use `docker compose logs web`: the dev container
+  has no `docker` CLI. Then pick a username and password on the page. A
+  restart prints the same token until an admin exists.
+- Or start the app as
+  `ADMIN_USERNAME=admin ADMIN_PASSWORD='<a strong password>' cfbup` (or
+  `cfbweb`). An
   existing account is never changed. Handy after a database reset.
 
 Details: [`accounts.md`](accounts.md).

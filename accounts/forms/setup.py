@@ -23,7 +23,7 @@ class SetupForm(forms.Form):
                 "autofocus": True,
             }
         ),
-        help_text="Printed in the container log (<code>docker compose logs web</code>).",
+        help_text="Printed in the web server's log output when it starts: <code>docker compose logs web</code> under Docker, or the terminal running the web server in a dev container or Codespace.",
     )
     username = forms.CharField(
         label="Admin username",
