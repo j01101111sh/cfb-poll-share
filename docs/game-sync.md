@@ -34,8 +34,11 @@ the teams sync has not stored it yet). Existing rows are never edited here.
 
 ## Flags for E8-06
 
-- `cancelled`: set when the row has a `status` of `canceled` or `cancelled`.
-  Real `/games` rows have no `status`, so this never fires today (see below).
+- `cancelled`: set when CFBD lists the game as finished (`completed: true`)
+  with no points for either side, which is how an unplayed game arrives (see
+  below). A missing score on one side only (a forfeit) is not cancelled, nor is
+  a game that has not been played yet. `/games` has no `status` field, so none
+  is read.
 - `missing_from_feed`: set when a stored, unfinished game is absent from a feed
   that covers it (same season, season type and, for a week run, week). Cleared
   when the game reappears. An empty feed flags nothing. A game that moved to
@@ -51,11 +54,13 @@ games):
   `iii` or null (47 away and 16 home sides); `ii`, `iii` and null all map to
   `other`.
 - There is **no `status` field**. Every game has `completed` (all `true` for a
-  finished season). So `cancelled` is never set from real data today.
+  finished season), so `cancelled` is derived from the scores (E5-22).
 - Two of the 3,745 regular-season games have missing scores while `completed`
   is `true`: week 9 Sul Ross State vs Angelo State (home points null, away 62)
   and week 12 Delta State vs Kentucky State (both null, no line scores). Both
   are Division II against Division II, so no FBS or FCS game in 2025 needed a
-  cancelled flag. The sync stores every game `/games` returns, including these.
+  cancelled flag. The rule is built on the Delta State game; no FBS or FCS
+  cancellation has been recorded, so whether CFBD marks one the same way is
+  still unconfirmed.
 - Postseason games carry `week` 1 and up and a `playoff` object (round, seeds,
   bowl name).

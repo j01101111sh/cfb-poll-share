@@ -9,8 +9,8 @@ Opponents outside FBS and FCS get one created here with classification
 Kickoff moves are kept as ``KickoffChange`` rows and announced on
 ``stats.signals.kickoff_changed`` once the transaction commits. A stored,
 unfinished game that the feed no longer returns is flagged
-``missing_from_feed``, and a game CFBD reports as cancelled is flagged
-``cancelled``; E8-06 acts on both flags.
+``missing_from_feed``, and a game CFBD lists as finished but with no score
+for either side is flagged ``cancelled``; E8-06 acts on both flags.
 """
 
 import logging
@@ -50,8 +50,6 @@ _CLASSIFICATIONS: dict[str, Classification] = {
     "fbs": Classification.FBS,
     "fcs": Classification.FCS,
 }
-# CFBD spells it either way; unverified against the live API.
-_CANCELLED_STATUSES = frozenset({"canceled", "cancelled"})
 
 _UPDATE_FIELDS = [
     "season",
@@ -140,6 +138,17 @@ def _side(record: dict[str, JSONValue], prefix: str) -> SideRecord | None:
     )
 
 
+def _is_cancelled(completed: bool, home: SideRecord, away: SideRecord) -> bool:
+    """Return whether a game CFBD lists as finished was never played.
+
+    ``/games`` has no ``status`` field. In the 2025 recording a game that was
+    not played comes as ``completed: true`` with no points for either side;
+    a missing score on one side only (a forfeit, say) is not treated as
+    cancelled.
+    """
+    return completed and home.points is None and away.points is None
+
+
 def parse_games(payload: JSONValue, season_type: SeasonType) -> list[GameRecord]:
     """Build game records from a ``/games`` body.
 
@@ -149,13 +158,13 @@ def parse_games(payload: JSONValue, season_type: SeasonType) -> list[GameRecord]
     games: dict[int, GameRecord] = {}
     for record in _records(payload, GAMES_ENDPOINT):
         cfbd_id, week = _int(record.get("id")), _int(record.get("week"))
+        completed = record.get("completed") is True
         home, away = _side(record, "home"), _side(record, "away")
         if cfbd_id is None or week is None or week < 0 or home is None or away is None:
             logger.warning(
                 "Skipping game row %r without id, week or both teams", cfbd_id
             )
             continue
-        status = record.get("status")
         games[cfbd_id] = GameRecord(
             cfbd_id=cfbd_id,
             week=week,
@@ -164,8 +173,8 @@ def parse_games(payload: JSONValue, season_type: SeasonType) -> list[GameRecord]
             start_time_tbd=record.get("startTimeTBD") is True,
             neutral_site=record.get("neutralSite") is True,
             conference_game=record.get("conferenceGame") is True,
-            completed=record.get("completed") is True,
-            cancelled=isinstance(status, str) and status.lower() in _CANCELLED_STATUSES,
+            completed=completed,
+            cancelled=_is_cancelled(completed, home, away),
             home=home,
             away=away,
         )

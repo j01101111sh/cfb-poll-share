@@ -266,3 +266,20 @@ def test_games_without_scores_are_lower_division_only() -> None:
         and g["awayClassification"] not in ("fbs", "fcs")
         for g in missing
     )
+
+
+@needs_recordings
+def test_recorded_unplayed_game_is_cancelled_and_a_forfeit_is_not() -> None:
+    """Delta State vs Kentucky State has no scores; Sul Ross State has one.
+
+    The two real 2025 games without scores (E5-22). Both are Division II, so
+    the sync does not store them, but the parser still has to call them right.
+    """
+    records = {
+        r.cfbd_id: r
+        for r in sync_games.parse_games(
+            load_cfbd_fixture("games_2025_regular"), SeasonType.REGULAR
+        )
+    }
+    assert records[401833535].cancelled is True
+    assert records[401773541].cancelled is False
