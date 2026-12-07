@@ -638,6 +638,24 @@ LOG_LEVEL = parse_log_level(
 LOGGING = build_logging_config(level=LOG_LEVEL, json_output=False)
 
 
+# Dev seed (E5-24); see docs/dev-seed.md. Only the dev and test settings seed.
+
+DEV_SEED_RELEASE = env.get_str(
+    "DEV_SEED_RELEASE",
+    default="",
+    description="GitHub release (owner/repo@tag) holding per-season CFBD "
+    "snapshots named cfbd-<season>.tar.gz. When set, `seed_dev_data` with no "
+    "source seeds from it, and falls back to the committed sample if it cannot "
+    "be fetched. Development only.",
+)
+DEV_SEED_TOKEN = env.get_str(
+    "DEV_SEED_TOKEN",
+    default="",
+    description="GitHub token that can read the DEV_SEED_RELEASE repository "
+    "(fine-grained, Contents read-only). Development only.",
+    secret=True,
+)
+
 # Error reporting
 # Off unless SENTRY_DSN is set; reports are scrubbed (docs/error-reporting.md).
 

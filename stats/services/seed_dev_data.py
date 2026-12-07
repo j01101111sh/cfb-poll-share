@@ -6,6 +6,7 @@ the data goes through exactly the parsers and upserts a real sync uses.
 """
 
 import logging
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -78,3 +79,22 @@ def seed(directory: Path, *, season: int | None = None) -> SeedReport:
         len(source.misses),
     )
     return SeedReport(run, len(source), tuple(source.misses))
+
+
+def seed_all(directories: Sequence[Path]) -> list[SeedReport]:
+    """Replay several snapshots, oldest season first, stopping after a failed run.
+
+    Oldest first means the newest season's team data (names, colours, logos) is
+    written last and wins. Each snapshot names its own season.
+
+    Raises:
+        SnapshotError: If a snapshot is unreadable or names no season.
+    """
+    ordered = sorted(directories, key=lambda d: SnapshotSource(d).season or 0)
+    reports: list[SeedReport] = []
+    for directory in ordered:
+        report = seed(directory)
+        reports.append(report)
+        if report.run.status != SyncRun.Status.SUCCEEDED:
+            break
+    return reports

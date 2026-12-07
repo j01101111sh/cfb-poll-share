@@ -7,7 +7,7 @@ from typing import override
 
 from django.core.management.base import BaseCommand, CommandError
 
-from stats.services.snapshot_export import export_snapshot
+from stats.services.snapshot_export import export_snapshots
 from stats.services.snapshot_source import SnapshotError
 
 logger = logging.getLogger(__name__)
@@ -24,19 +24,30 @@ class Command(BaseCommand):
     @override
     def add_arguments(self, parser: ArgumentParser) -> None:
         """Add the season and output path."""
-        parser.add_argument("--season", type=int, required=True)
         parser.add_argument(
-            "--output", type=Path, required=True, help="A folder, or a .tar.gz path."
+            "--season",
+            type=int,
+            action="append",
+            required=True,
+            help="Season to export; repeat for several (then --output is a folder).",
+        )
+        parser.add_argument(
+            "--output",
+            type=Path,
+            required=True,
+            help="One season: a folder or .tar.gz path. Several: a folder that "
+            "receives cfbd-<season>.tar.gz for each.",
         )
 
     @override
     def handle(self, *args: object, **options: object) -> None:
         """Export and report the file count."""
-        season, output = options["season"], options["output"]
-        if not isinstance(season, int) or not isinstance(output, Path):
+        seasons, output = options["season"], options["output"]
+        if not isinstance(seasons, list) or not isinstance(output, Path):
             raise CommandError("--season and --output are required")
         try:
-            count = export_snapshot(season, output)
+            written = export_snapshots([int(s) for s in seasons], output)
         except SnapshotError as error:
             raise CommandError(str(error)) from error
-        self.stdout.write(f"Wrote {count} responses to {output}.")
+        for path in written:
+            self.stdout.write(f"Wrote {path}.")

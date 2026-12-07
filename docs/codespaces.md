@@ -139,33 +139,17 @@ the database is empty. Full guide, including full snapshots and private
 hosting: [`dev-seed.md`](dev-seed.md).
 
 ```sh
-cfbseed                                  # the small recorded sample in core/tests/fixtures/cfbd
-cfbseed --force                          # again, on a database that already has games
-cfbseed --from ./snapshot.tar.gz         # a full snapshot: folder, .zip or .tar.gz
-cfbseed --from https://example.com/snapshot.tar.gz --token-env SNAPSHOT_TOKEN
+cfbseed                  # the small recorded sample in core/tests/fixtures/cfbd
+cfbseed --force          # again, on a database that already has games
+cfbseed --release <you>/cfb-snapshots@snapshot   # full per-season snapshots
 ```
 
 The default sample is a trimmed slice of one season, enough to click through
-the app but not a whole season. For full data, build a snapshot once from a
-database that holds a real sync, and keep it somewhere private:
-
-```sh
-uv run python manage.py export_cfbd_snapshot --season 2025 --output snapshot.tar.gz
-```
-
-A snapshot is a folder, `.zip` or `.tar.gz` holding `recorded_manifest.json`
-(the file `record_cfbd_fixtures` writes: each file name mapped to its
-`endpoint` and `params`) and one JSON body per request. Host it wherever you
-like; nothing is hard-coded. For a private location add a Codespaces secret
-(for example `SNAPSHOT_TOKEN`, a GitHub token that can read a private
-repository's release asset), and pass its **name** to `--token-env`. The token
-is only sent as a bearer header over https and is never logged. Check
-CollegeFootballData's terms before hosting their data anywhere public.
-
-Requests a snapshot lacks (say, box scores for weeks it did not record) are
-skipped and counted, so a partial snapshot still seeds what it has. Team logos
-are still downloaded from their CDN, which is not a CFBD call; a failure there
-is logged and ignored. The run is recorded as a `rederive` run on `/ops/`.
+the app but not a whole season. For several full seasons, export one snapshot
+per season and keep them in a private repository release; set the
+`DEV_SEED_RELEASE` and `DEV_SEED_TOKEN` Codespaces secrets and new codespaces
+seed from it by themselves. [`dev-seed.md`](dev-seed.md) has every step,
+including the CFBD terms that limit where the data may be hosted.
 
 Every successful CFBD response is also archived in the database, so a stat
 that parses wrongly can be rebuilt with zero calls (see

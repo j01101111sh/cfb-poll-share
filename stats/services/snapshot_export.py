@@ -11,6 +11,7 @@ import re
 import shutil
 import tarfile
 import tempfile
+from collections.abc import Sequence
 from pathlib import Path
 
 from django.db.models import Q
@@ -83,3 +84,31 @@ def export_snapshot(season: int, output: Path) -> int:
         if as_archive:
             shutil.rmtree(folder, ignore_errors=True)
     return len(files)
+
+
+def export_snapshots(seasons: Sequence[int], output: Path) -> list[Path]:
+    """Write one snapshot per season and return the paths written.
+
+    One season keeps the single-output rules of ``export_snapshot``. Several
+    need ``output`` to be a folder; each season becomes ``cfbd-<season>.tar.gz``
+    in it, the layout ``seed_dev_data --release`` looks for.
+
+    Raises:
+        SnapshotError: If ``output`` ends in ``.tar.gz`` with several seasons, a
+            season is repeated, or a season has nothing archived.
+    """
+    unique = list(dict.fromkeys(seasons))
+    if len(unique) != len(seasons):
+        raise SnapshotError("A season was given more than once")
+    if len(unique) == 1:
+        export_snapshot(unique[0], output)
+        return [output]
+    if output.name.endswith(".tar.gz"):
+        raise SnapshotError("Several seasons need --output to be a folder")
+    output.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    for season in unique:
+        target = output / f"cfbd-{season}.tar.gz"
+        export_snapshot(season, target)
+        written.append(target)
+    return written
