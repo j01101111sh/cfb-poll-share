@@ -9,8 +9,9 @@ Conventions:
 - A margin is always **home score minus away score**. Positive favors home.
 - A composite is the value from the ranking scoring engine, computed as of
   kickoff (never from a season-to-date snapshot, see ADR 0005).
-- Nothing here knows the Vegas sign convention. E9 converts at the edge once
-  the real CFBD spread sign is verified (E5-20).
+- Nothing here knows the Vegas sign convention. CFBD spreads are home-side
+  with negative meaning home favored, so spread = -margin. E9 converts at the
+  edge.
 """
 
 import logging

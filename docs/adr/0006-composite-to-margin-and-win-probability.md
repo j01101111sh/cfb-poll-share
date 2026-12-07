@@ -20,9 +20,11 @@ Constraints:
   so the composites that feed a forecast come from as-of data
   (`rankings/services/as_of.py`), never from season-to-date rows. Any fit of
   the constants below uses only seasons before the one being predicted.
-- The CFBD spread sign is not yet verified against a real response (E5-20,
-  #313). This ADR defines margins only as home minus away and leaves Vegas
-  sign conversion to E9.
+- Real CFBD lines (recorded in E5-20, #313) are home-side: a negative spread
+  means the home team is favored, and there is no consensus provider (Bovada,
+  DraftKings and ESPN Bet). A predicted margin (home minus away) is therefore
+  the negative of the spread, and E9 converts at the edge. Pick'em lines have
+  not been seen in a recording.
 
 ## Options considered
 
@@ -99,8 +101,9 @@ against `predictions/services/margin.py`.
   seasons are backfilled, defaults apply, and the UI should say so.
 - `fit_parameters` ignores any sample from the target season or later, which a
   test proves.
-- E9 converts the home-minus-away margin to the Vegas spread convention once
-  E5-20 verifies the sign.
+- E9 converts the margin to the spread convention: spread = -margin. A pick
+  beats Vegas when the sign of (margin + spread) matches the actual result
+  against the spread.
 
 ## Validation
 
