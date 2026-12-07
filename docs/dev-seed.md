@@ -91,20 +91,35 @@ The example uses one release in a private GitHub repository. Nothing in the
 app is tied to GitHub for `--from`: any https URL that accepts a bearer token
 works. `--release` uses the GitHub API.
 
-1. **Create a private repository** for the snapshots, for example
-   `<you>/cfb-snapshots`.
-2. **Upload every season as an asset of one release:**
+1. **Sign `gh` in as yourself.** In a codespace, `gh` uses the codespace's
+   `GITHUB_TOKEN`, which can only see `cfb-poll-share`, so every `gh` call
+   against the snapshots repository fails with `HTTP 404`. Do this once,
+   before any step below:
+
+   ```sh
+   unset GITHUB_TOKEN && gh auth login
+   ```
+
+   `unset` only lasts for that terminal, so repeat it in a new one.
+2. **Create a private repository** for the snapshots, for example
+   `<you>/cfb-snapshots`. `--add-readme` gives it a first commit; GitHub
+   refuses to create a release in an empty repository.
+
+   ```sh
+   gh repo create <you>/cfb-snapshots --private --add-readme
+   ```
+3. **Upload every season as an asset of one release:**
 
    ```sh
    gh release create snapshot --repo <you>/cfb-snapshots \
      --title "CFBD snapshots" --notes "Exported with export_cfbd_snapshot" \
      snapshots/cfbd-*.tar.gz
    ```
-3. **Create a token that can read only that repository.** GitHub Settings,
+4. **Create a token that can read only that repository.** GitHub Settings,
    Developer settings, Fine-grained personal access tokens: select the
    snapshots repository only, with **Contents: Read-only**, and a sensible
    expiry.
-4. **Store the release and the token as Codespaces secrets.** GitHub Settings,
+5. **Store the release and the token as Codespaces secrets.** GitHub Settings,
    Codespaces, Secrets, New secret, each with `cfb-poll-share` selected under
    repository access:
    - `DEV_SEED_RELEASE` = `<you>/cfb-snapshots@snapshot`
@@ -112,7 +127,7 @@ works. `--release` uses the GitHub API.
 
    Secrets arrive as environment variables in **new** codespaces; in an
    existing one, rebuild it or open a fresh terminal after adding them.
-5. **Seed from the release.** Every asset named `cfbd-<year>.tar.gz` is
+6. **Seed from the release.** Every asset named `cfbd-<year>.tar.gz` is
    fetched and replayed, oldest season first; other assets are ignored:
 
    ```sh
@@ -154,6 +169,27 @@ If you see `HTTP 404`, the token cannot read the repository or the release tag
 is wrong. `HTTP 401` means the token is wrong or expired. `The release has no
 cfbd-<season>.tar.gz assets` means the asset names do not match. Plain
 `http://` URLs are refused, and a single download over 512 MB is cut off.
+
+### Troubleshooting the hosting steps
+
+- **`HTTP 404` from `gh` on the snapshots repository** (`Not Found`, or the
+  repository seems to be missing). `gh` is using the codespace's
+  repository-scoped `GITHUB_TOKEN`. Run `unset GITHUB_TOKEN && gh auth login`
+  and retry.
+- **`HTTP 422: Validation Failed ... Repository is empty`** from
+  `gh release create`. The repository has no commits. Add one, for example
+  with `gh repo clone <you>/cfb-snapshots`, a committed `README.md` and a
+  push, or recreate it with `--add-readme`.
+  The failed attempt can leave a **draft release** behind. Delete it before
+  retrying, or `gh release create` reports that the tag exists:
+
+  ```sh
+  gh release list --repo <you>/cfb-snapshots
+  gh release delete snapshot --repo <you>/cfb-snapshots --yes
+  ```
+
+  If `gh release list` does not show it, delete the draft on the repository's
+  Releases page on github.com.
 
 ## Reference
 
