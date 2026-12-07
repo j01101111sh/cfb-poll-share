@@ -6,7 +6,7 @@ from unittest.mock import patch
 import pytest
 from django.db import close_old_connections, connection, transaction
 
-from predictions.models import GradedScore
+from predictions.models import GradedScore, Pick
 from predictions.receivers import enqueue_grading
 from predictions.services import grading_queue
 from predictions.services.grading_queue import (
@@ -185,6 +185,6 @@ def test_advisory_lock_excludes_a_second_session() -> None:
 def test_pick_with_a_missed_lock_is_not_graded() -> None:
     """A game whose only pick belongs to a model that missed its lock is skipped."""
     game = _final_game()
-    pick = game.picks.get()
+    pick = Pick.objects.get(game=game)
     MissedLockFactory.create(model=pick.model, game=game)
     assert games_needing_grading(game.season_id, [game.week]) == []
