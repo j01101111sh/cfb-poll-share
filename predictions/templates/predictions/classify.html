@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Make predictive model · {{ ranking.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="classify-title" class="flex flex-col gap-2">
+            <h1 id="classify-title" class="text-2xl font-bold">Make predictive model</h1>
+            <p class="text-ink-muted">
+                From <a href="{% url 'rankings:detail' ranking.slug %}" class="underline">{{ ranking.title }}</a>.
+                The recipe is copied now. Later edits to the ranking never change the model.
+            </p>
+        </section>
+        <form method="post" class="flex flex-col gap-4">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% if not has_stats %}
+                <p class="rounded-md border border-danger px-4 py-3 text-danger"
+                   role="alert">
+                    This ranking has no stats yet.
+                    <a href="{% url 'rankings:edit' ranking.slug %}" class="underline">Add some</a>
+                    before making a model.
+                </p>
+            {% endif %}
+            <div class="grid gap-3 sm:grid-cols-2">
+                {% for field in form %}
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                        {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endfor %}
+            </div>
+            <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                <div>
+                    <dt class="text-xs text-ink-muted">k (points per composite unit)</dt>
+                    <dd>
+                        {{ preview.params.k|floatformat:2 }}
+                        <span class="text-xs text-ink-muted">default</span>
+                    </dd>
+                </div>
+                <div>
+                    <dt class="text-xs text-ink-muted">Spread of results (sigma, points)</dt>
+                    <dd>
+                        {{ preview.params.sigma|floatformat:1 }}
+                        <span class="text-xs text-ink-muted">default</span>
+                    </dd>
+                </div>
+            </dl>
+            <p class="text-xs text-ink-muted">
+                k and sigma are set automatically at the first pick: fitted from earlier seasons when there are
+                enough finished games, otherwise these defaults. You do not enter them, and they never change afterwards.
+                See <a href="https://github.com/j01101111sh/cfb-poll-share/blob/main/docs/adr/0006-composite-to-margin-and-win-probability.md"
+    class="underline">ADR 0006</a>.
+            </p>
+            <div class="flex flex-wrap gap-3">
+                <button type="submit"
+                        class="btn btn-primary"
+                        {% if not has_stats %}disabled{% endif %}>Make predictive model</button>
+                <a href="{% url 'rankings:detail' ranking.slug %}"
+                   class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+        {% include "predictions/_preview.html" %}
+
+    </div>
+{% endblock content %}

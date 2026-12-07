@@ -175,12 +175,12 @@ def test_view_anonymous_is_sent_to_sign_in(client: Client) -> None:
     assert not PredictiveModel.objects.exists()
 
 
-def test_view_get_is_not_allowed(client: Client) -> None:
-    """Only POST changes anything."""
+def test_view_put_is_not_allowed(client: Client) -> None:
+    """Only GET (the form) and POST (make it) are served."""
     ranking = _ranking()
     _login(client)
     assert (
-        client.get(reverse("predictions:classify", args=[ranking.slug])).status_code
+        client.put(reverse("predictions:classify", args=[ranking.slug])).status_code
         == 405
     )
 
@@ -200,11 +200,13 @@ def test_view_owner_creates_model(client: Client) -> None:
     ranking = _ranking()
     assert ranking.owner is not None
     client.login(username=ranking.owner.username, password=DEFAULT_PASSWORD)
-    assert (
-        client.post(reverse("predictions:classify", args=[ranking.slug])).status_code
-        == 302
+    response = client.post(
+        reverse("predictions:classify", args=[ranking.slug]),
+        {"name": ranking.title, "hfa_points": "2.5"},
     )
     [model] = PredictiveModel.objects.all()
+    assert response.status_code == 302
+    assert response["Location"] == reverse("predictions:model", args=[model.slug])
     assert model.owner == ranking.owner
     assert model.source_ranking == ranking
 
@@ -218,12 +220,13 @@ def test_view_unknown_slug_is_404(client: Client) -> None:
 
 
 def test_view_empty_ranking_shows_an_error(client: Client) -> None:
-    """A ranking with no stats redirects back with an error, creating nothing."""
+    """A ranking with no stats shows the form again with an error, creating nothing."""
     ranking = RankingConfigFactory.create()
     assert ranking.owner is not None
     client.login(username=ranking.owner.username, password=DEFAULT_PASSWORD)
     response = client.post(
-        reverse("predictions:classify", args=[ranking.slug]), follow=True
+        reverse("predictions:classify", args=[ranking.slug]),
+        {"name": "Empty", "hfa_points": "2.5"},
     )
     assert response.status_code == 200
     assert "Add at least one stat" in response.content.decode()
@@ -238,4 +241,5 @@ def test_button_is_shown_to_the_owner_only(client: Client) -> None:
     _login(client)
     assert "Make predictive" not in client.get(url).content.decode()
     client.login(username=ranking.owner.username, password=DEFAULT_PASSWORD)
-    assert "Make predictive" in client.get(url).content.decode()
+    page = client.get(url).content.decode()
+    assert reverse("predictions:classify", args=[ranking.slug]) in page
