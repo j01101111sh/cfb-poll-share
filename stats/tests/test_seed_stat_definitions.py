@@ -8,9 +8,10 @@ from django.core.management import call_command
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
 
-from stats.models import StatDefinition
+from stats.models import StatDefinition, StatUnit
 from stats.services.seed_stat_definitions import seed_stat_definitions
 from stats.services.stat_definition_specs import load_specs
+from stats.services.stat_format import format_stat_value
 from stats.tests.factories import StatDefinitionFactory
 
 pytestmark = pytest.mark.django_db
@@ -197,3 +198,15 @@ def test_seed_runs_as_a_startup_hook_before_the_admin_bootstrap() -> None:
     assert base.STARTUP_HOOKS.index(hook) < base.STARTUP_HOOKS.index(
         "accounts.services.bootstrap.bootstrap_admin"
     )
+
+
+@pytest.mark.parametrize(
+    "key", ["player.passing_completion_pct", "player.field_goal_pct"]
+)
+def test_cfbd_pct_stats_are_fractions_shown_as_percentages(key: str) -> None:
+    """CFBD sends PCT as a 0 to 1 value, so it is a fraction and shows as 65.8%."""
+    seed_stat_definitions()
+    definition = StatDefinition.objects.get(key=key)
+    assert definition.source_field.endswith("/PCT")
+    assert definition.unit == StatUnit.FRACTION
+    assert format_stat_value(definition, 0.658) == "65.8%"
