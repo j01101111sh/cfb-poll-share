@@ -70,6 +70,15 @@ def league() -> Fixture:
     return build_ranking(keys=GAME_LEVEL_KEYS)
 
 
+def ranking_option(fixture: Fixture) -> str:
+    """Return ``--ranking=<slug>`` as one argument.
+
+    Slugs are URL-safe base64 and can start with ``-``; passed as a separate
+    argument, argparse would read that as a flag (about 1 run in 64).
+    """
+    return f"--ranking={fixture.config.slug}"
+
+
 STRONG = (500.0, 0.0)
 MID = (400.0, 1.0)
 WEAK = (300.0, 2.0)
@@ -190,7 +199,7 @@ def test_command_prints_a_labelled_report() -> None:
     out = StringIO()
     call_command(
         "backtest_model",
-        ranking=fixture.config.slug,
+        ranking_option(fixture),
         season=SEASON,
         history="2020-2021",
         stdout=out,
@@ -210,7 +219,23 @@ def test_command_rejects_unknown_ranking_and_empty_season() -> None:
     with pytest.raises(CommandError, match="no finished games"):
         call_command(
             "backtest_model",
-            ranking=fixture.config.slug,
+            ranking_option(fixture),
             season=SEASON,
             stdout=StringIO(),
         )
+
+
+def test_command_accepts_a_slug_that_starts_with_a_dash() -> None:
+    """Slugs can start with ``-``; the ``--ranking=<slug>`` form still parses."""
+    fixture = league()
+    three_weeks(fixture)
+    RankingConfig.objects.filter(pk=fixture.config.pk).update(slug="-dashslug_01")
+    out = StringIO()
+    call_command(
+        "backtest_model",
+        "--ranking=-dashslug_01",
+        season=SEASON,
+        history="",
+        stdout=out,
+    )
+    assert "Backtest: season 2031" in out.getvalue()
