@@ -11,7 +11,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, override
+from typing import Any, cast, override
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, OutputWrapper
@@ -42,8 +42,7 @@ def command_log_file(command: str, stdout: OutputWrapper) -> Generator[Path | No
     Yields the file's path, or ``None`` when the setting is unset or the
     directory is unwritable (a warning is logged; the command carries on).
     """
-    directory = settings.COMMAND_LOG_DIR
-    assert directory is None or isinstance(directory, Path)
+    directory = cast("Path | None", settings.COMMAND_LOG_DIR)
     if directory is None:
         yield None
         return
@@ -82,5 +81,4 @@ class FileLoggedCommand(BaseCommand):
         command = self.__class__.__module__.rsplit(".", 1)[-1]
         with command_log_file(command, self.stdout):
             output = super().execute(*args, **options)
-        assert output is None or isinstance(output, str)
-        return output
+        return cast("str | None", output)
