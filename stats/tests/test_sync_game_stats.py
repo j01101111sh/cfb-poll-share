@@ -1,5 +1,6 @@
 """Tests for the game-level team and player stats sync."""
 
+import copy
 import json
 from collections.abc import Callable
 from typing import Any
@@ -16,6 +17,8 @@ from stats.models import (
     TeamGameStat,
 )
 from stats.services.game_stat_sources import (
+    IGNORED_PLAYER_GAME_TYPES,
+    IGNORED_TEAM_GAME_FIELDS,
     PLAYER_GAME_STATS,
     TEAM_GAME_STATS,
     target_keys,
@@ -271,14 +274,112 @@ def test_games_not_stored_are_skipped(
     assert "1 games are not stored" in caplog.text
 
 
-def test_unmapped_fields_are_logged_once(
+def test_ignored_fields_are_not_logged(
     game: Game, client: FakeClient, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A category with no mapping is named in one warning per endpoint."""
+    """Averages and QBR, left out on purpose, raise no unmapped warning."""
     with caplog.at_level("WARNING"):
         _run(client)
-    assert caplog.text.count("yardsPerPass") == 1
-    assert "passing/QBR" in caplog.text
+    assert "yardsPerPass" not in caplog.text
+    assert "passing/QBR" not in caplog.text
+    assert "no StatDefinition mapping" not in caplog.text
+
+
+def test_new_fields_are_logged_once(
+    game: Game, client: FakeClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A field CFBD adds that nobody mapped is named in one warning per endpoint."""
+    teams: Any = copy.deepcopy(client.bodies["/games/teams"])
+    players: Any = copy.deepcopy(client.bodies["/games/players"])
+    for item in teams:
+        for entry in item["teams"]:
+            entry["stats"].append({"category": "newTeamField", "stat": "3"})
+    for item in players:
+        for entry in item["teams"]:
+            entry["categories"].append(
+                {"name": "blocking", "types": [{"name": "PAN", "athletes": []}]}
+            )
+    with caplog.at_level("WARNING"):
+        _run(FakeClient(teams, players))
+    assert caplog.text.count("newTeamField") == 1
+    assert caplog.text.count("blocking/PAN") == 1
+    assert "yardsPerPass" not in caplog.text
+
+
+def test_ignored_and_mapped_fields_are_disjoint() -> None:
+    """A field is either stored or ignored, never both."""
+    assert not set(TEAM_GAME_STATS) & IGNORED_TEAM_GAME_FIELDS
+    assert not {t for _, t in PLAYER_GAME_STATS if t in IGNORED_PLAYER_GAME_TYPES}
+
+
+def test_defensive_and_return_stats_are_stored(game: Game) -> None:
+    """Team defensive counts and player return longs reach their definitions."""
+    teams: JSONValue = [
+        {
+            "id": 401752677,
+            "teams": [
+                {
+                    "teamId": 1001,
+                    "homeAway": "home",
+                    "stats": [
+                        {"category": "defensiveTDs", "stat": "1"},
+                        {"category": "interceptionTDs", "stat": "1"},
+                        {"category": "interceptionYards", "stat": "37"},
+                        {"category": "qbHurries", "stat": "4"},
+                        {"category": "tackles", "stat": "55"},
+                        {"category": "totalFumbles", "stat": "2"},
+                    ],
+                }
+            ],
+        }
+    ]
+    players: JSONValue = [
+        {
+            "id": 401752677,
+            "teams": [
+                {
+                    "homeAway": "home",
+                    "categories": [
+                        {
+                            "name": "kickReturns",
+                            "types": [
+                                {
+                                    "name": "LONG",
+                                    "athletes": [
+                                        {"id": "5004", "name": "Kay Ar", "stat": "41"}
+                                    ],
+                                }
+                            ],
+                        },
+                        {
+                            "name": "puntReturns",
+                            "types": [
+                                {
+                                    "name": "LONG",
+                                    "athletes": [
+                                        {"id": "5004", "name": "Kay Ar", "stat": "12"}
+                                    ],
+                                }
+                            ],
+                        },
+                    ],
+                }
+            ],
+        }
+    ]
+    _run(FakeClient(teams, players))
+    assert _team(game, "home", "team.defensive_tds") == 1
+    assert _team(game, "home", "team.interception_tds") == 1
+    assert _team(game, "home", "team.interception_return_yards") == 37
+    assert _team(game, "home", "team.qb_hurries") == 4
+    assert _team(game, "home", "team.tackles") == 55
+    assert _team(game, "home", "team.fumbles") == 2
+    longs = dict(
+        PlayerGameStat.objects.filter(game=game).values_list(
+            "stat_definition__key", "value"
+        )
+    )
+    assert longs == {"player.kick_return_long": 41, "player.punt_return_long": 12}
 
 
 def test_nothing_to_do_without_completed_games(client: FakeClient) -> None:
