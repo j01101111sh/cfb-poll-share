@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}
+    BCS-style comparison · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section class="flex flex-col gap-2">
+            <h1 class="text-2xl font-bold">BCS-style comparison</h1>
+            <p class="max-w-prose text-ink-muted">
+                A rebuild of the shape of the old Bowl Championship Series formula: the average of the AP poll share, the Coaches poll share and a computer share. It is <strong>not</strong> the official BCS standings. The original computer rankings are not available, so computer ratings stored here (SP+, FPI, SRS, Elo) stand in for them, and poll shares use rank points because only ranks are stored.
+            </p>
+            <p class="max-w-prose text-sm text-ink-muted">
+                Poll and rating data is from CollegeFootballData, kept for private use on this instance. It is not for publishing or sharing in bulk.
+            </p>
+        </section>
+        {% if not season %}
+            {% include "ui/empty_state.html#empty_state" with empty_title="No polls stored yet" empty_message="Sync a season's polls first." only %}
+        {% else %}
+            <form method="get" class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-1 text-sm">
+                    Season
+                    <select name="season" class="min-h-tap rounded border border-line bg-surface px-2">
+                        {% for year in seasons %}
+                            <option value="{{ year }}" {% if year == season %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1 text-sm">
+                    Week
+                    <select name="week" class="min-h-tap rounded border border-line bg-surface px-2">
+                        {% for w in weeks %}
+                            <option value="{{ w.key }}" {% if w.key == week.key %}selected{% endif %}>{{ w.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1 text-sm">
+                    Ranking link name (optional)
+                    <input type="text"
+                           name="ranking"
+                           value="{{ ranking_slug }}"
+                           class="min-h-tap rounded border border-line bg-surface px-2" />
+                </label>
+                <button type="submit" class="btn btn-primary">Compare</button>
+            </form>
+            {% if ranking_missing %}<p class="text-danger">No ranking has that link name.</p>{% endif %}
+            {% if error %}<p class="text-danger">{{ error }}</p>{% endif %}
+            {% if comparison %}
+                <p class="text-sm text-ink-muted">
+                    Built from: {{ comparison.bcs.components|join:"; "|default:"nothing" }}.
+                    {% for note in comparison.bcs.notes %}{{ note }}{% endfor %}
+                </p>
+                <p class="text-sm text-ink-muted">
+                    Ratings are snapshots we stored and label with a week; CFBD gives only the latest, so an old season's ratings were stored after that week. Polls are exactly those released that week.
+                </p>
+                {% include "ui/data_table.html#data_table" with table=table %}
+                {% if comparison.only_ours %}
+                    <section aria-labelledby="only-ours" class="flex flex-col gap-1">
+                        <h2 id="only-ours" class="text-lg font-semibold">In {{ comparison.ranking.title }} but not the BCS-style top 25</h2>
+                        <ul class="text-sm">
+                            {% for rank, team in comparison.only_ours %}<li>#{{ rank }} {{ team }}</li>{% endfor %}
+                        </ul>
+                    </section>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock content %}

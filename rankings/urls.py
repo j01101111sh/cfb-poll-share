@@ -3,6 +3,7 @@
 from django.urls import path
 
 from rankings.views.adjusted import AdjustRankingView, StartAdjustedView
+from rankings.views.bcs import BcsComparisonView
 from rankings.views.builder import RankingBuilderView
 from rankings.views.builder_preview import RankingPreviewView
 from rankings.views.consensus import ConsensusRankingView
@@ -30,6 +31,7 @@ urlpatterns = [
         ConsensusRankingView.as_view(),
         name="new_consensus",
     ),
+    path("rankings/bcs/", BcsComparisonView.as_view(), name="bcs"),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
     path(
         "rankings/preview/points/",
