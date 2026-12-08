@@ -34,6 +34,9 @@ own PostgreSQL database, so pages never call CFBD while you browse.
    echo 'POSTGRES_PASSWORD=pick-something-long' >> .env
    ```
 
+   Every other setting is listed in the
+   [configuration reference](configuration.md).
+
    Set it before the first start: PostgreSQL reads it only when it creates the
    database.
 

@@ -10,6 +10,9 @@ in this order:
 3. **Default.** The setting's default for the instance profile, else its plain
    default.
 
+Every setting is listed, with its type and default, in the generated
+[configuration reference](configuration.md).
+
 An empty variable counts as unset, so the blank lines in `.env.example` leave
 every setting to the admin.
 
