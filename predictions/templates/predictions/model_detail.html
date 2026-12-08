@@ -150,6 +150,27 @@
                 {% endfor %}
             </ul>
         </section>
+        <section aria-labelledby="audit-title" class="flex flex-col gap-3">
+            <h2 id="audit-title" class="text-xl font-semibold">Audit log</h2>
+            {% if locked_before_kickoff %}
+                <p>
+                    <strong>All picks locked before kickoff</strong>, as the log below and the pick times show.
+                </p>
+            {% endif %}
+            <p class="text-sm text-ink-muted">Entries are only ever added. Nothing here can be edited or removed.</p>
+            <ul class="flex flex-col gap-1">
+                {% for event in audit_events %}
+                    <li>
+                        {{ event.get_kind_display }}
+                        <span class="text-sm text-ink-muted">· {{ event.occurred_at|date:"M j, Y H:i" }} UTC
+                            {% if event.game_id %}· game {{ event.game_id }}{% endif %}
+                        </span>
+                    </li>
+                {% empty %}
+                    <li class="text-sm text-ink-muted">Nothing recorded yet.</li>
+                {% endfor %}
+            </ul>
+        </section>
         {% if preview %}
             {% include "predictions/_preview.html" %}
 

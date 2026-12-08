@@ -21,7 +21,14 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from predictions.models import LockSweepRun, MissedLock, Pick, PredictiveModel
+from predictions.models import (
+    AuditEventKind,
+    LockSweepRun,
+    MissedLock,
+    Pick,
+    PredictiveModel,
+)
+from predictions.services.audit import record_event
 from predictions.services.lock_window import lock_deadline, lock_lead
 from predictions.services.picks import generate_picks
 from predictions.services.schedule_changes import void_stale_picks
@@ -88,6 +95,13 @@ def record_missed_locks(model: PredictiveModel, now: datetime) -> int:
             _, created = MissedLock.objects.get_or_create(
                 model=model, game=fresh, defaults={"deadline": fresh_deadline}
             )
+            if created:
+                record_event(
+                    model,
+                    AuditEventKind.MISSED_LOCK,
+                    game=fresh,
+                    detail={"deadline": fresh_deadline.isoformat()},
+                )
         if created:
             made += 1
             logger.warning(
