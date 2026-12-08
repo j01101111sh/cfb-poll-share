@@ -16,11 +16,13 @@
         </section>
         {% if not season %}
             {% include "ui/empty_state.html#empty_state" with empty_title="No polls stored yet" empty_message="Sync a season's polls first." only %}
+
         {% else %}
             <form method="get" class="flex flex-wrap items-end gap-3">
                 <label class="flex flex-col gap-1 text-sm">
                     Season
-                    <select name="season" class="min-h-tap rounded border border-line bg-surface px-2">
+                    <select name="season"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
                         {% for year in seasons %}
                             <option value="{{ year }}" {% if year == season %}selected{% endif %}>{{ year }}</option>
                         {% endfor %}
@@ -28,7 +30,8 @@
                 </label>
                 <label class="flex flex-col gap-1 text-sm">
                     Week
-                    <select name="week" class="min-h-tap rounded border border-line bg-surface px-2">
+                    <select name="week"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
                         {% for w in weeks %}
                             <option value="{{ w.key }}" {% if w.key == week.key %}selected{% endif %}>{{ w.label }}</option>
                         {% endfor %}
@@ -54,6 +57,7 @@
                     Ratings are snapshots we stored and label with a week; CFBD gives only the latest, so an old season's ratings were stored after that week. Polls are exactly those released that week.
                 </p>
                 {% include "ui/data_table.html#data_table" with table=table %}
+
                 {% if comparison.only_ours %}
                     <section aria-labelledby="only-ours" class="flex flex-col gap-1">
                         <h2 id="only-ours" class="text-lg font-semibold">In {{ comparison.ranking.title }} but not the BCS-style top 25</h2>
