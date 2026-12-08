@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Exists, OuterRef, Q, QuerySet
 
 from stats.models import (
     Classification,
@@ -36,6 +36,7 @@ from stats.models import (
     TeamSeasonStat,
 )
 from stats.services.derived_sql import derived_value, is_rankable
+from stats.services.leaderboard import PLAYER_GAMES_KEY, QualifierFilter
 from stats.services.profile_games import InvalidProfileQueryError
 
 logger = logging.getLogger(__name__)
@@ -131,8 +132,29 @@ def _player_cohort(
     return rows
 
 
+def _meeting_qualifier(
+    rows: QuerySet[Any], qualifier: QualifierFilter
+) -> QuerySet[Any]:
+    """Keep the player cohort rows whose player season meets ``qualifier``."""
+    if qualifier.stat_key == PLAYER_GAMES_KEY:
+        played = PlayerSeason.objects.annotate(
+            games=Count("game_stats__game", distinct=True)
+        ).filter(games__gte=qualifier.minimum, pk=OuterRef("player_season_id"))
+        return rows.filter(Exists(played))
+    sample = PlayerSeasonStat.objects.filter(
+        stat_definition__key=qualifier.stat_key,
+        value__gte=qualifier.minimum,
+        player_season_id=OuterRef("player_season_id"),
+    )
+    return rows.filter(Exists(sample))
+
+
 def stat_percentile(
-    entity: str, entity_season_id: int, stat_key: str, cohort: Cohort
+    entity: str,
+    entity_season_id: int,
+    stat_key: str,
+    cohort: Cohort,
+    qualifier: QualifierFilter | None = None,
 ) -> Percentile | None:
     """Return a season stat's standing in ``cohort``.
 
@@ -141,6 +163,10 @@ def stat_percentile(
     empty. Raises ``InvalidProfileQueryError`` for an unknown stat, a stat of
     the other entity, a derived stat with no SQL expression, or a position
     group for a team.
+
+    ``qualifier`` (players only) drops cohort members below a minimum sample,
+    as the leaderboard does; a subject below it has no percentile (None).
+    Passing one for a team raises ``InvalidProfileQueryError``.
     """
     if entity not in (StatEntity.TEAM, StatEntity.PLAYER):
         raise InvalidProfileQueryError(f"Unknown entity: {entity!r}.")
@@ -151,6 +177,9 @@ def stat_percentile(
         raise InvalidProfileQueryError(f"{stat_key} is not a {entity} stat.")
     if definition.is_derived and not is_rankable(stat_key):
         raise InvalidProfileQueryError(f"{stat_key} cannot be ranked.")
+
+    if qualifier is not None and entity != StatEntity.PLAYER:
+        raise InvalidProfileQueryError("Only player stats have a qualifier.")
 
     if entity == StatEntity.TEAM:
         team_season = TeamSeason.objects.filter(pk=entity_season_id).first()
@@ -167,6 +196,8 @@ def stat_percentile(
         if player_season is None:
             return None
         rows = _player_cohort(definition, player_season, cohort)
+        if rows is not None and qualifier is not None:
+            rows = _meeting_qualifier(rows, qualifier)
         own = "player_season_id"
     if rows is None:
         return None

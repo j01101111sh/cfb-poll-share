@@ -201,17 +201,16 @@ def test_unknown_team_is_a_404() -> None:
         build_team_profile(999999, {})
 
 
-def test_roster_links_wait_for_player_profiles() -> None:
-    """Players are listed and link once the player profile route exists.
-
-    The comparator route exists (E11-04), so the compare link is already set.
-    """
+def test_roster_links_to_player_profiles() -> None:
+    """Players are listed and link to their profile; the compare link is set too."""
     team = _team_with_season()
-    PlayerSeasonFactory.create(team_season=team, season=team.season, position="QB")
+    player_season = PlayerSeasonFactory.create(
+        team_season=team, season=team.season, position="QB"
+    )
     profile = build_team_profile(team.team_id, {})
     assert len(profile.roster) == 1
-    assert profile.roster[0].href is None
-    assert player_url(1) is None
+    assert profile.roster[0].href == player_url(player_season.player_id)
+    assert profile.roster[0].href is not None
     assert matchup_url(1) == f"{reverse('stats:matchup')}?team=1"
 
 

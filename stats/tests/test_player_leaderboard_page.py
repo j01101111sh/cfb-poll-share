@@ -8,6 +8,7 @@ import pytest
 from django.http import HttpRequest, HttpResponse
 from django.test import override_settings
 from django.urls import include, path
+from django.utils.html import strip_tags
 
 from stats import urls as stats_urls
 from stats.models import PlayerSeason, StatDefinition, StatEntity
@@ -110,7 +111,10 @@ class TestBuild:
         board = build_player_leaderboard({})
         assert board.title == "Player leaderboards"
         assert board.table is not None
-        assert [r[1].value for r in board.table.rows] == ["Quinn QB", "Rex QB"]
+        assert [strip_tags(str(r[1].value)) for r in board.table.rows] == [
+            "Quinn QB",
+            "Rex QB",
+        ]
         # The team name links to its profile now that the page exists.
         teams = [str(r[2].value) for r in board.table.rows]
         assert ["Alpha" in teams[0], "Bravo" in teams[1]] == [True, True]
@@ -122,7 +126,7 @@ class TestBuild:
         self._data()
         board = build_player_leaderboard({"position": "WR"})
         assert board.table is not None
-        assert [r[1].value for r in board.table.rows] == ["Wes WR"]
+        assert [strip_tags(str(r[1].value)) for r in board.table.rows] == ["Wes WR"]
         assert next(t for t in board.tabs if t.current).label == "Receiving"
 
     def test_explicit_category_beats_the_position_default(self) -> None:
@@ -173,11 +177,11 @@ class TestBuild:
         params = {"stat": stat.key}
         board = build_player_leaderboard(params)
         assert board.table is not None
-        assert [r[1].value for r in board.table.rows] == ["Big"]
+        assert [strip_tags(str(r[1].value)) for r in board.table.rows] == ["Big"]
         assert "Only players with at least 100 pass attempts" in board.qualifier_note
         everyone = build_player_leaderboard({**params, "show_all": "on"})
         assert everyone.table is not None
-        names = [r[1].value for r in everyone.table.rows]
+        names = [strip_tags(str(r[1].value)) for r in everyone.table.rows]
         assert names == ["Big", "Small"]
         assert everyone.table.rows[1][0].value == "—"
         assert "minimum" in everyone.form.fields
@@ -206,12 +210,12 @@ class TestBuild:
         assert board.table is None
         assert board.empty_title == "No player stats yet"
 
-    def test_rows_are_plain_text_without_profile_pages(self) -> None:
-        """Until E11 registers the profile routes nothing is linked."""
+    def test_player_names_link_to_their_profile(self) -> None:
+        """Now that the player profile is routed, each name links to it."""
         self._data()
         board = build_player_leaderboard({})
         assert board.table is not None
-        assert "<a" not in str(board.table.rows[0][1].value)
+        assert 'href="/players/' in str(board.table.rows[0][1].value)
 
 
 def _profile(request: HttpRequest, pk: int) -> HttpResponse:
