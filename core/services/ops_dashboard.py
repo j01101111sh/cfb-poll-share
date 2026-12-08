@@ -14,6 +14,7 @@ from django.contrib.auth.models import AnonymousUser
 from core.models import ScheduleState
 from core.services.heartbeat import last_heartbeat_at
 from core.services.tables import Column, Table, build_table
+from predictions.services.lock_panel import LockPanel, build_lock_panel
 from stats.services.quality_panel import QualityPanel, build_quality_panel
 from stats.services.quota_projection import QuotaPanel, build_quota_panel
 from stats.services.recent_sync_runs import (
@@ -136,5 +137,6 @@ def build_panel_context(panel: str, now: datetime) -> dict[str, object]:
     if panel == "worker":
         return {"worker": build_worker_panel(now)}
     if panel == "locks":
-        return {}
+        locks: LockPanel = build_lock_panel(now)
+        return {"locks": locks}
     raise KeyError(panel)

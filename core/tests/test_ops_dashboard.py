@@ -15,6 +15,7 @@ from core.services.ops_dashboard import (
 )
 from core.tests.factories import ScheduleStateFactory, WorkerHeartbeatFactory
 from core.tests.support.layout import squash
+from predictions.tests.factories import LockSweepRunFactory, MissedLockFactory
 from stats.models import SyncRun
 from stats.tests.factories import (
     DataQualityFindingFactory,
@@ -75,7 +76,7 @@ def test_staff_see_every_panel(client: Client, traits: dict[str, bool]) -> None:
     assert "No worker heartbeat yet" in html
     assert "No snapshot yet" in html
     assert "No checks have run yet" in html
-    assert "Locking has not been built yet" in html
+    assert "No lock sweep has finished yet" in html
     assert 'hx-get="/ops/panels/quota/"' in html
 
 
@@ -161,3 +162,15 @@ def test_quality_panel_lists_findings(client: Client) -> None:
     assert "1 issue found" in html
     assert "Game 4242" in html
     assert "Completed without score" in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_locks_panel_shows_sweep_and_missed_locks(client: Client) -> None:
+    """The panel shows the last sweep, the warning state and missed locks."""
+    client = _staff_client(client)
+    LockSweepRunFactory.create(finished_at=datetime.now(UTC), picks=3)
+    MissedLockFactory.create(deadline=datetime.now(UTC) - timedelta(days=1))
+    html = squash(client.get("/ops/panels/locks/", **PARTIAL).content.decode())
+    assert "3 picks" in html
+    assert "1 missed lock this week" in html
+    assert 'hx-get="/ops/panels/locks/"' in html

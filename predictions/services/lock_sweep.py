@@ -21,7 +21,7 @@ from datetime import datetime, timedelta
 from django.db import transaction
 from django.utils import timezone
 
-from predictions.models import MissedLock, Pick, PredictiveModel
+from predictions.models import LockSweepRun, MissedLock, Pick, PredictiveModel
 from predictions.services.lock_window import lock_deadline, lock_lead
 from predictions.services.picks import generate_picks
 from predictions.services.tracking import tracks_game
@@ -103,6 +103,7 @@ def run_lock_sweep(
     one model is logged and does not stop the others.
     """
     moment = now if now is not None else clock()
+    started_at = clock()
     before = moment + lock_lead()
     picks = no_picks = missed = failed = 0
     models = list(PredictiveModel.objects.filter(retired_at__isnull=True))
@@ -124,6 +125,19 @@ def run_lock_sweep(
         missed,
         failed,
     )
+    finished_at = clock()
+    LockSweepRun.objects.create(
+        started_at=started_at,
+        finished_at=finished_at,
+        models_swept=len(models),
+        picks=picks,
+        no_picks=no_picks,
+        missed=missed,
+        failed_models=failed,
+    )
+    LockSweepRun.objects.filter(
+        finished_at__lt=finished_at - timedelta(days=LockSweepRun.RETENTION_DAYS)
+    ).delete()
     return SweepSummary(
         models=len(models),
         picks=picks,
