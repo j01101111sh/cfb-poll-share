@@ -39,6 +39,8 @@
                     Human-adjusted
                 {% elif config.is_manual %}
                     Hand-ordered
+                {% elif config.is_points %}
+                    Game points
                 {% else %}
                     Recipe
                 {% endif %}
@@ -70,6 +72,11 @@
                     {% if config.max_move %}A team could move at most {{ config.max_move }} places.{% endif %}
                     It cannot be made predictive: a hand-adjusted order cannot be shown to ignore results that came after it was written.
                 </p>
+            {% elif config.is_points %}
+                <p class="text-sm text-ink-muted">
+                    Each team earns points in every completed game from the rules below, and is ranked by its
+                    {{ config.get_aggregation_display|lower }}.
+                </p>
             {% elif config.is_manual %}
                 <p class="text-sm text-ink-muted">
                     The owner ordered these teams by hand for {{ results.selected_week.label }}. There is no formula, so it cannot be made predictive.
@@ -89,7 +96,7 @@
                         {{ config.season|default:"Current season" }}
                     </dd>
                 </div>
-                {% if not config.is_manual %}
+                {% if not config.is_manual and not config.is_points %}
                     {% if not config.is_algebraic %}
                         <div>
                             <dt class="text-xs text-ink-muted">Normalization</dt>
@@ -118,9 +125,15 @@
                             <span class="text-xs text-ink-muted">Formula</span>
                             <code class="break-words text-sm" data-formula>{{ config.formula }}</code>
                         </li>
-                    {% elif not config.is_manual %}
+                    {% elif not config.is_manual and not config.is_points %}
                         <li class="text-ink-muted">No stats yet.</li>
                     {% endif %}
+                {% endfor %}
+                {% for rule in rules %}
+                    <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
+                        <span>{{ rule.description }}</span>
+                        <span class="tabular-nums">{{ rule.points|floatformat:"-2" }}</span>
+                    </li>
                 {% endfor %}
             </ul>
         </section>

@@ -20,6 +20,25 @@ def _weight_text(weight: Decimal) -> str:
     return format(Decimal(weight).normalize(), "f")
 
 
+def points_rules_payload(config: RankingConfig) -> list[list[object]]:
+    """Return a game-points ranking's rules as sorted, JSON-ready lists."""
+    return sorted(
+        (
+            [
+                rule.kind,
+                rule.stat.key if rule.stat else "",
+                rule.comparison,
+                rule.threshold,
+                rule.margin_min,
+                rule.margin_max,
+                _weight_text(rule.points),
+            ]
+            for rule in config.points_rules.select_related("stat")
+        ),
+        key=str,
+    )
+
+
 def canonical_formula(text: str) -> str:
     """Return ``text`` in canonical form, or the trimmed text if it does not parse.
 
@@ -74,6 +93,12 @@ def compute_config_hash(config: RankingConfig) -> str:
             if config._state.adding
             else list(config.manual_entries.values_list("team_id", flat=True))
         )
+    if config.is_points:
+        # Same idea: only game-points rankings carry these keys. Rule order does
+        # not change a result, so rules are sorted.
+        payload["mode"] = config.mode
+        payload["aggregation"] = config.aggregation
+        payload["rules"] = [] if config._state.adding else points_rules_payload(config)
     if config.is_consensus:
         # Only consensus rankings carry these keys, so no other hash changes.
         payload["combine"] = [config.combine_method, config.unranked_rule]

@@ -18,10 +18,16 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, override
 
-from rankings.models import RankingConfig
+from rankings.models import Aggregation, RankingConfig
 from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
 from rankings.services.compute import compute_ranking, resolve_season
 from rankings.services.formula import Formula, parse_formula
+from rankings.services.game_points import (
+    RuleSpec,
+    compute_points_ranking,
+    config_rules,
+    rule_key,
+)
 from rankings.services.scoring import ScoringResult, TeamScore
 from stats.models import (
     Poll,
@@ -38,6 +44,9 @@ logger = logging.getLogger(__name__)
 
 # Shown in the table in this order.
 POLL_ORDER: tuple[str, ...] = (PollType.AP, PollType.COACHES, PollType.CFP)
+
+# What the page says about a formula ranking when it is not as of a past week.
+DEFAULT_BASIS = "Ranked on season-to-date stats."
 
 DeltaKind = Literal["up", "down", "same", "not_ranked", "no_poll"]
 
@@ -224,7 +233,7 @@ class RankingResults:
     # Set when the ranking is as of a past week; None means season-to-date.
     as_of: AsOfNote | None = None
     # One sentence on what the order is based on, shown above the table.
-    basis: str = "Ranked on season-to-date stats."
+    basis: str = DEFAULT_BASIS
     # Computer ratings (SP+, FPI, ...) stored for the chosen week.
     rating_columns: tuple[RatingColumn, ...] = ()
     # True for a human-adjusted ranking: the table shows computed rank and places moved.
@@ -409,7 +418,10 @@ def build_results(
         for poll_type in POLL_ORDER
         if not selected_poll or poll_type == selected_poll
     )
-    if not stored_components and formula is None:
+    rules: tuple[RuleSpec, ...] = ()
+    if config.is_points:
+        rules = tuple(config_rules(config))
+    if not stored_components and formula is None and not rules:
         return RankingResults(
             season=season,
             components=(),
@@ -427,7 +439,12 @@ def build_results(
     as_of: AsOfNote | None = None
     result: ScoringResult | None
     latest = every_week[-1] if every_week else None
-    if week is not None and latest is not None and week.key != latest.key:
+    is_past_week = week is not None and latest is not None and week.key != latest.key
+    if config.is_points and week is not None and is_past_week:
+        result, as_of = _points_as_of(config, season, week)
+    elif config.is_points:
+        result = compute_points_ranking(config).result
+    elif week is not None and is_past_week:
         labels = (
             {key: stat.label for key, stat in stats.items()}
             if formula
@@ -461,14 +478,26 @@ def build_results(
     }
     rating_columns, snapshots = _rating_snapshots(season, week)
     rows = tuple(_row(score, team_seasons, ranks, snapshots) for score in result.scores)
-    infos = tuple(
-        ComponentInfo(
-            key=c.stat.key,
-            label=c.stat.label,
-            short_label=c.stat.short_label,
-            weight_share=result.weights[c.stat.key],
+    infos = (
+        tuple(
+            ComponentInfo(
+                key=rule_key(i),
+                label=rule.description,
+                short_label=rule.description,
+                weight_share=result.weights[rule_key(i)],
+            )
+            for i, rule in enumerate(rules)
         )
-        for c in stored_components
+        if config.is_points
+        else tuple(
+            ComponentInfo(
+                key=c.stat.key,
+                label=c.stat.label,
+                short_label=c.stat.short_label,
+                weight_share=result.weights[c.stat.key],
+            )
+            for c in stored_components
+        )
     )
     inputs = tuple(
         ComponentInfo(
@@ -502,11 +531,38 @@ def build_results(
         formula=formula.canonical if formula else "",
         inputs=inputs if not (as_of and as_of.unavailable and formula) else (),
         basis=(
-            "Ranked by a formula: the higher the value, the better."
+            _points_basis(config)
+            if config.is_points
+            else "Ranked by a formula: the higher the value, the better."
             if formula
-            else "Ranked on season-to-date stats."
+            else DEFAULT_BASIS
         ),
     )
+
+
+def _points_basis(config: RankingConfig) -> str:
+    """Return the sentence that says how a game-points ranking is scored."""
+    unit = (
+        "points per game played"
+        if config.aggregation == Aggregation.PER_GAME
+        else "total points"
+    )
+    return f"Teams earn points in each game from the owner's rules, ranked by {unit}."
+
+
+def _points_as_of(
+    config: RankingConfig, season: int, week: PollWeek
+) -> tuple[ScoringResult | None, AsOfNote]:
+    """Score a game-points ranking using only games before ``week`` began.
+
+    A week with no dated game has no cutoff, so nothing is ranked rather than
+    falling back to every game of the season.
+    """
+    cutoff = cutoff_for_week(season, week.season_type, week.week)
+    if cutoff is None:
+        return None, AsOfNote(week.label, None, (), 0)
+    computed = compute_points_ranking(config, cutoff)
+    return computed.result, AsOfNote(week.label, cutoff, (), computed.games_counted)
 
 
 def _formula_stats(formula: Formula | None) -> dict[str, StatDefinition]:

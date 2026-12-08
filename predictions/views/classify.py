@@ -65,6 +65,7 @@ class ClassifyRankingView(LoginRequiredMixin, View):
             "preview": preview,
             "has_stats": bool(
                 draft.config_snapshot["components"]
+                or draft.config_snapshot.get("rules")
                 or draft.config_snapshot.get("formula")
             ),
         }

@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
     from rankings.models.consensus_source import ConsensusSource
     from rankings.models.manual_ranking_entry import ManualRankingEntry
+    from rankings.models.points_rule import PointsRule
     from rankings.models.ranking_component import RankingComponent
 
 from stats.models import SeasonType
@@ -68,6 +69,14 @@ class Mode(models.TextChoices):
 
     FORMULA = "formula", "Formula"
     MANUAL = "manual", "Hand-ordered"
+    POINTS = "points", "Game points"
+
+
+class Aggregation(models.TextChoices):
+    """How a game-points ranking turns a team's game points into one score."""
+
+    PER_GAME = "per_game", "Average per game"
+    TOTAL = "total", "Total"
 
 
 class CombineMethod(models.TextChoices):
@@ -191,6 +200,14 @@ class RankingConfig(models.Model):
         validators=[MinValueValidator(1)],
         help_text="Most places a team may move from its computed rank. Blank means no limit.",
     )
+    # Game-points rankings only: sum the points or average them per game played.
+    aggregation = models.CharField(
+        max_length=8,
+        choices=list(Aggregation.choices),
+        default=Aggregation.PER_GAME,
+        help_text="Game-points rankings only. An average is fair when teams have "
+        "played different numbers of games.",
+    )
     # Consensus rankings only: how the sources are merged ("" for every other
     # ranking) and what happens to a team a source leaves out.
     combine_method = models.CharField(
@@ -215,6 +232,7 @@ class RankingConfig(models.Model):
     # Reverse side of ``RankingComponent.config``, declared for the type checker.
     components: RelatedManager[RankingComponent]
     manual_entries: RelatedManager[ManualRankingEntry]
+    points_rules: RelatedManager[PointsRule]
     consensus_sources: RelatedManager[ConsensusSource]
     forks: RelatedManager[RankingConfig]
     adjustments: RelatedManager[RankingConfig]
@@ -255,6 +273,11 @@ class RankingConfig(models.Model):
         return self.mode == Mode.MANUAL
 
     @property
+    def is_points(self) -> bool:
+        """Return whether teams are ranked by points earned in each game."""
+        return self.mode == Mode.POINTS
+
+    @property
     def is_algebraic(self) -> bool:
         """Return whether the score is a formula rather than a weighted sum of stats."""
         return bool(self.formula)
@@ -276,6 +299,8 @@ class RankingConfig(models.Model):
             return "rankings:adjust"
         if self.is_consensus:
             return "rankings:edit_consensus"
+        if self.is_points:
+            return "rankings:edit_points"
         return "rankings:edit_manual" if self.is_manual else "rankings:edit"
 
     @property
