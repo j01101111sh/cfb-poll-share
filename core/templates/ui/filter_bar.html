@@ -13,11 +13,22 @@ Include with:
       class="mb-4 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:flex-wrap sm:items-end">
     {% for field in filter_form.hidden_fields %}{{ field }}{% endfor %}
     {% for field in filter_form.visible_fields %}
-        <div class="flex flex-col gap-1 text-sm font-medium sm:w-56">
-            {{ field.label_tag }}
-            {{ field }}
-            {% for error in field.errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
-        </div>
+        {% if field.widget_type == "checkbox" %}
+            {# A tick box sits beside its label, and the whole label is the 44 px target. #}
+            <div class="text-sm font-medium sm:w-56">
+                <label class="flex min-h-tap items-center gap-2">
+                    {{ field }}
+                    {{ field.label }}
+                </label>
+                {% for error in field.errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+            </div>
+        {% else %}
+            <div class="flex flex-col gap-1 text-sm font-medium sm:w-56">
+                {{ field.label_tag }}
+                {{ field }}
+                {% for error in field.errors %}<p class="text-danger">{{ error }}</p>{% endfor %}
+            </div>
+        {% endif %}
     {% endfor %}
     <div class="flex gap-2">
         <button type="submit" class="btn btn-primary">Apply</button>

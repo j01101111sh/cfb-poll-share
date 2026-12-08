@@ -196,3 +196,10 @@ def test_interactive_targets_meet_the_tap_size(client: Client) -> None:
     html = squash(client.get("/accounts/login/").content.decode())
     assert "btn-icon md:hidden" in html
     assert "min-h-tap" in client.get(URL, {"q": "alab"}).content.decode()
+
+
+def test_search_page_landmarks_have_distinct_names(client: Client) -> None:
+    """The header box and the page box are different landmarks, so each is named."""
+    html = client.get(URL, {"q": "a"}).content.decode()
+    assert 'aria-label="Site search"' in squash(html)
+    assert 'aria-label="Search page"' in squash(html)

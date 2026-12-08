@@ -52,7 +52,7 @@
   --color-brand-soft: oklch(0.94 0.03 255);
   --color-focus: oklch(0.6 0.19 255);
   --color-success: oklch(0.5 0.13 150);
-  --color-warning: oklch(0.6 0.14 75);
+  --color-warning: oklch(0.52 0.12 70);
   --color-danger: oklch(0.52 0.19 25);
   --color-info: oklch(0.5 0.12 240);
 }
@@ -100,9 +100,28 @@
   :where(input[type="checkbox"], input[type="radio"]) {
     @apply size-5 accent-brand;
   }
+
+  /* A label that wraps a tick box or radio is the tap target, so it gets the full tap height. */
+  label:has(> input[type="checkbox"], > input[type="radio"]) {
+    @apply flex min-h-tap items-center gap-2;
+  }
+
+  /* A name link that is alone in a table cell or list item gets the tap height too. */
+  :is(td, span) > a.link:only-child {
+    @apply inline-flex min-h-tap items-center;
+  }
+
+  td > a.link:only-child {
+    @apply -my-2;
+  }
 }
 
 @layer components {
+  /* A text link that stands on its own line (not inside a sentence) with the tap height. */
+  .link-tap {
+    @apply inline-flex min-h-tap items-center underline;
+  }
+
   /* Shared shape for buttons and button-like links. */
   .btn {
     @apply inline-flex min-h-tap min-w-tap items-center justify-center gap-2 rounded-md px-4 text-sm font-semibold no-underline transition-colors;

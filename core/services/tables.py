@@ -7,7 +7,10 @@ column before the template sees it.
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
+from html import unescape
 from typing import Literal
+
+from django.utils.html import strip_tags
 
 # Frozen columns are laid out at fixed widths so the second can stick right
 # after the first; the widths live in the template and stylesheet.
@@ -52,6 +55,11 @@ class Cell:
     secondary: bool = False
     frozen_index: int | None = None
     toggle: bool = False
+
+    @property
+    def plain_text(self) -> str:
+        """Return the value without markup, for use in an attribute such as aria-label."""
+        return unescape(strip_tags(str(self.value)))
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)

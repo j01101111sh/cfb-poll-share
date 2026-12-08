@@ -59,7 +59,7 @@
                 <div class="ml-auto flex items-center gap-2">
                     {# Wide screens get a live search box; small ones get a link to the search page. #}
                     <div class="hidden w-64 md:block lg:w-80">
-                        {% include "stats/search_form.html#search_form" with search_id="header-search" search_results_id="header-search-results" search_dropdown=True %}
+                        {% include "stats/search_form.html#search_form" with search_id="header-search" search_results_id="header-search-results" search_dropdown=True search_label="Site search" %}
 
                     </div>
                     <a href="{% url 'stats:search' %}"

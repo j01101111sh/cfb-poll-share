@@ -15,9 +15,10 @@
     Save profile
 {% endblock submit_label %}
 {% block page_links %}
-    <p class="text-sm">
-        <a href="{% url 'accounts:password-change' %}">Change password</a>
-        ·
-        <a href="{% url 'accounts:delete-account' %}" class="text-danger">Delete account</a>
+    <p class="flex flex-wrap items-center gap-x-4 text-sm">
+        <a href="{% url 'accounts:password-change' %}"
+           class="inline-flex min-h-tap items-center">Change password</a>
+        <a href="{% url 'accounts:delete-account' %}"
+           class="inline-flex min-h-tap items-center text-danger">Delete account</a>
     </p>
 {% endblock page_links %}

@@ -1,6 +1,7 @@
 """Tests for the data structures behind the ``data_table`` partial."""
 
 import pytest
+from django.utils.html import format_html
 
 from core.services.tables import Cell, Column, build_table
 
@@ -102,3 +103,10 @@ def test_build_table_rejects_unsupported_layouts(
     """Frozen columns must be one or two leading, primary columns."""
     with pytest.raises(ValueError, match=message):
         build_table(caption="Teams", columns=columns, rows=[])
+
+
+def test_cell_plain_text_strips_markup_and_entities() -> None:
+    """A linked value gives clean text for an aria-label, with entities decoded."""
+    cell = Cell(value=format_html('<a href="/t/1/">{}</a>', "Texas A&M"), numeric=False)
+    assert cell.plain_text == "Texas A&M"
+    assert Cell(value=7, numeric=True).plain_text == "7"
