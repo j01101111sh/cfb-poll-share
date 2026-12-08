@@ -195,11 +195,66 @@
 {% partialdef locks_panel inline %}
 <section id="locks"
          aria-labelledby="locks-title"
-         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+         hx-get="{% url 'core:ops-panel' 'locks' %}"
+         hx-trigger="every 30s"
+         hx-swap="outerHTML"
+         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
     <h2 id="locks-title" class="text-xl font-semibold">Pick locking</h2>
+    {% if not locks.last_sweep %}
+        <p class="text-sm text-ink-muted">No lock sweep has finished yet.</p>
+    {% else %}
+        <p class="font-semibold {% if locks.warning %}text-warning{% else %}text-success{% endif %}">
+            {% if locks.stale %}
+                Last sweep is overdue
+            {% elif locks.missed_total %}
+                {{ locks.missed_total }} missed lock{{ locks.missed_total|pluralize }} this week
+            {% elif locks.last_sweep.failed_models %}
+                Last sweep failed for {{ locks.last_sweep.failed_models }} model{{ locks.last_sweep.failed_models|pluralize }}
+            {% else %}
+                Locking is on schedule
+            {% endif %}
+        </p>
+        <p class="text-sm text-ink-muted">
+            Last sweep finished {{ locks.last_sweep.finished_at|date:"M j, H:i" }} UTC:
+            {{ locks.last_sweep.picks }} pick{{ locks.last_sweep.picks|pluralize }},
+            {{ locks.last_sweep.no_picks }} no pick{{ locks.last_sweep.no_picks|pluralize }},
+            {{ locks.last_sweep.missed }} missed,
+            {{ locks.last_sweep.failed_models }} failed
+            across {{ locks.last_sweep.models_swept }} model{{ locks.last_sweep.models_swept|pluralize }}.
+        </p>
+    {% endif %}
+    {% if locks.stale %}
+        <p class="text-sm text-warning">
+            No sweep has finished in over {{ locks.stale_after_minutes }} minutes (sweeps run every {{ locks.interval_minutes }}). Check the worker panel.
+        </p>
+    {% endif %}
     <p class="text-sm text-ink-muted">
-        Locking has not been built yet (issue E8-05). The last sweep and any missed locks this week will show here once it exists.
+        {% if locks.next_sweep_at %}
+            Next sweep {{ locks.next_sweep_at|date:"M j, H:i" }} UTC.
+        {% else %}
+            The scheduler has not planned a sweep yet.
+        {% endif %}
     </p>
+    {% if locks.missed %}
+        <ul class="flex flex-col gap-2 text-sm">
+            {% for row in locks.missed %}
+                <li>
+                    <span class="font-semibold">{{ row.model }}</span>
+                    <span class="text-ink-muted">
+                        {{ row.game }},
+                        {% if row.kickoff %}
+                            kickoff {{ row.kickoff|date:"M j, H:i" }} UTC
+                        {% else %}
+                            no kickoff time
+                        {% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+        {% if locks.missed_total > locks.missed|length %}
+            <p class="text-xs text-ink-muted">Showing the latest {{ locks.missed|length }} of {{ locks.missed_total }}.</p>
+        {% endif %}
+    {% endif %}
 </section>
 {% endpartialdef %}
 </div>
