@@ -7,11 +7,14 @@ Include with:
   search_results_id  unique id of the element that receives results (required)
   search_dropdown    set to anything to float the results under the input
   search_value       text to prefill (optional)
+  search_label       accessible name of the search landmark; give each box on
+                     one page a different one (optional)
 {% endcomment %}
 {% partialdef search_form %}
 <form action="{% url 'stats:search' %}"
       method="get"
       role="search"
+      aria-label="{{ search_label|default:'Search teams and players' }}"
       class="relative w-full"
       data-search>
     <label for="{{ search_id }}" class="sr-only">Search teams and players</label>

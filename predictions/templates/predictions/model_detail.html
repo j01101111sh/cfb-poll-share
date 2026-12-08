@@ -87,11 +87,11 @@
             </dl>
             {% if pick_count %}
                 <p>
-                    <a href="{% url 'predictions:game-log' model.slug %}" class="underline">See every pick in the game log</a>
+                    <a href="{% url 'predictions:game-log' model.slug %}" class="link-tap">See every pick in the game log</a>
                 </p>
             {% endif %}
             <p>
-                <a href="{% url 'predictions:upcoming' model.slug %}" class="underline">See upcoming picks and lock times</a>
+                <a href="{% url 'predictions:upcoming' model.slug %}" class="link-tap">See upcoming picks and lock times</a>
             </p>
             <p class="text-sm text-ink-muted">
                 {% if model.is_locked %}

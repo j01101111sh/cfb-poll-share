@@ -8,7 +8,7 @@
         <section aria-labelledby="log-title" class="flex flex-col gap-2">
             <h1 id="log-title" class="text-2xl font-bold">Game log</h1>
             <p class="text-ink-muted">
-                <a href="{% url 'predictions:model' model.slug %}" class="underline">{{ model.name }} v{{ model.version }}</a>
+                <a href="{% url 'predictions:model' model.slug %}" class="link-tap">{{ model.name }} v{{ model.version }}</a>
                 · every graded pick, with the line it saw at lock time.
             </p>
         </section>

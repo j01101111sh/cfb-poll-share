@@ -2,6 +2,7 @@
 
 import re
 
+from django import forms
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
 from django.core.paginator import Paginator
@@ -9,6 +10,7 @@ from django.http import HttpRequest
 from django.template import Context, Template
 from django.template.loader import render_to_string
 from django.test import RequestFactory
+from django.utils.html import format_html
 
 from core.forms.ui_kit_filters import UiKitFilterForm
 from core.services.tables import Column, Table, build_table
@@ -270,3 +272,35 @@ def test_drawer_toggle_needs_no_inline_script_or_style() -> None:
     assert "<script" not in html
     assert "style=" not in html
     assert "onclick" not in html
+
+
+def test_drawer_toggle_label_has_no_markup_when_the_cell_is_a_link() -> None:
+    """A linked name must not leak its anchor tag into the button's aria-label."""
+    table = build_table(
+        caption="Teams",
+        columns=[
+            Column(label="Team", frozen=True),
+            Column(label="Wins", secondary=True),
+        ],
+        rows=[(format_html('<a href="/teams/1/" class="link">{}</a>', "Ashford"), 9)],
+        table_id="t",
+    )
+    html = squash_render("ui/data_table.html#data_table", {"table": table})
+    assert 'aria-label="Show details for Ashford"' in html
+
+
+def test_filter_bar_checkbox_sits_in_a_tap_sized_label() -> None:
+    """A tick box filter wraps the input in its label so the whole row is the target."""
+
+    class TickForm(forms.Form):
+        """A filter form with one boolean field."""
+
+        close_only = forms.BooleanField(required=False, label="Close games only")
+
+    html = squash_render(
+        "ui/filter_bar.html#filter_bar",
+        {"filter_form": TickForm()},
+        request=RequestFactory().get("/"),
+    )
+    assert '<label class="flex min-h-tap items-center gap-2"><input' in html
+    assert "Close games only</label>" in html
