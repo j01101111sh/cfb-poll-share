@@ -132,7 +132,7 @@ jobs:
           SECURE_SSL_REDIRECT: 'true'
       - name: Audit Python dependencies
         run: |
-          uv export --frozen --no-dev --no-emit-project --format requirements-txt \
+          uv export --frozen --no-dev --no-default-groups --no-emit-project --format requirements-txt \
             --output-file "$RUNNER_TEMP/requirements.txt"
           uv tool run pip-audit==2.9.0 --requirement "$RUNNER_TEMP/requirements.txt" \
             --no-deps --disable-pip

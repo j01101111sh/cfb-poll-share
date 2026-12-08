@@ -18,6 +18,11 @@ dependencies = [
     "xlsxwriter>=3.3.5",
 ]
 
+# `uv sync` installs the browser test tools too, so ty checks e2e/ and the e2e job
+# can run them. The production image syncs with --no-default-groups, so it never gets them.
+[tool.uv]
+default-groups = ["dev", "e2e"]
+
 [dependency-groups]
 dev = [
     "bandit>=1.9.4",

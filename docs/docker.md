@@ -109,7 +109,7 @@ prints `arm64`.
 | Stage      | Base                 | What it does                                                                                     |
 | ---------- | -------------------- | ------------------------------------------------------------------------------------------------ |
 | `frontend` | `node:24-slim`       | `npm ci` from `package-lock.json`, then `npm run build` into `static/dist/`. Runs on the builder's own platform, since the bundle is the same for every architecture |
-| `python`   | `python:3.14-slim`   | `uv sync --frozen --no-dev` from `uv.lock` into the virtualenv at `/opt/venv`                    |
+| `python`   | `python:3.14-slim`   | `uv sync --frozen --no-dev --no-default-groups` from `uv.lock` into the virtualenv at `/opt/venv`                    |
 | `runtime`  | `python:3.14-slim`   | copies `/opt/venv`, the source and `static/dist/`, runs `collectstatic`, and drops to user `app` |
 
 The runtime stage contains no Node, no uv, no compilers and no package caches.

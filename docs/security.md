@@ -82,7 +82,7 @@ feature that does adds the connection settings.
 
 The `security` CI job also runs:
 
-- `pip-audit` on `uv export --no-dev` of `uv.lock`, so it checks exactly the
+- `pip-audit` on `uv export --no-dev --no-default-groups` of `uv.lock`, so it checks exactly the
   versions the image installs.
 - `npm audit --omit=dev` on `package-lock.json`.
 
@@ -95,7 +95,7 @@ PR that merges with the finding.
 Run both locally:
 
 ```sh
-uv export --frozen --no-dev --no-emit-project --format requirements-txt -o /tmp/req.txt
+uv export --frozen --no-dev --no-default-groups --no-emit-project --format requirements-txt -o /tmp/req.txt
 uv tool run pip-audit --requirement /tmp/req.txt --no-deps --disable-pip
 npm audit --omit=dev
 ```
