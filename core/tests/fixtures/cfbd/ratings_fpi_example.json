@@ -1,6 +1,26 @@
 [
-  {"year": 2025, "team": "Home State", "conference": "Example Conference", "fpi": 21.3},
-  {"year": 2025, "team": "Coastal Tech", "conference": "Example Conference", "fpi": -1.5},
-  {"year": 2025, "team": "Unknown Academy", "conference": "Example Conference", "fpi": 3.0},
-  {"year": 2025, "team": null, "conference": null, "fpi": 0.0}
+  {
+    "year": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "fpi": 21.3
+  },
+  {
+    "year": 2025,
+    "team": "Coastal Tech",
+    "conference": "Example Conference",
+    "fpi": -1.5
+  },
+  {
+    "year": 2025,
+    "team": "Unknown Academy",
+    "conference": "Example Conference",
+    "fpi": 3.0
+  },
+  {
+    "year": 2025,
+    "team": null,
+    "conference": null,
+    "fpi": 0.0
+  }
 ]

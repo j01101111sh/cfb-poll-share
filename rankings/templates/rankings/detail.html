@@ -183,7 +183,7 @@
                     <p class="text-sm text-ink-muted">
                         Computer ratings are for comparison only and never change this ranking. Each is ranked by its
                         value, using the latest snapshot we stored by {{ results.selected_week.label }}:
-                        {% for column in results.rating_columns %}{{ column.name }} ({{ column.week_label }}){% if not forloop.last %}, {% endif %}{% endfor %}.
+                        {{ results.rating_columns|join:", " }}.
                         Open a row's details to see each rating's rank and value.
                     </p>
                 {% endif %}

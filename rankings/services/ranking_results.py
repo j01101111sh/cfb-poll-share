@@ -16,7 +16,7 @@ Page requests never call CFBD: everything here reads the local warehouse.
 import logging
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Literal
+from typing import Literal, override
 
 from rankings.models import RankingComponent, RankingConfig
 from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
@@ -142,6 +142,11 @@ class RatingColumn:
     system: str
     name: str
     week_label: str
+
+    @override
+    def __str__(self) -> str:
+        """Return the system and its snapshot week, such as ``SP+ (Week 4)``."""
+        return f"{self.name} ({self.week_label})"
 
 
 @dataclass(frozen=True, slots=True)
