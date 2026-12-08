@@ -22,7 +22,7 @@ class TeamProfileView(HtmxTemplateView):
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
         """Add the profile built from the team in the URL and the query string."""
         context = super().get_context_data(**kwargs)
-        pk = kwargs["pk"]
-        assert isinstance(pk, int)
+        # The <int:pk> URL converter guarantees an int.
+        pk = cast("int", kwargs["pk"])
         context["profile"] = build_team_profile(pk, flatten_query(self.request.GET))
         return context
