@@ -8,9 +8,19 @@
         <section aria-labelledby="board-title" class="flex flex-col gap-2">
             <h1 id="board-title" class="text-2xl font-bold">Predictive leaderboard</h1>
             <p class="text-ink-muted">
-                One row per owner, showing their best model. Ranked by straight-up (SU) accuracy,
-                then close-game SU, then games graded.
+                One row per owner, showing their best model. Choose the order below.
             </p>
+            <ul class="list-disc pl-5 text-sm text-ink-muted">
+                <li>
+                    <strong>SU accuracy</strong>: straight-up (SU) accuracy, then close-game SU, then games graded.
+                    Models pick different games, so this can reward an easier slate.
+                </li>
+                <li>
+                    <strong>SU versus Vegas</strong>: the model's SU minus the Vegas favorite's SU on the same games
+                    (only games where the model picked and Vegas had a favorite, shown as "n matched").
+                    Ties fall to more matched games, then SU accuracy. A model with no matched games sorts last.
+                </li>
+            </ul>
         </section>
         {% include "ui/filter_bar.html#filter_bar" with filter_form=form %}
 
@@ -19,13 +29,13 @@
             <section aria-labelledby="ranked-title" class="flex flex-col gap-2">
                 <h2 id="ranked-title" class="text-xl font-semibold">Ranked ({{ season_label }})</h2>
                 <p class="text-sm text-ink-muted">A model ranks once it has {{ board.min_graded }} graded games.</p>
-                {% include "predictions/_leaderboard_list.html" with rows=board.ranked empty="No model has enough graded games yet." %}
+                {% include "predictions/_leaderboard_list.html" with rows=board.ranked sort=board.sort empty="No model has enough graded games yet." %}
 
             </section>
             <section aria-labelledby="provisional-title" class="flex flex-col gap-2">
                 <h2 id="provisional-title" class="text-xl font-semibold">Provisional</h2>
                 <p class="text-sm text-ink-muted">Fewer than {{ board.min_graded }} graded games, so not ranked yet.</p>
-                {% include "predictions/_leaderboard_list.html" with rows=board.provisional empty="No provisional models." %}
+                {% include "predictions/_leaderboard_list.html" with rows=board.provisional sort=board.sort empty="No provisional models." %}
 
             </section>
         </div>

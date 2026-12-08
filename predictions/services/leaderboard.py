@@ -19,6 +19,12 @@ logger = logging.getLogger(__name__)
 
 MIN_GRADED_KEY = "PREDICTIVE_LEADERBOARD_MIN_GRADED"
 ALL_SEASONS = ""
+SORT_SU = "su"
+SORT_VS_VEGAS = "vs_vegas"
+SORT_CHOICES: list[tuple[str, str]] = [
+    (SORT_SU, "SU accuracy"),
+    (SORT_VS_VEGAS, "SU versus Vegas"),
+]
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -30,6 +36,23 @@ class ModelRecord:
     su_correct: int
     close_graded: int
     close_su_correct: int
+    vegas_games: int = 0
+    vegas_model_correct: int = 0
+    vegas_baseline_correct: int = 0
+
+    @property
+    def vs_vegas(self) -> float | None:
+        """Return the model's SU minus the Vegas favorite's SU on the same games.
+
+        Both sides are counted only on the matched subset (games where the model
+        picked and Vegas had a favorite), so a model that faced an easier slate
+        gains nothing. None when no game was matched.
+        """
+        if not self.vegas_games:
+            return None
+        return (self.vegas_model_correct - self.vegas_baseline_correct) / (
+            self.vegas_games
+        )
 
     @property
     def su_rate(self) -> float:
@@ -45,6 +68,23 @@ class ModelRecord:
     def sort_key(self) -> tuple[float, float, int]:
         """Return the ranking key: SU accuracy, close-game SU, then graded n."""
         return (self.su_rate, self.close_rate, self.graded)
+
+    @property
+    def vegas_sort_key(self) -> tuple[float, int, float]:
+        """Return the key for the Vegas ordering: gap, matched n, then SU accuracy.
+
+        A model with no matched games sorts below every model that has some.
+        """
+        gap = self.vs_vegas
+        return (
+            gap if gap is not None else float("-inf"),
+            self.vegas_games,
+            self.su_rate,
+        )
+
+    def key_for(self, sort: str) -> tuple[float, ...]:
+        """Return the sort key for ``sort`` (``SORT_SU`` or ``SORT_VS_VEGAS``)."""
+        return self.vegas_sort_key if sort == SORT_VS_VEGAS else self.sort_key
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -64,6 +104,7 @@ class Leaderboard:
     ranked: list[OwnerRow]
     provisional: list[OwnerRow]
     min_graded: int
+    sort: str = SORT_SU
 
 
 def min_graded() -> int:
@@ -109,6 +150,9 @@ def _records(season: str) -> list[ModelRecord]:
             n_su=Sum("su_correct"),
             n_close=Sum("close_graded"),
             n_close_su=Sum("close_su_correct"),
+            n_vegas=Sum("vegas_games"),
+            n_vegas_model=Sum("vegas_model_correct"),
+            n_vegas_base=Sum("vegas_baseline_correct"),
         )
         if row["n_graded"]
     }
@@ -120,22 +164,26 @@ def _records(season: str) -> list[ModelRecord]:
             su_correct=totals[m.pk]["n_su"],
             close_graded=totals[m.pk]["n_close"],
             close_su_correct=totals[m.pk]["n_close_su"],
+            vegas_games=totals[m.pk]["n_vegas"],
+            vegas_model_correct=totals[m.pk]["n_vegas_model"],
+            vegas_baseline_correct=totals[m.pk]["n_vegas_base"],
         )
         for m in models
     ]
 
 
-def _rows(records: list[ModelRecord]) -> list[OwnerRow]:
-    """Group records by owner and rank the owners by their best model."""
+def _rows(records: list[ModelRecord], sort: str) -> list[OwnerRow]:
+    """Group records by owner and rank the owners by their best model under ``sort``."""
     by_owner: dict[object, list[ModelRecord]] = defaultdict(list)
     for record in records:
         # A deleted owner's models stand alone: they share no real owner.
         owner = record.model.owner_id or ("gone", record.model.pk)
         by_owner[owner].append(record)
     groups = [
-        sorted(g, key=lambda r: r.sort_key, reverse=True) for g in by_owner.values()
+        sorted(g, key=lambda r: r.key_for(sort), reverse=True)
+        for g in by_owner.values()
     ]
-    groups.sort(key=lambda g: g[0].sort_key, reverse=True)
+    groups.sort(key=lambda g: g[0].key_for(sort), reverse=True)
     return [
         OwnerRow(
             rank=i,
@@ -147,8 +195,10 @@ def _rows(records: list[ModelRecord]) -> list[OwnerRow]:
     ]
 
 
-def build_leaderboard(season: str) -> Leaderboard:
+def build_leaderboard(season: str, sort: str = SORT_SU) -> Leaderboard:
     """Build the leaderboard for ``season`` (a year, or ``ALL_SEASONS``).
+
+    ``sort`` picks the ordering: SU accuracy, or SU versus Vegas (E10-05).
 
     A model qualifies with at least ``min_graded()`` graded games. An owner is
     ranked by their best qualifying model; an owner with none appears in the
@@ -166,5 +216,8 @@ def build_leaderboard(season: str) -> Leaderboard:
     ]
     logger.debug("Leaderboard %r: %s ranked records", season, len(qualifying))
     return Leaderboard(
-        ranked=_rows(qualifying), provisional=_rows(provisional), min_graded=threshold
+        ranked=_rows(qualifying, sort),
+        provisional=_rows(provisional, sort),
+        min_graded=threshold,
+        sort=sort,
     )

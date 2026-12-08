@@ -7,6 +7,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from core.views.htmx_partial import HtmxTemplateView
 from predictions.forms.leaderboard import LeaderboardFilterForm
 from predictions.services.leaderboard import (
+    SORT_SU,
     build_leaderboard,
     default_season,
     season_choices,
@@ -29,13 +30,17 @@ class LeaderboardView(LoginRequiredMixin, HtmxTemplateView):
         context = super().get_context_data(**kwargs)
         choices = season_choices()
         form = LeaderboardFilterForm(self.request.GET or None, season_choices=choices)
-        valid = form.is_valid() and "season" in self.request.GET
+        is_valid = form.is_valid()
+        valid = is_valid and "season" in self.request.GET
         season = str(form.cleaned_data["season"]) if valid else default_season()
+        sort = str(form.cleaned_data["sort"] or SORT_SU) if is_valid else SORT_SU
         if not valid:
-            form = LeaderboardFilterForm({"season": season}, season_choices=choices)
+            form = LeaderboardFilterForm(
+                {"season": season, "sort": sort}, season_choices=choices
+            )
         context.update(
             form=form,
-            board=build_leaderboard(season),
+            board=build_leaderboard(season, sort),
             season_label=dict(choices).get(season, "All seasons"),
         )
         return context

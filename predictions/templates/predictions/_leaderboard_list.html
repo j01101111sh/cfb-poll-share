@@ -1,6 +1,6 @@
 {% comment %}
 A list of leaderboard owner rows. Expanding a row shows the owner's other versions.
-Include with: rows (OwnerRow list), empty (text when there are none).
+Include with: rows (OwnerRow list), empty (text when there are none), sort (the active ordering).
 {% endcomment %}
 {% if rows %}
     <ol class="flex flex-col gap-2">
@@ -14,6 +14,13 @@ Include with: rows (OwnerRow list), empty (text when there are none).
                             <span class="font-normal text-ink-muted">· {{ row.best.model.name }} v{{ row.best.model.version }}</span>
                         </span>
                         <span class="tabular-nums">{{ row.best.su_rate|floatformat:3 }} SU ({{ row.best.su_correct }} of {{ row.best.graded }})</span>
+                        <span class="tabular-nums{% if sort == 'vs_vegas' %} font-semibold{% else %} text-ink-muted{% endif %}">
+                            {% if row.best.vs_vegas is None %}
+                                No Vegas games matched
+                            {% else %}
+                                {{ row.best.vs_vegas|stringformat:"+.3f" }} vs Vegas ({{ row.best.vegas_games }} matched)
+                            {% endif %}
+                        </span>
                         <span class="tabular-nums text-ink-muted">
                             {% if row.best.close_graded %}
                                 {{ row.best.close_su_correct }}/{{ row.best.close_graded }} close
@@ -33,6 +40,13 @@ Include with: rows (OwnerRow list), empty (text when there are none).
                                         <a href="{% url 'predictions:model' other.model.slug %}"
                                            class="underline">{{ other.model.name }} v{{ other.model.version }}</a>
                                         <span class="tabular-nums">{{ other.su_rate|floatformat:3 }} SU, {{ other.su_correct }} of {{ other.graded }}</span>
+                                        <span class="tabular-nums text-ink-muted">
+                                            {% if other.vs_vegas is None %}
+                                                No Vegas games matched
+                                            {% else %}
+                                                {{ other.vs_vegas|stringformat:"+.3f" }} vs Vegas ({{ other.vegas_games }} matched)
+                                            {% endif %}
+                                        </span>
                                     </li>
                                 {% endfor %}
                             </ul>
