@@ -109,10 +109,11 @@ class ManualRankingView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Show a blank or an existing hand-ordered ranking."""
         config = self._config(slug, request)
-        rows = [
-            ManualRow(team=entry.team, note=entry.note)
-            for entry in config.manual_entries.select_related("team")
-        ]
+        # A blank ranking has no primary key yet, so its related manager is unusable.
+        entries = (
+            [] if config._state.adding else config.manual_entries.select_related("team")
+        )
+        rows = [ManualRow(team=entry.team, note=entry.note) for entry in entries]
         return self._page(request, config, ManualRankingForm(instance=config), rows)
 
     def post(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:

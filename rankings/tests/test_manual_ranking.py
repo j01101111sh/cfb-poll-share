@@ -353,3 +353,12 @@ def test_manual_entry_factory_moves_the_hash() -> None:
     first = RankingConfig.objects.get(pk=entry.config_id).config_hash
     ManualRankingEntryFactory.create(config=entry.config, position=2)
     assert RankingConfig.objects.get(pk=entry.config_id).config_hash != first
+
+
+def test_blank_editor_renders_for_a_member(client: Client, world: World) -> None:
+    """Regression: GET of the new page used an unsaved config's related manager."""
+    _login(client, UserFactory.create())
+    response = client.get(NEW)
+    assert response.status_code == 200
+    assert b"Add at least one team" not in response.content  # no errors on first view
+    assert b'name="team"' not in response.content  # no rows yet
