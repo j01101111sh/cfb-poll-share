@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Compare teams · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    {% with m=matchup %}
+        <div class="flex flex-col gap-6">
+            <header class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+                <h1 class="text-2xl font-bold">
+                    {% if m.team_a and m.team_b %}
+                        {{ m.team_a.school }} vs {{ m.team_b.school }}
+                    {% else %}
+                        Compare two teams
+                    {% endif %}
+                </h1>
+                <form method="get"
+                      action="{% url 'stats:matchup' %}"
+                      class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <label class="flex flex-col gap-1 text-sm">
+                        Team A
+                        <select name="team"
+                                class="min-h-tap rounded-md border border-line bg-surface px-2">
+                            <option value="">Choose a team</option>
+                            {% for option in m.teams %}
+                                <option value="{{ option.pk }}" {% if option.selected %}selected{% endif %}>{{ option.school }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1 text-sm">
+                        Team B
+                        <select name="vs"
+                                class="min-h-tap rounded-md border border-line bg-surface px-2">
+                            <option value="">Choose a team</option>
+                            {% for option in m.teams_b %}
+                                <option value="{{ option.pk }}" {% if option.selected %}selected{% endif %}>{{ option.school }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1 text-sm">
+                        Season
+                        <select name="season"
+                                class="min-h-tap rounded-md border border-line bg-surface px-2">
+                            {% for year in m.seasons %}
+                                <option value="{{ year }}" {% if year == m.season %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1 text-sm">
+                        Where is the game played?
+                        <select name="site"
+                                class="min-h-tap rounded-md border border-line bg-surface px-2">
+                            {% for option in m.sites %}
+                                <option value="{{ option.value }}"
+                                        {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    {% if user.is_authenticated %}
+                        <label class="flex flex-col gap-1 text-sm sm:col-span-2">
+                            Project with a predictive model (optional)
+                            <select name="model"
+                                    class="min-h-tap rounded-md border border-line bg-surface px-2">
+                                <option value="">No projection</option>
+                                {% for option in m.models %}
+                                    <option value="{{ option.slug }}" {% if option.selected %}selected{% endif %}>{{ option.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endif %}
+                    <div class="sm:col-span-2">
+                        <button type="submit" class="btn btn-primary">Compare</button>
+                    </div>
+                </form>
+                <p class="text-sm text-ink-muted">
+                    The address of this page holds both teams and every option, so you can copy it to share the comparison.
+                </p>
+            </header>
+            {% if m.problem %}
+                {% include "ui/empty_state.html#empty_state" with empty_title=m.problem empty_message="Use the form above to choose the teams and a season." only %}
+
+            {% else %}
+                <section aria-labelledby="bars-heading"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                    <h2 id="bars-heading" class="text-lg font-semibold">{{ m.season }} against FBS teams</h2>
+                    <p class="text-sm text-ink-muted">
+                        A longer bar is always better, including for stats where a lower number wins. The stronger team in each stat is outlined and marked.
+                    </p>
+                    <ul class="flex flex-col gap-4">
+                        {% for bar in m.bars %}
+                            <li class="flex flex-col gap-2">
+                                <h3 class="text-sm font-semibold">{{ bar.label }}</h3>
+                                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                    {% include "stats/_matchup_side.html" with side=bar.a school=m.team_a.school label=bar.label strong=bar.stronger is_a=True only %}
+                                    {% include "stats/_matchup_side.html" with side=bar.b school=m.team_b.school label=bar.label strong=bar.stronger is_a=False only %}
+
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endif %}
+            {% if m.projection_needs_sign_in %}
+                <p class="rounded-lg border border-line bg-surface p-4 text-sm text-ink-muted">
+                    <a href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
+                       class="underline">Sign in</a> to project this game with a predictive model.
+                </p>
+            {% elif m.projection_problem and not m.projection %}
+                <p class="rounded-lg border border-line bg-surface p-4 text-sm"
+                   role="status">{{ m.projection_problem }}</p>
+            {% endif %}
+            {% if m.projection %}
+                {% with p=m.projection %}
+                    <section aria-labelledby="projection-heading"
+                             class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                        <h2 id="projection-heading" class="text-lg font-semibold">Projection from {{ p.model.name }}</h2>
+                        <p class="text-sm font-semibold">Unlocked preview, not a pick. Nothing is stored or graded.</p>
+                        {% if p.headline %}
+                            <p class="text-xl font-bold">{{ p.headline }}</p>
+                            <p class="text-sm text-ink-muted">
+                                Scored from games played before now,
+                                {% if p.result.site.value == "neutral" %}
+                                    at a neutral site
+                                {% else %}
+                                    with a {{ p.result.hfa|floatformat:1 }}-point home-field edge
+                                {% endif %}
+                                .
+                                {% if not p.result.params_stored %}
+                                    This model has not made its first pick, so the documented default margin settings are used.
+                                {% endif %}
+                            </p>
+                        {% else %}
+                            <p class="text-sm" role="status">{{ m.projection_problem }}</p>
+                        {% endif %}
+                    </section>
+                {% endwith %}
+            {% endif %}
+        </div>
+    {% endwith %}
+{% endblock content %}

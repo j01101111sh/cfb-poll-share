@@ -23,8 +23,8 @@ team's season. It is public, reads only the warehouse and never calls CFBD.
   result).
 - **Players:** the season's roster (first 150). Names link to player profiles
   once E11-03 registers `stats:player-profile`.
-- **Compare link:** shown once E11-04 registers `stats:matchup`, which should
-  accept `?team=<pk>`. See `stats/services/profile_links.py`.
+- **Compare link:** opens `stats:matchup` with `?team=<pk>` filled in (see
+  `docs/matchup.md`).
 
 The stat lists live at the top of `stats/services/team_profile_page.py`. A stat
 that is not defined is left out. Games are counted as of now, so a result

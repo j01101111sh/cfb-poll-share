@@ -50,15 +50,20 @@ class TeamScoreSnapshot(models.Model):
         related_name="+",
         help_text="The data version: latest sync run for the season at the time.",
     )
+    lock_number = models.PositiveSmallIntegerField(
+        default=1,
+        help_text="1 for the first lock of the game; 2 and up after a void "
+        "and re-lock (E8-06).",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        """One snapshot per model, game and team."""
+        """One snapshot per model, game, team and lock."""
 
         ordering = ("game_id", "team_season_id")
         constraints = (
             models.UniqueConstraint(
-                fields=("model", "game", "team_season"),
+                fields=("model", "game", "team_season", "lock_number"),
                 name="team_score_snapshot_unique",
             ),
         )

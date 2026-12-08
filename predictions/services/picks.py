@@ -101,6 +101,7 @@ def _snapshot(
     team_season: TeamSeason,
     scores: TeamScores,
     sync_run_id: int | None,
+    lock_number: int,
 ) -> TeamScoreSnapshot:
     """Store one team's score (or its absence) for ``game``."""
     team_score = scores.scores.get(team_season.team_id)
@@ -118,6 +119,7 @@ def _snapshot(
         score=team_score.composite if team_score is not None else None,
         components=components,
         cutoff=scores.cutoff,
+        lock_number=lock_number,
         sync_run_id=sync_run_id,
     )
 
@@ -139,8 +141,14 @@ def make_pick(
     sync_run_id: int | None,
 ) -> Pick:
     """Create the snapshots and the pick (or no_pick) for one game."""
-    home_snap = _snapshot(model, game, game.home_team_season, scores, sync_run_id)
-    away_snap = _snapshot(model, game, game.away_team_season, scores, sync_run_id)
+    # Earlier picks for this game were voided (E8-06); this is its next lock.
+    lock_number = Pick.objects.filter(model=model, game=game).count() + 1
+    home_snap = _snapshot(
+        model, game, game.home_team_season, scores, sync_run_id, lock_number
+    )
+    away_snap = _snapshot(
+        model, game, game.away_team_season, scores, sync_run_id, lock_number
+    )
     hfa = home_advantage(params, neutral_site=game.neutral_site)
     fields: dict[str, object] = {
         "hfa_applied": hfa,
@@ -148,6 +156,7 @@ def make_pick(
         "sigma": params.sigma,
         "params_fitted": params.fitted,
         "sync_run_id": sync_run_id,
+        "locked_deadline": lock_deadline(game),
     }
     line = consensus_line(game, now)
     if line is not None:
@@ -216,7 +225,16 @@ def eligible_games(
     # safe filter in SQL; the exact deadline is checked below.
     games = (
         Game.objects.filter(
-            start_date__gt=now, completed=False, cancelled=False, picks__isnull=True
+            start_date__gt=now,
+            completed=False,
+            cancelled=False,
+            missing_from_feed=False,
+        )
+        # A voided pick no longer counts: the game is picked again (E8-06).
+        .exclude(
+            pk__in=Pick.objects.filter(model=model, voided_at__isnull=True).values(
+                "game_id"
+            )
         )
         .exclude(pk__in=MissedLock.objects.filter(model=model).values("game_id"))
         .select_related("home_team_season__team", "away_team_season__team")
@@ -253,9 +271,9 @@ def _still_lockable(
         .select_related("home_team_season__team", "away_team_season__team")
         .get(pk=game.pk)
     )
-    if fresh.completed or fresh.cancelled:
+    if fresh.completed or fresh.cancelled or fresh.missing_from_feed:
         return None
-    if Pick.objects.filter(model=model, game=fresh).exists():
+    if Pick.objects.filter(model=model, game=fresh, voided_at__isnull=True).exists():
         return None
     if MissedLock.objects.filter(model=model, game=fresh).exists():
         return None
