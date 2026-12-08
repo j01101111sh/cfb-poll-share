@@ -5,6 +5,7 @@ from predictions.tests.factories.grade_result import GradeResultFactory
 from predictions.tests.factories.graded_score import GradedScoreFactory
 from predictions.tests.factories.lock_sweep_run import LockSweepRunFactory
 from predictions.tests.factories.missed_lock import MissedLockFactory
+from predictions.tests.factories.model_audit_event import ModelAuditEventFactory
 from predictions.tests.factories.model_season_summary import ModelSeasonSummaryFactory
 from predictions.tests.factories.model_week_summary import ModelWeekSummaryFactory
 from predictions.tests.factories.pick import PickFactory
@@ -17,6 +18,7 @@ __all__ = [
     "GradedScoreFactory",
     "LockSweepRunFactory",
     "MissedLockFactory",
+    "ModelAuditEventFactory",
     "ModelSeasonSummaryFactory",
     "ModelWeekSummaryFactory",
     "PickFactory",

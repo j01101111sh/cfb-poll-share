@@ -4,7 +4,8 @@ import logging
 
 from django.utils import timezone
 
-from predictions.models import PredictiveModel
+from predictions.models import AuditEventKind, PredictiveModel
+from predictions.services.audit import record_event
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +24,7 @@ def lock_model(model: PredictiveModel) -> bool:
     ).update(first_locked_at=now)
     if changed:
         model.first_locked_at = now
+        record_event(model, AuditEventKind.LOCKED, occurred_at=now)
         logger.info("Predictive model %s locked", model.pk)
     else:
         model.refresh_from_db(fields=["first_locked_at"])

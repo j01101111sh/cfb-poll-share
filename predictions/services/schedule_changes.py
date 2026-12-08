@@ -27,7 +27,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.services import runtime_settings
-from predictions.models import GradedScore, Pick, VoidReason
+from predictions.models import AuditEventKind, GradedScore, Pick, VoidReason
+from predictions.services.audit import record_event
 from predictions.services.grading import mark_result_voided
 from predictions.services.lock_window import lock_deadline
 from stats.models import Game
@@ -75,7 +76,7 @@ def _void_one(pick_id: int, now: datetime) -> VoidReason | None:
     with transaction.atomic():
         # The row lock a pick takes, so a void and a re-lock never interleave.
         pick = (
-            Pick.objects.select_related("game")
+            Pick.objects.select_related("game", "model")
             .select_for_update(of=("self",))
             .filter(pk=pick_id, voided_at__isnull=True)
             .first()
@@ -88,6 +89,14 @@ def _void_one(pick_id: int, now: datetime) -> VoidReason | None:
             return None
         Pick.objects.filter(pk=pick.pk).update(voided_at=now, void_reason=reason)
         mark_result_voided(pick)
+        record_event(
+            pick.model,
+            AuditEventKind.PICK_VOIDED,
+            game=game,
+            pick=pick,
+            occurred_at=now,
+            detail={"reason": reason.value},
+        )
     logger.warning(
         "Voided pick %s (model %s, game %s): %s; kickoff when locked %s, now %s",
         pick.pk,

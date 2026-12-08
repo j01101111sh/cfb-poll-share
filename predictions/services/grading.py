@@ -17,6 +17,7 @@ from typing import Any
 from django.utils import timezone
 
 from predictions.models import (
+    AuditEventKind,
     ExclusionReason,
     GradeAuditEvent,
     GradedScore,
@@ -25,6 +26,7 @@ from predictions.models import (
     Pick,
     PickStatus,
 )
+from predictions.services.audit import record_event
 from predictions.services.metrics import (
     CLOSE_GAME_SPREAD,
     GradedPick,
@@ -214,6 +216,21 @@ def grade_game(game: Game, score_hash: str) -> None:
             new_away_points=game.away_points or 0,
             results_regraded=count,
         )
+        regraded = (
+            GradeResult.objects.filter(game=game)
+            .values_list("model_id", flat=True)
+            .distinct()
+        )
+        for model_id in regraded:
+            record_event(
+                model_id,
+                AuditEventKind.REGRADED,
+                game=game,
+                detail={
+                    "previous_score_hash": previous.score_hash,
+                    "new_score_hash": score_hash,
+                },
+            )
         logger.info(
             "Game %s re-graded after a score change; %s results updated",
             game.pk,

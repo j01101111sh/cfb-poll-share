@@ -11,7 +11,8 @@ from django.db import IntegrityError, transaction
 from django.utils.text import slugify
 
 from accounts.models import User
-from predictions.models import PredictiveModel
+from predictions.models import AuditEventKind, PredictiveModel
+from predictions.services.audit import record_event
 from predictions.services.margin import DEFAULT_HFA
 from rankings.models import RankingConfig
 from rankings.services.access import require_edit
@@ -141,6 +142,12 @@ def make_predictive(
             except IntegrityError:
                 # Two members picked the same name at the same moment.
                 continue
+            record_event(
+                model,
+                AuditEventKind.CLASSIFIED,
+                actor=user,
+                detail={"ranking_id": ranking.pk, "config_hash": model.config_hash},
+            )
             logger.info(
                 "Predictive model %s made from ranking %s by user %s",
                 model.pk,

@@ -19,3 +19,7 @@ class ModelLockedError(ValidationError):
             + " cannot change. Fork a new version instead.",
             code="model_locked",
         )
+
+
+class AuditLogImmutableError(RuntimeError):
+    """The model audit log is append-only: nothing in it can change or go."""

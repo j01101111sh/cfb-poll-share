@@ -25,6 +25,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from predictions.models import (
+    AuditEventKind,
     MissedLock,
     NoPickReason,
     Pick,
@@ -32,6 +33,7 @@ from predictions.models import (
     PredictiveModel,
     TeamScoreSnapshot,
 )
+from predictions.services.audit import record_event
 from predictions.services.lock import lock_model
 from predictions.services.lock_window import lock_deadline
 from predictions.services.margin import MarginParameters, forecast, home_advantage
@@ -143,6 +145,28 @@ def make_pick(
     """Create the snapshots and the pick (or no_pick) for one game."""
     # Earlier picks for this game were voided (E8-06); this is its next lock.
     lock_number = Pick.objects.filter(model=model, game=game).count() + 1
+    pick = _create_pick(model, game, scores, params, now, sync_run_id, lock_number)
+    if lock_number > 1:
+        record_event(
+            model,
+            AuditEventKind.RELOCKED,
+            game=game,
+            pick=pick,
+            detail={"lock_number": lock_number},
+        )
+    return pick
+
+
+def _create_pick(
+    model: PredictiveModel,
+    game: Game,
+    scores: TeamScores,
+    params: MarginParameters,
+    now: datetime,
+    sync_run_id: int | None,
+    lock_number: int,
+) -> Pick:
+    """Create the snapshots and the pick (or no_pick) for one lock of a game."""
     home_snap = _snapshot(
         model, game, game.home_team_season, scores, sync_run_id, lock_number
     )
