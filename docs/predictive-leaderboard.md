@@ -20,9 +20,8 @@ re-grades through the summary refresh. There is no migration.
   - The owner's headline model and "other versions" order follow the chosen
     sort. Every row shows its matched n ("+0.100 vs Vegas (20 matched)"), so a
     thin sample is visible. The gap is a difference in rates, so +0.100 is ten
-    percentage points. The user guide (E13-03) has not landed yet; this section
-    and the explainer on the page itself are where both orderings are described
-    until it does.
+    percentage points. The [user guide](user-guide.md#the-predictive-leaderboard)
+    explains both orderings in plain words.
 - **Threshold**: `PREDICTIVE_LEADERBOARD_MIN_GRADED` (E3-05), 10 for the
   `friends` profile and 25 for `public`. An owner with no model at or above it
   appears under **Provisional**, by their best model. An owner with a
