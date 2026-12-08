@@ -27,9 +27,7 @@ BLOCKING_IMPACTS = ("serious", "critical")
 # Findings that are real, filed and not fixed yet: axe rule id -> where it is
 # allowed and the issue that removes the entry. Keep this empty when you can.
 # A rule not listed here, or on another path, still fails the test.
-KNOWN_VIOLATIONS: dict[str, tuple[str, str]] = {
-    "nested-interactive": ("/search/", "#433 search options contain links"),
-}
+KNOWN_VIOLATIONS: dict[str, tuple[str, str]] = {}
 
 
 @dataclass

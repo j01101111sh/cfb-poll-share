@@ -203,3 +203,28 @@ def test_search_page_landmarks_have_distinct_names(client: Client) -> None:
     html = client.get(URL, {"q": "a"}).content.decode()
     assert 'aria-label="Site search"' in squash(html)
     assert 'aria-label="Search page"' in squash(html)
+
+
+def test_option_is_the_link_not_a_wrapper_around_one(client: Client) -> None:
+    """Regression (#433): the link carries the option role, so no control nests another."""
+    TeamFactory.create(school="Alabama")
+    html = squash(client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode())
+    assert '<li role="none">' in html
+    assert '<li role="option"' not in html
+    assert 'role="option"' in html
+    assert "data-search-option" in html
+    link = html[html.index("<a ") : html.index("</a>")]
+    assert 'role="option"' in link
+    assert 'id="team-' in link
+
+
+def test_option_without_a_link_stays_an_option(
+    client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A hit with nowhere to link is still a keyboard-reachable, disabled option."""
+    monkeypatch.setattr("stats.services.search._profile_url", lambda *_: None)
+    TeamFactory.create(school="Alabama")
+    html = squash(client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode())
+    assert "<a " not in html
+    assert 'role="option"' in html
+    assert 'aria-disabled="true"' in html
