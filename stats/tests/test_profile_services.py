@@ -6,6 +6,7 @@ import pytest
 from pytest_django.fixtures import DjangoAssertNumQueries
 
 from stats.models import Game, StatDefinition, TeamSeason
+from stats.services.leaderboard import QualifierFilter
 from stats.services.profile_games import InvalidProfileQueryError, Result, Venue
 from stats.services.profile_percentile import (
     Cohort,
@@ -402,6 +403,80 @@ def test_player_percentile_by_position_group() -> None:
     assert (rb.cohort_size, rb.percentile) == (2, 100.0)
     assert (everyone.cohort_size, everyone.rank) == (3, 2)
     assert position_group("ATH") is None
+
+
+def test_player_percentile_drops_cohort_below_the_qualifier() -> None:
+    """A qualifier removes players under the minimum sample from the cohort."""
+    rate = StatDefinitionFactory.create(
+        key="player.rate", entity="player", source_field="rate"
+    )
+    sample = StatDefinitionFactory.create(
+        key="player.attempts", entity="player", source_field="attempts"
+    )
+    season = SeasonFactory.create(year=2025)
+    seasons = []
+    for value, attempts in ((0.5, 100), (0.9, 5), (0.7, 80)):
+        player = PlayerSeasonFactory.create(
+            team_season=TeamSeasonFactory.create(season=season)
+        )
+        PlayerSeasonStatFactory.create(
+            player_season=player, stat_definition=rate, value=value
+        )
+        PlayerSeasonStatFactory.create(
+            player_season=player, stat_definition=sample, value=attempts
+        )
+        seasons.append(player)
+    qualifier = QualifierFilter(stat_key=sample.key, minimum=50)
+    kept = stat_percentile("player", seasons[0].pk, rate.key, Cohort.FBS, qualifier)
+    assert kept is not None
+    assert (kept.rank, kept.cohort_size, kept.percentile) == (2, 2, 0.0)
+    # The 5-attempt player is under the minimum, so has no standing at all.
+    assert (
+        stat_percentile("player", seasons[1].pk, rate.key, Cohort.FBS, qualifier)
+        is None
+    )
+    unfiltered = stat_percentile("player", seasons[0].pk, rate.key, Cohort.FBS)
+    assert unfiltered is not None
+    assert unfiltered.cohort_size == 3
+
+
+def test_games_played_qualifier_counts_box_score_games() -> None:
+    """The ``player.games_played`` sample is the player's distinct games."""
+    stat = StatDefinitionFactory.create(
+        key="player.rush_yards", entity="player", source_field="x"
+    )
+    season = SeasonFactory.create(year=2025)
+    played = PlayerSeasonFactory.create(
+        team_season=TeamSeasonFactory.create(season=season)
+    )
+    bench = PlayerSeasonFactory.create(
+        team_season=TeamSeasonFactory.create(season=season)
+    )
+    for player in (played, bench):
+        PlayerSeasonStatFactory.create(
+            player_season=player, stat_definition=stat, value=10
+        )
+    for _ in range(2):
+        PlayerGameStatFactory.create(player_season=played, stat_definition=stat)
+    result = stat_percentile(
+        "player",
+        played.pk,
+        stat.key,
+        Cohort.FBS,
+        QualifierFilter(stat_key="player.games_played", minimum=2),
+    )
+    assert result is not None
+    assert result.cohort_size == 1
+
+
+def test_team_percentile_rejects_a_qualifier() -> None:
+    """Only player stats have a minimum sample."""
+    stat = StatDefinitionFactory.create(key=YARDS, source_field="x")
+    team = _team_values(stat, [1])[0]
+    with pytest.raises(InvalidProfileQueryError):
+        stat_percentile(
+            "team", team.pk, YARDS, Cohort.FBS, QualifierFilter(stat_key="x", minimum=1)
+        )
 
 
 def test_percentile_rejects_bad_requests() -> None:

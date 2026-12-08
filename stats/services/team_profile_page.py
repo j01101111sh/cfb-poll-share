@@ -138,7 +138,7 @@ class TrendChart:
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class RosterEntry:
-    """One player of the season; ``href`` is None until player profiles exist."""
+    """One player of the season; ``href`` is the player's profile."""
 
     name: str
     position: str
@@ -218,7 +218,7 @@ def _poll_ranks(team_season: TeamSeason) -> tuple[PollRank, ...]:
     )
 
 
-def _venue_prefix(venue: Venue) -> str:
+def venue_prefix(venue: Venue) -> str:
     """Return the word before the opponent: vs, at, or vs (neutral)."""
     return {Venue.HOME: "vs", Venue.AWAY: "at", Venue.NEUTRAL: "vs (N)"}[venue]
 
@@ -241,7 +241,7 @@ def _game_log(
     for line in lines:
         row: list[object] = [
             line.week,
-            f"{_venue_prefix(line.venue)} {line.opponent}",
+            f"{venue_prefix(line.venue)} {line.opponent}",
             line.start_date.strftime("%b %-d") if line.start_date else MISSING,
             f"{line.result.value[0].upper()} {line.points_for}-{line.points_against}",
         ]
@@ -258,7 +258,7 @@ def _game_log(
     )
 
 
-def _split_table(group: SplitGroup, definitions: Sequence[StatDefinition]) -> Table:
+def split_table(group: SplitGroup, definitions: Sequence[StatDefinition]) -> Table:
     """Lay one split's parts out as a table, a column per stat."""
     columns = [
         Column(label=group.label, frozen=True),
@@ -284,7 +284,7 @@ def _split_table(group: SplitGroup, definitions: Sequence[StatDefinition]) -> Ta
     )
 
 
-def _definitions(keys: Sequence[str]) -> dict[str, StatDefinition]:
+def load_stat_definitions(keys: Sequence[str]) -> dict[str, StatDefinition]:
     """Return the defined stats among ``keys``, in the order of ``keys``."""
     found = {d.key: d for d in StatDefinition.objects.filter(key__in=list(keys))}
     return {key: found[key] for key in keys if key in found}
@@ -293,7 +293,7 @@ def _definitions(keys: Sequence[str]) -> dict[str, StatDefinition]:
 def _bars(team_season: TeamSeason) -> tuple[PercentileBar, ...]:
     """Return a percentile bar for each stat the team has a value for."""
     bars: list[PercentileBar] = []
-    for key, definition in _definitions(PERCENTILE_STAT_KEYS).items():
+    for key, definition in load_stat_definitions(PERCENTILE_STAT_KEYS).items():
         try:
             standing = stat_percentile(StatEntity.TEAM, team_season.pk, key, Cohort.FBS)
         except InvalidProfileQueryError:
@@ -319,9 +319,7 @@ def _trend(
 ) -> tuple[TrendChart, dict[int, float | None]]:
     """Build the chart payload and table for ``definition``, plus each game's value."""
     trend = team_trends(team_season.pk, [definition.key], as_of=as_of)[definition.key]
-    labels = [
-        f"Wk {p.week} {_venue_prefix(p.venue)} {p.opponent}" for p in trend.points
-    ]
+    labels = [f"Wk {p.week} {venue_prefix(p.venue)} {p.opponent}" for p in trend.points]
     name = definition.short_label or definition.key
     chart: dict[str, object] = {
         "labels": labels,
@@ -342,7 +340,7 @@ def _trend(
         ],
         rows=[
             [
-                f"Wk {p.week} {_venue_prefix(p.venue)} {p.opponent}",
+                f"Wk {p.week} {venue_prefix(p.venue)} {p.opponent}",
                 format_stat_value(definition, p.game_value),
                 format_stat_value(definition, p.to_date_value),
             ]
@@ -391,7 +389,7 @@ def _season_links(
     )
 
 
-def _parse_int(value: str | None) -> int | None:
+def parse_int(value: str | None) -> int | None:
     """Return ``value`` as an int, or None when it is not one."""
     try:
         return int(value) if value is not None and value != "" else None
@@ -418,7 +416,7 @@ def build_team_profile(
         for ts in TeamSeason.objects.filter(team=team).select_related("conference")
     }
     years = sorted(team_seasons, reverse=True)
-    year = _parse_int(params.get("season"))
+    year = parse_int(params.get("season"))
     if year not in team_seasons:
         year = years[0] if years else None
     logo_url = _logo_url(team)
@@ -447,7 +445,7 @@ def build_team_profile(
         )
 
     team_season = team_seasons[year]
-    choices = _definitions(TREND_STAT_KEYS)
+    choices = load_stat_definitions(TREND_STAT_KEYS)
     chosen_key = params.get("stat", "")
     if chosen_key not in choices:
         chosen_key = next(iter(choices), "")
@@ -459,14 +457,16 @@ def build_team_profile(
     if chosen is not None:
         trend, game_values = _trend(team_season, chosen, as_of)
 
-    split_definitions = _definitions(SPLIT_STAT_KEYS)
+    splitload_stat_definitions = load_stat_definitions(SPLIT_STAT_KEYS)
     splits: tuple[SplitSection, ...] = ()
-    if split_definitions and log.lines:
-        table = team_splits(team_season.pk, list(split_definitions), as_of=as_of)
+    if splitload_stat_definitions and log.lines:
+        table = team_splits(
+            team_season.pk, list(splitload_stat_definitions), as_of=as_of
+        )
         splits = tuple(
             SplitSection(
                 label=group.label,
-                table=_split_table(group, table.definitions),
+                table=split_table(group, table.definitions),
             )
             for group in table.groups
         )
