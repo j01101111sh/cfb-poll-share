@@ -3,8 +3,9 @@
 ``grade_game`` writes one :class:`GradeResult` per model and game, upserting by
 that pair, so grading the same score twice leaves identical rows. When the
 final score differs from the one last graded, the game is re-graded in place
-and a :class:`GradeAuditEvent` records the correction. Aggregates are read from
-``GradeResult`` on demand, so a re-grade updates them with no extra step.
+and a :class:`GradeAuditEvent` records the correction. The season and weekly
+summaries are refreshed after each game (E9-05), so a re-grade replaces the old
+numbers.
 
 No lookahead (ADR 0005): the Vegas favorite and poll ranks come from the values
 copied onto the pick when it locked, never from a later line or poll.
@@ -30,6 +31,7 @@ from predictions.services.metrics import (
     brier_score,
     log_loss,
 )
+from predictions.services.result_summaries import refresh_game
 from stats.models import Game
 
 logger = logging.getLogger(__name__)
@@ -195,6 +197,7 @@ def grade_game(game: Game, score_hash: str) -> None:
         .first()
     )
     count = grade_picks(game, score_hash)
+    refresh_game(game)
     now = timezone.now()
     GradedScore.objects.update_or_create(
         game=game, defaults={"score_hash": score_hash, "graded_at": now}
