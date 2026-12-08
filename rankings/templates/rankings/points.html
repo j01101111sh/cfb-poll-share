@@ -88,7 +88,8 @@
                                         </select>
                                     </div>
                                     <div class="flex flex-col gap-1">
-                                        <label for="rule-comparison-{{ forloop.counter0 }}" class="text-sm font-semibold">When the team has</label>
+                                        <label for="rule-comparison-{{ forloop.counter0 }}"
+                                               class="text-sm font-semibold">When the team has</label>
                                         <select id="rule-comparison-{{ forloop.counter0 }}" name="rule_comparison">
                                             {% for comparison in row.comparisons %}
                                                 <option value="{{ comparison.value }}"
@@ -104,7 +105,8 @@
                                 {% endif %}
                                 {% if row.kind == "stat_threshold" %}
                                     <div class="flex flex-col gap-1">
-                                        <label for="rule-threshold-{{ forloop.counter0 }}" class="text-sm font-semibold">Level</label>
+                                        <label for="rule-threshold-{{ forloop.counter0 }}"
+                                               class="text-sm font-semibold">Level</label>
                                         <input id="rule-threshold-{{ forloop.counter0 }}"
                                                type="number"
                                                name="rule_threshold"
@@ -139,7 +141,8 @@
                                     <input type="hidden" name="rule_max" value="" />
                                 {% endif %}
                                 <div class="flex flex-col gap-1">
-                                    <label for="rule-points-{{ forloop.counter0 }}" class="text-sm font-semibold">Points earned</label>
+                                    <label for="rule-points-{{ forloop.counter0 }}"
+                                           class="text-sm font-semibold">Points earned</label>
                                     <input id="rule-points-{{ forloop.counter0 }}"
                                            type="number"
                                            name="rule_points"
@@ -168,7 +171,9 @@
                                             name="add_rule"
                                             value="{{ value }}"
                                             formnovalidate
-                                            class="btn btn-secondary w-full !justify-start text-left">{{ label }}</button>
+                                            class="btn btn-secondary w-full !justify-start text-left">
+                                        {{ label }}
+                                    </button>
                                 </li>
                             {% endfor %}
                         </ul>

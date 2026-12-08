@@ -53,7 +53,7 @@
             {% elif config.is_points %}
                 <p class="text-sm text-ink-muted">
                     Each team earns points in every completed game from the rules below, and is ranked by its
-                    {% if config.aggregation == "per_game" %}average per game played{% else %}total{% endif %}.
+                    {{ config.get_aggregation_display|lower }}.
                 </p>
             {% elif config.is_manual %}
                 <p class="text-sm text-ink-muted">
