@@ -23,13 +23,15 @@ Include with: rows (OwnerRow list), empty (text when there are none).
                         </span>
                     </summary>
                     <div class="flex flex-col gap-2 border-t border-line p-3 text-sm">
-                        <a href="{% url 'predictions:model' row.best.model.slug %}" class="underline">Open {{ row.best.model.name }} v{{ row.best.model.version }}</a>
+                        <a href="{% url 'predictions:model' row.best.model.slug %}"
+                           class="underline">Open {{ row.best.model.name }} v{{ row.best.model.version }}</a>
                         {% if row.others %}
                             <p class="font-semibold">Other versions</p>
                             <ul class="flex flex-col gap-1">
                                 {% for other in row.others %}
                                     <li class="flex flex-wrap gap-x-4">
-                                        <a href="{% url 'predictions:model' other.model.slug %}" class="underline">{{ other.model.name }} v{{ other.model.version }}</a>
+                                        <a href="{% url 'predictions:model' other.model.slug %}"
+                                           class="underline">{{ other.model.name }} v{{ other.model.version }}</a>
                                         <span class="tabular-nums">{{ other.su_rate|floatformat:3 }} SU, {{ other.su_correct }} of {{ other.graded }}</span>
                                     </li>
                                 {% endfor %}
