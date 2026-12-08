@@ -37,7 +37,7 @@ Run tests, ruff, ty and the migration check before every push. If a command does
 - Every function and method has a docstring, tests included. Comments explain non-obvious logic only.
 - Use `logging.getLogger(__name__)`, never `print`. Never log the CFBD key, invite tokens, setup tokens or passwords.
 - Use `secrets` for tokens, slugs and invite links, never `random`.
-- Read configuration only through the typed `env` helper. Register each new setting with a type, default and description, and add it to `.env.example`.
+- Read configuration only through the typed `env` helper. Register each new setting with a type, default and description, add it to `.env.example`, and regenerate `docs/configuration.md` with `uv run python manage.py generate_config_reference`.
 - Never commit secrets.
 - Templates: no inline `<script>` or `style` attributes (the CSP is strict; use the nonce only when unavoidable). Interactive targets are at least 44×44 px, and pages must work at 360 px wide.
 - Store datetimes as aware UTC.

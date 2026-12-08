@@ -9,7 +9,7 @@ request and runs again on every push to `main`.
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `ruff`           | `ruff check` and `ruff format --check` over the whole repository                                                                 |
 | `ty`             | `ty check` in strict mode (settings in `pyproject.toml`)                                                                         |
-| `pytest`         | `manage.py check`, the migration check and `pytest`, with PostgreSQL 16 and Redis 7 service containers and the coverage gates    |
+| `pytest`         | `manage.py check`, the migration check, the configuration reference check (`generate_config_reference --check`) and `pytest`, with PostgreSQL 16 and Redis 7 service containers and the coverage gates    |
 | `frontend`       | `npm ci`, `npm run typecheck` and `npm run build`                                                                                |
 | `pre-commit`     | every other pre-commit hook on all files (ruff, ruff-format and ty are skipped because they have their own jobs)                 |
 | `security`       | `check --deploy` on the prod settings with every HTTPS option on, `pip-audit` on the exported lockfile and `npm audit --omit=dev` (see [security.md](security.md)) |
@@ -81,6 +81,7 @@ uv run ruff check . && uv run ruff format --check .
 uv run ty check
 uv run python manage.py check
 uv run python manage.py makemigrations --check --dry-run
+uv run python manage.py generate_config_reference --check
 uv run pytest
 npm run typecheck && npm run build
 uv run pre-commit run --all-files

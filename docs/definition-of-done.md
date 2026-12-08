@@ -55,7 +55,8 @@ All of these pass locally and in CI:
       invite tokens, setup tokens or passwords.
 - [ ] Tokens, slugs and invite links use `secrets`, never `random`.
 - [ ] New settings are read through the typed `env` helper, registered with a
-      type, default and description, and added to `.env.example`.
+      type, default and description, and added to `.env.example`, and
+      `docs/configuration.md` is regenerated.
 - [ ] No secrets are committed.
 - [ ] Datetimes are stored as aware UTC.
 - [ ] Tasks take JSON-serializable arguments only.
