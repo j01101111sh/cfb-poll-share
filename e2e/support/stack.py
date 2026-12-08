@@ -1,7 +1,7 @@
 """Run commands in the stack under test and read what only the server knows."""
 
 import logging
-import subprocess
+import subprocess  # nosec B404  # runs the stack's own commands, never user input
 
 from e2e.support.config import CONFIG
 
@@ -22,7 +22,7 @@ def run_in_stack(*command: str, timeout: int = 300) -> str:
     """
     full = [*CONFIG.exec_prefix, *command]
     logger.info("Running in the stack: %s", " ".join(full))
-    result = subprocess.run(  # fixed argument list, no shell
+    result = subprocess.run(  # nosec B603  # fixed argument list, no shell
         full, capture_output=True, text=True, timeout=timeout, check=False
     )
     if result.returncode != 0:

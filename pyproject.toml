@@ -135,8 +135,8 @@ skip-magic-trailing-comma = false
 line-ending = "auto"
 
 [tool.bandit.assert_used]
-# pytest tests assert by design; asserts elsewhere are still flagged.
-skips = ["*/tests/*"]
+# pytest tests (including the browser tests in e2e/) assert by design; asserts elsewhere are still flagged.
+skips = ["*/tests/*", "*/e2e/*", "e2e/*"]
 
 [tool.djlint]
 profile = "django"

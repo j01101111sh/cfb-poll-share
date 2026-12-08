@@ -10,7 +10,7 @@ from e2e.support.config import CONFIG
 from e2e.support.pages import sign_in, visit
 
 PASSWORD = re.compile(r"^Password:?$")
-FRIEND_PASSWORD = "friend-only-Hk4-passphrase"
+FRIEND_PASSWORD = "friend-only-Hk4-passphrase"  # nosec B105  # throwaway test account
 
 
 def test_admin_creates_an_invite(page: Page, world: World) -> None:
