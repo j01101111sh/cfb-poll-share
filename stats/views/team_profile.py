@@ -1,6 +1,6 @@
 """The team profile page."""
 
-from typing import Any, override
+from typing import Any, cast, override
 
 from core.views.htmx_partial import HtmxTemplateView
 from stats.services.team_profile_page import build_team_profile
