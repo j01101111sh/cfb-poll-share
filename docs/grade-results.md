@@ -29,3 +29,5 @@ Games with only a no_pick, or only a missed lock, are also selected for
 grading so the exclusion is recorded. Staff can read both tables in the admin
 (read-only). A game that becomes cancelled after it was graded is not handled
 here; that belongs with cancelled-game handling (#174).
+
+The whole chain is exercised on a recorded season by the [replay harness](season-replay.md).
