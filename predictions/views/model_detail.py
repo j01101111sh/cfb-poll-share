@@ -13,11 +13,13 @@ from predictions.services.access import can_edit_model, require_model_view
 from predictions.services.audit import all_picks_locked_before_kickoff
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
+from predictions.services.scorecard import build_scorecard
+from predictions.services.upcoming_picks import upcoming_picks
 from rankings.services.access import can_view
 
 
 class ModelDetailView(LoginRequiredMixin, TemplateView):
-    """Show one model by its slug (``<base>-v<n>``).
+    """Show one model's scorecard by its slug (``<base>-v<n>``).
 
     Any signed-in member may open it by link. Only the owner sees the fork
     button. A model that has not locked yet shows a preview of next week's games;
@@ -46,6 +48,10 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             else None
         )
         context.update(
+            card=build_scorecard(model, self.request.GET.get("season", "")),
+            # A locked model shows its locked and upcoming picks; an unlocked one
+            # shows the preview below instead, so the forecast is built once.
+            upcoming=upcoming_picks(model) if model.is_locked else None,
             model=model,
             owner_name=member_name(model.owner),
             is_owner=is_owner,

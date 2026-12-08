@@ -205,3 +205,12 @@ def test_game_log_page_is_fast_with_a_season_of_games() -> None:
     cache.clear()
     elapsed = best_of(client, f"/models/{model.slug}/games/")
     assert elapsed < PAGE_BUDGET_SECONDS
+
+
+def test_scorecard_page_is_fast_with_a_season_of_games() -> None:
+    """The model scorecard with a full season graded renders within budget."""
+    model = PredictiveModelFactory.create(first_locked_at=timezone.now())
+    _graded(model, 150)
+    client = _owner_client(model)
+    cache.clear()
+    assert best_of(client, f"/models/{model.slug}/") < PAGE_BUDGET_SECONDS
