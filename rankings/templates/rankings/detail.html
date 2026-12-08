@@ -53,7 +53,8 @@
                         <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
                             <span>
                                 {% if source.source %}
-                                    <a class="underline" href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
+                                    <a class="underline"
+                                       href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
                                 {% else %}
                                     {{ source.label }}
                                 {% endif %}
