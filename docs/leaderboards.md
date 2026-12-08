@@ -35,6 +35,10 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   (created minus allowed). Net stats are always higher-is-better, are null when
   either side is null, and sit in the Efficiency tab. Total PPA (a volume) and
   stats with no allowed counterpart (third-down rate) have no net version.
+- **Record tab:** win percentage, wins, losses and strength of schedule, from
+  the same game rows. Strength of record (`team.strength_of_record`) ranks
+  low-first and is available as a column and ranking component, not in a tab.
+  See `docs/team-season-stats.md` and ADR 0008.
 - **Limits:** derived player stats (such as `player.games_played`) show as `None`.
 
 ## Team leaderboard page (E6-03)

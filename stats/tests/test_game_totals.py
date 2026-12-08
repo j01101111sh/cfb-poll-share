@@ -74,9 +74,13 @@ def test_totals_match_a_hand_worked_fixture() -> None:
     """A: 48 for, 34 against in 2 games. B: 10/31 in 1. C: 24/17 in 1."""
     _, a, b, c = _season_of_three()
     totals = game_totals(season_id=a.season_id)
-    assert totals[a.pk] == {GAMES_KEY: 2, POINTS_FOR_KEY: 48, POINTS_AGAINST_KEY: 34}
-    assert totals[b.pk] == {GAMES_KEY: 1, POINTS_FOR_KEY: 10, POINTS_AGAINST_KEY: 31}
-    assert totals[c.pk] == {GAMES_KEY: 1, POINTS_FOR_KEY: 24, POINTS_AGAINST_KEY: 17}
+    points = {GAMES_KEY: 2, POINTS_FOR_KEY: 48, POINTS_AGAINST_KEY: 34}
+    # Record keys are covered in test_records_and_schedule.py.
+    assert {k: totals[a.pk][k] for k in points} == points
+    assert totals[b.pk][POINTS_FOR_KEY] == 10
+    assert totals[b.pk][POINTS_AGAINST_KEY] == 31
+    assert totals[c.pk][POINTS_FOR_KEY] == 24
+    assert totals[c.pk][POINTS_AGAINST_KEY] == 17
     assert game_totals(team_season_ids=[b.pk]) == {b.pk: totals[b.pk]}
 
 

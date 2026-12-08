@@ -8,8 +8,12 @@ from stats.services.derived_team_stats import EXPRESSIONS, evaluate, input_keys
 from stats.services.game_totals import (
     GAME_KEYS,
     GAMES_KEY,
+    LOSSES_KEY,
+    OPP_WIN_PCT_KEY,
     POINTS_AGAINST_KEY,
     POINTS_FOR_KEY,
+    WIN_CREDIT_KEY,
+    WINS_KEY,
 )
 from stats.services.leaderboard import (
     MAX_PAGE_SIZE,
@@ -354,21 +358,48 @@ def test_sql_and_python_derivations_agree() -> None:
         season, **{k.removeprefix("team."): v for k, v in stored.items()}
     )
     # Two counted games: 31-10 at home and 17-24 away, so 48 for, 34 against.
-    GameFactory.create(
+    won = GameFactory.create(
         season=season,
         home_team_season=team_season,
         home_points=31,
         away_points=10,
         completed=True,
     )
-    GameFactory.create(
+    lost = GameFactory.create(
         season=season,
         away_team_season=team_season,
         home_points=24,
         away_points=17,
         completed=True,
     )
-    stored |= {GAMES_KEY: 2.0, POINTS_FOR_KEY: 48.0, POINTS_AGAINST_KEY: 34.0}
+    # Give each opponent one other game so schedule strength is defined: the
+    # beaten team then beat a third team (1.0) and the winner lost to it (0.0).
+    third = TeamSeasonFactory.create(season=season)
+    GameFactory.create(
+        season=season,
+        home_team_season=won.away_team_season,
+        away_team_season=third,
+        home_points=10,
+        away_points=0,
+        completed=True,
+    )
+    GameFactory.create(
+        season=season,
+        home_team_season=lost.home_team_season,
+        away_team_season=third,
+        home_points=0,
+        away_points=10,
+        completed=True,
+    )
+    stored |= {
+        GAMES_KEY: 2.0,
+        POINTS_FOR_KEY: 48.0,
+        POINTS_AGAINST_KEY: 34.0,
+        WINS_KEY: 1.0,
+        LOSSES_KEY: 1.0,
+        WIN_CREDIT_KEY: 1.0,
+        OPP_WIN_PCT_KEY: 0.5,
+    }
     for key, expr in EXPRESSIONS.items():
         definition = _derived_definition(key)
         page = run_leaderboard(_team_query(definition))

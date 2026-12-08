@@ -111,6 +111,17 @@ TABS: tuple[LeaderboardTab, ...] = (
         ),
         more=(),
     ),
+    LeaderboardTab(
+        slug="record",
+        label="Record",
+        headline=(
+            "team.win_pct",
+            "team.wins",
+            "team.losses",
+            "team.strength_of_schedule",
+        ),
+        more=(),
+    ),
 )
 
 DEFAULT_TAB = TABS[0]
