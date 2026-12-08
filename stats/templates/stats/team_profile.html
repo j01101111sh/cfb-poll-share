@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+
 {% load frontend %}
 
 {% block title %}
@@ -37,16 +38,22 @@
                     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
                         <div>
                             <dt class="text-xs text-ink-muted">Record</dt>
-                            <dd class="text-lg font-semibold tabular-nums">{{ profile.record }}</dd>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {{ profile.record }}
+                            </dd>
                         </div>
                         <div>
                             <dt class="text-xs text-ink-muted">Conference</dt>
-                            <dd class="text-lg font-semibold tabular-nums">{{ profile.conference_record }}</dd>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {{ profile.conference_record }}
+                            </dd>
                         </div>
                         {% for poll in profile.polls %}
                             <div>
                                 <dt class="text-xs text-ink-muted">{{ poll.label }} (wk {{ poll.week }})</dt>
-                                <dd class="text-lg font-semibold tabular-nums">#{{ poll.rank }}</dd>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    #{{ poll.rank }}
+                                </dd>
                             </div>
                         {% endfor %}
                     </dl>
@@ -79,7 +86,6 @@
                     </nav>
                 {% endif %}
             </header>
-
             {% if not profile.season %}
                 {% include "ui/empty_state.html#empty_state" with empty_title="No seasons stored for this team" empty_message="Stats appear after the first sync." only %}
 
@@ -87,9 +93,7 @@
                 <section aria-labelledby="bars-heading"
                          class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
                     <h2 id="bars-heading" class="text-lg font-semibold">Against FBS teams</h2>
-                    <p class="text-sm text-ink-muted">
-                        A longer bar is always better, including for stats where a lower number wins.
-                    </p>
+                    <p class="text-sm text-ink-muted">A longer bar is always better, including for stats where a lower number wins.</p>
                     {% if profile.bars %}
                         <ul class="flex flex-col gap-3">
                             {% for bar in profile.bars %}
@@ -113,7 +117,6 @@
                         <p class="text-sm text-ink-muted">No ranked stats for this season yet.</p>
                     {% endif %}
                 </section>
-
                 {% partialdef trend inline %}
                 {# One swappable region (ADR 0004): the form is plain HTML, so it works without JavaScript. #}
                 <section id="trend"
@@ -131,7 +134,8 @@
                             <input type="hidden" name="season" value="{{ profile.season }}" />
                             <label class="flex flex-col gap-1 text-sm">
                                 Stat
-                                <select name="stat" class="min-h-tap rounded-md border border-line bg-surface px-2">
+                                <select name="stat"
+                                        class="min-h-tap rounded-md border border-line bg-surface px-2">
                                     {% for choice in profile.trend_choices %}
                                         <option value="{{ choice.key }}" {% if choice.selected %}selected{% endif %}>{{ choice.label }}</option>
                                     {% endfor %}
@@ -154,13 +158,11 @@
                     {% endif %}
                 </section>
             {% endpartialdef %}
-
             <section aria-labelledby="log-heading" class="flex flex-col gap-3">
                 <h2 id="log-heading" class="text-lg font-semibold">Game log</h2>
                 {% include "ui/data_table.html#data_table" with table=profile.game_log %}
 
             </section>
-
             {% if profile.splits %}
                 <section aria-labelledby="splits-heading" class="flex flex-col gap-3">
                     <h2 id="splits-heading" class="text-lg font-semibold">Splits</h2>
@@ -170,7 +172,6 @@
                     {% endfor %}
                 </section>
             {% endif %}
-
             <section id="roster"
                      aria-labelledby="roster-heading"
                      class="flex flex-col gap-3">
@@ -189,9 +190,7 @@
                         {% endfor %}
                     </ul>
                     {% if profile.roster_total > profile.roster|length %}
-                        <p class="text-sm text-ink-muted">
-                            Showing {{ profile.roster|length }} of {{ profile.roster_total }} players.
-                        </p>
+                        <p class="text-sm text-ink-muted">Showing {{ profile.roster|length }} of {{ profile.roster_total }} players.</p>
                     {% endif %}
                 {% else %}
                     <p class="text-sm text-ink-muted">No players stored for this season.</p>
