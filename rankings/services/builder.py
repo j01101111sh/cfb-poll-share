@@ -17,6 +17,7 @@ from django.db import transaction
 
 from rankings.models import RankingComponent, RankingConfig
 from rankings.services.compute import resolve_season, score_components
+from rankings.services.formula import DEFAULT_PREFIX
 from rankings.services.scoring import (
     InvalidScoringInputError,
     ScoringComponent,
@@ -62,6 +63,11 @@ class PickerStat:
     unit: str
     direction: str
     search_text: str
+
+    @property
+    def formula_name(self) -> str:
+        """Return the short name a formula can use, such as ``points_per_game``."""
+        return self.key.removeprefix(DEFAULT_PREFIX)
 
 
 @dataclass(frozen=True, slots=True)
@@ -217,10 +223,10 @@ def build_preview(
         result = score_components(config, season, components, info)
     except InvalidScoringInputError as error:
         return Preview(problem=str(error))
-    return _to_preview(result, season, limit)
+    return to_preview(result, season, limit)
 
 
-def _to_preview(result: ScoringResult, season: int, limit: int) -> Preview:
+def to_preview(result: ScoringResult, season: int, limit: int) -> Preview:
     """Attach team names to the engine's top ``limit`` scores."""
     top = result.scores[:limit]
     schools = dict(

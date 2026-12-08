@@ -37,6 +37,8 @@ from rankings.services.compute import (
     latest_sync_run_id,
     resolve_season,
 )
+from rankings.services.formula import parse_formula
+from rankings.services.formula_scoring import score_formula
 from rankings.services.scoring import (
     ScoringComponent,
     ScoringOptions,
@@ -160,6 +162,27 @@ def as_of_cache_key(
     )
 
 
+def _formula_as_of(
+    config: RankingConfig, season: int, cutoff: datetime
+) -> tuple[list[str], list[str], ScoringResult | None, int]:
+    """Score a formula ranking as of ``cutoff``.
+
+    Returns ``(available, unavailable, result, games counted)``. A formula needs
+    every stat it reads: dropping one would change what it means, so when any
+    stat has no game-level source nothing is scored and all the unavailable
+    stats are listed.
+    """
+    formula = parse_formula(config.formula)
+    available, unavailable = split_availability(list(formula.variables))
+    if unavailable:
+        return available, unavailable, None, 0
+    matrix, games_counted = build_as_of_matrix(
+        config, season, list(formula.variables), cutoff
+    )
+    result = score_formula(matrix, formula, MissingPolicy(config.missing_policy))
+    return available, unavailable, result, games_counted
+
+
 def compute_ranking_as_of(
     config: RankingConfig,
     cutoff: datetime,
@@ -173,7 +196,8 @@ def compute_ranking_as_of(
     apply one recipe to earlier seasons.
 
     Components with no game-level source are reported in ``unavailable`` and
-    left out. The cache key holds the config hash, season, cutoff and latest
+    left out (a formula ranking is not scored at all if any stat it reads is
+    unavailable). The cache key holds the config hash, season, cutoff and latest
     non-status sync run, so a new sync recomputes with no invalidation.
     """
     season = season if season is not None else resolve_season(config)
@@ -184,11 +208,17 @@ def compute_ranking_as_of(
         if isinstance(hit, AsOfRanking):
             logger.debug("As-of ranking cache hit for config %s", config.pk)
             return replace(hit, from_cache=True)
-    components = config_components(config)
-    available_keys, unavailable = split_availability([c.key for c in components])
-    usable: list[ScoringComponent] = [c for c in components if c.key in available_keys]
     result: ScoringResult | None = None
     games_counted = 0
+    if config.is_algebraic:
+        available_keys, unavailable, result, games_counted = _formula_as_of(
+            config, season, cutoff
+        )
+        usable: list[ScoringComponent] = []
+    else:
+        components = config_components(config)
+        available_keys, unavailable = split_availability([c.key for c in components])
+        usable = [c for c in components if c.key in available_keys]
     if usable:
         matrix, games_counted = build_as_of_matrix(
             config, season, available_keys, cutoff

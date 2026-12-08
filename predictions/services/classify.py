@@ -14,8 +14,9 @@ from accounts.models import User
 from predictions.models import AuditEventKind, PredictiveModel
 from predictions.services.audit import record_event
 from predictions.services.margin import DEFAULT_HFA
-from rankings.models import RankingConfig
+from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
+from rankings.services.formula import parse_formula
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +37,15 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
     options and each component's stat key, weight and polarity. A blank season
     stays ``None`` (the current season), as in ``config_hash``. Components are
     sorted by stat key so the snapshot does not depend on row order.
+
+    A formula ranking has no components. Its snapshot carries ``formula``, the
+    canonical text (full stat keys, one spelling), so spacing and short stat
+    names cannot make two copies of one recipe look different, and a model's
+    formula can never change after it is locked. Its normalization is always
+    ``zscore``: picks standardize the formula's value across the cohort at each
+    cutoff, then use the z-score margin parameters (ADR 0006,
+    docs/formula-rankings.md). Weighted rankings carry no ``formula`` key, so
+    their snapshots and hashes are unchanged.
     """
     components = sorted(
         (
@@ -48,7 +58,7 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         ),
         key=lambda item: str(item["stat"]),
     )
-    return {
+    snapshot: dict[str, Any] = {
         "v": SNAPSHOT_VERSION,
         "season": config.season_id,
         "cohort": config.cohort,
@@ -57,6 +67,10 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if config.is_algebraic:
+        snapshot["formula"] = parse_formula(config.formula).canonical
+        snapshot["normalization"] = Normalization.ZSCORE.value
+    return snapshot
 
 
 def hash_snapshot(snapshot: dict[str, Any]) -> str:
@@ -118,7 +132,7 @@ def make_predictive(
             }
         )
     snapshot = snapshot_config(ranking)
-    if not snapshot["components"]:
+    if not snapshot["components"] and "formula" not in snapshot:
         raise ValidationError({"__all__": "Add at least one stat before classifying."})
     model_name = (name or ranking.title).strip()[:120] or "Model"
     with transaction.atomic():

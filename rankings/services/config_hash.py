@@ -6,6 +6,7 @@ import logging
 from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
+from rankings.services.formula import FormulaError, parse_formula
 
 logger = logging.getLogger(__name__)
 
@@ -19,12 +20,24 @@ def _weight_text(weight: Decimal) -> str:
     return format(Decimal(weight).normalize(), "f")
 
 
+def canonical_formula(text: str) -> str:
+    """Return ``text`` in canonical form, or the trimmed text if it does not parse.
+
+    A formula that fails to parse cannot be saved through the builder; the
+    fallback only keeps the hash defined for a row edited by hand.
+    """
+    try:
+        return parse_formula(text).canonical
+    except FormulaError:
+        return text.strip()
+
+
 def compute_config_hash(config: RankingConfig) -> str:
     """Return a SHA-256 hex digest of ``config``'s options and components.
 
     Included: season (``current`` when blank), cohort and conference,
     normalization, missing-value policy, and each component's stat key,
-    weight and polarity; for a hand-ordered ranking also its week and the
+    weight and polarity; for a formula ranking its canonical formula; for a hand-ordered ranking also its week and the
     teams in order. Excluded: title, slug, owner, visibility, fork link
     and timestamps, which cannot change the result. Components are sorted by
     stat key, so their order does not matter.
@@ -45,6 +58,10 @@ def compute_config_hash(config: RankingConfig) -> str:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if config.is_algebraic:
+        # Only formula rankings carry this key, so every weighted ranking keeps
+        # its hash. The canonical form ignores spacing and short stat names.
+        payload["formula"] = canonical_formula(config.formula)
     if config.is_manual:
         # Only hand-ordered rankings carry these keys, so every formula ranking
         # keeps the hash it had before manual mode existed. Notes are left out:

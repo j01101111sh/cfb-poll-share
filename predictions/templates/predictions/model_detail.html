@@ -195,6 +195,10 @@
                     when the model was made.
                 </p>
             {% endif %}
+            {% if formula %}
+                <p class="text-sm text-ink-muted">Frozen formula (higher scores rank higher):</p>
+                <code class="break-words rounded-md border border-line bg-surface px-3 py-2 text-sm" data-formula>{{ formula }}</code>
+            {% endif %}
             <ul class="flex flex-col gap-1">
                 {% for component in components %}
                     <li>

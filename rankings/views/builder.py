@@ -92,6 +92,11 @@ class RankingBuilderView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Show a blank, template-filled or existing ranking."""
         config = self._config(slug, request)
+        if config.is_algebraic:
+            # A formula ranking has its own editor.
+            return HttpResponseRedirect(
+                reverse("rankings:edit_formula", args=[config.slug])
+            )
         if config.is_manual:
             # A ranking keeps the mode it was created in; send it to its own editor.
             return HttpResponseRedirect(
@@ -121,6 +126,11 @@ class RankingBuilderView(LoginRequiredMixin, View):
     def post(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Add or remove a stat, or save the ranking."""
         config = self._config(slug, request)
+        if config.is_algebraic:
+            # A formula ranking has its own editor.
+            return HttpResponseRedirect(
+                reverse("rankings:edit_formula", args=[config.slug])
+            )
         if config.is_manual:
             # A ranking keeps the mode it was created in; send it to its own editor.
             return HttpResponseRedirect(

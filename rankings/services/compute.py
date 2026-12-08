@@ -27,6 +27,8 @@ from rankings.models.ranking_config import (
     Normalization,
     RankingConfig,
 )
+from rankings.services.formula import parse_formula
+from rankings.services.formula_scoring import score_formula
 from rankings.services.scoring import (
     ScoringComponent,
     ScoringOptions,
@@ -186,8 +188,23 @@ def config_components(config: RankingConfig) -> list[ScoringComponent]:
     ]
 
 
+def score_formula_config(config: RankingConfig, season: int) -> ScoringResult:
+    """Score a formula ranking (``config.formula``) for ``season``, with no caching.
+
+    The formula is evaluated in Python over the same team-by-stat matrix the
+    weighted rankings use, so a formula costs the same queries as a weighted
+    ranking with the same stats (docs/formula-rankings.md). ``config`` may be
+    unsaved. Raises ``FormulaError`` if the formula does not parse.
+    """
+    formula = parse_formula(config.formula)
+    matrix = build_matrix(config, season, list(formula.variables))
+    return score_formula(matrix, formula, MissingPolicy(config.missing_policy))
+
+
 def score_config(config: RankingConfig, season: int) -> ScoringResult:
     """Score ``config`` against the warehouse for ``season``, with no caching."""
+    if config.is_algebraic:
+        return score_formula_config(config, season)
     return score_components(config, season, config_components(config))
 
 
@@ -196,7 +213,8 @@ def compute_ranking(
 ) -> ComputedRanking:
     """Return the scored ranking for ``config``, from cache when the data is unchanged.
 
-    Raises ``InvalidScoringInputError`` if the config has no components.
+    Raises ``InvalidScoringInputError`` if a weighted config has no components,
+    or ``FormulaError`` if a formula does not parse.
     ``use_cache=False`` skips both the read and the write.
     """
     season = resolve_season(config)

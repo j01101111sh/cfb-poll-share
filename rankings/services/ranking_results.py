@@ -18,9 +18,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, override
 
-from rankings.models import RankingComponent, RankingConfig
+from rankings.models import RankingConfig
 from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
 from rankings.services.compute import compute_ranking, resolve_season
+from rankings.services.formula import Formula, parse_formula
 from rankings.services.scoring import ScoringResult, TeamScore
 from stats.models import (
     Poll,
@@ -28,6 +29,7 @@ from stats.models import (
     PollType,
     RatingSystem,
     SeasonType,
+    StatDefinition,
     TeamSeason,
 )
 from stats.services.ratings import SYSTEM_ORDER, RatingSnapshot, release_at_week
@@ -161,6 +163,8 @@ class ResultRow:
     contributions: dict[str, float]
     imputed: tuple[str, ...]
     deltas: dict[str, PollDelta]
+    # Formula rankings only: the team's value for each stat the formula reads.
+    inputs: dict[str, float | None] = field(default_factory=dict)
     # A hand-ordered ranking has no score; its owner's note for the team rides here.
     note: str = ""
     # Computer ratings by system, only for systems with a snapshot at the chosen week.
@@ -225,6 +229,9 @@ class RankingResults:
     rating_columns: tuple[RatingColumn, ...] = ()
     # True for a human-adjusted ranking: the table shows computed rank and places moved.
     adjusted: bool = False
+    # Formula rankings: the canonical formula and the stats it reads, in order of use.
+    formula: str = ""
+    inputs: tuple[ComponentInfo, ...] = ()
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -381,7 +388,11 @@ def build_results(
     if config.is_manual:
         return _manual_results(config, requested_poll)
     season = resolve_season(config)
-    stored_components = list(config.components.select_related("stat"))
+    formula = parse_formula(config.formula) if config.is_algebraic else None
+    stored_components = (
+        [] if formula else list(config.components.select_related("stat"))
+    )
+    stats = _formula_stats(formula)
     every_week = poll_weeks(season)
     selected_poll = parse_poll(requested_poll)
     weeks = tuple(
@@ -398,7 +409,7 @@ def build_results(
         for poll_type in POLL_ORDER
         if not selected_poll or poll_type == selected_poll
     )
-    if not stored_components:
+    if not stored_components and formula is None:
         return RankingResults(
             season=season,
             components=(),
@@ -417,9 +428,13 @@ def build_results(
     result: ScoringResult | None
     latest = every_week[-1] if every_week else None
     if week is not None and latest is not None and week.key != latest.key:
-        result, as_of, stored_components = _as_of_result(
-            config, season, week, stored_components
+        labels = (
+            {key: stat.label for key, stat in stats.items()}
+            if formula
+            else {c.stat.key: c.stat.label for c in stored_components}
         )
+        result, as_of, available = _as_of_result(config, season, week, labels)
+        stored_components = [c for c in stored_components if c.stat.key in available]
     else:
         result = compute_ranking(config).result
     if result is None:
@@ -455,6 +470,12 @@ def build_results(
         )
         for c in stored_components
     )
+    inputs = tuple(
+        ComponentInfo(
+            key=key, label=stat.label, short_label=stat.short_label, weight_share=0.0
+        )
+        for key, stat in stats.items()
+    )
     max_contribution = max(
         (abs(v) for row in rows for v in row.contributions.values()), default=0.0
     )
@@ -478,34 +499,45 @@ def build_results(
         has_polls=bool(every_week),
         as_of=as_of,
         rating_columns=rating_columns,
+        formula=formula.canonical if formula else "",
+        inputs=inputs if not (as_of and as_of.unavailable and formula) else (),
+        basis=(
+            "Ranked by a formula: the higher the value, the better."
+            if formula
+            else "Ranked on season-to-date stats."
+        ),
     )
+
+
+def _formula_stats(formula: Formula | None) -> dict[str, StatDefinition]:
+    """Return the stat definitions a formula reads, by key, in order of use."""
+    if formula is None:
+        return {}
+    found = {s.key: s for s in StatDefinition.objects.filter(key__in=formula.variables)}
+    return {key: found[key] for key in formula.variables if key in found}
 
 
 def _as_of_result(
-    config: RankingConfig,
-    season: int,
-    week: PollWeek,
-    stored_components: list[RankingComponent],
-) -> tuple[ScoringResult | None, AsOfNote, list[RankingComponent]]:
-    """Score ``config`` as of ``week``; return the result, a note and the stats used.
+    config: RankingConfig, season: int, week: PollWeek, labels: dict[str, str]
+) -> tuple[ScoringResult | None, AsOfNote, set[str]]:
+    """Score ``config`` as of ``week``; return the result, a note and the stat keys used.
 
-    Stats with no game-level source are named in the note and dropped from the
-    returned components. A week with no dated game has no cutoff, so nothing is
-    ranked rather than falling back to season stats.
+    ``labels`` names every stat the ranking reads. Stats with no game-level
+    source are named in the note and left out of the keys returned. A week with
+    no dated game has no cutoff, so nothing is ranked rather than falling back
+    to season stats.
     """
     cutoff = cutoff_for_week(season, week.season_type, week.week)
     if cutoff is None:
-        return None, AsOfNote(week.label, None, (), 0), []
+        return None, AsOfNote(week.label, None, (), 0), set()
     computed = compute_ranking_as_of(config, cutoff)
-    labels = {c.stat.key: c.stat.label for c in stored_components}
     note = AsOfNote(
         week_label=week.label,
         cutoff=cutoff,
-        unavailable=tuple(labels[key] for key in computed.unavailable),
+        unavailable=tuple(labels.get(key, key) for key in computed.unavailable),
         games_counted=computed.games_counted,
     )
-    used = [c for c in stored_components if c.stat.key in computed.available]
-    return computed.result, note, used
+    return computed.result, note, set(computed.available)
 
 
 def _row(
@@ -528,6 +560,7 @@ def _row(
             poll_type: _delta(score.rank, ranks.get(poll_type), team_season.pk)
             for poll_type in POLL_ORDER
         },
+        inputs=dict(score.inputs),
         ratings=_rating_cells(score.rank, team_season.pk, snapshots),
     )
 
