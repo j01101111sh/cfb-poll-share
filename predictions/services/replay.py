@@ -422,7 +422,8 @@ def run_replay(season: int) -> ReplayReport:
         .values_list("start_date", flat=True)
         .first()
     )
-    assert first_kickoff is not None  # _check_start saw a dated game
+    if first_kickoff is None:  # pragma: no cover - _check_start saw a dated game
+        raise ReplayError(f"No dated games for season {season}")
     owner = _replay_user()
     sweeps = picks = no_picks = missed = graded = 0
     pick_prints: dict[int, str] = {}

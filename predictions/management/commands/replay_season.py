@@ -51,7 +51,8 @@ def _replay_once(season: int, *, keep: bool) -> ReplayReport:
                 raise _Discard
     except _Discard:
         pass
-    assert report is not None  # run_replay either returned or raised
+    if report is None:  # pragma: no cover - run_replay either returned or raised
+        raise ReplayError("The replay produced no report")
     return report
 
 
