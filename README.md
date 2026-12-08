@@ -1,6 +1,6 @@
 # CFBD Ranker
 
-> **Status: M0 Foundation, M1 Data, M2 Leaderboards and M3 Rankings are done; M4 Predictions is next.** The project scaffolding, CI, Docker image, configuration, security settings, accounts with invites, the CFBD data sync, leaderboards and the ranking builder are built. The predictive models described below are not built yet. Work is tracked as GitHub issues (epics E1–E13), and the target is a v1.0 release before Week 0 of the 2027 season.
+> **Status: M0 to M3 are done, and M4 Predictions and M5 Analytics & ops are mostly built.** Everything described under "Features" works on main today, apart from the items listed under "Not built yet". Work is tracked as GitHub issues (epics E1–E14), and the target is a v1.0 release before Week 0 of the 2027 season.
 
 CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
 
@@ -14,7 +14,7 @@ All data comes from the [CollegeFootballData (CFBD) API](https://collegefootball
 
 ## Screenshots
 
-These show the pages that exist today, filled with made-up demo data (no real CFBD data). Each also works at 360 px wide; see the phone screenshots in the [docs](docs/images/README.md).
+These show some of the pages that exist today, filled with made-up demo data (no real CFBD data). Each also works at 360 px wide; see the phone screenshots in the [docs](docs/images/README.md).
 
 | Team leaderboard | Player leaderboard |
 | --- | --- |
@@ -24,7 +24,7 @@ These show the pages that exist today, filled with made-up demo data (no real CF
 | **Rankings gallery** | **Operations dashboard** |
 | ![Rankings gallery](docs/images/ranking-gallery-desktop.png) | ![Operations dashboard](docs/images/ops-dashboard-desktop.png) |
 
-## Planned features
+## Features
 
 ### Stat leaderboards
 - Team and player leaderboards you can sort and page through, grouped into offense, defense, special teams, efficiency and scoring
@@ -33,7 +33,7 @@ These show the pages that exist today, filled with made-up demo data (no real CF
 - Every filter and sort is stored in the URL, so you can share any view as a link
 - Built for phones: the rank and name columns stay fixed while the rest scrolls, secondary columns fold into an expandable drawer, and every control is at least 44×44 px
 
-### Custom weighted ranking builder
+### Custom ranking builder
 - Choose any mix of stats, give each a weight, and rank teams across FBS, FBS plus FCS, or a single conference
 - Stats on different scales are made comparable with Z-scores or percentile ranks. Lower-is-better stats are inverted automatically before weighting.
 - Starter templates such as *Balanced efficiency*, *Offense first* and *Defense first*
@@ -42,8 +42,13 @@ These show the pages that exist today, filled with made-up demo data (no real CF
 - A results page that breaks down each team's score by stat and shows how far it sits above or below the AP, Coaches and CFP polls
 - Visibility settings: *public* (listed for everyone on the instance) or *link only* (unlisted, opened only by permalink)
 - Permanent share links, plus a gallery of public rankings that others can copy and build on
+- Hand-ordered rankings you drag into order yourself, and as-of-week rankings that use only the games played up to that week
+- Only a ranking's owner can edit it or classify it as predictive
 
 ### Predictive models and forward tracking
+
+These are built: models, locking, grading, baselines, the model page, the graded game log, upcoming picks and the model leaderboard.
+
 - Turn any ranking into a predictive model with a home-field advantage in points. The advantage is dropped for neutral-site games.
 - Each model predicts a winner, a margin and a win probability for every game
 - **No hindsight:** a scheduled job locks every pick before kickoff, along with the betting line and poll ranks known at that moment. A pick can never be created or changed after kickoff.
@@ -58,15 +63,16 @@ These show the pages that exist today, filled with made-up demo data (no real CF
   - record when disagreeing with Vegas
   - optional calibration scores (Brier score, log loss, margin error)
 - **Baselines:** every model is measured against the Vegas favorite and against picking the higher-ranked AP or CFP team, using only the games both picked, so the comparison is fair
-- **Model scorecard:** summary numbers next to each baseline, a chart of cumulative accuracy by week, upcoming locked picks, and a log of every graded game
+- **Model page:** summary numbers next to each baseline, the upcoming locked picks, and a log of every graded game. A chart of cumulative accuracy by week is not built yet.
 - **Model leaderboard:** grouped by owner, with a minimum number of graded games to qualify. The minimum is lower on small friends-only instances and higher on public ones.
-- Optional backtests on past seasons, kept separate from forward results and never counted on the leaderboard
+- Optional backtests on past seasons (`manage.py backtest_model`), kept separate from forward results and never counted on the leaderboard
+- A season replay harness that locks and grades a past season to check the whole pipeline
 
 ### Profiles, matchups and exports
 - Team and player profile pages with percentile bars, game logs, home/away and conference splits, and weekly trend charts
-- A side-by-side comparison of any two teams, with an optional projection from one of your models
+- A side-by-side comparison of any two teams at `/matchup/`, with an optional projection from one of your models
 - CSV and JSON exports of leaderboards, rankings and game logs, streamed so large exports don't load into memory
-- Search for teams and players
+- Search for teams and players, and a home page that shows what's current
 
 ### Accounts and sharing
 - Three registration modes: invite only (the default), open, or disabled
@@ -83,12 +89,19 @@ These show the pages that exist today, filled with made-up demo data (no real CF
   - in-season updates run weekly, scheduled to use under 60% of the monthly limit
   - pulling past seasons is optional and shows how many API calls it will cost before it runs
   - an admin dashboard tracks the API calls you have left
-- **Admin dashboard:** API usage, sync history, background worker health and data-quality warnings
+- **Operations dashboard** at `/ops/` (staff only): API usage, sync history, background worker health, data-quality warnings, a manual sync and backfill wizard, and the pick lock sweep
 - Optional daily database backups, and error reporting only if you turn it on
+- A [Codespaces and dev container guide](docs/codespaces.md), plus `cfbseed` to fill a dev database from recorded CFBD data without using API calls
 
-## Planned setup
+### Not built yet
+- The model scorecard chart and a leaderboard ranked against matched baselines (E10)
+- Excel and Reddit-post export of rankings (E11-08)
+- The self-hosting guide, user guide, configuration reference, end-to-end tests and accessibility pass (E13)
+- Ideas for later, such as other ranking systems, consensus rankings and conference strength, are collected under E14 (#354)
 
-Once v1.0 is released, setup will look roughly like this:
+## Setup
+
+The published image is not tagged as v1.0 yet, so treat this as the intended setup. It is roughly:
 
 ```bash
 # Get compose.yaml from the release, then:
@@ -103,7 +116,7 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 
 | Area | Choice |
 | --- | --- |
-| Backend | Python 3.14, Django 6.0 (template partials, built-in CSP, Tasks framework) |
+| Backend | Python 3.14, Django 6.1 (template partials, built-in CSP, Tasks framework) |
 | Data | PostgreSQL, Redis |
 | Frontend | TypeScript 7.0 and Tailwind CSS, compiled into the image at build time |
 | Tooling | uv, ruff, ty (strict), pytest-django, Playwright for end-to-end tests |
@@ -117,17 +130,17 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 | M1 Data | CFBD sync, API usage tracking, accounts and invites | Done |
 | M2 Leaderboards | Team and player leaderboards, including on mobile | Done |
 | M3 Rankings | Ranking builder, poll comparisons, sharing | Done |
-| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | Not started |
-| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Not started |
+| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | In progress (scorecard chart and matched-baseline ranking left) |
+| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Mostly done (Excel and Reddit export left) |
 | M6 v1.0 | Docs, end-to-end and accessibility testing, release | Not started |
 
-Epic status: E1 (tooling), E2 (Docker), E3 (security), E4 (accounts and invites), E5 (CFBD ingestion), E6 (leaderboards) and E7 (rankings) are closed. E8 to E13 are open, though some E12 (admin and operations) issues are already done.
+Epic status: E1 to E9 and E12 are closed. E10 (scorecards), E11 (profiles and exports) and E13 (docs, QA and release) are open with a few issues each, and E14 is the backlog and never closes.
 
 The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PLAN.md). Acceptance criteria live in each issue.
 
 ## Contributing
 
-Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md). The TypeScript and Tailwind build is described in [`docs/frontend.md`](docs/frontend.md), and the CI jobs and required checks in [`docs/ci.md`](docs/ci.md). Choosing `APP_BASE_URL` for a LAN, Tailscale or a reverse proxy is covered in [`docs/base-url.md`](docs/base-url.md), and the security settings, expected `check --deploy` messages and dependency audit in [`docs/security.md`](docs/security.md). The settings the host can change in the admin are in [`docs/runtime-settings.md`](docs/runtime-settings.md). How CFBD data reaches the warehouse, and which parts exist yet, is in [`docs/ingestion.md`](docs/ingestion.md). Migration policy and the dev database reset are in [`docs/migrations.md`](docs/migrations.md). Setting up a GitHub Codespace for testing is in [`docs/codespaces.md`](docs/codespaces.md).
+Each change addresses one issue in one PR, and must meet the [Definition of Done](docs/definition-of-done.md): tests, strict type checks, docstrings and no network calls in tests. Design decisions are recorded in [`docs/adr/`](docs/adr/). Contributor notes for AI-assisted work are in [`CLAUDE.md`](CLAUDE.md). The TypeScript and Tailwind build is described in [`docs/frontend.md`](docs/frontend.md), and the CI jobs and required checks in [`docs/ci.md`](docs/ci.md). Choosing `APP_BASE_URL` for a LAN, Tailscale or a reverse proxy is covered in [`docs/base-url.md`](docs/base-url.md), and the security settings, expected `check --deploy` messages and dependency audit in [`docs/security.md`](docs/security.md). The settings the host can change in the admin are in [`docs/runtime-settings.md`](docs/runtime-settings.md). How CFBD data reaches the warehouse, and which parts exist yet, is in [`docs/ingestion.md`](docs/ingestion.md). Migration policy and the dev database reset are in [`docs/migrations.md`](docs/migrations.md). Setting up a GitHub Codespace for testing is in [`docs/codespaces.md`](docs/codespaces.md), and seeding a dev database is in [`docs/dev-seed.md`](docs/dev-seed.md). Every feature has its own page in [`docs/`](docs/).
 
 ## Acknowledgements
 
