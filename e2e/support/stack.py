@@ -1,6 +1,7 @@
 """Run commands in the stack under test and read what only the server knows."""
 
 import logging
+import os
 import subprocess  # nosec B404  # runs the stack's own commands, never user input
 
 from e2e.support.config import CONFIG
@@ -40,8 +41,19 @@ def run_in_stack(*command: str, timeout: int = 300) -> str:
 
 def manage(*args: str, timeout: int = 300) -> str:
     """Run ``manage.py`` with the development settings and return its output."""
+    # The replay harness freezes the clock with time-machine, a development
+    # dependency the image does not ship. The CI script installs it somewhere
+    # outside the virtualenv and names that folder here.
+    extra_path = os.environ.get("E2E_EXTRA_PYTHONPATH")
+    path_env = [f"PYTHONPATH={extra_path}"] if extra_path is not None else []
     return run_in_stack(
-        "env", DEV_SETTINGS, "python", "manage.py", *args, timeout=timeout
+        "env",
+        DEV_SETTINGS,
+        *path_env,
+        "python",
+        "manage.py",
+        *args,
+        timeout=timeout,
     )
 
 

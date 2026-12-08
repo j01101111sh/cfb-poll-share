@@ -50,5 +50,14 @@ export E2E_EXEC="${compose[*]} exec -T web"
 export E2E_BASE_URL=http://localhost:8000
 export E2E_DATA_DIR=/data
 
+# The replay harness needs time-machine, which is a dev dependency and so not in
+# the image. Install the locked version beside the app, outside its virtualenv,
+# for this throwaway container only.
+time_machine=$(awk '/^name = "time-machine"/ {getline; gsub(/[^0-9.]/, "", $3); print $3; exit}' uv.lock)
+"${compose[@]}" exec -T --user root web \
+  /usr/local/bin/python -m pip install --quiet --no-cache-dir \
+  --target /tmp/dev-deps "time-machine==$time_machine"
+export E2E_EXTRA_PYTHONPATH=/tmp/dev-deps
+
 mkdir -p "$log_dir"
 uv run pytest -c e2e/pytest.ini e2e --output "$log_dir/results" "${@:2}"

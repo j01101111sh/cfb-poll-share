@@ -51,8 +51,10 @@ check that a graded model shows its accuracy.
 
 `.github/scripts/e2e-test-image.sh <image>` starts `compose.yaml` with
 `.github/e2e/compose.override.yaml` (the image under test, no
-`ADMIN_USERNAME`), waits for `/readyz` and runs pytest from the host. Failure
-screenshots and every service's log go to `e2e-logs/`, which the job uploads.
+`ADMIN_USERNAME`), waits for `/readyz` and runs pytest from the host. The replay
+harness needs `time-machine`, a development dependency the image does not ship,
+so the script installs the locked version into `/tmp/dev-deps` in the running
+container (`E2E_EXTRA_PYTHONPATH`). Failure screenshots and every service's log go to `e2e-logs/`, which the job uploads.
 
 ## Running it on your machine
 
