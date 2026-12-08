@@ -12,11 +12,12 @@ from rankings.services.ranking_results import (
 )
 from rankings.tests.factories import RankingConfigFactory
 from rankings.tests.support_results import SEASON, build_ranking
-from stats.models import PollType, SeasonType
+from stats.models import PollType, RatingSystem, SeasonType
 from stats.tests.factories import (
     PollEntryFactory,
     PollFactory,
     SeasonFactory,
+    TeamRatingFactory,
     TeamSeasonFactory,
     TeamSeasonStatFactory,
 )
@@ -153,3 +154,53 @@ def test_blank_season_means_current(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr("rankings.services.compute.current_season", lambda: 2044)
     assert resolve_season(RankingConfigFactory.build(season=None)) == 2044
     assert resolve_season(RankingConfigFactory.build(season_id=2030)) == 2030
+
+
+def test_ratings_show_value_rank_and_delta_beside_the_ranking() -> None:
+    """A rating is ranked by value and compared with the ranking's own rank."""
+    fixture = build_ranking()
+    teams = fixture.teams
+    _poll(PollType.AP, 5, {})
+    # FPI rates Charlie best and leaves Bravo unrated; Alpha is second.
+    for team, value in ((teams["Charlie"], 30.0), (teams["Alpha"], 12.5)):
+        TeamRatingFactory.create(
+            season_id=SEASON,
+            team_season=team,
+            system=RatingSystem.FPI,
+            week=5,
+            value=value,
+        )
+    results = build_results(fixture.config)
+    assert [(c.system, c.name, c.week_label) for c in results.rating_columns] == [
+        ("fpi", "FPI", "Week 5")
+    ]
+    rows = {row.team: row for row in results.rows}
+    alpha = rows["Alpha"].ratings["fpi"]
+    assert (alpha.rank, alpha.value) == (2, 12.5)
+    assert alpha.delta == PollDelta("up", 2, 1, "FPI")
+    assert alpha.delta.description == "1 places above FPI's #2"
+    assert rows["Charlie"].ratings["fpi"].delta.text == "▼2"
+    assert rows["Bravo"].ratings["fpi"].delta.text == "NR"
+    assert rows["Bravo"].ratings["fpi"].value is None
+
+
+def test_ratings_use_the_snapshot_known_by_the_chosen_poll_week() -> None:
+    """A later snapshot never shows beside an earlier poll week."""
+    fixture = build_ranking()
+    _poll(PollType.AP, 2, {})
+    _poll(PollType.AP, 6, {})
+    team = fixture.teams["Alpha"]
+    TeamRatingFactory.create(season_id=SEASON, team_season=team, week=4, value=1.0)
+    early = build_results(fixture.config, "regular-2")
+    assert early.rating_columns == ()
+    later = build_results(fixture.config, "regular-6")
+    assert [c.week_label for c in later.rating_columns] == ["Week 4"]
+
+
+def test_no_ratings_means_no_rating_columns() -> None:
+    """A season with polls but no stored ratings shows nothing extra."""
+    fixture = build_ranking()
+    _poll(PollType.AP, 5, {})
+    results = build_results(fixture.config)
+    assert results.rating_columns == ()
+    assert all(row.ratings == {} for row in results.rows)

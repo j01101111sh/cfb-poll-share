@@ -8,6 +8,7 @@ from rankings.services.ranking_results import (
     ComponentInfo,
     PollDelta,
     RankingResults,
+    RatingCell,
 )
 
 # Width of the bar drawing in SVG user units; bars grow out from the middle.
@@ -60,6 +61,13 @@ def delta_badge(delta: PollDelta) -> SafeString:
     )
 
 
+def _rating_text(cell: RatingCell) -> str:
+    """Return a rating as ``#5 · 18.4`` (rank by value, then the value)."""
+    if cell.value is None or cell.rank is None:
+        return "—"
+    return f"#{cell.rank} · {cell.value:.1f}"
+
+
 def _component_column(info: ComponentInfo) -> Column:
     """Return the drawer column that shows one component's contribution."""
     return Column(label=f"{info.label} ({info.weight_share:.0%})", secondary=True)
@@ -74,8 +82,13 @@ def build_results_table(results: RankingResults) -> Table:
         Column(label="Team", frozen=True),
         *((Column(label="Score", numeric=True),) if scored or not results.rows else ()),
         *(Column(label=f"{c.name} Δ", numeric=True) for c in results.poll_columns),
+        *(Column(label=f"{c.name} Δ", numeric=True) for c in results.rating_columns),
         Column(label="Conference", secondary=True),
         *((Column(label="Note", secondary=True),) if noted else ()),
+        *(
+            Column(label=f"{c.name} rating", numeric=True, secondary=True)
+            for c in results.rating_columns
+        ),
         *(_component_column(info) for info in results.components),
     )
     rows = [
@@ -84,8 +97,10 @@ def build_results_table(results: RankingResults) -> Table:
             row.team,
             *((f"{row.composite:+.2f}",) if scored or not results.rows else ()),
             *(delta_badge(row.deltas[c.poll_type]) for c in results.poll_columns),
+            *(delta_badge(row.ratings[c.system].delta) for c in results.rating_columns),
             row.conference or "—",
             *((row.note or "—",) if noted else ()),
+            *(_rating_text(row.ratings[c.system]) for c in results.rating_columns),
             *(
                 contribution_bar(
                     row.contributions[info.key], info.label, results.max_contribution

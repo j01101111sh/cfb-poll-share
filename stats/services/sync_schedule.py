@@ -27,6 +27,7 @@ from stats.services.sync_registry import (
     GAMES,
     LINES,
     POLLS,
+    RATINGS,
     SyncRegistry,
     registry,
 )
@@ -56,6 +57,7 @@ MAX_FAILED_ATTEMPTS = 3
 FINISHED_WEEK_RESOURCES = (
     GAMES,
     POLLS,
+    RATINGS,
     TEAM_SEASON_STATS,
     PLAYER_SEASON_STATS,
     GAME_STATS,
@@ -68,6 +70,7 @@ POSTSEASON_RESOURCES = (
     GAMES,
     POLLS,
     LINES,
+    RATINGS,
     TEAM_SEASON_STATS,
     PLAYER_SEASON_STATS,
     GAME_STATS,

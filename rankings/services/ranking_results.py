@@ -14,7 +14,7 @@ Page requests never call CFBD: everything here reads the local warehouse.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal
 
@@ -22,7 +22,15 @@ from rankings.models import RankingComponent, RankingConfig
 from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
 from rankings.services.compute import compute_ranking, resolve_season
 from rankings.services.scoring import ScoringResult, TeamScore
-from stats.models import Poll, PollEntry, PollType, SeasonType, TeamSeason
+from stats.models import (
+    Poll,
+    PollEntry,
+    PollType,
+    RatingSystem,
+    SeasonType,
+    TeamSeason,
+)
+from stats.services.ratings import SYSTEM_ORDER, RatingSnapshot, release_at_week
 
 logger = logging.getLogger(__name__)
 
@@ -66,6 +74,8 @@ class PollDelta:
     kind: DeltaKind
     poll_rank: int | None = None
     amount: int = 0
+    # What the team is compared with, for the spoken description.
+    subject: str = "the poll"
 
     @property
     def text(self) -> str:
@@ -87,13 +97,13 @@ class PollDelta:
         """Return the delta in words, for screen readers."""
         match self.kind:
             case "up":
-                return f"{self.amount} places above the poll's #{self.poll_rank}"
+                return f"{self.amount} places above {self.subject}'s #{self.poll_rank}"
             case "down":
-                return f"{-self.amount} places below the poll's #{self.poll_rank}"
+                return f"{-self.amount} places below {self.subject}'s #{self.poll_rank}"
             case "same":
-                return f"same place as the poll's #{self.poll_rank}"
+                return f"same place as {self.subject}'s #{self.poll_rank}"
             case "not_ranked":
-                return "not ranked in the poll"
+                return f"not ranked in {self.subject}"
             case _:
                 return "no poll released this week"
 
@@ -106,6 +116,32 @@ class ComponentInfo:
     label: str
     short_label: str
     weight_share: float
+
+
+@dataclass(frozen=True, slots=True)
+class RatingCell:
+    """A team's place in one computer rating, beside the ranking's own place.
+
+    ``delta`` compares the rating's rank (by value) with the ranking's rank.
+    ``value`` and ``rank`` are None when the system did not rate the team.
+    """
+
+    delta: PollDelta
+    value: float | None = None
+    rank: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class RatingColumn:
+    """A computer rating the table compares against, and the snapshot it uses.
+
+    ``week_label`` names the week the snapshot is labelled with, which can be
+    earlier than the poll week chosen when no newer snapshot was stored.
+    """
+
+    system: str
+    name: str
+    week_label: str
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,6 +158,8 @@ class ResultRow:
     deltas: dict[str, PollDelta]
     # A hand-ordered ranking has no score; its owner's note for the team rides here.
     note: str = ""
+    # Computer ratings by system, only for systems with a snapshot at the chosen week.
+    ratings: dict[str, RatingCell] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,6 +211,8 @@ class RankingResults:
     as_of: AsOfNote | None = None
     # One sentence on what the order is based on, shown above the table.
     basis: str = "Ranked on season-to-date stats."
+    # Computer ratings (SP+, FPI, ...) stored for the chosen week.
+    rating_columns: tuple[RatingColumn, ...] = ()
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -266,6 +306,54 @@ def _delta(
     return PollDelta(kind=kind, poll_rank=poll_rank, amount=amount)
 
 
+def _rating_snapshots(
+    season: int, week: PollWeek | None
+) -> tuple[tuple[RatingColumn, ...], dict[str, RatingSnapshot]]:
+    """Return the rating columns and snapshots in force at the chosen week.
+
+    A system with no snapshot labelled at or before the week is left out, so a
+    season with no ratings stored shows nothing extra.
+    """
+    if week is None:
+        return (), {}
+    columns: list[RatingColumn] = []
+    snapshots: dict[str, RatingSnapshot] = {}
+    for system in SYSTEM_ORDER:
+        snapshot = release_at_week(season, system, week.season_type, week.week)
+        if snapshot is None or not snapshot.entries:
+            continue
+        prefix = (
+            "Postseason" if snapshot.season_type == SeasonType.POSTSEASON else "Week"
+        )
+        columns.append(
+            RatingColumn(
+                system=system,
+                name=str(RatingSystem(system).label),
+                week_label=f"{prefix} {snapshot.week}",
+            )
+        )
+        snapshots[system] = snapshot
+    return tuple(columns), snapshots
+
+
+def _rating_cells(
+    own_rank: int, team_season_id: int, snapshots: dict[str, RatingSnapshot]
+) -> dict[str, RatingCell]:
+    """Compare one team's rank with each rating snapshot."""
+    cells: dict[str, RatingCell] = {}
+    for system, snapshot in snapshots.items():
+        subject = str(RatingSystem(system).label)
+        entry = snapshot.entries.get(team_season_id)
+        ranks = {team: e.rank for team, e in snapshot.entries.items()}
+        delta = _delta(own_rank, ranks, team_season_id)
+        cells[system] = RatingCell(
+            delta=PollDelta(delta.kind, delta.poll_rank, delta.amount, subject),
+            value=entry.value if entry else None,
+            rank=entry.rank if entry else None,
+        )
+    return cells
+
+
 def build_results(
     config: RankingConfig, requested_week: str = "", requested_poll: str = ""
 ) -> RankingResults:
@@ -344,7 +432,8 @@ def build_results(
             season_id=season, team_id__in=[score.team_id for score in result.scores]
         ).select_related("team", "conference")
     }
-    rows = tuple(_row(score, team_seasons, ranks) for score in result.scores)
+    rating_columns, snapshots = _rating_snapshots(season, week)
+    rows = tuple(_row(score, team_seasons, ranks, snapshots) for score in result.scores)
     infos = tuple(
         ComponentInfo(
             key=c.stat.key,
@@ -376,6 +465,7 @@ def build_results(
         selected_poll=selected_poll,
         has_polls=bool(every_week),
         as_of=as_of,
+        rating_columns=rating_columns,
     )
 
 
@@ -410,6 +500,7 @@ def _row(
     score: TeamScore,
     team_seasons: dict[int, TeamSeason],
     ranks: dict[str, dict[int, int]],
+    snapshots: dict[str, RatingSnapshot],
 ) -> ResultRow:
     """Build one result row from a team's score."""
     team_season = team_seasons[score.team_id]
@@ -425,6 +516,7 @@ def _row(
             poll_type: _delta(score.rank, ranks.get(poll_type), team_season.pk)
             for poll_type in POLL_ORDER
         },
+        ratings=_rating_cells(score.rank, team_season.pk, snapshots),
     )
 
 
@@ -467,6 +559,7 @@ def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResult
         for poll_type in POLL_ORDER
         if not selected_poll or poll_type == selected_poll
     )
+    rating_columns, snapshots = _rating_snapshots(season, week)
     entries = list(config.manual_entries.select_related("team"))
     team_seasons = {
         ts.team_id: ts
@@ -492,6 +585,9 @@ def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResult
                 for poll_type in POLL_ORDER
             },
             note=entry.note,
+            ratings=_rating_cells(
+                entry.position, team_seasons[entry.team_id].pk, snapshots
+            ),
         )
         for entry in entries
         if entry.team_id in team_seasons
@@ -513,4 +609,5 @@ def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResult
             f"Hand-ordered by its owner for {week.label}: {count} "
             f"team{'s' if count != 1 else ''}, no stats involved."
         ),
+        rating_columns=rating_columns,
     )

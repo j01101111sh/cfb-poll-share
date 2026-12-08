@@ -36,12 +36,14 @@ flowchart TD
         PSS["player_season_stats"]:::built
         GS["game_stats"]:::built
         POLLS["polls"]:::built
+        RATINGS["ratings"]:::built
         LINES["lines"]:::built
         TEAMS --> GAMES
         TEAMS --> PLAYERS
         TEAMS --> TSS
         PLAYERS --> PSS
         GAMES --> POLLS
+        GAMES --> RATINGS
         GAMES --> LINES
         GAMES --> GS
         PLAYERS --> GS
@@ -69,6 +71,7 @@ flowchart TD
         FACTS["Fact tables<br/>TeamSeasonStat, PlayerSeasonStat,<br/>TeamGameStat, PlayerGameStat"]:::built
         SD["StatDefinition<br/>seeded at start"]:::built
         PO["Poll and PollEntry<br/>first_seen_at, available_from"]:::built
+        TR["TeamRating<br/>write-once weekly snapshots"]:::built
         BL["BettingLine<br/>append-only"]:::built
         DIFF --> REF
         DIFF --> FACTS
@@ -107,6 +110,7 @@ flowchart TD
 | Game-level team and player stats | Built | E5-08, [`game-stats.md`](game-stats.md) |
 | Player season stats | Built | E5-09, [`player-season-stats.md`](player-season-stats.md) |
 | Polls with `first_seen_at` and `available_from` | Built | E5-10, [`poll-sync.md`](poll-sync.md) |
+| Computer ratings (SP+, FPI, SRS, Elo) for comparison | Built | E14-13, [`ratings-sync.md`](ratings-sync.md) |
 | Append-only betting lines and spread sign check | Built | E5-11, [`betting-lines.md`](betting-lines.md) |
 | First sync and current season | Built | E5-13, [`first-sync.md`](first-sync.md) |
 | Weekly and game-day status syncs | Built | E5-14, [`weekly-sync.md`](weekly-sync.md) |

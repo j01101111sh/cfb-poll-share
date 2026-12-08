@@ -39,7 +39,7 @@ These show some of the pages that exist today, filled with made-up demo data (no
 - Starter templates such as *Balanced efficiency*, *Offense first* and *Defense first*
 - Warnings when a ranking counts the same thing twice: duplicate stats, stats from the same family, highly correlated pairs, stats that cancel each other out, or stats missing for many teams
 - A live top-25 preview while you adjust weights
-- A results page that breaks down each team's score by stat and shows how far it sits above or below the AP, Coaches and CFP polls
+- A results page that breaks down each team's score by stat and shows how far it sits above or below the AP, Coaches and CFP polls, and beside SP+, FPI, SRS and Elo when ratings are synced
 - Visibility settings: *public* (listed for everyone on the instance) or *link only* (unlisted, opened only by permalink)
 - Permanent share links, plus a gallery of public rankings that others can copy and build on
 - Hand-ordered rankings you drag into order yourself, and as-of-week rankings that use only the games played up to that week

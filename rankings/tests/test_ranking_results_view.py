@@ -20,7 +20,7 @@ from rankings.tests.support_results import (
     week_start,
 )
 from stats.models import PollEntry, PollType
-from stats.tests.factories import PollEntryFactory, PollFactory
+from stats.tests.factories import PollEntryFactory, PollFactory, TeamRatingFactory
 
 pytestmark = [
     pytest.mark.django_db,
@@ -190,3 +190,37 @@ def test_as_of_page_names_unavailable_stats_and_empty_weeks(client: Client) -> N
     assert "Points" in page
     assert "Allowed" in page
     assert "No games with box scores were played before this week" in page
+
+
+def test_ratings_appear_in_the_table_and_the_page_says_they_are_comparison_only(
+    client: Client,
+) -> None:
+    """A stored rating adds a delta column and a rank-and-value cell."""
+    fixture = build_ranking(visibility=Visibility.INSTANCE_PUBLIC)
+    PollFactory.create(season_id=SEASON, poll_type=PollType.AP, week=3)
+    TeamRatingFactory.create(
+        season_id=SEASON, team_season=fixture.teams["Alpha"], week=3, value=18.4
+    )
+    _login(client, fixture.config.owner)  # ty: ignore[invalid-argument-type]  # factory owner is set
+    html = squash(client.get(_url(fixture.config)).content.decode())
+    assert "SP+ Δ" in html
+    assert "SP+ rating" in html
+    assert "#1 · 18.4" in html
+    assert "never change this ranking" in html
+    assert 'style="' not in html
+
+
+def test_ratings_are_not_in_the_csv_export(client: Client) -> None:
+    """Ratings are CFBD data: they are shown on the page but never exported."""
+    fixture = build_ranking(visibility=Visibility.INSTANCE_PUBLIC)
+    PollFactory.create(season_id=SEASON, poll_type=PollType.AP, week=3)
+    TeamRatingFactory.create(
+        season_id=SEASON, team_season=fixture.teams["Alpha"], week=3, value=18.4
+    )
+    _login(client, fixture.config.owner)  # ty: ignore[invalid-argument-type]  # factory owner is set
+    url = reverse("rankings:export", kwargs={"slug": fixture.config.slug})
+    response = client.get(url)
+    body = b"".join(response.streaming_content).decode()  # ty: ignore[missing-attribute]  # streaming response
+    assert response.status_code == 200
+    assert "18.4" not in body
+    assert "sp" not in body.splitlines()[0].lower().split(",")
