@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("predictions", "0004_missed_lock"),
+        ("predictions", "0005_graded_score"),
     ]
 
     operations = [

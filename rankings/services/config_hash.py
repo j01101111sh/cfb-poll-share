@@ -24,7 +24,8 @@ def compute_config_hash(config: RankingConfig) -> str:
 
     Included: season (``current`` when blank), cohort and conference,
     normalization, missing-value policy, and each component's stat key,
-    weight and polarity. Excluded: title, slug, owner, visibility, fork link
+    weight and polarity; for a hand-ordered ranking also its week and the
+    teams in order. Excluded: title, slug, owner, visibility, fork link
     and timestamps, which cannot change the result. Components are sorted by
     stat key, so their order does not matter.
     """
@@ -35,7 +36,7 @@ def compute_config_hash(config: RankingConfig) -> str:
             [row.stat.key, _weight_text(row.weight), row.stat.higher_is_better]
             for row in rows
         )
-    payload = {
+    payload: dict[str, object] = {
         "v": HASH_VERSION,
         "season": config.season_id if config.season_id is not None else "current",
         "cohort": config.cohort,
@@ -44,6 +45,17 @@ def compute_config_hash(config: RankingConfig) -> str:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if config.is_manual:
+        # Only hand-ordered rankings carry these keys, so every formula ranking
+        # keeps the hash it had before manual mode existed. Notes are left out:
+        # they cannot change the order.
+        payload["mode"] = config.mode
+        payload["week"] = config.week_key
+        payload["order"] = (
+            []
+            if config._state.adding
+            else list(config.manual_entries.values_list("team_id", flat=True))
+        )
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
 
