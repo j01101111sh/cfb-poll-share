@@ -171,13 +171,17 @@ def test_signed_in_member_is_sent_to_their_profile(client: Client) -> None:
 
 
 def test_token_stays_out_of_referer_and_caches(client: Client) -> None:
-    """Every response carries ``no-referrer`` and ``no-store``."""
+    """Every response sends only the origin as referrer, and is ``no-store``.
+
+    Not ``no-referrer``: browsers then send ``Origin: null`` on the form POST and
+    CSRF rejects it, so nobody could sign up from an invite link.
+    """
     token, _ = issue()
     for response in (
         client.get(url_for(token)),
         client.get(url_for(secrets.token_urlsafe(8))),
     ):
-        assert response["Referrer-Policy"] == "no-referrer"
+        assert response["Referrer-Policy"] == "strict-origin"
         assert response["Cache-Control"] == "no-store"
 
 

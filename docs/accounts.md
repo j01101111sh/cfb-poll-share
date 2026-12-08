@@ -135,8 +135,9 @@ password fields for a usable invite. The POST calls `redeem_invite` and signs
 the new user in. Bad tokens and signed-in members never spend a use; an
 unknown, expired, revoked or used-up token gets one 404 page. Rejected details
 (taken username, weak password) show on the form and spend nothing. Responses
-carry `Referrer-Policy: no-referrer` and `Cache-Control: no-store`, and the
-log redaction filter masks `/invite/<token>/` paths.
+carry `Referrer-Policy: strict-origin` (no path, so the token stays out of
+`Referer`; `no-referrer` makes browsers send `Origin: null` and CSRF rejects the
+signup) and `Cache-Control: no-store`, and the log redaction filter masks `/invite/<token>/` paths.
 
 ## Logging
 
