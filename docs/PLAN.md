@@ -383,7 +383,7 @@ New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and a
 | [E14-17] | Add multi step rankings (offense and defense, then combined) | L | P2 | model-integrity | [E14-12] |
 | [E14-18] | Blend prior-season stats into rankings (whole or decaying) | M | P2 | model-integrity | — |
 | [E14-19] | Seed the dev database from CFBD web exporter CSVs | L | P2 |  | [E5-21], [E5-20] |
-| [E14-20] | Add playoff brackets | L | P2 | model-integrity | — |
+| [E14-20] | Add model-picked playoff brackets (12 and 24 team) | L | P2 | model-integrity | — |
 
 ## Suggested order
 
