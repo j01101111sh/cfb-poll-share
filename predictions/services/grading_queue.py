@@ -34,7 +34,6 @@ def games_needing_grading(season: int, weeks: Iterable[int]) -> list[int]:
         return []
     # A pick whose model missed its lock window for the game is excluded from
     # grading (E8-05); such a pick should not exist, so this is a backstop.
-    # A voided pick (cancelled, postponed or moved game) is never graded (E8-06).
     missed = MissedLock.objects.filter(model=OuterRef("model"), game=OuterRef("game"))
     picked = (
         Pick.objects.filter(status=PickStatus.PICK, voided_at__isnull=True)
@@ -43,9 +42,7 @@ def games_needing_grading(season: int, weeks: Iterable[int]) -> list[int]:
     )
     # A game with only a no_pick, or only a missed lock, is graded too so the
     # exclusion is recorded with its reason (E9-02).
-    unpicked = Pick.objects.filter(
-        status=PickStatus.NO_PICK, voided_at__isnull=True
-    ).values("game_id")
+    unpicked = Pick.objects.filter(status=PickStatus.NO_PICK, voided_at__isnull=True).values("game_id")
     lock_only = MissedLock.objects.exclude(
         Exists(Pick.objects.filter(model=OuterRef("model"), game=OuterRef("game")))
     ).values("game_id")
