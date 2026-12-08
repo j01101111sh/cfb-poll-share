@@ -1,6 +1,7 @@
 """Filters for a model's graded game log."""
 
 from django import forms
+from django.http import QueryDict
 
 from predictions.services.game_log import OUTCOME_CHOICES
 
@@ -18,8 +19,11 @@ class GameLogFilterForm(forms.Form):
     disagree_only = forms.BooleanField(required=False, label="Vegas disagreements only")
 
     def __init__(
-        self, *args: object, week_choices: list[tuple[str, str]], **kwargs: object
+        self,
+        data: QueryDict | None = None,
+        *,
+        week_choices: list[tuple[str, str]],
     ) -> None:
         """Set the week choices, with an empty "all weeks" first."""
-        super().__init__(*args, **kwargs)  # ty: ignore[invalid-argument-type] -- Form.__init__ takes the standard form arguments
+        super().__init__(data)
         self.fields["week"].choices = [("", "All weeks"), *week_choices]
