@@ -374,7 +374,7 @@ New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and a
 | [E14-07] | Add manual ranking mode | L | P2 |  | — |
 | [E14-08] | Fix local VS Code dev container setup | S | P2 |  | — |
 | [E14-09] | Store remaining CFBD game stats and stop warning on ignored averages | S | P2 |  | — |
-| [E14-10] | Show per game stat values and charts on team pages | M | P2 |  | — |
+| [E14-10] | Add per game stat points ranking system | L | P2 | model-integrity | [E14-12] |
 | [E14-11] | Add human assisted polls | L | P2 | model-integrity | [E14-07] |
 | [E14-12] | Add algebraic formula rankings | L | P2 | model-integrity | — |
 | [E14-13] | Add computer ratings for comparison (SP+, FPI) | L | P2 | quota-impact | [E14-06] |
