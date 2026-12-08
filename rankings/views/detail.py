@@ -6,6 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
 
 from accounts.services.member_names import member_name
+from core.services.export_links import export_links
 from core.views.htmx_partial import HtmxTemplateView
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
@@ -51,5 +52,6 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             poll_choices=poll_choices(),
             permalink=permalink_url(config, results),
             table=build_results_table(results),
+            export_links=export_links("rankings:export", self.request.GET, config.slug),
         )
         return context

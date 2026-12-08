@@ -191,6 +191,7 @@
                                 data-copied-label="Copied">Copy link</button>
                     </div>
                 </div>
+                {% include "ui/export_links.html#export_links" with links=export_links %}
                 {% include "ui/data_table.html#data_table" %}
 
             {% endpartialdef %}

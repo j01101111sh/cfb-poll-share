@@ -2,6 +2,7 @@
 
 from typing import Any, override
 
+from core.services.export_links import export_links
 from core.views.htmx_partial import HtmxTemplateView
 from stats.services.team_leaderboard_page import build_team_leaderboard
 from stats.views.query_params import flatten_query
@@ -24,5 +25,8 @@ class TeamLeaderboardView(HtmxTemplateView):
         context = super().get_context_data(**kwargs)
         context["board"] = build_team_leaderboard(
             flatten_query(self.request.GET), self.request.user
+        )
+        context["export_links"] = export_links(
+            "stats:leaderboard-export", self.request.GET
         )
         return context

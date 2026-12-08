@@ -5,6 +5,7 @@ from django.urls import path
 from rankings.views.builder import RankingBuilderView
 from rankings.views.builder_preview import RankingPreviewView
 from rankings.views.detail import RankingDetailView
+from rankings.views.export import RankingExportView
 from rankings.views.fork import RankingForkView
 from rankings.views.gallery import RankingGalleryView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
@@ -19,6 +20,7 @@ urlpatterns = [
     path("rankings/new/manual/", ManualRankingView.as_view(), name="new_manual"),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
+    path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("rankings/<slug:slug>/", RankingLegacyRedirectView.as_view(), name="legacy"),
     path("rankings/<slug:slug>/edit/", RankingBuilderView.as_view(), name="edit"),
     path(

@@ -150,6 +150,7 @@
                         {{ board.total }} {{ board.noun }}{{ board.total|pluralize }}, ranked by {{ board.sort_label }}.
                         {% if board.qualifier_note %}{{ board.qualifier_note }}{% endif %}
                     </p>
+                    {% include "ui/export_links.html#export_links" with links=export_links %}
                     {% include "ui/data_table.html#data_table" with table=board.table %}
                     {% include "ui/pagination.html#pagination" with page_obj=board.page_obj %}
 

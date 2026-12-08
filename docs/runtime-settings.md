@@ -19,6 +19,8 @@ every setting to the admin.
 | `REGISTRATION_MODE`                 | choice | `invite_only`                | `invite_only`, `open` or `disabled`. See docs/accounts.md.              |
 | `SIGNUP_MAX_PER_IP`                 | int    | `5`                          | Accounts one client IP may create through open signup per window. See docs/accounts.md. |
 | `SIGNUP_WINDOW_MINUTES`             | int    | `60`                         | Minutes in the open-signup counting window.                          |
+| `EXPORT_MAX_PER_USER`               | int    | `20`                         | Exports one member may start per window. See docs/exports.md.        |
+| `EXPORT_WINDOW_MINUTES`             | int    | `10`                         | Minutes in the export counting window.                               |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `LOCK_LEAD_MINUTES`                 | int    | `60`                         | Minutes before kickoff that picks are made and locked. See docs/lock-sweep.md. |

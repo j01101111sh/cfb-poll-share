@@ -5,6 +5,7 @@ from typing import Any, override
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
 
+from core.services.export_links import export_links
 from core.views.htmx_partial import HtmxTemplateView
 from predictions.forms.game_log import GameLogFilterForm
 from predictions.models import PredictiveModel
@@ -53,5 +54,12 @@ class GameLogView(LoginRequiredMixin, HtmxTemplateView):
             page=self.request.GET.get("page"),
             excluded_page=self.request.GET.get("excluded_page"),
         )
-        context.update(model=model, form=form, log=log)
+        context.update(
+            model=model,
+            form=form,
+            log=log,
+            export_links=export_links(
+                "predictions:game-log-export", self.request.GET, model.slug
+            ),
+        )
         return context

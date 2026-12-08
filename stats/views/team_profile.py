@@ -2,6 +2,7 @@
 
 from typing import Any, cast, override
 
+from core.services.export_links import export_links
 from core.views.htmx_partial import HtmxTemplateView
 from stats.services.team_profile_page import build_team_profile
 from stats.views.query_params import flatten_query
@@ -24,5 +25,11 @@ class TeamProfileView(HtmxTemplateView):
         context = super().get_context_data(**kwargs)
         # The <int:pk> URL converter guarantees an int.
         pk = cast("int", kwargs["pk"])
-        context["profile"] = build_team_profile(pk, flatten_query(self.request.GET))
+        profile = build_team_profile(pk, flatten_query(self.request.GET))
+        context["profile"] = profile
+        context["export_links"] = export_links(
+            "stats:team-game-log-export",
+            {} if profile.season is None else {"season": str(profile.season)},
+            pk,
+        )
         return context

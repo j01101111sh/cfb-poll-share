@@ -1,0 +1,20 @@
+{% comment %}
+Download links for a page's data. Renders nothing for an anonymous visitor,
+since exports need an account.
+
+Include with:
+  links  a tuple of core.services.export_links.ExportLink (required)
+{% endcomment %}
+{% partialdef export_links %}
+{% if links and request.user.is_authenticated %}
+    <nav aria-label="Download this data"
+         class="flex flex-wrap items-center gap-2">
+        <span class="text-sm text-ink-muted">Download</span>
+        {% for link in links %}
+            <a href="{{ link.href }}"
+               download
+               class="btn btn-secondary min-h-11 min-w-11">{{ link.label }}</a>
+        {% endfor %}
+    </nav>
+{% endif %}
+{% endpartialdef %}
