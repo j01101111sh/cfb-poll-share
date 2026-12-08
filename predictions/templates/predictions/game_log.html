@@ -16,6 +16,8 @@
 
         {% partialdef game_log_tables inline %}
         <div class="flex flex-col gap-6">
+            {% include "ui/export_links.html#export_links" with links=export_links %}
+
             <section aria-labelledby="graded-title" class="flex flex-col gap-2">
                 <h2 id="graded-title" class="text-xl font-semibold">Graded picks ({{ log.graded.paginator.count }})</h2>
                 {% include "ui/data_table.html#data_table" with table=log.graded_table %}

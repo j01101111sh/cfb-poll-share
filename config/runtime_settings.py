@@ -120,6 +120,22 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "It starts at the first signup from an address.",
     ),
     RuntimeSetting(
+        key="EXPORT_MAX_PER_USER",
+        kind="int",
+        min_value=1,
+        default=20,
+        description="CSV and JSON exports one member may start within the "
+        "window. Every request counts, including one that is cut short.",
+    ),
+    RuntimeSetting(
+        key="EXPORT_WINDOW_MINUTES",
+        kind="int",
+        min_value=1,
+        default=10,
+        description="Length in minutes of the export counting window. It "
+        "starts at the member's first export.",
+    ),
+    RuntimeSetting(
         key="CFBD_API_KEY",
         kind="str",
         default="",

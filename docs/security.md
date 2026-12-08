@@ -27,6 +27,13 @@ accepted; anything else stops startup.
 
 All four Django validators are on. The minimum length is 12 characters.
 
+## Exports
+
+CSV and JSON exports need a signed-in account and are rate limited per member
+(`EXPORT_MAX_PER_USER` per `EXPORT_WINDOW_MINUTES`), because the CollegeFootballData
+terms forbid publishing or bulk sharing of its data. CSV cells that could run as
+spreadsheet formulas are escaped. See `docs/exports.md`.
+
 ## Open signup
 
 `REGISTRATION_MODE=open` lets anyone create accounts. Each client IP may create

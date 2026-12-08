@@ -161,6 +161,7 @@
             <section aria-labelledby="log-heading" class="flex flex-col gap-3">
                 <h2 id="log-heading" class="text-lg font-semibold">Game log</h2>
                 {% include "ui/data_table.html#data_table" with table=profile.game_log %}
+                {% include "ui/export_links.html#export_links" with links=export_links %}
 
             </section>
             {% if profile.splits %}
