@@ -12,6 +12,7 @@ from core.services.export_links import ExportLink, export_links
 from core.views.htmx_partial import HtmxTemplateView
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
+from rankings.services.consensus import describe
 from rankings.services.gallery import fork_credit
 from rankings.services.permalinks import permalink_url
 from rankings.services.ranking_results import build_results, poll_choices
@@ -45,6 +46,12 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
         )
         context.update(
             config=config,
+            consensus_sources=(
+                config.consensus_sources.select_related("source")
+                if config.is_consensus
+                else []
+            ),
+            consensus_summary=describe(config) if config.is_consensus else "",
             components=config.components.select_related("stat"),
             owner_name=member_name(config.owner),
             credit=fork_credit(self.request.user, config),
