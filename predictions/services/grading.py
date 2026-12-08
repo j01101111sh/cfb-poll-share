@@ -182,6 +182,7 @@ def mark_result_voided(pick: Pick) -> None:
     GradeResult.objects.filter(pick=pick).update(
         **_RESET, exclusion_reason=ExclusionReason.PICK_VOIDED.value
     )
+    refresh_game(pick.game)
 
 
 def grade_game(game: Game, score_hash: str) -> None:

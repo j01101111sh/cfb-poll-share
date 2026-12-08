@@ -18,5 +18,6 @@ week from `GradeResult` (replace, never add, so a score correction cannot double
 count) and re-sums the season. **Rebuild:** `manage.py rebuild_result_summaries
 [--season N] [--model ID]`. Both use the same query, and a test checks they agree.
 
-Anything else that changes `GradeResult` rows outside `grade_game` (such as
-voiding in #174) should call `refresh_game`, or run the rebuild.
+Voiding a graded pick (`mark_result_voided`, #174) also calls `refresh_game`.
+Anything else that changes `GradeResult` rows should do the same, or run the
+rebuild.

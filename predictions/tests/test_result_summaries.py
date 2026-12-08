@@ -13,7 +13,7 @@ from predictions.models import (
     PredictiveModel,
 )
 from predictions.services import result_summaries
-from predictions.services.grading import grade_game
+from predictions.services.grading import grade_game, mark_result_voided
 from predictions.services.score_hash import final_score_hash
 from predictions.tests.factories import (
     GradeResultFactory,
@@ -163,3 +163,16 @@ def test_management_command_rebuilds() -> None:
     assert ModelSeasonSummary.objects.count() == 1
     call_command("rebuild_result_summaries", season=1900)
     assert ModelSeasonSummary.objects.count() == 1  # other seasons are untouched
+
+
+def test_voiding_a_graded_pick_updates_the_summary() -> None:
+    """A pick voided after grading leaves the graded counts and becomes excluded."""
+    game = GameFactory.create(completed=True, home_points=30, away_points=20)
+    pick = PickFactory.create(game=game)
+    score_hash = final_score_hash(game)
+    assert score_hash is not None
+    grade_game(game, score_hash)
+    assert ModelSeasonSummary.objects.get().graded == 1
+    mark_result_voided(pick)
+    summary = ModelSeasonSummary.objects.get()
+    assert (summary.graded, summary.excluded) == (0, 1)
