@@ -18,6 +18,7 @@ const root = fileURLToPath(new URL(".", import.meta.url));
 /** Entry points, by manifest key. Add new pages' entries here. */
 const entries: readonly string[] = [
   "frontend/src/main.ts",
+  "frontend/src/chart.ts",
   "frontend/src/styles/main.css",
 ];
 
@@ -30,6 +31,15 @@ const forbidden: readonly { readonly pattern: RegExp; readonly reason: string }[
 
 /** Gzipped size limit for the every-page script bundle (ADR 0004). */
 const MAIN_BUNDLE_BUDGET_BYTES = 20 * 1024;
+
+/** Gzipped size limit for the chart entry, Chart.js included (ADR 0004). */
+const CHART_BUNDLE_BUDGET_BYTES = 65 * 1024;
+
+/** Entry names with a gzipped size budget, by the budget in bytes. */
+const ENTRY_BUDGETS: Readonly<Record<string, number>> = {
+  main: MAIN_BUNDLE_BUDGET_BYTES,
+  chart: CHART_BUNDLE_BUDGET_BYTES,
+};
 
 /**
  * Fails the build if any output would need an inline or unsafe CSP source.
@@ -52,11 +62,12 @@ function cspSafeOutput(): Plugin {
             : typeof output.source === "string"
               ? output.source
               : "";
-        if (output.type === "chunk" && output.isEntry && output.name === "main") {
+        const budget = output.type === "chunk" && output.isEntry ? ENTRY_BUDGETS[output.name] : undefined;
+        if (output.type === "chunk" && budget !== undefined) {
           const size = gzipSync(output.code).length;
-          if (size > MAIN_BUNDLE_BUDGET_BYTES) {
+          if (size > budget) {
             this.error(
-              `${output.fileName} is ${size} bytes gzipped, over the ${MAIN_BUNDLE_BUDGET_BYTES} byte budget (ADR 0004).`,
+              `${output.fileName} is ${size} bytes gzipped, over the ${budget} byte budget (ADR 0004).`,
             );
           }
         }

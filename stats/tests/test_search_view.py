@@ -107,8 +107,11 @@ def test_query_is_escaped(client: Client) -> None:
     assert "&lt;b&gt;zz" in html
 
 
-def test_team_rows_link_to_their_conference_leaderboard(client: Client) -> None:
-    """Regression: team hits are clickable even before profile pages exist."""
+def test_team_rows_link_to_their_conference_leaderboard(
+    client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: team hits stay clickable if the profile route is unavailable."""
+    monkeypatch.setattr("stats.services.search._profile_url", lambda *_: None)
     season = TeamSeasonFactory.create(team__school="Alabama", season__year=2025)
     html = client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode()
     href = f"/leaderboards/?season=2025&amp;division=fbs&amp;conference={season.conference_id}"
@@ -157,11 +160,21 @@ def test_profile_pages_win_when_they_exist(
     assert f'href="/teams/{team.pk}/"' in html
 
 
-def test_rows_without_any_season_are_plain_text(client: Client) -> None:
-    """A team with no season on file has nowhere to link, so it is not a dead link."""
+def test_rows_without_any_season_are_plain_text(
+    client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Without a profile route or a season there is nowhere to link, so no dead link."""
+    monkeypatch.setattr("stats.services.search._profile_url", lambda *_: None)
     TeamFactory.create(school="Alabama")
     html = client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode()
     assert "<a " not in html
+
+
+def test_team_without_a_season_links_to_its_profile(client: Client) -> None:
+    """The profile page handles a team with no season, so the hit still links."""
+    team = TeamFactory.create(school="Alabama")
+    html = client.get(URL, {"q": "alabama"}, headers=PARTIAL).content.decode()
+    assert f'href="/teams/{team.pk}/"' in html
 
 
 def test_header_search_on_every_page(client: Client) -> None:

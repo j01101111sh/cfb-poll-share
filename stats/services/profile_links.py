@@ -1,17 +1,20 @@
 """Links from leaderboard rows to team and player profiles.
 
-The profile pages arrive with E11-02 and E11-03. Until then the routes below do
-not exist and every link is None, so rows show plain text. A profile page only
-has to register these names, each taking the model's primary key as ``pk``:
+The team profile (E11-02) is routed; the player profile (E11-03) and the
+matchup comparator (E11-04) are not yet. An unrouted name gives a None link, so
+rows and pages show plain text until the page exists. A page only has to
+register its name:
 
-- ``stats:team-profile`` (a ``Team``)
-- ``stats:player-profile`` (a ``Player``)
+- ``stats:team-profile`` (a ``Team``, kwarg ``pk``)
+- ``stats:player-profile`` (a ``Player``, kwarg ``pk``)
+- ``stats:matchup``, which takes ``?team=<Team pk>`` to pre-fill one side
 """
 
 import logging
 from dataclasses import dataclass
 
 from django.urls import NoReverseMatch, reverse
+from django.utils.http import urlencode
 
 from stats.models import PlayerSeason
 
@@ -19,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 TEAM_PROFILE = "stats:team-profile"
 PLAYER_PROFILE = "stats:player-profile"
+MATCHUP = "stats:matchup"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -35,6 +39,20 @@ def _url(name: str, pk: int) -> str | None:
         return reverse(name, kwargs={"pk": pk})
     except NoReverseMatch:
         return None
+
+
+def player_url(player_id: int) -> str | None:
+    """Return the profile URL of a ``Player``, or None until that page exists."""
+    return _url(PLAYER_PROFILE, player_id)
+
+
+def matchup_url(team_id: int) -> str | None:
+    """Return the comparator URL with ``team_id`` pre-filled, or None until it exists."""
+    try:
+        base = reverse(MATCHUP)
+    except NoReverseMatch:
+        return None
+    return f"{base}?{urlencode({'team': team_id})}"
 
 
 def player_season_links(player_season_ids: list[int]) -> dict[int, RowLinks]:
