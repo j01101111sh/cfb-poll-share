@@ -304,3 +304,23 @@ def test_filter_bar_checkbox_sits_in_a_tap_sized_label() -> None:
     )
     assert '<label class="flex min-h-tap items-center gap-2"><input' in html
     assert "Close games only</label>" in html
+
+
+def test_data_table_scroll_container_contains_absolute_children() -> None:
+    """The scrolling wrapper is positioned, so ``sr-only`` text cannot escape it.
+
+    Without ``relative`` an absolutely positioned screen-reader span inside a cell
+    is placed against the page, outside the scroller's clip, and widens the whole
+    page on a phone (found by the E13-04 browser tests on a ranking page).
+    """
+    table = build_table(
+        caption="Teams",
+        columns=(Column(label="Team"),),
+        rows=[("Ashford",)],
+    )
+    html = squash_render("ui/data_table.html#data_table", {"table": table})
+    wrapper = re.search(r'<div[^>]*role="region"[^>]*class="([^"]*)"', html)
+    assert wrapper is not None
+    classes = wrapper.group(1).split()
+    assert "relative" in classes
+    assert "overflow-x-auto" in classes

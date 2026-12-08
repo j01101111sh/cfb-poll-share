@@ -233,3 +233,7 @@ node_modules/
 # inside the checkout, plus the temporary file it is renamed from
 setup_token
 .setup_token.*.tmp
+
+# Browser test output (e2e/)
+e2e-results/
+e2e-logs/

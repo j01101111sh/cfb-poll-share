@@ -1,0 +1,73 @@
+"""A signed-out visitor browses the public pages: home, leaderboards, search."""
+
+import re
+
+from playwright.sync_api import Page, expect
+
+from e2e.support.pages import visit
+
+
+def test_home_page(page: Page) -> None:
+    """The home page loads, and its links reach the main sections."""
+    visit(page, "/")
+    nav = page.get_by_role("navigation", name="Primary")
+    if not nav.is_visible():
+        # On a phone the navigation sits behind the menu button.
+        page.get_by_role("button", name="Open menu").click()
+        nav = page.get_by_role("navigation", name="Primary")
+    expect(nav.get_by_role("link", name="Leaderboards")).to_be_visible()
+
+
+def test_team_leaderboard(page: Page) -> None:
+    """Switch category and ranking stat, then open a team from a row."""
+    visit(page, "/leaderboards/")
+    expect(page.get_by_role("table")).to_be_visible()
+
+    page.get_by_role("link", name="Defense").first.click()
+    expect(page).to_have_url(re.compile(r"category=defense"))
+    visit(page, "/leaderboards/?category=offense&stat=team.yards_per_play")
+    expect(page.get_by_role("table")).to_be_visible()
+
+    page.get_by_role(
+        "link", name=re.compile(r"^(Birkdale|Dremfield|Iverbury)")
+    ).first.click()
+    page.wait_for_load_state("networkidle")
+    expect(page).to_have_url(re.compile(r"/teams/\d+/"))
+    visit(page, page.url.removeprefix("http://localhost:8000"))
+
+
+def test_player_leaderboard(page: Page) -> None:
+    """The player leaderboard renders."""
+    visit(page, "/leaderboards/players/")
+
+
+def test_search_finds_a_team(page: Page) -> None:
+    """The search page finds a team by a partial, misspelled name."""
+    visit(page, "/search/?q=Birkdal")
+    expect(page.get_by_role("link", name=re.compile("Birkdale"))).to_be_visible()
+
+
+def test_matchup_page(page: Page) -> None:
+    """The matchup comparator renders without a pair chosen."""
+    visit(page, "/matchup/")
+
+
+def test_exports_need_an_account(page: Page) -> None:
+    """A signed-out visitor sees the leaderboard but no download links."""
+    visit(page, "/leaderboards/")
+    expect(page.get_by_role("link", name="CSV")).to_have_count(0)
+    response = page.request.get("/leaderboards/export/?format=csv", max_redirects=0)
+    assert response.status in {302, 401, 403, 404}
+
+
+def test_leaderboard_csv_download(member_page: Page) -> None:
+    """A member's CSV link downloads a file with a header row."""
+    page = member_page
+    visit(page, "/leaderboards/")
+    with page.expect_download() as download_info:
+        page.get_by_role("link", name="CSV").click()
+    download = download_info.value
+    assert download.suggested_filename.endswith(".csv")
+    with open(download.path(), encoding="utf-8-sig") as handle:  # noqa: PTH123  # tiny file
+        header = handle.readline()
+    assert "team" in header.lower()

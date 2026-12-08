@@ -43,9 +43,15 @@ class InviteView(RegistrationGatedView, FormView[InviteSignupForm]):
 
     @override
     def dispatch(self, request: HttpRequest, *args: Any, **kwargs: Any) -> HttpResponse:
-        """Add the headers that keep the token out of ``Referer`` and caches."""
+        """Add the headers that keep the token out of ``Referer`` and caches.
+
+        ``strict-origin`` sends no path, so the token never leaves the page. Not
+        ``no-referrer``: that makes browsers send ``Origin: null`` on this page's
+        own form POST, which Django's CSRF check rejects (found by the E13-04
+        browser tests).
+        """
         response = super().dispatch(request, *args, **kwargs)
-        response["Referrer-Policy"] = "no-referrer"
+        response["Referrer-Policy"] = "strict-origin"
         response["Cache-Control"] = "no-store"
         return response
 

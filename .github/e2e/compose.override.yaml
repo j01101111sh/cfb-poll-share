@@ -1,0 +1,17 @@
+# Points the Compose stack at the image a CI run just built, for
+# .github/scripts/e2e-test-image.sh. Used on top of compose.yaml:
+#
+#   E2E_IMAGE=<ref> docker compose -f compose.yaml -f .github/e2e/compose.override.yaml up
+#
+# Unlike the smoke override this sets no ADMIN_USERNAME, so the stack starts
+# exactly like a fresh install and the first test claims the admin through
+# /setup/ with the one-time token.
+
+services:
+  web:
+    <<: &e2e-app
+      image: ${E2E_IMAGE:?set E2E_IMAGE to the image to test}
+      # Never pull a tag in place of the exact image under test.
+      pull_policy: never
+  worker: *e2e-app
+  scheduler: *e2e-app

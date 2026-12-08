@@ -132,7 +132,7 @@ jobs:
           SECURE_SSL_REDIRECT: 'true'
       - name: Audit Python dependencies
         run: |
-          uv export --frozen --no-dev --no-emit-project --format requirements-txt \
+          uv export --frozen --no-dev --no-default-groups --no-emit-project --format requirements-txt \
             --output-file "$RUNNER_TEMP/requirements.txt"
           uv tool run pip-audit==2.9.0 --requirement "$RUNNER_TEMP/requirements.txt" \
             --no-deps --disable-pip
@@ -203,6 +203,34 @@ jobs:
             echo "| Uncompressed | $((size / 1024 / 1024)) MiB |"
             echo "| Compressed (gzip, roughly the pull size) | $((compressed / 1024 / 1024)) MiB |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    # The whole product through a real browser against the built image: sign-up
+    # to scorecard, at 1280 and 390 px wide, with console, CSP and axe checks
+    # (docs/e2e.md). Slower than the other jobs, so not a required check yet.
+    name: e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.14'
+          enable-cache: true
+      - run: uv sync --frozen
+      - name: Install the browser
+        run: uv run playwright install --with-deps chromium
+      - name: Build the production image
+        run: docker build --tag cfb-poll-share:e2e .
+      - name: Run the browser tests
+        run: .github/scripts/e2e-test-image.sh cfb-poll-share:e2e
+      - name: Upload the logs and failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-logs
+          path: e2e-logs/
+          retention-days: 7
 
   backup:
     # Proves the documented backup and restore (docs/backup.md): needs only
