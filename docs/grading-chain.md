@@ -20,5 +20,5 @@ completed without scores, have no hash and are never graded.
 
 `grade_game` (E9-02, `predictions/services/grading.py`) writes one `GradeResult`
 per model and game and records the graded score in `GradedScore`. See
-[Per-pick grade results](grade-results.md).
+[Per-pick grade results](grade-results.md), shown in the [game log](game-log.md).
 No CFBD calls are made.
