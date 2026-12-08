@@ -4,6 +4,7 @@ from django.urls import path
 
 from predictions.views.classify import ClassifyRankingView
 from predictions.views.fork import ForkModelView
+from predictions.views.game_log import GameLogView
 from predictions.views.model_detail import ModelDetailView
 
 app_name = "predictions"
@@ -15,5 +16,6 @@ urlpatterns = [
         name="classify",
     ),
     path("models/<slug:slug>/", ModelDetailView.as_view(), name="model"),
+    path("models/<slug:slug>/games/", GameLogView.as_view(), name="game-log"),
     path("models/<slug:slug>/fork/", ForkModelView.as_view(), name="fork"),
 ]

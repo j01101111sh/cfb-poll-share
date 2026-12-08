@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Game log · {{ model.name }} v{{ model.version }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="log-title" class="flex flex-col gap-2">
+            <h1 id="log-title" class="text-2xl font-bold">Game log</h1>
+            <p class="text-ink-muted">
+                <a href="{% url 'predictions:model' model.slug %}" class="underline">{{ model.name }} v{{ model.version }}</a>
+                · every graded pick, with the line it saw at lock time.
+            </p>
+        </section>
+        {% include "ui/filter_bar.html#filter_bar" with filter_form=form %}
+
+        {% partialdef game_log_tables inline %}
+        <div class="flex flex-col gap-6">
+            <section aria-labelledby="graded-title" class="flex flex-col gap-2">
+                <h2 id="graded-title" class="text-xl font-semibold">Graded picks ({{ log.graded.paginator.count }})</h2>
+                {% include "ui/data_table.html#data_table" with table=log.graded_table %}
+                {% include "ui/pagination.html#pagination" with page_obj=log.graded %}
+
+            </section>
+            <section aria-labelledby="excluded-title" class="flex flex-col gap-2">
+                <h2 id="excluded-title" class="text-xl font-semibold">Not graded ({{ log.excluded.paginator.count }})</h2>
+                <p class="text-sm text-ink-muted">
+                    These games do not count toward the model's grades. Only the week filter applies here.
+                </p>
+                {% include "ui/data_table.html#data_table" with table=log.excluded_table %}
+                {% include "ui/pagination.html#pagination" with page_obj=log.excluded %}
+
+            </section>
+        </div>
+    {% endpartialdef %}
+</div>
+{% endblock content %}
