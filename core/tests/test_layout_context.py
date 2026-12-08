@@ -12,8 +12,8 @@ def test_layout_context_has_site_name(rf: RequestFactory, settings: Settings) ->
     assert layout(rf.get("/"))["site_name"] == "Saturday Numbers"
 
 
-def test_layout_context_nav_skips_sections_without_pages(rf: RequestFactory) -> None:
-    """Only sections whose page exists are listed: Leaderboards and Rankings."""
+def test_layout_context_nav_lists_sections_with_pages(rf: RequestFactory) -> None:
+    """Every primary section now has a page, so all three are listed."""
     nav = layout(rf.get("/"))["primary_nav"]
     assert isinstance(nav, list)
-    assert [item.label for item in nav] == ["Leaderboards", "Rankings"]
+    assert [item.label for item in nav] == ["Leaderboards", "Rankings", "Predictions"]

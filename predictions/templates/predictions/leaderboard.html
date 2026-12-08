@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Predictive leaderboard · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="board-title" class="flex flex-col gap-2">
+            <h1 id="board-title" class="text-2xl font-bold">Predictive leaderboard</h1>
+            <p class="text-ink-muted">
+                One row per owner, showing their best model. Ranked by straight-up (SU) accuracy,
+                then close-game SU, then games graded.
+            </p>
+        </section>
+        {% include "ui/filter_bar.html#filter_bar" with filter_form=form %}
+
+        {% partialdef leaderboard_tables inline %}
+        <div class="flex flex-col gap-6">
+            <section aria-labelledby="ranked-title" class="flex flex-col gap-2">
+                <h2 id="ranked-title" class="text-xl font-semibold">Ranked ({{ season_label }})</h2>
+                <p class="text-sm text-ink-muted">A model ranks once it has {{ board.min_graded }} graded games.</p>
+                {% include "predictions/_leaderboard_list.html" with rows=board.ranked empty="No model has enough graded games yet." %}
+
+            </section>
+            <section aria-labelledby="provisional-title" class="flex flex-col gap-2">
+                <h2 id="provisional-title" class="text-xl font-semibold">Provisional</h2>
+                <p class="text-sm text-ink-muted">Fewer than {{ board.min_graded }} graded games, so not ranked yet.</p>
+                {% include "predictions/_leaderboard_list.html" with rows=board.provisional empty="No provisional models." %}
+
+            </section>
+        </div>
+    {% endpartialdef %}
+</div>
+{% endblock content %}
