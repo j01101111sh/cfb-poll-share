@@ -1,5 +1,7 @@
 # Hand-ordered rankings
 
+To start from a computed ranking and nudge it instead, see [human-assisted rankings](adjusted-rankings.md).
+
 A member can order up to 25 teams by hand for one week, instead of building a
 weighted formula. The result looks and shares like any other ranking: it has a
 permalink, a gallery entry, forks, and the AP, Coaches and CFP delta columns.

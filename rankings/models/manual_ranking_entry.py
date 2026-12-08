@@ -26,6 +26,11 @@ class ManualRankingEntry(models.Model):
     )
     position = models.PositiveSmallIntegerField()
     note = models.CharField(max_length=MAX_NOTE_LENGTH, blank=True)
+    # Human-assisted rankings only. ``computed_rank`` is the base ranking's place
+    # when the copy was made (never edited, so the human effect stays visible);
+    # a pinned team holds its slot while other teams are moved.
+    computed_rank = models.PositiveSmallIntegerField(null=True, blank=True)
+    pinned = models.BooleanField(default=False)
 
     class Meta:
         """Ordering and integrity rules."""
