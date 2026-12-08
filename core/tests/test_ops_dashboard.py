@@ -170,7 +170,9 @@ def test_locks_panel_shows_sweep_and_missed_locks(client: Client) -> None:
     client = _staff_client(client)
     LockSweepRunFactory.create(finished_at=datetime.now(UTC), picks=3)
     MissedLockFactory.create(deadline=datetime.now(UTC) - timedelta(days=1))
-    html = squash(client.get("/ops/panels/locks/", **PARTIAL).content.decode())
+    html = squash(
+        client.get("/ops/panels/locks/", headers=PARTIAL["headers"]).content.decode()
+    )
     assert "3 picks" in html
     assert "1 missed lock this week" in html
     assert 'hx-get="/ops/panels/locks/"' in html
