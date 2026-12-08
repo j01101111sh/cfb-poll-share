@@ -118,6 +118,8 @@ def _result_fields(pick: Pick, game: Game, score_hash: str) -> dict[str, Any]:
         return _excluded(ExclusionReason.NO_PICK, score_hash, game)
     if MissedLock.objects.filter(model_id=pick.model_id, game=game).exists():
         return _excluded(ExclusionReason.MISSED_LOCK, score_hash, game)
+    if pick.voided_at is not None:  # a schedule change voided it (E8-06)
+        return _excluded(ExclusionReason.PICK_VOIDED, score_hash, game)
     if game.home_points == game.away_points:  # a tie has no winner to grade
         return _excluded(ExclusionReason.VOIDED, score_hash, game)
     return _graded_fields(pick, game, score_hash)
@@ -145,7 +147,13 @@ def grade_picks(game: Game, score_hash: str) -> int:
     """Upsert a result for each pick and missed lock on ``game``; return the count."""
     count = 0
     picks = Pick.objects.filter(game=game)
-    for pick in picks:
+    # A re-locked game has a voided pick and a live one per model; the newest
+    # pick is the one that counts, so the older ones get no result of their own.
+    seen: set[int] = set()
+    for pick in picks.order_by("model_id", "-created_at", "-pk"):
+        if pick.model_id in seen:
+            continue
+        seen.add(pick.model_id)
         fields = _RESET | _result_fields(pick, game, score_hash)
         GradeResult.objects.update_or_create(
             model_id=pick.model_id,
@@ -161,6 +169,17 @@ def grade_picks(game: Game, score_hash: str) -> int:
         )
         count += 1
     return count
+
+
+def mark_result_voided(pick: Pick) -> None:
+    """Turn a pick's existing grade into an exclusion after the pick is voided.
+
+    A game cancelled after it was graded has no score to regrade at, so the
+    result is rewritten here: metrics cleared, reason ``pick_voided``.
+    """
+    GradeResult.objects.filter(pick=pick).update(
+        **_RESET, exclusion_reason=ExclusionReason.PICK_VOIDED.value
+    )
 
 
 def grade_game(game: Game, score_hash: str) -> None:

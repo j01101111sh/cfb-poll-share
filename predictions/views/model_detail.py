@@ -57,7 +57,7 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             if source is not None and can_view(self.request.user, source)
             else None,
             components=model.config_snapshot.get("components", []),
-            pick_count=Pick.objects.filter(model=model).count(),
+            pick_count=Pick.objects.filter(model=model, voided_at__isnull=True).count(),
             preview=preview,
         )
         return context

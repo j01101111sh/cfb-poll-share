@@ -22,6 +22,7 @@ every setting to the admin.
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `LOCK_LEAD_MINUTES`                 | int    | `60`                         | Minutes before kickoff that picks are made and locked. See docs/lock-sweep.md. |
+| `POSTPONEMENT_HOURS`                | int    | `24`                         | Hours a kickoff must move later after locking to void the pick. See docs/schedule-changes.md. |
 | `SYNC_ENABLED`                      | bool   | `true`                       | Turns scheduled CFBD syncs on or off.                                |
 | `SYNC_STATUS_INTERVAL_MINUTES`      | int    | `30`                         | Minutes between game-day status syncs.                               |
 | `SYNC_WEEKLY_WEEKDAY`               | int    | `2`                          | Weekday (0 Monday to 6 Sunday) of the weekly in-season sync. See docs/weekly-sync.md. |
