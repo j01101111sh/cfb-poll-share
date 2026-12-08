@@ -1,8 +1,15 @@
 {% extends "base.html" %}
 
+{% load frontend %}
+
 {% block title %}
     {{ model.name }} v{{ model.version }} · {{ site_name }}
 {% endblock title %}
+{% block head %}
+    {% if trend %}
+        {% frontend_entry "frontend/src/chart.ts" %}
+    {% endif %}
+{% endblock head %}
 {% block content %}
     <div class="flex flex-col gap-6">
         <section aria-labelledby="model-title" class="flex flex-col gap-2">
@@ -117,6 +124,21 @@
                 {% if card.graded %}
                     {% include "predictions/_scorecard.html" %}
 
+                    <section aria-labelledby="trend-title"
+                             class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                        <h3 id="trend-title" class="text-lg font-semibold">Accuracy by week</h3>
+                        <p class="text-sm text-ink-muted">
+                            Running straight-up accuracy. Each baseline is scored only on the games it called.
+                        </p>
+                        <div class="relative h-64">
+                            <canvas data-chart="accuracy-trend-data"
+                                    role="img"
+                                    aria-label="Cumulative straight-up accuracy by week for the model, the Vegas favorite and the AP poll favorite. The same numbers are in the table below."></canvas>
+                        </div>
+                        {{ trend.chart|json_script:"accuracy-trend-data" }}
+                        {% include "ui/data_table.html#data_table" with table=trend.table %}
+
+                    </section>
                 {% else %}
                     <p class="text-ink-muted">No games have been graded yet. Results appear here once locked picks are graded.</p>
                 {% endif %}

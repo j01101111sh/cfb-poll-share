@@ -10,6 +10,7 @@ from accounts.services.member_names import member_name
 from predictions.forms.fork import ForkForm
 from predictions.models import ModelAuditEvent, Pick, PredictiveModel
 from predictions.services.access import can_edit_model, require_model_view
+from predictions.services.accuracy_trend import build_accuracy_trend
 from predictions.services.audit import all_picks_locked_before_kickoff
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
@@ -47,8 +48,10 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             if not model.is_locked and model.retired_at is None
             else None
         )
+        card = build_scorecard(model, self.request.GET.get("season", ""))
         context.update(
-            card=build_scorecard(model, self.request.GET.get("season", "")),
+            card=card,
+            trend=build_accuracy_trend(model, card.season) if card.graded else None,
             # A locked model shows its locked and upcoming picks; an unlocked one
             # shows the preview below instead, so the forecast is built once.
             upcoming=upcoming_picks(model) if model.is_locked else None,
