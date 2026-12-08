@@ -47,16 +47,6 @@ def _initial_from_post(request: HttpRequest) -> dict[str, str]:
     return {name: request.POST.get(name, "") for name in names}
 
 
-def _other_editor(config: RankingConfig) -> HttpResponseRedirect | None:
-    """Return a redirect to the editor for a ranking made in another mode, if it is."""
-    if config.is_points:
-        return HttpResponseRedirect(reverse("rankings:edit_points", args=[config.slug]))
-    if config.is_manual:
-        name = "rankings:adjust" if config.is_adjusted else "rankings:edit_manual"
-        return HttpResponseRedirect(reverse(name, args=[config.slug]))
-    return None
-
-
 class RankingBuilderView(LoginRequiredMixin, View):
     """Create a ranking (no slug) or edit one the member owns (slug).
 
@@ -102,8 +92,11 @@ class RankingBuilderView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Show a blank, template-filled or existing ranking."""
         config = self._config(slug, request)
-        if redirect := _other_editor(config):
-            return redirect
+        if config.is_manual or config.is_points:
+            # A ranking keeps the mode it was created in; send it to its own editor.
+            return HttpResponseRedirect(
+                reverse(config.editor_route, args=[config.slug])
+            )
         rows: list[ComponentRow] = []
         if not config._state.adding:
             rows = parse_rows(
@@ -125,8 +118,11 @@ class RankingBuilderView(LoginRequiredMixin, View):
     def post(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Add or remove a stat, or save the ranking."""
         config = self._config(slug, request)
-        if redirect := _other_editor(config):
-            return redirect
+        if config.is_manual or config.is_points:
+            # A ranking keeps the mode it was created in; send it to its own editor.
+            return HttpResponseRedirect(
+                reverse(config.editor_route, args=[config.slug])
+            )
         rows = _posted_rows(request)
         if added := request.POST.get("add_stat", ""):
             extra = parse_rows([added], [str(DEFAULT_WEIGHT)])

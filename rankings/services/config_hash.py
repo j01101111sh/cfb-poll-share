@@ -44,7 +44,8 @@ def compute_config_hash(config: RankingConfig) -> str:
     Included: season (``current`` when blank), cohort and conference,
     normalization, missing-value policy, and each component's stat key,
     weight and polarity; for a hand-ordered ranking also its week and the
-    teams in order. Excluded: title, slug, owner, visibility, fork link
+    teams in order; for a consensus ranking also its method, unranked rule and
+    weighted sources. Excluded: title, slug, owner, visibility, fork link
     and timestamps, which cannot change the result. Components are sorted by
     stat key, so their order does not matter.
     """
@@ -81,6 +82,23 @@ def compute_config_hash(config: RankingConfig) -> str:
         payload["mode"] = config.mode
         payload["aggregation"] = config.aggregation
         payload["rules"] = [] if config._state.adding else points_rules_payload(config)
+    if config.is_consensus:
+        # Only consensus rankings carry these keys, so no other hash changes.
+        payload["combine"] = [config.combine_method, config.unranked_rule]
+        payload["sources"] = (
+            []
+            if config._state.adding
+            else sorted(
+                [
+                    s.kind,
+                    s.poll_type,
+                    s.rating_system,
+                    s.source_id or 0,
+                    _weight_text(s.weight),
+                ]
+                for s in config.consensus_sources.all()
+            )
+        )
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
 

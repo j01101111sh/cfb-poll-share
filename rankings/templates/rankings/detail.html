@@ -33,7 +33,9 @@
         </section>
         <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
             <h2 id="recipe-title" class="text-xl font-semibold">
-                {% if config.is_adjusted %}
+                {% if config.is_consensus %}
+                    Consensus
+                {% elif config.is_adjusted %}
                     Human-adjusted
                 {% elif config.is_manual %}
                     Hand-ordered
@@ -43,7 +45,27 @@
                     Recipe
                 {% endif %}
             </h2>
-            {% if config.is_adjusted %}
+            {% if config.is_consensus %}
+                <p class="text-sm text-ink-muted">
+                    Merged from the sources below when its owner last saved it ({{ config.updated_at|date:"M j, Y" }}); it does not follow them afterwards. {{ consensus_summary }}
+                    It cannot be made predictive.
+                </p>
+                <ul class="flex flex-col gap-1">
+                    {% for source in consensus_sources %}
+                        <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
+                            <span>
+                                {% if source.source %}
+                                    <a class="underline"
+                                       href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
+                                {% else %}
+                                    {{ source.label }}
+                                {% endif %}
+                            </span>
+                            <span class="tabular-nums">× {{ source.weight|floatformat:"-3" }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% elif config.is_adjusted %}
                 <p class="text-sm text-ink-muted">
                     Computed by <a class="underline"
     href="{% url 'rankings:detail' config.adjusted_from.slug %}">{{ config.adjusted_from.title }}</a>, then adjusted by its owner for {{ results.selected_week.label }}. The Computed and Moved columns show the human effect.
@@ -229,7 +251,7 @@
     </section>
     <div class="flex flex-wrap gap-2">
         {% if is_owner %}
-            <a href="{% if config.is_adjusted %}{% url 'rankings:adjust' config.slug %}{% elif config.is_manual %}{% url 'rankings:edit_manual' config.slug %}{% elif config.is_points %}{% url 'rankings:edit_points' config.slug %}{% else %}{% url 'rankings:edit' config.slug %}{% endif %}"
+            <a href="{% url config.editor_route config.slug %}"
                class="btn btn-primary">Edit this ranking</a>
         {% else %}
             <form method="post" action="{% url 'rankings:fork' config.slug %}">

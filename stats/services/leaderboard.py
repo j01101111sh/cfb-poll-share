@@ -42,6 +42,10 @@ from stats.models import (
     TeamSeason,
     TeamSeasonStat,
 )
+from stats.services.conference_strength import (
+    CONFERENCE_STRENGTH_KEY,
+    team_conference_strength,
+)
 from stats.services.derived_sql import derived_value, is_rankable
 from stats.services.derived_team_stats import (
     CALCULATIONS,
@@ -373,11 +377,18 @@ def _page_values(
         if query.entity == "team" and SOR_KEY in wanted
         else {}
     )
+    strengths = (
+        team_conference_strength(query.season)
+        if query.entity == "team" and CONFERENCE_STRENGTH_KEY in wanted
+        else {}
+    )
     for owner, values in stored.items():
         inputs = {**values, **games.get(owner, {})}
         combined = {**values, **derive_team_stats(inputs)} if derived else values
         if owner in records:
             combined[SOR_KEY] = records[owner]
+        if owner in strengths:
+            combined[CONFERENCE_STRENGTH_KEY] = strengths[owner]
         result[owner] = {key: combined.get(key) for key in wanted}
     return result
 

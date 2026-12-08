@@ -593,6 +593,20 @@ def _conference_name(team_season: TeamSeason) -> str:
     return conference.name if conference is not None else ""
 
 
+def _consensus_basis(config: RankingConfig, week_label: str, count: int) -> str:
+    """Return the one-sentence basis of a consensus ranking."""
+    # Imported here: the consensus service imports this module.
+    from rankings.services.consensus import describe
+
+    sources = ", ".join(
+        s.label for s in config.consensus_sources.select_related("source")
+    )
+    return (
+        f"Consensus of {sources} for {week_label}: {count} team{'s' if count != 1 else ''}. "
+        f"{describe(config)}"
+    )
+
+
 def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResults:
     """Show a hand-ordered ranking beside the polls of the week it is for.
 
@@ -680,7 +694,9 @@ def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResult
         selected_poll=selected_poll,
         has_polls=bool(every_week),
         basis=(
-            f"Computed order from {config.adjusted_from.title} for {week.label}, "
+            _consensus_basis(config, week.label, count)
+            if config.is_consensus
+            else f"Computed order from {config.adjusted_from.title} for {week.label}, "
             f"adjusted by its owner: {count} team{'s' if count != 1 else ''}."
             if config.adjusted_from is not None
             else f"Hand-ordered by its owner for {week.label}: {count} "

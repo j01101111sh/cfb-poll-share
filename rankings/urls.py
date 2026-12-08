@@ -5,6 +5,7 @@ from django.urls import path
 from rankings.views.adjusted import AdjustRankingView, StartAdjustedView
 from rankings.views.builder import RankingBuilderView
 from rankings.views.builder_preview import RankingPreviewView
+from rankings.views.consensus import ConsensusRankingView
 from rankings.views.detail import RankingDetailView
 from rankings.views.export import RankingExportView
 from rankings.views.fork import RankingForkView
@@ -22,6 +23,11 @@ urlpatterns = [
     path("rankings/new/", RankingBuilderView.as_view(), name="new"),
     path("rankings/new/manual/", ManualRankingView.as_view(), name="new_manual"),
     path("rankings/new/points/", PointsRankingView.as_view(), name="new_points"),
+    path(
+        "rankings/new/consensus/",
+        ConsensusRankingView.as_view(),
+        name="new_consensus",
+    ),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
     path(
         "rankings/preview/points/",
@@ -38,6 +44,11 @@ urlpatterns = [
     ),
     path(
         "rankings/<slug:slug>/points/", PointsRankingView.as_view(), name="edit_points"
+    ),
+    path(
+        "rankings/<slug:slug>/combine/",
+        ConsensusRankingView.as_view(),
+        name="edit_consensus",
     ),
     path(
         "rankings/<slug:slug>/adjust/start/",

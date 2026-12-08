@@ -383,6 +383,7 @@ New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and a
 | [E14-17] | Add multi step rankings (offense and defense, then combined) | L | P2 | model-integrity | [E14-12] |
 | [E14-18] | Blend prior-season stats into rankings (whole or decaying) | M | P2 | model-integrity | — |
 | [E14-19] | Seed the dev database from CFBD web exporter CSVs | L | P2 |  | [E5-21], [E5-20] |
+| [E14-20] | Add model-picked playoff brackets (12 and 24 team) | L | P2 | model-integrity | — |
 
 ## Suggested order
 
@@ -690,6 +691,7 @@ dependencies come earlier in the list or in an earlier milestone.
 [E14-17]: https://github.com/j01101111sh/cfb-poll-share/issues/401
 [E14-18]: https://github.com/j01101111sh/cfb-poll-share/issues/410
 [E14-19]: https://github.com/j01101111sh/cfb-poll-share/issues/352
+[E14-20]: https://github.com/j01101111sh/cfb-poll-share/issues/438
 [E13-01]: https://github.com/j01101111sh/cfb-poll-share/issues/202
 [E13-02]: https://github.com/j01101111sh/cfb-poll-share/issues/203
 [E13-03]: https://github.com/j01101111sh/cfb-poll-share/issues/204
