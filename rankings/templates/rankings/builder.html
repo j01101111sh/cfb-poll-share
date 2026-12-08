@@ -92,14 +92,14 @@
                                         formnovalidate
                                         aria-label="Remove {{ row.stat.label }}">Remove</button>
                             </div>
-                            <div class="flex items-center gap-3">
+                            <div class="flex flex-wrap items-center gap-3">
                                 <input type="range"
                                        min="1"
                                        max="{{ max_weight }}"
                                        step="1"
                                        value="{{ row.raw_weight }}"
                                        aria-label="{{ row.stat.label }} weight slider"
-                                       class="!min-h-tap flex-1 !px-0"
+                                       class="!min-h-tap min-w-32 flex-1 !px-0"
                                        data-weight-slider />
                                 <input type="number"
                                        name="weight"
@@ -137,7 +137,7 @@
                                placeholder="Search stats"
                                data-stat-filter />
                         {% for group in groups %}
-                            <fieldset class="flex flex-col gap-1" data-stat-group>
+                            <fieldset class="flex min-w-0 flex-col gap-1" data-stat-group>
                                 <legend class="py-1 text-sm font-semibold text-ink-muted">{{ group.label }}</legend>
                                 <ul class="flex flex-col gap-1">
                                     {% for stat in group.stats %}

@@ -37,14 +37,42 @@ Known and accepted: the check boxes themselves are 20 px, but the label around
 them is the 44 px target. The visually hidden skip link is 1 px until focused.
 Disabled "Previous" and "Next" in pagination are exempt from contrast.
 
+## Second pass in the sandbox (E13-11, 2026-12-08)
+
+Method: the same dev server and demo data, then, with Playwright and Chromium:
+the accessibility tree (ARIA snapshot) of the leaderboard, ranking builder,
+manual ranking builder, gallery, ranking results and model page; iPhone 15
+and Pixel 7 emulation (touch, portrait and landscape); 320 px and 640 px wide
+for 400 and 200 percent zoom; 150 and 200 percent text size; reduced motion;
+and forced colours. The tree showed names, roles, states, landmarks and table
+headers as expected (no unnamed buttons, links or fields, one h1 per page, no
+heading skips, every `aria-expanded` has a target).
+
+| Finding | Fix |
+| --- | --- |
+| Fields inherited 14 px text. iOS Safari zooms the page when a field under 16 px gets focus. | Form controls are 16 px; the permalink box too. |
+| Opening the navigation drawer left focus on the menu button, so a screen reader user was not told it opened. | The close button is `autofocus`, so focus moves into the dialog. |
+| At 200 percent text the header was a fixed 64 px: the site name overflowed and the account button was pushed off screen. | `min-h-16` and wrapping. |
+| At 200 percent text the builder weight row, home page, ops dashboard and a long stat key on the ranking page scrolled sideways. | Wrapping rows, one-column grids, `overflow-wrap: anywhere` on paragraphs. |
+| Forced colours: the current tab and the primary button lost the fill that marked them. | Border on `.btn`, bold underline on `aria-current`. |
+| Transitions ran even with reduced motion on. | Transitions and smooth scroll are turned off for `prefers-reduced-motion`. |
+
+`scripts/a11y_device_check.cjs` repeats the device and display checks. Before
+the fixes it reported 80 findings; after, none.
+
+Limits: Chromium stands in for Safari and the engines on real phones, and a
+tree dump is not a screen reader. Safari's own layout, VoiceOver, TalkBack and
+NVDA output, real touch and the notch have to be checked on the real thing.
+Use [accessibility-hands-on.md](accessibility-hands-on.md).
+
 ## Still to do by hand
 
-These need hardware or a person, so they are not done here. Record each
+Step by step: [accessibility-hands-on.md](accessibility-hands-on.md). These need hardware or a person, so they are not done here. Record each
 finding as a `type:bug` issue; P0 blocks v1.0.
 
 - [ ] Screen reader pass (VoiceOver or NVDA): a data table with a drawer
-      (leaderboard at 360 px), the nav drawer, the ranking builder (add, remove
-      and reorder a component), the weekly accuracy chart and its table.
+      (leaderboard at 360 px), the nav drawer, the ranking builder (add and
+      remove a stat, change a weight; reorder on the hand-ordered builder), the weekly accuracy chart and its table.
 - [ ] One real iPhone (Safari) and one real Android phone (Chrome): sign in,
       leaderboard sort and column picker, build and save a ranking, model
       page chart, copy of an invite link, rotate to landscape.

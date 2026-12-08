@@ -149,3 +149,22 @@ def test_sign_in_link_is_hidden_on_the_sign_in_page(client: Client) -> None:
     html = squash(client.get("/accounts/login/").content.decode())
     header = html.split("</header>")[0]
     assert "Sign in</a>" not in header
+
+
+def test_drawer_close_button_takes_focus_when_it_opens(rf: RequestFactory) -> None:
+    """The drawer's close button is autofocus, so a screen reader lands inside it."""
+    html = render_base(rf)
+    drawer = re.search(r'<div id="nav-drawer".*?aria-label="Close menu"', html)
+    assert drawer is not None
+    assert "autofocus" in drawer.group(0)
+
+
+def test_header_grows_instead_of_clipping_at_large_text(rf: RequestFactory) -> None:
+    """The header has a minimum height and wraps, so 200 percent text is not cut off."""
+    html = render_base(rf)
+    header = re.search(r"<header.*?<div class=\"([^\"]*)\"", html)
+    assert header is not None
+    classes = header.group(1).split()
+    assert "min-h-16" in classes
+    assert "flex-wrap" in classes
+    assert "h-16" not in classes

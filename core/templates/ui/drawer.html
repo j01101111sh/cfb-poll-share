@@ -1,6 +1,7 @@
 {% comment %}
 Off-canvas drawer built on the HTML popover attribute, so it opens, closes on
-Escape or an outside tap, and returns focus without any script.
+Escape or an outside tap, and returns focus without any script. Opening moves
+focus to the close button (autofocus), so screen readers announce the dialog.
 
 Open it with any button: <button type="button" popovertarget="ID">.
 
@@ -19,6 +20,7 @@ Include with:
     <div class="flex items-center justify-between gap-2 border-b border-line px-4 py-2">
         <h2 id="{{ drawer_id }}-title" class="text-lg font-semibold">{{ drawer_title }}</h2>
         <button type="button"
+                autofocus
                 class="btn-icon -mr-2"
                 popovertarget="{{ drawer_id }}"
                 popovertargetaction="hide"
