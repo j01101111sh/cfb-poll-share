@@ -410,6 +410,14 @@ SCHEDULER_TICK_SECONDS = env.get_int(
     description="Seconds the scheduler waits between checks for due recurring jobs.",
 )
 
+LOCK_SWEEP_INTERVAL_MINUTES = env.get_int(
+    "LOCK_SWEEP_INTERVAL_MINUTES",
+    default=5,
+    description="Minutes between sweeps that lock picks for games about to kick "
+    "off. Shorter sweeps lock closer to the window opening; each sweep reads "
+    "only the database. The scheduler picks up a changed value on restart.",
+)
+
 WORKER_HEARTBEAT_SECONDS = env.get_int(
     "WORKER_HEARTBEAT_SECONDS",
     default=60,

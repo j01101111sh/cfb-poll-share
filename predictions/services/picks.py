@@ -9,20 +9,23 @@ up again afterwards, so later syncs cannot change a pick.
 A team that cannot be scored (no earlier games, or too little data) gives a
 ``no_pick`` row with a reason. A guess is never made instead.
 
-This module only creates picks. Locking before kickoff is E8-05/E8-06, and
-generating picks is a system action, not an edit to the model, so it takes no
-user.
+Creating a pick is what locks it, so a pick is only made inside the game's lock
+window (``lock_window``) and the window is rechecked inside the transaction
+that writes the pick. ``lock_sweep`` drives this on a schedule. Generating
+picks is a system action, not an edit to the model, so it takes no user.
 """
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from predictions.models import (
+    MissedLock,
     NoPickReason,
     Pick,
     PickStatus,
@@ -30,6 +33,7 @@ from predictions.models import (
     TeamScoreSnapshot,
 )
 from predictions.services.lock import lock_model
+from predictions.services.lock_window import lock_deadline
 from predictions.services.margin import MarginParameters, forecast, home_advantage
 from predictions.services.parameters import parameters_for
 from predictions.services.team_scores import TeamScores, score_teams_as_of
@@ -202,24 +206,63 @@ def eligible_games(
 ) -> list[Game]:
     """Return games ``model`` should pick that it has not picked yet.
 
-    A game qualifies when it has a kickoff after ``now`` (so after the
-    cutoff), is not finished or cancelled, and kicks off after the model was
-    created (``tracks_game``). ``before`` caps how far ahead to look.
+    A game qualifies when its lock window is still open at ``now`` (its
+    deadline, normally the kickoff, is after ``now``), it is not finished or
+    cancelled, it kicks off after the model was created (``tracks_game``), and
+    no lock was missed for it. ``before`` keeps only games whose deadline falls
+    on or before it, which is how a sweep limits itself to the lock window.
     """
+    # A deadline is never later than the kickoff, so ``start_date > now`` is a
+    # safe filter in SQL; the exact deadline is checked below.
     games = (
         Game.objects.filter(
             start_date__gt=now, completed=False, cancelled=False, picks__isnull=True
         )
+        .exclude(pk__in=MissedLock.objects.filter(model=model).values("game_id"))
         .select_related("home_team_season__team", "away_team_season__team")
         .order_by("start_date", "cfbd_id")
     )
     if before is not None:
-        games = games.filter(start_date__lte=before)
-    return [
-        game
-        for game in games
-        if game.start_date is not None and tracks_game(model, game.start_date)
-    ]
+        # A game with no kickoff time can have a deadline up to a day earlier.
+        games = games.filter(start_date__lte=before + timedelta(days=1))
+    eligible: list[Game] = []
+    for game in games:
+        deadline = lock_deadline(game)
+        if deadline is None or game.start_date is None or deadline <= now:
+            continue
+        if before is not None and deadline > before:
+            continue
+        if tracks_game(model, game.start_date):
+            eligible.append(game)
+    return eligible
+
+
+def _still_lockable(
+    model: PredictiveModel, game: Game, clock: Callable[[], datetime]
+) -> Game | None:
+    """Lock the game's row and return it fresh, or None if it can no longer be picked.
+
+    Called inside the transaction that writes the pick. It reads the game
+    again, because a sync may have moved or cancelled it since the sweep
+    looked, and checks the clock last so a slow run cannot slip past the
+    deadline. A concurrent run holding the row makes this wait, then see the
+    pick it made.
+    """
+    fresh = (
+        Game.objects.select_for_update(of=("self",))
+        .select_related("home_team_season__team", "away_team_season__team")
+        .get(pk=game.pk)
+    )
+    if fresh.completed or fresh.cancelled:
+        return None
+    if Pick.objects.filter(model=model, game=fresh).exists():
+        return None
+    if MissedLock.objects.filter(model=model, game=fresh).exists():
+        return None
+    deadline = lock_deadline(fresh)
+    if deadline is None or not clock() < deadline:
+        return None
+    return fresh
 
 
 def generate_picks(
@@ -227,16 +270,23 @@ def generate_picks(
     *,
     now: datetime | None = None,
     before: datetime | None = None,
+    clock: Callable[[], datetime] | None = None,
 ) -> PickRunSummary:
     """Make a pick for every game ``model`` tracks and has not picked.
 
     ``now`` is the moment whose data the picks use; it defaults to the current
     time. Games are scored per season with one data load each. Running again
     only fills in games that have no pick yet, so it is safe to repeat.
+
+    Each pick is written in its own transaction that rereads the game and
+    checks ``clock()`` is still before the deadline, so a pick is never created
+    or changed after kickoff even if scoring was slow. ``clock`` defaults to
+    ``now``; the sweep passes the real clock.
     """
     moment = now or timezone.now()
+    recheck = clock if clock is not None else (lambda: moment)
     games = eligible_games(model, moment, before)
-    made = no_picks = 0
+    made = no_picks = skipped = 0
     by_season: dict[int, list[Game]] = {}
     for game in games:
         by_season.setdefault(game.season_id, []).append(game)
@@ -249,8 +299,13 @@ def generate_picks(
         for game in season_games:
             try:
                 with transaction.atomic():
+                    fresh = _still_lockable(model, game, recheck)
+                    if fresh is None:
+                        skipped += 1
+                        logger.info("Game %s is no longer lockable", game.pk)
+                        continue
                     pick = make_pick(
-                        model, game, scores, params, now=moment, sync_run_id=run_id
+                        model, fresh, scores, params, now=moment, sync_run_id=run_id
                     )
             except IntegrityError:
                 # A concurrent run made this pick first.
@@ -261,10 +316,11 @@ def generate_picks(
             else:
                 no_picks += 1
     logger.info(
-        "Model %s: %d picks, %d no_picks for %d games",
+        "Model %s: %d picks, %d no_picks, %d skipped for %d games",
         model.pk,
         made,
         no_picks,
+        skipped,
         len(games),
     )
     return PickRunSummary(picks=made, no_picks=no_picks)

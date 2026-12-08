@@ -27,3 +27,4 @@ change a decision, write a new ADR, mark the old one
 | [0004](0004-partial-updates-and-charts.md) | Partial page updates with htmx 4, charts with Chart.js | Accepted | #113 |
 | [0005](0005-data-model-and-stat-storage.md) | Warehouse data model, narrow stat tables and diffed upserts | Accepted | #135 |
 | [0006](0006-composite-to-margin-and-win-probability.md) | Composite scores to predicted margins and win probabilities | Proposed | #169 |
+| [0007](0007-lock-window-and-missed-locks.md) | Lock window, games with no kickoff time, and missed locks | Proposed | #173 |
