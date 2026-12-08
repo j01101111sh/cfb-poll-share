@@ -123,8 +123,11 @@ def test_team_rows_link_to_their_conference_leaderboard(
     assert response.status_code == 200
 
 
-def test_player_rows_link_to_their_team_leaderboard(client: Client) -> None:
-    """Regression: player hits link to the player board for their newest season."""
+def test_player_rows_link_to_their_team_leaderboard(
+    client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Regression: player hits stay clickable if the profile route is unavailable."""
+    monkeypatch.setattr("stats.services.search._profile_url", lambda *_: None)
     row = PlayerSeasonFactory.create(
         player__name="Joe Smith", position="WR", team_season__season__year=2025
     )

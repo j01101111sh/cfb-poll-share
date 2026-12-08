@@ -3,6 +3,7 @@
 from django.urls import path
 
 from stats.views.player_leaderboard import PlayerLeaderboardView
+from stats.views.player_profile import PlayerProfileView
 from stats.views.save_columns import SaveColumnsView
 from stats.views.search import SearchView
 from stats.views.team_leaderboard import TeamLeaderboardView
@@ -21,5 +22,6 @@ urlpatterns = [
     path("leaderboards/columns/", SaveColumnsView.as_view(), name="save-columns"),
     path("search/", SearchView.as_view(), name="search"),
     path("teams/<int:pk>/", TeamProfileView.as_view(), name="team-profile"),
+    path("players/<int:pk>/", PlayerProfileView.as_view(), name="player-profile"),
     path("team-logos/<int:cfbd_id>/", TeamLogoView.as_view(), name="team-logo"),
 ]

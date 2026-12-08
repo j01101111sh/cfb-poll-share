@@ -21,8 +21,8 @@ team's season. It is public, reads only the warehouse and never calls CFBD.
   swapped by htmx when the stat changes and works without JavaScript.
 - **Game log, splits:** `load_team_log` and `team_splits` (venue, conference,
   result).
-- **Players:** the season's roster (first 150). Names link to player profiles
-  once E11-03 registers `stats:player-profile`.
+- **Players:** the season's roster (first 150). Names link to the player profile
+  (`stats:player-profile`, see `docs/player-profile.md`).
 - **Compare link:** shown once E11-04 registers `stats:matchup`, which should
   accept `?team=<pk>`. See `stats/services/profile_links.py`.
 
