@@ -34,7 +34,9 @@
                             <a href="{% url 'rankings:detail' entry.config.slug %}"
                                class="inline-flex min-h-tap items-center text-lg font-semibold">{{ entry.config.title }}</a>
                             <p class="text-sm text-ink-muted">
-                                By {{ entry.owner_name }} · {% if entry.config.is_manual %}Hand-ordered · {% endif %}{{ entry.config.created_at|date:"M j, Y" }} · {{ entry.fork_count }} fork{{ entry.fork_count|pluralize }}
+                                By {{ entry.owner_name }} ·
+                                {% if entry.config.is_manual %}Hand-ordered ·{% endif %}
+                                {{ entry.config.created_at|date:"M j, Y" }} · {{ entry.fork_count }} fork{{ entry.fork_count|pluralize }}
                             </p>
                             {% if entry.credit %}
                                 <p class="text-sm text-ink-muted">
