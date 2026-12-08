@@ -42,6 +42,7 @@ from stats.services.leaderboard import (
 )
 from stats.services.leaderboard_cache import cached_leaderboard
 from stats.services.leaderboard_tabs import TABS, LeaderboardTab, get_tab
+from stats.services.profile_links import name_cell, team_season_urls
 from stats.services.qualifiers import (
     ResolvedQualifier,
     resolve_qualifier,
@@ -221,10 +222,11 @@ def _build_table(
             for key in drawer
         ),
     ]
+    urls = team_season_urls([row.entity_id for row in page.rows])
     rows = [
         [
             MISSING if row.rank is None else row.rank,
-            row.name,
+            name_cell(row.name, urls.get(row.entity_id)),
             *(format_stat_value(definitions[k], row.values.get(k)) for k in primary),
             row.conference or MISSING,
             MISSING if row.percentile is None else f"{row.percentile:g}",

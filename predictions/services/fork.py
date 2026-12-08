@@ -8,8 +8,9 @@ from django.db import IntegrityError, transaction
 from django.db.models import Max
 
 from accounts.models import User
-from predictions.models import PredictiveModel
+from predictions.models import AuditEventKind, PredictiveModel
 from predictions.services.access import require_model_edit
+from predictions.services.audit import record_event
 from predictions.services.classify import hash_snapshot
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,13 @@ def fork_model(
         try:
             with transaction.atomic():
                 fork.save()
+                record_event(
+                    fork,
+                    AuditEventKind.FORKED,
+                    actor=user,
+                    related_model=parent,
+                    detail={"version": version, "parent_version": parent.version},
+                )
         except IntegrityError:
             # Another fork took this version number first; try the next one.
             continue

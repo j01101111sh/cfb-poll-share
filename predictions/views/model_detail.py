@@ -8,8 +8,9 @@ from django.views.generic import TemplateView
 
 from accounts.services.member_names import member_name
 from predictions.forms.fork import ForkForm
-from predictions.models import Pick, PredictiveModel
+from predictions.models import ModelAuditEvent, Pick, PredictiveModel
 from predictions.services.access import can_edit_model, require_model_view
+from predictions.services.audit import all_picks_locked_before_kickoff
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
 from rankings.services.access import can_view
@@ -59,5 +60,9 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             components=model.config_snapshot.get("components", []),
             pick_count=Pick.objects.filter(model=model, voided_at__isnull=True).count(),
             preview=preview,
+            locked_before_kickoff=all_picks_locked_before_kickoff(model),
+            audit_events=ModelAuditEvent.objects.filter(model=model).select_related(
+                "game"
+            ),
         )
         return context

@@ -3,8 +3,9 @@
 ``grade_game`` writes one :class:`GradeResult` per model and game, upserting by
 that pair, so grading the same score twice leaves identical rows. When the
 final score differs from the one last graded, the game is re-graded in place
-and a :class:`GradeAuditEvent` records the correction. Aggregates are read from
-``GradeResult`` on demand, so a re-grade updates them with no extra step.
+and a :class:`GradeAuditEvent` records the correction. The season and weekly
+summaries are refreshed after each game (E9-05), so a re-grade replaces the old
+numbers.
 
 No lookahead (ADR 0005): the Vegas favorite and poll ranks come from the values
 copied onto the pick when it locked, never from a later line or poll.
@@ -16,6 +17,7 @@ from typing import Any
 from django.utils import timezone
 
 from predictions.models import (
+    AuditEventKind,
     ExclusionReason,
     GradeAuditEvent,
     GradedScore,
@@ -24,12 +26,14 @@ from predictions.models import (
     Pick,
     PickStatus,
 )
+from predictions.services.audit import record_event
 from predictions.services.metrics import (
     CLOSE_GAME_SPREAD,
     GradedPick,
     brier_score,
     log_loss,
 )
+from predictions.services.result_summaries import refresh_game
 from stats.models import Game
 
 logger = logging.getLogger(__name__)
@@ -180,6 +184,7 @@ def mark_result_voided(pick: Pick) -> None:
     GradeResult.objects.filter(pick=pick).update(
         **_RESET, exclusion_reason=ExclusionReason.PICK_VOIDED.value
     )
+    refresh_game(pick.game)
 
 
 def grade_game(game: Game, score_hash: str) -> None:
@@ -195,6 +200,7 @@ def grade_game(game: Game, score_hash: str) -> None:
         .first()
     )
     count = grade_picks(game, score_hash)
+    refresh_game(game)
     now = timezone.now()
     GradedScore.objects.update_or_create(
         game=game, defaults={"score_hash": score_hash, "graded_at": now}
@@ -210,6 +216,21 @@ def grade_game(game: Game, score_hash: str) -> None:
             new_away_points=game.away_points or 0,
             results_regraded=count,
         )
+        regraded = (
+            GradeResult.objects.filter(game=game)
+            .values_list("model_id", flat=True)
+            .distinct()
+        )
+        for model_id in regraded:
+            record_event(
+                model_id,
+                AuditEventKind.REGRADED,
+                game=game,
+                detail={
+                    "previous_score_hash": previous.score_hash,
+                    "new_score_hash": score_hash,
+                },
+            )
         logger.info(
             "Game %s re-graded after a score change; %s results updated",
             game.pk,

@@ -1,0 +1,108 @@
+{% comment %}
+A model's upcoming picks, with lock state and a countdown to each lock.
+
+Include with:
+  upcoming  a predictions.services.upcoming_picks.UpcomingPicks (required)
+
+Used by the upcoming picks page and by the model scorecard (E10-01). Times are
+shown in the viewer's time zone and are stored in UTC.
+{% endcomment %}
+{% partialdef upcoming_picks %}
+<div class="flex flex-col gap-3">
+    {% if upcoming.rows %}
+        <div role="region"
+             aria-label="Upcoming picks for {{ upcoming.model.name }}"
+             tabindex="0"
+             class="overflow-x-auto rounded-lg border border-line bg-surface">
+            <table class="w-full border-collapse text-sm">
+                <caption class="sr-only">Upcoming picks for {{ upcoming.model.name }}</caption>
+                <thead>
+                    <tr class="bg-surface-muted">
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Game</th>
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Status</th>
+                        <th scope="col" class="px-3 py-2 text-left font-semibold">Pick</th>
+                        <th scope="col" class="px-3 py-2 text-right font-semibold">Margin</th>
+                        <th scope="col" class="px-3 py-2 text-right font-semibold">Home win</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in upcoming.rows %}
+                        <tr class="border-t border-line">
+                            <td class="px-3 py-2">
+                                {{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}
+                                {% if row.game.neutral_site %}<span class="text-xs text-ink-muted">(neutral)</span>{% endif %}
+                                <div class="text-xs text-ink-muted">
+                                    Kickoff
+                                    <time datetime="{{ row.game.start_date|date:'c' }}">{{ row.game.start_date|date:"M j, H:i T" }}</time>
+                                    {% if row.game.start_time_tbd %}(time to be decided){% endif %}
+                                </div>
+                            </td>
+                            <td class="px-3 py-2">
+                                {% if row.locked %}
+                                    <span class="inline-flex items-center gap-1 font-semibold">
+                                        <svg aria-hidden="true"
+                                             class="size-4"
+                                             viewBox="0 0 24 24"
+                                             fill="none"
+                                             stroke="currentColor"
+                                             stroke-width="2"
+                                             stroke-linecap="round"
+                                             stroke-linejoin="round">
+                                            <rect x="5" y="11" width="14" height="10" rx="2" />
+                                            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                                        </svg>
+                                        Locked
+                                    </span>
+                                    <div class="text-xs text-ink-muted">
+                                        <time datetime="{{ row.locked_at|date:'c' }}">{{ row.locked_at|date:"M j, H:i T" }}</time>
+                                    </div>
+                                {% elif row.missed %}
+                                    <span class="font-semibold">Missed lock</span>
+                                    <div class="text-xs text-ink-muted">Will not be graded</div>
+                                {% else %}
+                                    <span class="rounded-full border border-line bg-surface-muted px-2 py-0.5 text-xs font-semibold">Provisional</span>
+                                    <div class="text-xs text-ink-muted">
+                                        Locks by
+                                        <time datetime="{{ row.deadline|date:'c' }}">{{ row.deadline|date:"M j, H:i T" }}</time>
+                                        ·
+                                        {% if row.opens_at > upcoming.now %}
+                                            window opens in {{ row.opens_at|timeuntil:upcoming.now }}
+                                        {% else %}
+                                            {{ row.deadline|timeuntil:upcoming.now }} left
+                                        {% endif %}
+                                    </div>
+                                {% endif %}
+                            </td>
+                            {% if row.reason %}
+                                <td class="px-3 py-2 text-ink-muted" colspan="3">No pick: {{ row.reason.label }}</td>
+                            {% elif row.missed %}
+                                <td class="px-3 py-2 text-ink-muted" colspan="3">No pick</td>
+                            {% else %}
+                                <td class="px-3 py-2">
+                                    {% if row.pick_home %}
+                                        {{ row.game.home_team_season.team }}
+                                    {% else %}
+                                        {{ row.game.away_team_season.team }}
+                                    {% endif %}
+                                    {% if row.toss_up %}<span class="text-xs text-ink-muted">(toss-up)</span>{% endif %}
+                                </td>
+                                <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">{{ row.margin|floatformat:1 }}</td>
+                                <td class="px-3 py-2 text-right whitespace-nowrap tabular-nums">
+                                    {% widthratio row.home_win_probability 1 100 as percent %}{{ percent }}%
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="text-xs text-ink-muted">
+            Margin is home minus away, in points. A provisional pick is today's forecast and can change until the model locks it.
+            A locked pick never changes.
+        </p>
+    {% else %}
+        {% include "ui/empty_state.html#empty_state" with empty_title="No upcoming picks" empty_message="This model has no tracked games coming up. Picks appear here when games are scheduled after the model was made." %}
+
+    {% endif %}
+</div>
+{% endpartialdef %}
