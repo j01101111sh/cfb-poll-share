@@ -14,9 +14,11 @@ import logging
 from dataclasses import dataclass
 
 from django.urls import NoReverseMatch, reverse
+from django.utils.html import format_html
 from django.utils.http import urlencode
+from django.utils.safestring import SafeString
 
-from stats.models import PlayerSeason
+from stats.models import PlayerSeason, TeamSeason
 
 logger = logging.getLogger(__name__)
 
@@ -72,3 +74,20 @@ def player_season_links(player_season_ids: list[int]) -> dict[int, RowLinks]:
         )
         for pk, player_id, team_id in rows
     }
+
+
+def name_cell(name: str, url: str | None) -> str | SafeString:
+    """Return ``name``, as a link when the profile page exists."""
+    if url is None:
+        return name
+    return format_html('<a href="{}" class="link">{}</a>', url, name)
+
+
+def team_season_urls(team_season_ids: list[int]) -> dict[int, str]:
+    """Return team profile URLs by ``TeamSeason`` id; one query, none if unrouted."""
+    if _url(TEAM_PROFILE, 0) is None:
+        return {}
+    rows = TeamSeason.objects.filter(pk__in=team_season_ids).values_list(
+        "pk", "team_id"
+    )
+    return {pk: reverse(TEAM_PROFILE, kwargs={"pk": team_id}) for pk, team_id in rows}

@@ -89,8 +89,10 @@ sits above the category tabs on both pages.
 - **Minimum sample:** same as the team page (`minimum`, `show_all`); counting
   stats such as yards have no minimum.
 - **Profile links:** player and team names link to `stats:player-profile` and
-  `stats:team-profile` (each taking `pk`) once E11-02 and E11-03 register those
-  routes. Until then rows are plain text and no extra query runs.
+  `stats:team-profile` (each taking `pk`). The team board links the team name too.
+  Each board adds one query per page to map row ids to profile ids; if a route is
+  not registered the name stays plain text and that query is skipped.
+
 ## Caching and indexes (E6-07)
 
 `stats/services/leaderboard_cache.py` wraps `run_leaderboard` as
