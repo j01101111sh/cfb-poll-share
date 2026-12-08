@@ -10,6 +10,7 @@ from accounts.tests.factories.user import DEFAULT_PASSWORD
 from predictions.models import PredictiveModel
 from predictions.services.leaderboard import (
     ALL_SEASONS,
+    SORT_VS_VEGAS,
     build_leaderboard,
     default_season,
     season_choices,
@@ -44,8 +45,9 @@ def _record(
     right: int = 20,
     close: int = 10,
     close_right: int = 5,
+    vegas: tuple[int, int, int] = (0, 0, 0),
 ) -> None:
-    """Give ``model`` a season summary."""
+    """Give ``model`` a season summary; ``vegas`` is (matched, model right, Vegas right)."""
     ModelSeasonSummaryFactory.create(
         model=model,
         season=SeasonFactory.create(year=year),
@@ -53,6 +55,9 @@ def _record(
         su_correct=right,
         close_graded=close,
         close_su_correct=close_right,
+        vegas_games=vegas[0],
+        vegas_model_correct=vegas[1],
+        vegas_baseline_correct=vegas[2],
     )
 
 
@@ -200,3 +205,62 @@ def test_partial_swap_renders_tables_only() -> None:
     )
     assert b"<html" not in response.content
     assert b"Provisional" in response.content
+
+
+def test_vs_vegas_is_model_minus_favorite_on_matched_games() -> None:
+    """The gap is computed on the matched subset, not on all graded games."""
+    model = _model()
+    _record(model, graded=40, right=30, vegas=(20, 12, 10))
+    record = build_leaderboard("2025").ranked[0].best
+    assert record.vs_vegas == pytest.approx(0.1)
+    assert record.vegas_games == 20
+
+
+def test_vs_vegas_sort_ignores_raw_su() -> None:
+    """A model with lower raw SU can lead on the Vegas gap."""
+    easy, hard, none = _model(), _model(), _model()
+    _record(easy, right=28, vegas=(30, 28, 27))  # +0.033, high raw SU
+    _record(hard, right=18, vegas=(30, 18, 12))  # +0.2, low raw SU
+    _record(none, right=30)  # no matched games
+    by_su = build_leaderboard("2025").ranked
+    by_vegas = build_leaderboard("2025", SORT_VS_VEGAS).ranked
+    assert [r.best.model for r in by_su] == [none, easy, hard]
+    assert [r.best.model for r in by_vegas] == [hard, easy, none]
+    assert by_vegas[-1].best.vs_vegas is None
+
+
+def test_vs_vegas_ties_fall_to_matched_n() -> None:
+    """Equal gaps order by matched games, so the bigger sample leads."""
+    small, big = _model(), _model()
+    _record(small, vegas=(10, 6, 5))
+    _record(big, vegas=(20, 12, 10))
+    ranked = build_leaderboard("2025", SORT_VS_VEGAS).ranked
+    assert [r.best.model for r in ranked] == [big, small]
+
+
+def test_owner_best_model_follows_the_chosen_sort() -> None:
+    """An owner's headline model is their best under the active ordering."""
+    owner = UserFactory.create()
+    raw = _model(owner, base_slug="a")
+    edge = _model(owner, base_slug="b")
+    _record(raw, right=28, vegas=(30, 28, 28))
+    _record(edge, right=18, vegas=(30, 18, 12))
+    assert build_leaderboard("2025").ranked[0].best.model == raw
+    assert build_leaderboard("2025", SORT_VS_VEGAS).ranked[0].best.model == edge
+
+
+def test_page_sort_param_and_matched_n_shown() -> None:
+    """The page honors ?sort=vs_vegas, shows matched n, and ignores a bad value."""
+    first, second = _model(name="Low Raw"), _model(name="High Raw")
+    _record(first, right=18, vegas=(30, 18, 12))
+    _record(second, right=28, vegas=(30, 28, 27))
+    client = _client(UserFactory.create())
+    url = reverse("predictions:index")
+    body = client.get(url, {"season": "2025", "sort": "vs_vegas"}).content.decode()
+    assert "30 matched" in body
+    assert "+0.200 vs Vegas" in body
+    assert body.index("Low Raw") < body.index("High Raw")
+    default = client.get(url, {"season": "2025", "sort": "bogus"}).content.decode()
+    assert default.index("High Raw") < default.index("Low Raw")
+    sort_only = client.get(url, {"sort": "vs_vegas"}).content.decode()
+    assert sort_only.index("Low Raw") < sort_only.index("High Raw")

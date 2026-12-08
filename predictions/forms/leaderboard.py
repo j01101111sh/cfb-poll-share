@@ -4,11 +4,16 @@ from collections.abc import Mapping
 
 from django import forms
 
+from predictions.services.leaderboard import SORT_CHOICES, SORT_SU
+
 
 class LeaderboardFilterForm(forms.Form):
     """Pick one season or all of them; a stale value falls back to the default."""
 
     season = forms.ChoiceField(required=False, label="Season", choices=())
+    sort = forms.ChoiceField(
+        required=False, label="Order by", choices=SORT_CHOICES, initial=SORT_SU
+    )
 
     def __init__(
         self,
