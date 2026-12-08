@@ -90,12 +90,14 @@
                     </dd>
                 </div>
                 {% if not config.is_manual %}
-                    <div>
-                        <dt class="text-xs text-ink-muted">Normalization</dt>
-                        <dd>
-                            {{ config.get_normalization_display }}
-                        </dd>
-                    </div>
+                    {% if not config.is_algebraic %}
+                        <div>
+                            <dt class="text-xs text-ink-muted">Normalization</dt>
+                            <dd>
+                                {{ config.get_normalization_display }}
+                            </dd>
+                        </div>
+                    {% endif %}
                     <div>
                         <dt class="text-xs text-ink-muted">Missing values</dt>
                         <dd>
@@ -111,7 +113,14 @@
                         <span class="tabular-nums">× {{ component.weight|floatformat:"-4" }}</span>
                     </li>
                 {% empty %}
-                    {% if not config.is_manual %}<li class="text-ink-muted">No stats yet.</li>{% endif %}
+                    {% if config.is_algebraic %}
+                        <li class="flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2">
+                            <span class="text-xs text-ink-muted">Formula</span>
+                            <code class="break-words text-sm" data-formula>{{ config.formula }}</code>
+                        </li>
+                    {% elif not config.is_manual %}
+                        <li class="text-ink-muted">No stats yet.</li>
+                    {% endif %}
                 {% endfor %}
             </ul>
         </section>

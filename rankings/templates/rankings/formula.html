@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if config.pk %}
+        Edit {{ config.title }}
+    {% else %}
+        New formula ranking
+    {% endif %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6" data-formula-builder>
+        <h1 class="text-2xl font-bold">
+            {% if config.pk %}
+                Edit formula ranking
+            {% else %}
+                New formula ranking
+            {% endif %}
+        </h1>
+        <p class="max-w-prose text-ink-muted">
+            Score every team with your own formula over stats. Teams are ranked by the result, highest first. Example:
+            <code class="break-words">{{ example }}</code>
+        </p>
+        <form method="post"
+              id="formula-form"
+              class="flex flex-col gap-6"
+              hx-post="{% url 'rankings:preview_formula' %}"
+              hx-trigger="input changed delay:500ms, change"
+              hx-target="#builder-preview"
+              hx-swap="innerHTML">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="formula-title" class="flex flex-col gap-3">
+                <h2 id="formula-title" class="text-xl font-semibold">Formula</h2>
+                <div class="flex flex-col gap-1">
+                    <label for="{{ form.formula.id_for_label }}" class="text-sm font-semibold">Formula</label>
+                    {{ form.formula }}
+                    {% if form.formula.help_text %}<p class="text-xs text-ink-muted">{{ form.formula.help_text }}</p>{% endif %}
+                    {% for error in form.formula.errors %}<p class="text-sm text-danger" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <details class="rounded-lg border border-line bg-surface">
+                    <summary class="flex min-h-tap cursor-pointer items-center px-3 font-semibold">How formulas work</summary>
+                    <div class="flex flex-col gap-2 p-3 text-sm">
+                        <p>
+                            Use <code>+ - * /</code>, brackets and numbers. Functions: <code>abs(x)</code>, <code>sqrt(x)</code>,
+                            <code>log(x)</code> (natural log), <code>min(a, b)</code> and <code>max(a, b)</code>.
+                        </p>
+                        <p>
+                            A stat is written by its name below. <code>team.</code> can be left off.
+                            Higher scores rank higher, so write <code>-allowed_stat</code> for a stat where lower is better.
+                        </p>
+                        <p>
+                            A team with no value for a stat in the formula, a zero divisor, or a <code>log</code> or <code>sqrt</code> of a number out of range has no score.
+                            The missing values setting then leaves it out, scores it as average, or scores it as the worst.
+                        </p>
+                    </div>
+                </details>
+            </section>
+            <section aria-labelledby="options-title" class="flex flex-col gap-3">
+                <h2 id="options-title" class="text-xl font-semibold">Options</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for field in form %}
+                        {% if field.name != "formula" %}
+                            <div class="flex flex-col gap-1">
+                                <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                                {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </section>
+            <section aria-labelledby="stats-title" class="flex flex-col gap-3">
+                <h2 id="stats-title" class="text-xl font-semibold">Stats you can use</h2>
+                <details class="rounded-lg border border-line bg-surface" id="stat-picker">
+                    <summary class="flex min-h-tap cursor-pointer items-center px-3 font-semibold">Stat names</summary>
+                    <div class="flex flex-col gap-3 p-3">
+                        <label for="stat-filter" class="text-sm font-semibold">Search stats</label>
+                        <input id="stat-filter"
+                               type="search"
+                               autocomplete="off"
+                               placeholder="Search stats"
+                               data-stat-filter />
+                        {% for group in groups %}
+                            <fieldset class="flex min-w-0 flex-col gap-1" data-stat-group>
+                                <legend class="py-1 text-sm font-semibold text-ink-muted">{{ group.label }}</legend>
+                                <ul class="flex flex-col gap-1">
+                                    {% for stat in group.stats %}
+                                        <li class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-line px-3 py-1"
+                                            data-stat-option
+                                            data-search-text="{{ stat.search_text }}">
+                                            <span class="flex flex-col">
+                                                <span>{{ stat.label }}</span>
+                                                <code class="break-all text-xs">{{ stat.formula_name }}</code>
+                                                <span class="text-xs text-ink-muted">{{ stat.unit }} · {{ stat.direction }}</span>
+                                            </span>
+                                            {# Shown by JavaScript; without it the name above is typed by hand. #}
+                                            <button type="button"
+                                                    class="btn btn-secondary"
+                                                    hidden
+                                                    data-insert-stat="{{ stat.formula_name }}"
+                                                    aria-label="Insert {{ stat.label }}">Insert</button>
+                                        </li>
+                                    {% endfor %}
+                                </ul>
+                            </fieldset>
+                        {% endfor %}
+                        <p class="hidden text-sm text-ink-muted" data-stat-empty>No stats match.</p>
+                    </div>
+                </details>
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Save ranking</button>
+                {% if config.pk %}
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+        <section aria-labelledby="preview-title" class="flex flex-col gap-3">
+            <h2 id="preview-title" class="text-xl font-semibold">Top 25 preview</h2>
+            <div id="builder-preview" class="flex flex-col gap-3" aria-live="polite">
+                {% if preview %}
+                    {% include "rankings/builder_preview.html" %}
+
+                {% else %}
+                    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                        Enter a formula to see the top 25.
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock content %}

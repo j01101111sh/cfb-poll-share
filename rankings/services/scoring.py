@@ -23,7 +23,7 @@ How a score is made:
 import logging
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from rankings.models.ranking_config import MissingPolicy, Normalization
@@ -86,7 +86,8 @@ class TeamScore:
 
     ``contributions`` maps stat key to ``normalized weight * normalized value``
     and sums to ``composite``. ``imputed`` lists the stat keys that were filled
-    in by the missing-value policy.
+    in by the missing-value policy (for a formula ranking: the formula itself,
+    when its value was filled in). ``inputs`` is only set by formula rankings.
     """
 
     team_id: int
@@ -94,6 +95,8 @@ class TeamScore:
     rank: int
     contributions: Mapping[str, float]
     imputed: tuple[str, ...] = ()
+    # Formula rankings only: the team's value for each stat the formula reads.
+    inputs: Mapping[str, float | None] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,7 +255,7 @@ def _normalize_stat(
     return percentiles
 
 
-def _rank(composites: Mapping[int, float]) -> dict[int, int]:
+def rank_composites(composites: Mapping[int, float]) -> dict[int, int]:
     """Return competition ranks (1, 2, 2, 4), best composite first."""
     ordered = sorted(composites.items(), key=lambda item: (-item[1], item[0]))
     ranks: dict[int, int] = {}
@@ -338,7 +341,7 @@ def score_teams(
         contributions[team] = row
 
     composites = {team: math.fsum(row.values()) for team, row in contributions.items()}
-    ranks = _rank(composites)
+    ranks = rank_composites(composites)
     scores = sorted(
         (
             TeamScore(
