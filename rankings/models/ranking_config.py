@@ -22,6 +22,9 @@ from stats.models import SeasonType
 # The latest week number CFBD uses within one season type.
 MAX_WEEK = 20
 
+# Longest formula; the parser enforces the same limit (rankings.services.formula).
+MAX_FORMULA_LENGTH = 500
+
 # ``token_urlsafe(9)`` yields 12 URL-safe characters (72 bits of randomness).
 SLUG_BYTES = 9
 
@@ -167,6 +170,13 @@ class RankingConfig(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(MAX_WEEK)],
         help_text="The week this order is for. Used by hand-ordered rankings only.",
     )
+    # Algebraic rankings only: the formula text. Blank means a weighted sum of
+    # components. A ranking has one or the other, never both.
+    formula = models.CharField(
+        max_length=MAX_FORMULA_LENGTH,
+        blank=True,
+        help_text="An algebraic formula over stats. Leave the stats list empty when you use one.",
+    )
     forked_from = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
@@ -266,6 +276,11 @@ class RankingConfig(models.Model):
     def is_points(self) -> bool:
         """Return whether teams are ranked by points earned in each game."""
         return self.mode == Mode.POINTS
+
+    @property
+    def is_algebraic(self) -> bool:
+        """Return whether the score is a formula rather than a weighted sum of stats."""
+        return bool(self.formula)
 
     @property
     def is_adjusted(self) -> bool:

@@ -9,6 +9,7 @@ from rankings.views.consensus import ConsensusRankingView
 from rankings.views.detail import RankingDetailView
 from rankings.views.export import RankingExportView
 from rankings.views.fork import RankingForkView
+from rankings.views.formula import FormulaPreviewView, FormulaRankingView
 from rankings.views.gallery import RankingGalleryView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
 from rankings.views.manual import ManualRankingView
@@ -23,6 +24,7 @@ urlpatterns = [
     path("rankings/new/", RankingBuilderView.as_view(), name="new"),
     path("rankings/new/manual/", ManualRankingView.as_view(), name="new_manual"),
     path("rankings/new/points/", PointsRankingView.as_view(), name="new_points"),
+    path("rankings/new/formula/", FormulaRankingView.as_view(), name="new_formula"),
     path(
         "rankings/new/consensus/",
         ConsensusRankingView.as_view(),
@@ -34,11 +36,21 @@ urlpatterns = [
         PointsPreviewView.as_view(),
         name="preview_points",
     ),
+    path(
+        "rankings/preview/formula/",
+        FormulaPreviewView.as_view(),
+        name="preview_formula",
+    ),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
     path("rankings/<slug:slug>/", RankingLegacyRedirectView.as_view(), name="legacy"),
     path("rankings/<slug:slug>/edit/", RankingBuilderView.as_view(), name="edit"),
+    path(
+        "rankings/<slug:slug>/formula/",
+        FormulaRankingView.as_view(),
+        name="edit_formula",
+    ),
     path(
         "rankings/<slug:slug>/order/", ManualRankingView.as_view(), name="edit_manual"
     ),

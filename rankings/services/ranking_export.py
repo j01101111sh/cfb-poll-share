@@ -2,8 +2,8 @@
 
 The rows are exactly what the results table shows for the same ``week`` and
 ``poll`` parameters, as raw numbers: rank, composite score, each component's
-contribution, and for every poll shown the team's poll rank and the delta
-(positive when the ranking rates the team higher than the poll does).
+contribution (a formula ranking lists the stats it reads instead), and for
+every poll shown the team's poll rank and the delta (positive when the ranking rates the team higher than the poll does).
 """
 
 from collections.abc import Iterator
@@ -31,6 +31,7 @@ def ranking_export(
     """
     results = build_results(config, week, poll)
     keys = tuple(c.key for c in results.components)
+    input_keys = tuple(c.key for c in results.inputs)
     poll_types = tuple(p.poll_type for p in results.poll_columns)
     columns = (
         "rank",
@@ -40,6 +41,7 @@ def ranking_export(
         "imputed_stats",
         "note",
         *(f"contribution_{key}" for key in keys),
+        *(f"input_{key}" for key in input_keys),
         *(f"{p}_{field}" for p in poll_types for field in ("rank", "delta")),
     )
     rows = (
@@ -51,6 +53,7 @@ def ranking_export(
             ";".join(row.imputed),
             row.note,
             *(row.contributions.get(key) for key in keys),
+            *(row.inputs.get(key) for key in input_keys),
             *_poll_cells(row, poll_types),
         )
         for row in results.rows

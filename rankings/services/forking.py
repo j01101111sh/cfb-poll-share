@@ -38,6 +38,7 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
             conference=source.conference,
             normalization=source.normalization,
             missing_policy=source.missing_policy,
+            formula=source.formula,
             visibility=Visibility.LINK_ONLY,
             mode=source.mode,
             week_season_type=source.week_season_type,

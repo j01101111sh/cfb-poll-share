@@ -16,6 +16,7 @@ from predictions.services.audit import record_event
 from predictions.services.margin import DEFAULT_HFA
 from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
+from rankings.services.formula import parse_formula
 from rankings.services.game_points import config_rules
 
 logger = logging.getLogger(__name__)
@@ -37,6 +38,15 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
     options and each component's stat key, weight and polarity. A blank season
     stays ``None`` (the current season), as in ``config_hash``. Components are
     sorted by stat key so the snapshot does not depend on row order.
+
+    A formula ranking has no components. Its snapshot carries ``formula``, the
+    canonical text (full stat keys, one spelling), so spacing and short stat
+    names cannot make two copies of one recipe look different, and a model's
+    formula can never change after it is locked. Its normalization is always
+    ``zscore``: picks standardize the formula's value across the cohort at each
+    cutoff, then use the z-score margin parameters (ADR 0006,
+    docs/formula-rankings.md). Weighted rankings carry no ``formula`` key, so
+    their snapshots and hashes are unchanged.
     """
     components = sorted(
         (
@@ -82,6 +92,9 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         )
         # The margin model expects z-score composites; scores are standardized.
         snapshot["normalization"] = Normalization.ZSCORE
+    if config.is_algebraic:
+        snapshot["formula"] = parse_formula(config.formula).canonical
+        snapshot["normalization"] = Normalization.ZSCORE.value
     return snapshot
 
 
@@ -144,9 +157,13 @@ def make_predictive(
             }
         )
     snapshot = snapshot_config(ranking)
-    if not snapshot["components"] and not snapshot.get("rules"):
+    if (
+        not snapshot["components"]
+        and not snapshot.get("rules")
+        and "formula" not in snapshot
+    ):
         raise ValidationError(
-            {"__all__": "Add at least one stat or rule before classifying."}
+            {"__all__": "Add at least one stat, rule or formula before classifying."}
         )
     model_name = (name or ranking.title).strip()[:120] or "Model"
     with transaction.atomic():

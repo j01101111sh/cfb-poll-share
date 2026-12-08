@@ -68,6 +68,7 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             else None,
             components=model.config_snapshot.get("components", []),
             rules=model.config_snapshot.get("rules", []),
+            formula=model.config_snapshot.get("formula", ""),
             pick_count=Pick.objects.filter(model=model, voided_at__isnull=True).count(),
             preview=preview,
             locked_before_kickoff=all_picks_locked_before_kickoff(model),

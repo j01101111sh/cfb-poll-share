@@ -8,7 +8,7 @@ and listed, as in as-of-week rankings.
 """
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from decimal import Decimal
 from typing import Any
@@ -21,6 +21,8 @@ from rankings.models.ranking_config import (
     RankingConfig,
 )
 from rankings.services.as_of import build_as_of_matrix, split_availability
+from rankings.services.formula import parse_formula
+from rankings.services.formula_scoring import score_formula
 from rankings.services.game_points import (
     RuleSpec,
     load_team_games,
@@ -32,6 +34,7 @@ from rankings.services.scoring import (
     ScoringOptions,
     TeamScore,
     score_teams,
+    zscores,
 )
 
 logger = logging.getLogger(__name__)
@@ -100,6 +103,37 @@ def _score_points_as_of(
     )
 
 
+def _formula_scores_as_of(
+    snapshot: dict[str, Any], cohort: RankingConfig, season: int, cutoff: datetime
+) -> TeamScores:
+    """Score a formula model's cohort using only games before ``cutoff``.
+
+    A formula needs every stat it reads, so if any has no box-score source no
+    team is scored and the stats are listed as unavailable. Otherwise each
+    team's formula value is standardized across the teams scored at this
+    cutoff (a z-score), so the margin parameters of ADR 0006 apply as for a
+    weighted model. The raw value is kept in ``contributions["formula_value"]``.
+    Standardizing uses only the cohort's values as of the cutoff.
+    """
+    formula = parse_formula(snapshot["formula"])
+    available, unavailable = split_availability(list(formula.variables))
+    if unavailable:
+        return TeamScores(cutoff, {}, (), tuple(unavailable))
+    matrix, _games = build_as_of_matrix(cohort, season, available, cutoff)
+    result = score_formula(matrix, formula, MissingPolicy(snapshot["missing_policy"]))
+    standard = zscores({score.team_id: score.composite for score in result.scores})
+    scores = {
+        score.team_id: replace(
+            score,
+            # No spread (or one team) has no z-score: every team is average.
+            composite=0.0 if standard is None else standard[score.team_id],
+            contributions={"formula_value": score.composite},
+        )
+        for score in result.scores
+    }
+    return TeamScores(cutoff, scores, tuple(available), ())
+
+
 def score_teams_as_of(
     model: PredictiveModel, season: int, cutoff: datetime
 ) -> TeamScores:
@@ -118,6 +152,8 @@ def score_teams_as_of(
         normalization=snapshot["normalization"],
         missing_policy=snapshot["missing_policy"],
     )
+    if snapshot.get("formula"):
+        return _formula_scores_as_of(snapshot, cohort, season, cutoff)
     components = snapshot_components(snapshot)
     available, unavailable = split_availability([c.key for c in components])
     if not available:

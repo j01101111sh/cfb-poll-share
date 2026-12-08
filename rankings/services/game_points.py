@@ -47,7 +47,7 @@ from rankings.services.compute import (
     latest_sync_run_id,
     resolve_season,
 )
-from rankings.services.scoring import ScoringResult, TeamScore, competition_ranks
+from rankings.services.scoring import ScoringResult, TeamScore, rank_composites
 from stats.models import Game, TeamGameStat, TeamSeason
 
 logger = logging.getLogger(__name__)
@@ -179,7 +179,7 @@ def score_game_points(
         for team, row in earned.items()
     }
     composites = {team: sum(parts.values()) for team, parts in contributions.items()}
-    ranks = competition_ranks(composites)
+    ranks = rank_composites(composites)
     scores = tuple(
         sorted(
             (
