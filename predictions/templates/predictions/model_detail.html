@@ -94,6 +94,37 @@
                 {% endif %}
             </p>
         </section>
+        {% if model.is_locked %}
+            <section aria-labelledby="scorecard-title" class="flex flex-col gap-3">
+                <h2 id="scorecard-title" class="text-xl font-semibold">Scorecard</h2>
+                {% if card.seasons %}
+                    <form method="get" class="flex flex-wrap items-end gap-2">
+                        <label for="season" class="text-sm font-semibold">Season</label>
+                        <select id="season"
+                                name="season"
+                                class="min-h-11 rounded border border-line bg-surface px-2">
+                            <option value=""{% if not card.season %} selected{% endif %}>All seasons</option>
+                            {% for year in card.seasons %}
+                                <option value="{{ year }}"
+                                        {% if card.season == year|stringformat:"s" %}selected{% endif %}>
+                                    {{ year }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        <button type="submit" class="btn btn-secondary">Show</button>
+                    </form>
+                {% endif %}
+                {% if card.graded %}
+                    {% include "predictions/_scorecard.html" %}
+
+                {% else %}
+                    <p class="text-ink-muted">No games have been graded yet. Results appear here once locked picks are graded.</p>
+                {% endif %}
+                <h3 class="text-lg font-semibold">Upcoming picks</h3>
+                {% include "predictions/_upcoming_picks.html#upcoming_picks" %}
+
+            </section>
+        {% endif %}
         <section aria-labelledby="versions-title" class="flex flex-col gap-3">
             <h2 id="versions-title" class="text-xl font-semibold">Versions</h2>
             <ul class="flex flex-col gap-1">

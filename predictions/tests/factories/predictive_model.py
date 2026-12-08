@@ -7,7 +7,7 @@ from accounts.tests.factories import UserFactory
 from predictions.models import PredictiveModel
 from predictions.services.classify import hash_snapshot
 
-_SNAPSHOT = {"v": 1, "components": []}
+_SNAPSHOT = {"v": 1, "normalization": "zscore", "components": []}
 
 
 class PredictiveModelFactory(DjangoModelFactory[PredictiveModel]):

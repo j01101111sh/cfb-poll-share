@@ -36,6 +36,8 @@ Add a row to the test and to this table when a new list page ships.
 | Cold FBS ranking computation, under 500 ms (E7-10) | `test_cold_fbs_computation_under_500ms` | 18 ms |
 | Graded game log, season of games, under 300 ms | `test_game_log_page_is_fast_with_a_season_of_games` | 25 ms |
 
-The model scorecard (E10-01) is not built yet. Until it is, the game log
-stands in for the 300 ms target. When E10-01 lands, add a budget test for the
-scorecard to `core/tests/test_performance.py`.
+The model scorecard (E10-01) is the model page, `/models/<slug>/`. It reads the
+season summaries plus one aggregate over `GradeResult`, so its cost does not
+grow with the games graded. Its budget test is
+`test_scorecard_page_is_fast_with_a_season_of_games` (300 ms), and
+`test_model_page_has_no_n_plus_one` covers its queries.
