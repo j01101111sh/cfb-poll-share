@@ -1,0 +1,49 @@
+{% comment %}
+A list of leaderboard owner rows. Expanding a row shows the owner's other versions.
+Include with: rows (OwnerRow list), empty (text when there are none).
+{% endcomment %}
+{% if rows %}
+    <ol class="flex flex-col gap-2">
+        {% for row in rows %}
+            <li class="rounded-lg border border-line bg-surface">
+                <details>
+                    <summary class="flex min-h-11 cursor-pointer flex-wrap items-center gap-x-4 gap-y-1 p-3">
+                        <span class="w-8 font-bold tabular-nums">{{ row.rank }}</span>
+                        <span class="flex-1 font-semibold">
+                            {{ row.owner_name }}
+                            <span class="font-normal text-ink-muted">· {{ row.best.model.name }} v{{ row.best.model.version }}</span>
+                        </span>
+                        <span class="tabular-nums">{{ row.best.su_rate|floatformat:3 }} SU ({{ row.best.su_correct }} of {{ row.best.graded }})</span>
+                        <span class="tabular-nums text-ink-muted">
+                            {% if row.best.close_graded %}
+                                {{ row.best.close_su_correct }}/{{ row.best.close_graded }} close
+                            {% else %}
+                                No close games
+                            {% endif %}
+                        </span>
+                    </summary>
+                    <div class="flex flex-col gap-2 border-t border-line p-3 text-sm">
+                        <a href="{% url 'predictions:model' row.best.model.slug %}"
+                           class="underline">Open {{ row.best.model.name }} v{{ row.best.model.version }}</a>
+                        {% if row.others %}
+                            <p class="font-semibold">Other versions</p>
+                            <ul class="flex flex-col gap-1">
+                                {% for other in row.others %}
+                                    <li class="flex flex-wrap gap-x-4">
+                                        <a href="{% url 'predictions:model' other.model.slug %}"
+                                           class="underline">{{ other.model.name }} v{{ other.model.version }}</a>
+                                        <span class="tabular-nums">{{ other.su_rate|floatformat:3 }} SU, {{ other.su_correct }} of {{ other.graded }}</span>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            <p class="text-ink-muted">No other versions with graded games.</p>
+                        {% endif %}
+                    </div>
+                </details>
+            </li>
+        {% endfor %}
+    </ol>
+{% else %}
+    <p class="rounded-lg border border-line p-4 text-ink-muted">{{ empty }}</p>
+{% endif %}

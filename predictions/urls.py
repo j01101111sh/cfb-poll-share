@@ -5,11 +5,13 @@ from django.urls import path
 from predictions.views.classify import ClassifyRankingView
 from predictions.views.fork import ForkModelView
 from predictions.views.game_log import GameLogView
+from predictions.views.leaderboard import LeaderboardView
 from predictions.views.model_detail import ModelDetailView
 
 app_name = "predictions"
 
 urlpatterns = [
+    path("predictions/", LeaderboardView.as_view(), name="index"),
     path(
         "rankings/<slug:slug>/make-predictive/",
         ClassifyRankingView.as_view(),

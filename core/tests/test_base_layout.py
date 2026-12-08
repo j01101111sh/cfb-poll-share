@@ -110,12 +110,12 @@ def test_base_title_and_header_use_site_name(
     assert ">Saturday Numbers</a>" in html
 
 
-def test_base_menu_lists_only_sections_with_pages(rf: RequestFactory) -> None:
-    """Sections without a page yet (Predictions) are not linked."""
+def test_base_menu_links_every_section(rf: RequestFactory) -> None:
+    """Leaderboards, Rankings and Predictions are all linked."""
     html = render_base(rf)
     assert 'href="/rankings/"' in html
     assert 'href="/leaderboards/"' in html
-    assert "Predictions" not in html
+    assert 'href="/predictions/"' in html
 
 
 @pytest.mark.django_db
