@@ -179,3 +179,10 @@ def test_dotted_names_are_only_ever_stat_keys() -> None:
     formula = parse_formula("a.__class__")
     assert formula.variables == ("a.__class__",)
     assert evaluate(formula.root, {}) is None
+
+
+def test_long_hostile_input_is_rejected_quickly() -> None:
+    """Pathological digit and dot runs hit the length limit or a syntax error fast."""
+    for text in ("9" * MAX_LENGTH + "9", "A." * 250 + "!", "9" * 400 + "!"):
+        with pytest.raises(FormulaError):
+            parse_formula(text)

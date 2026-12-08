@@ -51,11 +51,11 @@ DEFAULT_PREFIX = "team."
 _TOKEN = re.compile(
     r"""
     (?P<space>\s+)
-    |(?P<number>\d+\.?\d*|\.\d+)
-    |(?P<name>[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)
+    |(?P<number>\d+(?:\.\d*)?|\.\d+)
+    |(?P<name>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)
     |(?P<op>[-+*/(),])
     """,
-    re.VERBOSE,
+    re.VERBOSE | re.ASCII,
 )
 
 # name -> (fewest arguments, most arguments)
