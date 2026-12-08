@@ -1,0 +1,57 @@
+"""Where the stack under test is and how to reach its management commands."""
+
+import os
+import shlex
+from dataclasses import dataclass, field
+
+# A phone and a desktop, as in the issue's acceptance criteria.
+VIEWPORTS: dict[str, dict[str, int]] = {
+    "desktop-1280": {"width": 1280, "height": 900},
+    "phone-390": {"width": 390, "height": 844},
+}
+
+
+def _exec_prefix() -> list[str]:
+    """Return the command prefix that runs a command inside the web container."""
+    return shlex.split(os.environ.get("E2E_EXEC", ""))
+
+
+@dataclass(frozen=True)
+class StackConfig:
+    """Settings read from ``E2E_*`` environment variables.
+
+    Attributes:
+        base_url: Address the browser opens. Must match the stack's
+            ``APP_BASE_URL`` or Django rejects the host.
+        exec_prefix: Words placed before every command run "inside" the stack,
+            such as ``docker compose exec -T web``. Empty runs on this machine.
+        data_dir: Where the stack keeps ``setup_token``.
+        admin_username: Username the first admin is claimed with.
+        admin_password: Password the first admin is claimed with.
+        chromium_path: Optional Chromium binary, for machines where Playwright's
+            own download is not available.
+    """
+
+    base_url: str = field(
+        default_factory=lambda: os.environ.get(
+            "E2E_BASE_URL", "http://localhost:8000"
+        ).rstrip("/")
+    )
+    exec_prefix: list[str] = field(default_factory=_exec_prefix)
+    data_dir: str = field(
+        default_factory=lambda: os.environ.get("E2E_DATA_DIR", "/data")
+    )
+    admin_username: str = field(
+        default_factory=lambda: os.environ.get("E2E_ADMIN_USERNAME", "e2e-admin")
+    )
+    admin_password: str = field(
+        default_factory=lambda: os.environ.get(
+            "E2E_ADMIN_PASSWORD", "e2e-only-Zq7-passphrase"
+        )
+    )
+    chromium_path: str | None = field(
+        default_factory=lambda: os.environ.get("E2E_CHROMIUM_PATH") or None
+    )
+
+
+CONFIG = StackConfig()

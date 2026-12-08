@@ -41,6 +41,10 @@ dev = [
     "types-markdown>=3.11.4.20261128",
     "types-pyyaml>=6.0.12.20261122",
 ]
+e2e = [
+    "axe-playwright-python>=0.1.10",
+    "pytest-playwright>=0.10.0",
+]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
@@ -152,7 +156,7 @@ indent_size = 2
 [tool.pytest.ini_options]
 # --disable-socket blocks network access in tests; PostgreSQL still works because
 # psycopg connects through libpq, not Python's socket module.
-addopts = "--ds=config.settings.test --reuse-db -n auto --cov --cov-report=html --cov-report=xml --disable-socket --allow-unix-socket"
+addopts = "--ignore=e2e --ds=config.settings.test --reuse-db -n auto --cov --cov-report=html --cov-report=xml --disable-socket --allow-unix-socket"
 # Business logic in services/ is held to a higher bar than the project total
 # (see core/tests/support/coverage_gate.py).
 services_cov_include = "*/services/*"

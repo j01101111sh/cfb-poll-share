@@ -1,0 +1,98 @@
+# End-to-end tests
+
+E13-04. The whole product, driven through a real browser against the built
+image: the `e2e/` folder, run by the `e2e` CI job on every pull request.
+`uv run pytest` ignores it (it needs a running stack and a browser).
+
+## What it covers
+
+One story, told twice: once in a 1280 px wide window and once at 390 px (a
+phone, with touch). It starts from an empty database.
+
+| Step | Test file | What happens |
+| --- | --- | --- |
+| 1 | `test_01_admin.py` | A fresh stack sends everyone to `/setup/`. A wrong token is refused, the real one (read from `DATA_DIR/setup_token`) claims the admin. |
+| 2 | `test_02_invite_and_signup.py` | The admin creates an invite. A signed-out friend signs up from the link. |
+| 3 | `test_03_browse.py` | Home, team and player leaderboards, search, matchup, leaderboard CSV download. |
+| 4 | `test_04_ranking.py` | The friend builds a ranking from a template, another member opens its link, a stranger is sent to sign in, CSV export, Reddit export. |
+| 5 | `test_05_model.py` | The friend makes the ranking a predictive model, the replay harness runs, the model page (scorecard), game log, upcoming picks and the predictive leaderboard render. |
+
+The second pass skips what only happens once (the admin is already claimed, so
+it checks that `/setup/` is gone and signs in).
+
+## What every test checks
+
+- **Console and CSP.** Any console error, uncaught page error or
+  Content-Security-Policy violation fails the test (`e2e/conftest.py`,
+  `ConsoleGuard`). A failed subresource also logs a console error, so a 404 on
+  a script or image fails too. A test that expects one marks itself
+  `@pytest.mark.allow_console("text")`.
+- **Accessibility.** Every page opened with `visit()` runs
+  [axe-core](https://github.com/dequelabs/axe-core) (through
+  `axe-playwright-python`). Any *serious* or *critical* violation fails.
+  Findings that are filed but not fixed are listed in `KNOWN_VIOLATIONS` in
+  `e2e/support/checks.py`, each with its issue number. Remove an entry when its
+  issue is fixed.
+- **Layout.** The page must have an `h1`, and must not scroll sideways (a page
+  wider than the window).
+
+## Data
+
+The stack has no CollegeFootballData key and makes no CFBD calls. The suite
+seeds the committed, synthetic 2025 sample (`seed_dev_data`, see
+[dev-seed.md](dev-seed.md)) by running the command in the web container with
+`DJANGO_SETTINGS_MODULE=config.settings.dev`, because the seed and replay
+commands refuse to run under the production settings. The sample is tiny (three
+ranked teams), so the model makes no picks during the replay: the scorecard
+renders in its empty state. Once a larger snapshot is committed or hosted, add a
+check that a graded model shows its accuracy.
+
+## Running it in CI
+
+`.github/scripts/e2e-test-image.sh <image>` starts `compose.yaml` with
+`.github/e2e/compose.override.yaml` (the image under test, no
+`ADMIN_USERNAME`), waits for `/readyz` and runs pytest from the host. Failure
+screenshots and every service's log go to `e2e-logs/`, which the job uploads.
+
+## Running it on your machine
+
+Against the Compose stack (build the image first, `docker build -t cfb-poll-share:e2e .`):
+
+```sh
+uv sync
+uv run playwright install chromium
+.github/scripts/e2e-test-image.sh cfb-poll-share:e2e
+```
+
+Against a stack you already run (for example `cfbweb`, `cfbworker` and
+`cfbscheduler` in a dev container), start it with no admin and run:
+
+```sh
+E2E_BASE_URL=http://localhost:8000 \
+E2E_EXEC="uv run" E2E_DATA_DIR=/path/to/DATA_DIR \
+uv run pytest -c e2e/pytest.ini e2e
+```
+
+The tests share state (the admin, the invite, the ranking), so always run the
+whole folder in order, not a single test. The run leaves its admin, friends and
+rankings in that stack, so use a throwaway one.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `E2E_BASE_URL` | `http://localhost:8000` | Must equal the stack's `APP_BASE_URL`. |
+| `E2E_EXEC` | empty | Words placed before each command run "inside" the stack, such as `docker compose exec -T web`. |
+| `E2E_DATA_DIR` | `/data` | Where the stack keeps `setup_token`. |
+| `E2E_ADMIN_USERNAME`, `E2E_ADMIN_PASSWORD` | `e2e-admin` and a fixed test passphrase | The admin the first test creates. |
+| `E2E_CHROMIUM_PATH` | unset | Use this Chromium instead of Playwright's download. |
+
+## Found by this suite
+
+Writing it found three real bugs, fixed in the same change or filed:
+
+- The invite sign-up form could not be submitted in a browser: the page sent
+  `Referrer-Policy: no-referrer`, so browsers sent `Origin: null` and CSRF
+  answered 403. It now sends `strict-origin`.
+- A ranking's poll comparison table made the whole page scroll sideways on a
+  phone: screen-reader text inside the table was positioned against the page,
+  outside the table's scroll box. The scroll box is now `relative`.
+- Search results nest a link inside a listbox option (#433, listed as known).

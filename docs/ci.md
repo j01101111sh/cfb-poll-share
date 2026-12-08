@@ -14,10 +14,11 @@ request and runs again on every push to `main`.
 | `pre-commit`     | every other pre-commit hook on all files (ruff, ruff-format and ty are skipped because they have their own jobs)                 |
 | `security`       | `check --deploy` on the prod settings with every HTTPS option on, `pip-audit` on the exported lockfile and `npm audit --omit=dev` (see [security.md](security.md)) |
 | `docker`         | builds the production image, checks it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
+| `e2e`            | builds the production image, starts it with Compose and runs the browser tests in `e2e/` against it at 1280 and 390 px (see [e2e.md](e2e.md)) |
 | `backup`         | runs `.github/scripts/backup-restore-check.sh`: backs up a throwaway stack, deletes its volumes, restores onto a fresh one and compares (see [backup.md](backup.md)) |
 
 The jobs run in parallel. Each has a timeout of 10 minutes (15 for
-`pytest` and `docker`), and a clean-cache run is expected to finish in under 10 minutes.
+`pytest`, `docker` and `e2e`), and a clean-cache run is expected to finish in under 10 minutes.
 
 ## Caching and cancellation
 
@@ -45,7 +46,7 @@ Branch protection is set by a repository admin under **Settings → Branches**
   - `frontend`
   - `pre-commit`
 
-`security`, `docker` and `backup` are not required yet. `security` can start failing when a new advisory is published, which should not block unrelated PRs, and `docker` reports the image size on every run.
+`security`, `docker`, `e2e` and `backup` are not required yet. `e2e` takes the longest of any job (a full image build, then two passes through a real browser), so make it required only after it has been stable for a while. `security` can start failing when a new advisory is published, which should not block unrelated PRs, and `docker` reports the image size on every run.
 
 ## Code scanning
 

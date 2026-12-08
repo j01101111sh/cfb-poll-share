@@ -205,3 +205,21 @@ def test_codeql_workflow_scans_every_language_on_a_schedule() -> None:
     assert 0 < job["timeout-minutes"] <= 15
     # CodeQL must not become a required check on main (docs/ci.md).
     assert "CodeQL" not in "".join(REQUIRED_CHECKS)
+
+
+def test_e2e_job_runs_the_browser_tests_against_the_built_image() -> None:
+    """The ``e2e`` job builds the image and runs the script that drives the suite."""
+    job = _jobs()["e2e"]
+    commands = _run_commands(job)
+    assert any(command.startswith("docker build") for command in commands)
+    assert ".github/scripts/e2e-test-image.sh" in "\n".join(commands)
+    script = BASE_DIR / ".github" / "scripts" / "e2e-test-image.sh"
+    assert script.is_file()
+    assert (BASE_DIR / ".github" / "e2e" / "compose.override.yaml").is_file()
+    assert "e2e/pytest.ini" in script.read_text()
+
+
+def test_unit_test_run_leaves_the_browser_tests_alone() -> None:
+    """``uv run pytest`` ignores ``e2e/``, which needs a running stack and a browser."""
+    pyproject = (BASE_DIR / "pyproject.toml").read_text()
+    assert "--ignore=e2e" in pyproject

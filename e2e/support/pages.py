@@ -1,0 +1,25 @@
+"""Small helpers for the actions the journey repeats."""
+
+import re
+
+from playwright.sync_api import Page, expect
+
+from e2e.support.checks import assert_page_ok
+
+
+def visit(page: Page, path: str) -> None:
+    """Open ``path`` and run the checks every page must pass."""
+    response = page.goto(path)
+    assert response is not None
+    assert response.ok, f"{path} answered {response.status}"
+    assert_page_ok(page)
+
+
+def sign_in(page: Page, username: str, password: str) -> None:
+    """Sign in through the login form and wait for the account menu."""
+    visit(page, "/accounts/login/")
+    page.get_by_label("Username").fill(username)
+    page.get_by_label(re.compile(r"^Password:?$")).fill(password)
+    page.get_by_role("button", name="Sign in").click()
+    page.wait_for_load_state("networkidle")
+    expect(page).not_to_have_url(re.compile(r"/accounts/login/"))
