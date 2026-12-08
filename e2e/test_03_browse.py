@@ -52,14 +52,22 @@ def test_matchup_page(page: Page) -> None:
     visit(page, "/matchup/")
 
 
-def test_leaderboard_csv_download(page: Page) -> None:
-    """The leaderboard's CSV link downloads a file with a header row."""
+def test_exports_need_an_account(page: Page) -> None:
+    """A signed-out visitor sees the leaderboard but no download links."""
+    visit(page, "/leaderboards/")
+    expect(page.get_by_role("link", name="CSV")).to_have_count(0)
+    response = page.request.get("/leaderboards/export/?format=csv", max_redirects=0)
+    assert response.status in {302, 401, 403, 404}
+
+
+def test_leaderboard_csv_download(member_page: Page) -> None:
+    """A member's CSV link downloads a file with a header row."""
+    page = member_page
     visit(page, "/leaderboards/")
     with page.expect_download() as download_info:
         page.get_by_role("link", name="CSV").click()
     download = download_info.value
     assert download.suggested_filename.endswith(".csv")
-    path = download.path()
-    with open(path, encoding="utf-8-sig") as handle:  # noqa: PTH123  # tiny file
+    with open(download.path(), encoding="utf-8-sig") as handle:  # noqa: PTH123  # tiny file
         header = handle.readline()
-    assert "Team" in header or "team" in header
+    assert "team" in header.lower()
