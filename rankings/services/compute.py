@@ -35,6 +35,10 @@ from rankings.services.scoring import (
 )
 from rankings.services.stat_checks import StatInfo
 from stats.models import Classification, SyncRun, TeamSeason, TeamSeasonStat
+from stats.services.conference_strength import (
+    CONFERENCE_STRENGTH_KEY,
+    team_conference_strength,
+)
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
 from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
 from stats.services.season import current_season
@@ -147,6 +151,13 @@ def build_matrix(
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id][SOR_KEY] = records[team_season_id]
+    if CONFERENCE_STRENGTH_KEY in stat_keys:
+        strengths = team_conference_strength(season)
+        cohort = TeamSeason.objects.filter(
+            cohort_filter(config, ""), season_id=season, pk__in=strengths.keys()
+        ).values_list("team_id", "pk")
+        for team_id, team_season_id in cohort:
+            stored[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in stored.items():

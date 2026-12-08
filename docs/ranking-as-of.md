@@ -33,6 +33,10 @@ available for a past week and left out of the score; the remaining weights are
 rescaled by the scoring engine. If no component is available, nothing is
 ranked.
 
+Exception: conference strength (`team.conference_strength`) is read from game
+results with the cutoff applied, so it is available. See
+`docs/conference-strength.md`.
+
 ## Cache
 
 `ranking-asof:v1:<config_hash>:<season>:<cutoff>:<latest non-status sync run id>`

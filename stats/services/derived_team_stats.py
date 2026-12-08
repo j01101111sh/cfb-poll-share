@@ -15,6 +15,10 @@ from dataclasses import dataclass
 from functools import partial
 
 from stats.models import TeamSeason, TeamSeasonStat
+from stats.services.conference_strength import (
+    CONFERENCE_STRENGTH_KEY,
+    team_conference_strength,
+)
 from stats.services.game_totals import (
     GAMES_KEY,
     LOSSES_KEY,
@@ -221,4 +225,7 @@ def team_season_values(team_season_id: int) -> dict[str, float]:
         record = strength_of_record(team_season.season_id).get(team_season_id)
         if record is not None:
             values[SOR_KEY] = record
+        strength = team_conference_strength(team_season.season_id).get(team_season_id)
+        if strength is not None:
+            values[CONFERENCE_STRENGTH_KEY] = strength
     return values
