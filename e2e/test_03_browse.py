@@ -44,7 +44,7 @@ def test_player_leaderboard(page: Page) -> None:
 def test_search_finds_a_team(page: Page) -> None:
     """The search page finds a team by a partial, misspelled name."""
     visit(page, "/search/?q=Birkdal")
-    expect(page.get_by_role("link", name=re.compile("Birkdale"))).to_be_visible()
+    expect(page.get_by_role("option", name=re.compile("Birkdale"))).to_be_visible()
 
 
 def test_matchup_page(page: Page) -> None:

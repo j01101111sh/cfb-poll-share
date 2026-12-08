@@ -10,18 +10,22 @@ Grouped search hits, from a `SearchResults` named `results`. Each hit is an
                 class="px-3 py-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Teams</h2>
             <ul role="listbox" aria-label="Teams" class="flex flex-col">
                 {% for hit in results.teams %}
-                    <li role="option"
-                        id="team-{{ hit.team.cfbd_id }}"
-                        class="rounded-md aria-selected:bg-brand-soft"
-                        data-search-option>
+                    <li role="none">
                         {% if hit.url %}
                             <a href="{{ hit.url }}"
-                               class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 no-underline hover:bg-surface-muted">
+                               role="option"
+                               id="team-{{ hit.team.cfbd_id }}"
+                               class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 no-underline hover:bg-surface-muted aria-selected:bg-brand-soft"
+                               data-search-option>
                                 {% include "stats/search_results.html#team_label" %}
 
                             </a>
                         {% else %}
-                            <span class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1">
+                            <span role="option"
+                                  aria-disabled="true"
+                                  id="team-{{ hit.team.cfbd_id }}"
+                                  class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 aria-selected:bg-brand-soft"
+                                  data-search-option>
                                 {% include "stats/search_results.html#team_label" %}
 
                             </span>
@@ -37,18 +41,22 @@ Grouped search hits, from a `SearchResults` named `results`. Each hit is an
                 class="px-3 py-1 text-xs font-semibold tracking-wide text-ink-muted uppercase">Players</h2>
             <ul role="listbox" aria-label="Players" class="flex flex-col">
                 {% for hit in results.players %}
-                    <li role="option"
-                        id="player-{{ hit.player.cfbd_id }}"
-                        class="rounded-md aria-selected:bg-brand-soft"
-                        data-search-option>
+                    <li role="none">
                         {% if hit.url %}
                             <a href="{{ hit.url }}"
-                               class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 no-underline hover:bg-surface-muted">
+                               role="option"
+                               id="player-{{ hit.player.cfbd_id }}"
+                               class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 no-underline hover:bg-surface-muted aria-selected:bg-brand-soft"
+                               data-search-option>
                                 {% include "stats/search_results.html#player_label" %}
 
                             </a>
                         {% else %}
-                            <span class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1">
+                            <span role="option"
+                                  aria-disabled="true"
+                                  id="player-{{ hit.player.cfbd_id }}"
+                                  class="flex min-h-tap items-center gap-3 rounded-md px-3 py-1 aria-selected:bg-brand-soft"
+                                  data-search-option>
                                 {% include "stats/search_results.html#player_label" %}
 
                             </span>
