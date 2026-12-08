@@ -19,10 +19,17 @@ class ExportLink:
     href: str
 
 
+# Link text for formats whose name is not just the upper-cased extension.
+_LABELS = {"xlsx": "Excel"}
+
+
 def export_links(
-    url_name: str, query: QueryDict | Mapping[str, str], *args: object
+    url_name: str,
+    query: QueryDict | Mapping[str, str],
+    *args: object,
+    formats: tuple[str, ...] = ("csv", "json"),
 ) -> tuple[ExportLink, ...]:
-    """Return CSV and JSON links to ``url_name`` that keep the page's filters.
+    """Return links to ``url_name`` in each of ``formats``, keeping the filters.
 
     Paging parameters are dropped, because an export covers every row.
     """
@@ -30,7 +37,8 @@ def export_links(
     kept = [(k, v) for k, v in query.items() if k not in _PAGE_KEYS and v]
     return tuple(
         ExportLink(
-            label=label.upper(), href=f"{base}?{urlencode([*kept, ('format', label)])}"
+            label=_LABELS.get(fmt, fmt.upper()),
+            href=f"{base}?{urlencode([*kept, ('format', fmt)])}",
         )
-        for label in ("csv", "json")
+        for fmt in formats
     )

@@ -1,12 +1,14 @@
 """A ranking's page: its recipe, who made it, and the Fork button."""
 
 from typing import Any, override
+from urllib.parse import urlencode
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404
+from django.urls import reverse
 
 from accounts.services.member_names import member_name
-from core.services.export_links import export_links
+from core.services.export_links import ExportLink, export_links
 from core.views.htmx_partial import HtmxTemplateView
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
@@ -52,6 +54,23 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             poll_choices=poll_choices(),
             permalink=permalink_url(config, results),
             table=build_results_table(results),
-            export_links=export_links("rankings:export", self.request.GET, config.slug),
+            export_links=self._export_links(config),
         )
         return context
+
+    def _export_links(self, config: RankingConfig) -> tuple[ExportLink, ...]:
+        """Return the CSV, Excel, JSON and Reddit post links for this view."""
+        slug = config.slug
+        files = export_links(
+            "rankings:export", self.request.GET, slug, formats=("csv", "xlsx", "json")
+        )
+        kept = urlencode(
+            {k: v for k in ("week", "poll") if (v := self.request.GET.get(k, ""))}
+        )
+        reddit = reverse("rankings:reddit", args=[slug])
+        return (
+            *files,
+            ExportLink(
+                label="Reddit post", href=f"{reddit}?{kept}" if kept else reddit
+            ),
+        )

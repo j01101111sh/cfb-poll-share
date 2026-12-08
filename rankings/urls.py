@@ -10,6 +10,7 @@ from rankings.views.fork import RankingForkView
 from rankings.views.gallery import RankingGalleryView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
 from rankings.views.manual import ManualRankingView
+from rankings.views.reddit import RankingRedditView
 
 app_name = "rankings"
 
@@ -21,6 +22,7 @@ urlpatterns = [
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
+    path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
     path("rankings/<slug:slug>/", RankingLegacyRedirectView.as_view(), name="legacy"),
     path("rankings/<slug:slug>/edit/", RankingBuilderView.as_view(), name="edit"),
     path(

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Reddit post · {{ config.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section aria-labelledby="reddit-title" class="flex flex-col gap-2">
+            <h1 id="reddit-title" class="text-2xl font-bold">Reddit post</h1>
+            <p class="text-ink-muted">
+                {{ config.title }} as a Markdown table. Copy it into a post on r/CFB, or download it as a file.
+            </p>
+        </section>
+        <div class="flex flex-col gap-1">
+            <label for="reddit-post" class="text-sm font-semibold">Post text (Markdown)</label>
+            <textarea id="reddit-post"
+                      readonly
+                      rows="14"
+                      class="w-full font-mono text-sm"
+                      autocomplete="off">{{ post }}</textarea>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button"
+                    class="btn btn-primary min-h-11 min-w-11 hidden in-[.js]:inline-flex"
+                    data-copy-target="reddit-post"
+                    data-copied-label="Copied">Copy post</button>
+            <a href="{% url 'rankings:reddit' config.slug %}?{{ download_query }}"
+               download
+               class="btn btn-secondary min-h-11 min-w-11">Download .md</a>
+            <a href="{% url 'rankings:detail' config.slug %}{% if ranking_query %}?{{ ranking_query }}{% endif %}"
+               class="btn btn-secondary min-h-11 min-w-11">Back to the ranking</a>
+        </div>
+    </div>
+{% endblock content %}
