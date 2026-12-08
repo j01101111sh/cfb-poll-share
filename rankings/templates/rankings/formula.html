@@ -65,7 +65,7 @@
                 <h2 id="options-title" class="text-xl font-semibold">Options</h2>
                 <div class="grid gap-3 sm:grid-cols-2">
                     {% for field in form %}
-                        {% if field.name != "formula" %}
+                        {% if field.name != "formula" and field.name != "prior_mode" and field.name != "prior_weight" and field.name != "prior_decay_games" %}
                             <div class="flex flex-col gap-1">
                                 <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
                                 {{ field }}
@@ -76,6 +76,8 @@
                     {% endfor %}
                 </div>
             </section>
+            {% include "rankings/prior_season_fields.html" %}
+
             <section aria-labelledby="stats-title" class="flex flex-col gap-3">
                 <h2 id="stats-title" class="text-xl font-semibold">Stats you can use</h2>
                 <details class="rounded-lg border border-line bg-surface" id="stat-picker">

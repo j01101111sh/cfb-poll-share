@@ -1,0 +1,26 @@
+{% comment %}
+How much of last season counts, by games played. Shown above the preview.
+
+Context: preview.prior_curve, a list of (games played, weight) pairs.
+{% endcomment %}
+{% if preview.prior_curve %}
+    <section aria-labelledby="prior-curve-title"
+             class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+        <h3 id="prior-curve-title" class="text-sm font-semibold">Last season's weight</h3>
+        <p class="text-xs text-ink-muted">
+            A weight of 1 means a game from last season counts as much as a game from this season.
+        </p>
+        <ul class="flex flex-col gap-1">
+            {% for games, weight in preview.prior_curve %}
+                <li class="flex items-center gap-2 text-sm">
+                    <span class="w-24 shrink-0">{{ games }} game{{ games|pluralize }}</span>
+                    <progress class="h-3 min-w-0 flex-1"
+                              max="1"
+                              value="{{ weight|stringformat:'.2f' }}"
+                              aria-label="Prior weight after {{ games }} games"></progress>
+                    <span class="w-12 text-right tabular-nums">{{ weight|floatformat:2 }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    </section>
+{% endif %}

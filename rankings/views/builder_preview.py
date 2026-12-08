@@ -8,6 +8,7 @@ from django.views import View
 from rankings.forms.ranking_builder import RankingBuilderForm
 from rankings.models import RankingConfig
 from rankings.services.builder import Preview, build_preview, parse_rows
+from rankings.services.prior_blend import curve_for
 
 
 class RankingPreviewView(LoginRequiredMixin, View):
@@ -31,4 +32,5 @@ class RankingPreviewView(LoginRequiredMixin, View):
         else:
             rows = parse_rows(data.getlist("stat"), data.getlist("weight"))
             preview = build_preview(form.instance, rows)
+        preview.prior_curve = curve_for(form.instance)
         return render(request, "rankings/builder_preview.html", {"preview": preview})
