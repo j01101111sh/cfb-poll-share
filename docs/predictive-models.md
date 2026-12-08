@@ -68,8 +68,9 @@ forward results, and a retired model tracks nothing new.
 How a recipe would have done in past seasons, kept apart from forward
 results: [backtests.md](backtests.md).
 
-## Not built yet
+## Where to read next
 
-The full classification form with HFA input (E8-07), the "Fork as v{n+1}"
-button and edit page (E8-07/E8-08), pick generation (E8-04) and the picks pages
-(E8-08).
+Picks and the lock window: [picks.md](picks.md), [lock-sweep.md](lock-sweep.md).
+Grading and the model page: [grade-results.md](grade-results.md),
+[model-scorecard.md](model-scorecard.md), [game-log.md](game-log.md). The
+member-facing explanation is the [user guide](user-guide.md).

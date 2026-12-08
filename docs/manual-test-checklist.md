@@ -1,8 +1,8 @@
-# Manual test checklist (epics E1 to E7)
+# Manual test checklist (epics E1 to E11)
 
 Work through this in a Codespace ([`codespaces.md`](codespaces.md)). Items
-marked 🔍 were not run in a real browser when they merged. Not built yet, so
-not covered: player and team profile pages (E11), predictions (E8 onward),
+marked 🔍 were not run in a real browser when they merged. Predictions
+(E8 to E10) and the profile pages (E11) are in sections 11 to 14. Not covered:
 the saved column default (#304) and profile links from rows (#303).
 
 ## 0. Codespace setup
@@ -115,3 +115,49 @@ the saved column default (#304) and profile links from rows (#303).
 - [ ] `?poll=ap&week=10` reproduces the view. Bad values fall back to defaults.
 - [ ] Copy link copies a URL built from `APP_BASE_URL`, updates when the
       selectors change, and works in another signed-in browser.
+
+## 11. Predictive models (E8) 🔍
+
+Needs a ranking you own, a synced season with upcoming games, and the worker
+and scheduler running (or `lock_sweep` run by hand).
+
+- [ ] On your own ranking, **Make predictive model** opens
+      `/rankings/<slug>/make-predictive/`. The preview says **Not locked**.
+      Another member's ranking offers no such button (fork it first).
+- [ ] HFA outside -10 to 15 is refused. Submit creates `<name>-v1`, link-only.
+- [ ] Before the lock window, `/models/<slug>/picks/` shows provisional rows
+      with a countdown. After the sweep inside the window, they show a lock
+      icon and the time made.
+- [ ] The locked model's page shows no edit control for the recipe. **Fork as
+      v2** (owner only) makes an unlocked copy. Staff and others get 403.
+- [ ] Cancel or move a game in the admin and run the sweep. The pick is voided
+      and a moved game locks again for the new date.
+- [ ] The ops dashboard lock panel lists the sweep and any missed locks.
+
+## 12. Grading and the scorecard (E9, E10) 🔍
+
+- [ ] After a game finishes and a sync runs, the model page shows SU, close-game
+      and Vegas-disagreement tiles beside Vegas, AP and CFP on matched games.
+- [ ] The accuracy chart and the table under it agree. Check it at 360 px.
+- [ ] `/models/<slug>/games/` filters by week, result, close games and Vegas
+      disagreements. Not-graded games list a reason.
+- [ ] CSV and JSON links on the game log carry the filters.
+- [ ] Changing the season filter changes every tile.
+
+## 13. Predictive leaderboard (E10-04)
+
+- [ ] `/predictions/` needs sign-in. Order by **SU accuracy** and by **SU
+      versus Vegas**. Each row shows its matched n.
+- [ ] An owner below the minimum graded games appears under **Provisional**.
+- [ ] A link-only model is absent. Expanding a row lists other versions.
+
+## 14. Profiles, matchup and exports (E11)
+
+- [ ] `/teams/<id>/` and `/players/<id>/`: bars, trend (stat switch works
+      without JavaScript), game log, roster links. Player names on leaderboards
+      open the profile.
+- [ ] `/matchup/`: pick two teams and a site. The address holds every option.
+      A model adds a projection.
+- [ ] Exports from leaderboards, a ranking, a game log and a team log download.
+      A ranking also offers Excel and a Reddit post.
+- [ ] `/` shows the home page.
