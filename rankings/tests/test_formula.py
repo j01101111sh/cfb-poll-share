@@ -200,5 +200,5 @@ def test_number_and_name_scanning(text: str, expected: float | None) -> None:
 
 def test_a_trailing_dot_after_a_name_is_rejected() -> None:
     """``a.`` is not a name followed by a dot."""
-    with pytest.raises(FormulaError, match="Unexpected character '.'"):
+    with pytest.raises(FormulaError, match=r"Unexpected character '\.'"):
         parse_formula("a. + 1")
