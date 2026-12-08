@@ -18,6 +18,7 @@ The score hash covers the final home and away points of a game that is
 completed, not cancelled and fully scored. Cancelled games, and games marked
 completed without scores, have no hash and are never graded.
 
-`grade_game` currently records the graded score in `GradedScore`. Per-pick
-`GradeResult` rows, re-grade audit events and exclusions come with E9-02 (#179).
+`grade_game` (E9-02, `predictions/services/grading.py`) writes one `GradeResult`
+per model and game and records the graded score in `GradedScore`. See
+[Per-pick grade results](grade-results.md).
 No CFBD calls are made.
