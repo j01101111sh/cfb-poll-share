@@ -374,6 +374,14 @@ New feature ideas and non-urgent follow-ups are filed as `[E14-NN]` issues and a
 | [E14-07] | Add manual ranking mode | L | P2 |  | — |
 | [E14-08] | Fix local VS Code dev container setup | S | P2 |  | — |
 | [E14-09] | Store remaining CFBD game stats and stop warning on ignored averages | S | P2 |  | — |
+| [E14-10] | Add per game stat points ranking system | L | P2 | model-integrity | [E14-12] |
+| [E14-11] | Add human assisted polls | L | P2 | model-integrity | [E14-07] |
+| [E14-12] | Add algebraic formula rankings | L | P2 | model-integrity | — |
+| [E14-13] | Add computer ratings for comparison (SP+, FPI) | L | P2 | quota-impact | [E14-06] |
+| [E14-14] | Combine rankings into one consensus ranking | M | P2 | model-integrity | [E14-17] |
+| [E14-15] | Add conference strength | M | P2 | model-integrity | [E14-13] |
+| [E14-16] | Add BCS-style comparison | L | P2 | model-integrity | [E14-13], [E14-06] |
+| [E14-17] | Add multi step rankings (offense and defense, then combined) | L | P2 | model-integrity | [E14-12] |
 
 ## Suggested order
 
@@ -673,6 +681,14 @@ dependencies come earlier in the list or in an earlier milestone.
 [E14-07]: https://github.com/j01101111sh/cfb-poll-share/issues/367
 [E14-08]: https://github.com/j01101111sh/cfb-poll-share/issues/372
 [E14-09]: https://github.com/j01101111sh/cfb-poll-share/issues/370
+[E14-10]: https://github.com/j01101111sh/cfb-poll-share/issues/394
+[E14-11]: https://github.com/j01101111sh/cfb-poll-share/issues/395
+[E14-12]: https://github.com/j01101111sh/cfb-poll-share/issues/396
+[E14-13]: https://github.com/j01101111sh/cfb-poll-share/issues/397
+[E14-14]: https://github.com/j01101111sh/cfb-poll-share/issues/398
+[E14-15]: https://github.com/j01101111sh/cfb-poll-share/issues/399
+[E14-16]: https://github.com/j01101111sh/cfb-poll-share/issues/400
+[E14-17]: https://github.com/j01101111sh/cfb-poll-share/issues/401
 [E13-01]: https://github.com/j01101111sh/cfb-poll-share/issues/202
 [E13-02]: https://github.com/j01101111sh/cfb-poll-share/issues/203
 [E13-03]: https://github.com/j01101111sh/cfb-poll-share/issues/204
