@@ -37,7 +37,7 @@
             <section aria-labelledby="what-heading" class="flex flex-col gap-4">
                 <h2 id="what-heading" class="text-2xl font-bold">What you can do</h2>
                 {% if home.sections %}
-                    <ul class="grid gap-4 md:grid-cols-3">
+                    <ul class="grid grid-cols-1 gap-4 md:grid-cols-3">
                         {% for section in home.sections %}
                             <li class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-5">
                                 <h3 class="text-lg font-semibold">{{ section.spec.title }}</h3>
@@ -54,7 +54,8 @@
 
                 {% endif %}
             </section>
-            <section aria-labelledby="live-heading" class="grid gap-6 md:grid-cols-2">
+            <section aria-labelledby="live-heading"
+                     class="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div class="flex flex-col gap-3">
                     <h2 id="live-heading" class="text-2xl font-bold">Top teams</h2>
                     {% if home.top_teams %}
@@ -63,7 +64,7 @@
                             {% for team in home.top_teams %}
                                 <li class="flex min-h-tap items-center gap-3 px-4 py-2">
                                     <span class="w-6 text-right text-ink-muted tabular-nums">{{ team.rank }}</span>
-                                    <span class="flex-1 font-medium">{{ team.name }}</span>
+                                    <span class="min-w-0 flex-1 font-medium">{{ team.name }}</span>
                                     <span class="tabular-nums">{{ team.value }}</span>
                                 </li>
                             {% endfor %}
@@ -104,7 +105,7 @@
                      aria-labelledby="how-heading"
                      class="flex flex-col gap-4 pb-6">
                 <h2 id="how-heading" class="text-2xl font-bold">How it works</h2>
-                <ol class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <ol class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
                         <h3 class="font-semibold">1. Sync</h3>
                         <p class="text-sm text-ink-muted">

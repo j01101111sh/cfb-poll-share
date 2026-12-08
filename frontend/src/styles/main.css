@@ -86,6 +86,21 @@
     @apply bg-canvas font-sans text-base text-ink antialiased;
   }
 
+  /* People who ask for less motion get no transitions or smooth scrolling. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  /* A long unbroken word (a stat key, a URL) wraps instead of widening the page. */
+  :where(p, dd, li) {
+    overflow-wrap: anywhere;
+  }
+
   /* One visible focus style for every keyboard-focusable element. */
   :focus-visible {
     outline: 3px solid var(--color-focus);
@@ -95,6 +110,14 @@
   /* Form controls in a filter bar or form share one look and the tap size. */
   :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) {
     @apply min-h-tap w-full rounded-md border border-line bg-surface px-3 text-ink;
+  }
+
+  /* 16 px stops iOS Safari zooming the page when a field gets focus. Preflight's
+     `font: inherit` outranks the :where rule above, so this one names the elements. */
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]),
+  select,
+  textarea {
+    @apply text-base;
   }
 
   :where(input[type="checkbox"], input[type="radio"]) {
@@ -159,5 +182,24 @@
 
   .js .table-drawer-row:not([data-open]) {
     @apply hidden;
+  }
+}
+
+/*
+ * Windows high contrast (forced colours) removes background fills, so a filled
+ * "current" tab or a primary button would look like its neighbours. Give them
+ * a border and an underline, which survive.
+ */
+@media (forced-colors: active) {
+  .btn {
+    border: 1px solid ButtonText;
+  }
+
+  [aria-current="page"],
+  [aria-current="true"] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 3px;
+    text-underline-offset: 4px;
   }
 }
