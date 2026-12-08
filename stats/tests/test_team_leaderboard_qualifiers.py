@@ -1,6 +1,7 @@
 """Tests for minimum samples on the team leaderboard page."""
 
 import pytest
+from django.utils.html import strip_tags
 
 from stats.services.team_leaderboard_page import build_team_leaderboard
 from stats.tests.factories import (
@@ -47,7 +48,7 @@ def test_default_minimum_leaves_out_small_samples() -> None:
     _setup()
     board = build_team_leaderboard(PARAMS)
     assert board.table is not None
-    assert [r[1].value for r in board.table.rows] == ["Alpha", "Cee"]
+    assert [strip_tags(str(r[1].value)) for r in board.table.rows] == ["Alpha", "Cee"]
     assert "at least 6 games" in board.qualifier_note
 
 
@@ -57,7 +58,7 @@ def test_show_all_lists_unqualified_last_with_dashes() -> None:
     board = build_team_leaderboard({**PARAMS, "show_all": "on"})
     assert board.table is not None
     rows = board.table.rows
-    assert [r[1].value for r in rows] == ["Alpha", "Cee", "Bravo"]
+    assert [strip_tags(str(r[1].value)) for r in rows] == ["Alpha", "Cee", "Bravo"]
     assert [r[0].value for r in rows] == [1, 2, "—"]
     assert "unranked" in board.qualifier_note
 

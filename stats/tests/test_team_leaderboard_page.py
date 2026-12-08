@@ -4,8 +4,9 @@ import json
 from pathlib import Path
 
 import pytest
+from django.utils.html import strip_tags
 
-from stats.models import Classification, Conference, StatDefinition
+from stats.models import Classification, Conference, StatDefinition, Team
 from stats.services.derived_sql import is_rankable
 from stats.services.leaderboard_tabs import TABS, get_tab
 from stats.services.stat_format import format_stat_value
@@ -18,6 +19,12 @@ from stats.tests.factories import (
     TeamSeasonFactory,
     TeamSeasonStatFactory,
 )
+
+
+def _text(cell: object) -> str:
+    """Return a table cell's visible text, dropping any link markup."""
+    return strip_tags(str(cell))
+
 
 SEED = Path(__file__).parents[1] / "data" / "stat_definitions.json"
 YEAR = 2025
@@ -123,7 +130,7 @@ class TestBuild:
         self._board_data()
         board = build_team_leaderboard({"category": "efficiency"})
         assert board.table is not None
-        names = [row[1].value for row in board.table.rows]
+        names = [_text(row[1].value) for row in board.table.rows]
         assert names == ["Alpha", "Bravo", "Charlie"]
         assert [row[0].value for row in board.table.rows] == [1, 2, 3]
 
@@ -135,7 +142,7 @@ class TestBuild:
             {"category": "efficiency", "conference": str(sec_id)}
         )
         assert sec.table is not None
-        assert [row[1].value for row in sec.table.rows] == ["Alpha", "Charlie"]
+        assert [_text(row[1].value) for row in sec.table.rows] == ["Alpha", "Charlie"]
 
     def test_sort_headers_toggle_and_mark_aria_sort(self) -> None:
         """The sort column links to the reverse direction; others link to best first."""
@@ -148,7 +155,7 @@ class TestBuild:
         assert "dir=asc" in sorted_col.sort_href
         ascending = build_team_leaderboard({"category": "efficiency", "dir": "asc"})
         assert ascending.table is not None
-        assert [r[1].value for r in ascending.table.rows] == [
+        assert [_text(r[1].value) for r in ascending.table.rows] == [
             "Charlie",
             "Bravo",
             "Alpha",
@@ -254,3 +261,22 @@ def test_seasons_without_stats_are_not_offered() -> None:
     board = build_team_leaderboard({"category": "efficiency"})
     choices = [value for value, _ in board.form.fields["season"].choices]
     assert choices == ["2025", "2023"]
+
+
+@pytest.mark.django_db
+def test_team_names_link_to_the_team_profile() -> None:
+    """Each team name on the board links to its profile page."""
+    TestBuild()._board_data()
+    board = build_team_leaderboard({"category": "efficiency"})
+    assert board.table is not None
+    cell = str(board.table.rows[0][1].value)
+    team = Team.objects.get(school="Alpha")
+    assert f'href="/teams/{team.pk}/"' in cell
+    assert _text(cell) == "Alpha"
+
+
+def test_name_cell_is_plain_text_without_a_url() -> None:
+    """With no profile route the name is returned unlinked."""
+    from stats.services.profile_links import name_cell
+
+    assert name_cell("Plain U", None) == "Plain U"

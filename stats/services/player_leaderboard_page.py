@@ -14,8 +14,6 @@ from django import forms
 from django.core.paginator import Paginator
 from django.db.models import Exists, OuterRef
 from django.urls import reverse
-from django.utils.html import format_html
-from django.utils.safestring import SafeString
 
 from core.services.tables import Column, Table, build_table
 from stats.forms.player_leaderboard_filters import PlayerLeaderboardFilterForm
@@ -38,7 +36,7 @@ from stats.services.leaderboard import (
 )
 from stats.services.leaderboard_cache import cached_leaderboard
 from stats.services.leaderboard_tabs import PLAYER_TABS, LeaderboardTab, get_player_tab
-from stats.services.profile_links import RowLinks, player_season_links
+from stats.services.profile_links import RowLinks, name_cell, player_season_links
 from stats.services.qualifiers import ResolvedQualifier, resolve_qualifier
 from stats.services.qualifiers import sample_stat_key as sample_key
 from stats.services.stat_format import MISSING, format_stat_value
@@ -102,15 +100,6 @@ def _definitions(tab: LeaderboardTab) -> dict[str, StatDefinition]:
     return {d.key: d for d in found}
 
 
-def _name_cell(name: str, url: str | None) -> str | SafeString:
-    """Return ``name``, as a link when the profile page exists."""
-    return (
-        format_html('<a href="{}" class="link">{}</a>', url, name)
-        if url is not None
-        else name
-    )
-
-
 def _build_table(
     params: Params,
     tab: LeaderboardTab,
@@ -153,8 +142,8 @@ def _build_table(
         rows.append(
             [
                 MISSING if row.rank is None else row.rank,
-                _name_cell(row.name, link.player),
-                _name_cell(row.team, link.team),
+                name_cell(row.name, link.player),
+                name_cell(row.team, link.team),
                 *(
                     format_stat_value(definitions[k], row.values.get(k))
                     for k in primary
