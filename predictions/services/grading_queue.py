@@ -10,10 +10,10 @@ import logging
 from collections.abc import Iterable
 
 from django.db import connection, transaction
-from django.db.models import Exists, OuterRef
-from django.utils import timezone
+from django.db.models import Exists, OuterRef, Q
 
-from predictions.models import GradedScore, MissedLock, Pick, PickStatus
+from predictions.models import MissedLock, Pick, PickStatus
+from predictions.services.grading import grade_game
 from predictions.services.score_hash import final_score_hash
 from stats.models import Game
 
@@ -26,8 +26,8 @@ _GRADE_LOCK_NAMESPACE = int.from_bytes(b"gr", "big")
 def games_needing_grading(season: int, weeks: Iterable[int]) -> list[int]:
     """Return ids of final games in ``weeks`` of ``season`` not graded at their score.
 
-    Only games with at least one real pick count; a game nobody picked has
-    nothing to grade.
+    A game counts if a model picked it, made no pick, or missed its lock. A game
+    nobody has anything recorded for has nothing to grade.
     """
     week_list = sorted(set(weeks))
     if not week_list:
@@ -41,8 +41,17 @@ def games_needing_grading(season: int, weeks: Iterable[int]) -> list[int]:
         .exclude(Exists(missed))
         .values("game_id")
     )
+    # A game with only a no_pick, or only a missed lock, is graded too so the
+    # exclusion is recorded with its reason (E9-02).
+    unpicked = Pick.objects.filter(status=PickStatus.NO_PICK).values("game_id")
+    lock_only = MissedLock.objects.exclude(
+        Exists(Pick.objects.filter(model=OuterRef("model"), game=OuterRef("game")))
+    ).values("game_id")
     games = Game.objects.filter(
-        season__year=season, week__in=week_list, pk__in=picked, completed=True
+        Q(pk__in=picked) | Q(pk__in=unpicked) | Q(pk__in=lock_only),
+        season__year=season,
+        week__in=week_list,
+        completed=True,
     ).select_related("graded_score")
     needed: list[int] = []
     for game in games:
@@ -62,18 +71,6 @@ def _try_game_lock(game_id: int) -> bool:
         cursor.execute("SELECT pg_try_advisory_xact_lock(%s)", [key])
         row = cursor.fetchone()
     return bool(row and row[0])
-
-
-def grade_game(game: Game, score_hash: str) -> None:
-    """Grade ``game`` at ``score_hash`` and record that this score was graded.
-
-    Per-pick results (``GradeResult``) arrive with E9-02; this records the
-    score that was graded so the next sync only re-enqueues real changes.
-    """
-    GradedScore.objects.update_or_create(
-        game=game,
-        defaults={"score_hash": score_hash, "graded_at": timezone.now()},
-    )
 
 
 def grade_games(game_ids: Iterable[int]) -> int:
