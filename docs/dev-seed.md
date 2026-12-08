@@ -141,6 +141,24 @@ works. `--release` uses the GitHub API.
    GitHub API, masked in logs, and dropped if a redirect leaves the original
    host (GitHub redirects downloads to its storage host).
 
+### One command: `scripts/seed_private.sh`
+
+On any machine where `gh` is signed in as you, you do not need the secrets:
+
+```sh
+scripts/seed_private.sh <you>/cfb-snapshots@snapshot          # seed an empty database
+scripts/seed_private.sh --reset <you>/cfb-snapshots@snapshot  # drop, migrate, then seed
+scripts/seed_private.sh --force                               # seed over existing games
+```
+
+The release can come from `DEV_SEED_RELEASE` instead of the argument. The token
+is `DEV_SEED_TOKEN` when set, otherwise `gh auth token` (with `GITHUB_TOKEN`
+ignored, since the Codespaces one cannot see the private repository). It
+reaches `cfbseed` only through the environment and is never printed. `--reset`
+asks before dropping the database; it uses the same connection as
+`cfbresetdb` (override with `RESET_DATABASE_URL`). Snapshot data is never
+written into the repository.
+
 ### Automatic seeding on create
 
 A new codespace runs `seed_dev_data --if-empty` after migrating. With the two
