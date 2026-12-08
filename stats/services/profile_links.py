@@ -1,7 +1,7 @@
 """Links from leaderboard rows to team and player profiles.
 
-The team profile (E11-02) is routed; the player profile (E11-03) and the
-matchup comparator (E11-04) are not yet. An unrouted name gives a None link, so
+The team profile (E11-02) and the matchup comparator (E11-04) are routed; the
+player profile (E11-03) is not yet. An unrouted name gives a None link, so
 rows and pages show plain text until the page exists. A page only has to
 register its name:
 
