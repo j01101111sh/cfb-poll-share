@@ -69,6 +69,15 @@ Option B.
 - A game with an unknown date is never locked until it has one.
 - The sweep reads only the database, so it costs no CFBD calls.
 
+## Addendum: schedule changes (E8-06)
+
+A pick that its game's schedule outlives is voided, not edited: cancelled or
+dropped games, a kickoff moved later by `POSTPONEMENT_HOURS` (24) or more, a
+game losing its date, and a kickoff moved to before the pick was made all void
+it. A smaller move later keeps the pick. A voided pick stays on record, is never
+graded, and the game can be locked again before its new kickoff. See
+[schedule-changes.md](../schedule-changes.md).
+
 ## Validation
 
 Frozen-clock tests cover one second before the window opens, its opening, one
