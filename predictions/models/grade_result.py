@@ -16,6 +16,7 @@ class ExclusionReason(models.TextChoices):
     NO_PICK = "no_pick", "The model made no pick"
     MISSED_LOCK = "missed_lock", "The lock window was missed"
     VOIDED = "voided", "The game has no winner"
+    PICK_VOIDED = "pick_voided", "The pick was voided by a schedule change"
 
 
 class GradeResult(models.Model):

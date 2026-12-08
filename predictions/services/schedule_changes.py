@@ -27,7 +27,8 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.services import runtime_settings
-from predictions.models import Pick, VoidReason
+from predictions.models import GradedScore, Pick, VoidReason
+from predictions.services.grading import mark_result_voided
 from predictions.services.lock_window import lock_deadline
 from stats.models import Game
 
@@ -63,6 +64,12 @@ def void_reason_for(pick: Pick, game: Game) -> VoidReason | None:
     return None
 
 
+def _may_void(game: Game, reason: VoidReason) -> bool:
+    """Return whether ``reason`` may void picks on ``game``, graded or not."""
+    graded = GradedScore.objects.filter(game=game).exists()
+    return not graded or reason in (VoidReason.CANCELLED, VoidReason.REMOVED)
+
+
 def _void_one(pick_id: int, now: datetime) -> VoidReason | None:
     """Void one pick if, with its game row locked, it still should be."""
     with transaction.atomic():
@@ -77,9 +84,10 @@ def _void_one(pick_id: int, now: datetime) -> VoidReason | None:
             return None
         game = Game.objects.select_for_update().get(pk=pick.game_id)
         reason = void_reason_for(pick, game)
-        if reason is None:
+        if reason is None or not _may_void(game, reason):
             return None
         Pick.objects.filter(pk=pick.pk).update(voided_at=now, void_reason=reason)
+        mark_result_voided(pick)
     logger.warning(
         "Voided pick %s (model %s, game %s): %s; kickoff when locked %s, now %s",
         pick.pk,
@@ -97,19 +105,19 @@ def void_stale_picks(
 ) -> int:
     """Void every live pick that a schedule change invalidated; return how many.
 
-    ``game_ids`` narrows the check to those games. Games already graded are
-    skipped: grading happens after the game, and a graded pick was valid.
+    ``game_ids`` narrows the check to those games. A game already graded was
+    played, so a later move cannot invalidate its picks; only cancellation or
+    removal can, and then the pick's grade is turned into an exclusion.
     """
     moment = now if now is not None else timezone.now()
-    live = Pick.objects.filter(
-        voided_at__isnull=True, game__graded_score__isnull=True
-    ).select_related("game")
+    live = Pick.objects.filter(voided_at__isnull=True).select_related("game")
     if game_ids is not None:
         live = live.filter(game_id__in=list(game_ids))
     voided = 0
     for pick in live:
         # Cheap pre-check on the loaded row; the real decision is made under lock.
-        if void_reason_for(pick, pick.game) is None:
+        reason = void_reason_for(pick, pick.game)
+        if reason is None or not _may_void(pick.game, reason):
             continue
         if _void_one(pick.pk, moment) is not None:
             voided += 1

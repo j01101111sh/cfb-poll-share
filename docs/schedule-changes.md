@@ -6,8 +6,7 @@ reasons are an addendum to [ADR 0007](adr/0007-lock-window-and-missed-locks.md).
 
 ## What happens
 
-Each live pick (one that is not voided and whose game is not yet graded) is
-compared with its game as it stands now. `Pick.locked_deadline` is the lock
+Each live pick (one that is not voided) is compared with its game as it stands now. `Pick.locked_deadline` is the lock
 deadline the game had when the pick was made.
 
 | What changed | Result |
@@ -24,9 +23,14 @@ deadline the game had when the pick was made.
 
 A void sets `Pick.voided_at` and `Pick.void_reason` once. Nothing else on the
 pick changes and nothing is deleted, so the original forecast stays on record.
-Voided picks are excluded from grading (`games_needing_grading`) and from the
+Voided picks are excluded from grading (`games_needing_grading`; with a voided and a live pick for one model, `grade_picks` grades the newest) and from the
 model page's pick count. Only live picks are unique per model and game, so the
 game can be picked again.
+
+A game already graded was played, so a later kickoff move cannot void its picks.
+Cancellation or removal after grading still does: the pick is voided and its
+`GradeResult` is rewritten as an exclusion with reason `pick_voided`, metrics
+cleared, so it leaves every aggregate.
 
 ## Re-locking
 

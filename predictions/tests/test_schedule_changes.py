@@ -5,11 +5,21 @@ from datetime import timedelta
 import pytest
 
 from core.tests.support.clock import frozen_clock
-from predictions.models import MissedLock, Pick, PredictiveModel, VoidReason
+from predictions.models import (
+    ExclusionReason,
+    GradeResult,
+    MissedLock,
+    Pick,
+    PredictiveModel,
+    VoidReason,
+)
 from predictions.receivers import enqueue_grading, requeue_lock_for_moved_game
+from predictions.services.grading import grade_game
 from predictions.services.grading_queue import games_needing_grading
 from predictions.services.lock_sweep import run_lock_sweep
 from predictions.services.schedule_changes import void_stale_picks
+from predictions.services.score_hash import final_score_hash
+from predictions.tests.factories import GradedScoreFactory
 from predictions.tests.support_locks import KICKOFF, LEAD, upcoming, world
 from stats.models import Game, SyncRun
 from stats.tests.factories import SyncRunFactory
@@ -190,15 +200,54 @@ def test_pick_without_a_recorded_deadline_is_only_voided_when_cancelled() -> Non
         assert void_stale_picks() == 1
 
 
-def test_a_graded_pick_is_left_alone() -> None:
-    """Once a game is graded its pick is final, whatever the feed says later."""
-    from predictions.tests.factories import GradedScoreFactory
-
+def test_a_graded_pick_survives_a_later_move() -> None:
+    """Once a game is graded, a later kickoff change cannot void its pick."""
     _, game = _locked()
     GradedScoreFactory.create(game=game)
-    Game.objects.filter(pk=game.pk).update(cancelled=True)
+    _move(game, KICKOFF + 5 * 24 * HOUR)
     with frozen_clock(KICKOFF + HOUR):
         assert void_stale_picks() == 0
+
+
+def test_cancelled_after_grading_turns_the_grade_into_an_exclusion() -> None:
+    """A graded game that is then cancelled voids the pick and clears its metrics."""
+    model, game = _locked()
+    pick = Pick.objects.get(model=model)
+    Game.objects.filter(pk=game.pk).update(
+        completed=True, home_points=30, away_points=20
+    )
+    game.refresh_from_db()
+    grade_game(game, final_score_hash(game) or "")
+    result = GradeResult.objects.get(pick=pick)
+    assert result.su_correct is not None
+    Game.objects.filter(pk=game.pk).update(
+        cancelled=True, home_points=None, away_points=None
+    )
+    with frozen_clock(KICKOFF + HOUR):
+        assert void_stale_picks() == 1
+    result.refresh_from_db()
+    assert result.exclusion_reason == ExclusionReason.PICK_VOIDED
+    assert result.su_correct is None
+    assert result.brier is None
+
+
+def test_regrading_after_relock_grades_only_the_live_pick() -> None:
+    """With a voided pick and a live one, grading writes one result, for the live pick."""
+    model, game = _locked()
+    new_kickoff = KICKOFF + timedelta(days=1)
+    _move(game, new_kickoff)
+    with frozen_clock(KICKOFF - LEAD + HOUR / 2) as clock:
+        run_lock_sweep()
+        clock.move_to(new_kickoff - LEAD)
+        run_lock_sweep()
+    Game.objects.filter(pk=game.pk).update(
+        completed=True, home_points=30, away_points=20
+    )
+    game.refresh_from_db()
+    grade_game(game, final_score_hash(game) or "")
+    result = GradeResult.objects.get(model=model, game=game)
+    assert result.pick == Pick.objects.get(model=model, voided_at__isnull=True)
+    assert result.exclusion_reason == ""
 
 
 def test_kickoff_change_receiver_voids_a_postponed_pick() -> None:
