@@ -225,9 +225,8 @@ def _source_ranks(row: SourceRow, config: RankingConfig, season: int) -> RankedS
         ranks = {team: e.rank for team, e in snapshot.entries.items()}
         return RankedSource.of(label, float(row.weight_value or 1), ranks)
     ranking = row.ranking
-    assert (
-        ranking is not None
-    )  # parse_source_rows only builds ranking rows with a ranking
+    if ranking is None:
+        raise ValidationError(f"{label} is missing.")
     if resolve_season(ranking) != season:
         raise ValidationError(f"{label} is for a different season.")
     if ranking.is_manual and ranking.week_key != config.week_key:

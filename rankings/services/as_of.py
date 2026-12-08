@@ -45,7 +45,11 @@ from rankings.services.scoring import (
     ScoringResult,
     score_teams,
 )
-from stats.models import Game, TeamGameStat
+from stats.models import Game, TeamGameStat, TeamSeason
+from stats.services.conference_strength import (
+    CONFERENCE_STRENGTH_KEY,
+    team_conference_strength,
+)
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
 from stats.services.game_stat_sources import TEAM_GAME_STATS
 
@@ -89,7 +93,13 @@ def stored_inputs(key: str) -> set[str]:
 
 
 def is_available(key: str) -> bool:
-    """Return True if ``key`` can be built from box scores alone."""
+    """Return True if ``key`` can be built from box scores or game results.
+
+    Conference strength is read from game results with the cutoff applied, so
+    unlike the other game-result stats it can be rewound.
+    """
+    if key == CONFERENCE_STRENGTH_KEY:
+        return True
     return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
 
 
@@ -143,6 +153,14 @@ def build_as_of_matrix(
     }
     for team_id, values in totals.items():
         values[GAMES_KEY] = float(played[team_id])
+    if CONFERENCE_STRENGTH_KEY in stat_keys:
+        # Strictly before the cutoff, like the box scores above.
+        strengths = team_conference_strength(season, before=cutoff)
+        cohort = TeamSeason.objects.filter(
+            cohort_filter(config, ""), season_id=season, pk__in=strengths.keys()
+        ).values_list("team_id", "pk")
+        for team_id, team_season_id in cohort:
+            totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in totals.items():
