@@ -1,6 +1,7 @@
 """A saved ranking recipe: which stats, what weights and which cohort."""
 
 import secrets
+from decimal import Decimal
 from typing import TYPE_CHECKING, override
 
 from django.conf import settings
@@ -24,6 +25,9 @@ MAX_WEEK = 20
 
 # Longest formula; the parser enforces the same limit (rankings.services.formula).
 MAX_FORMULA_LENGTH = 500
+
+# Most games a decaying prior-season weight may take to fall to zero.
+MAX_PRIOR_DECAY_GAMES = 15
 
 # ``token_urlsafe(9)`` yields 12 URL-safe characters (72 bits of randomness).
 SLUG_BYTES = 9
@@ -55,6 +59,15 @@ class MissingPolicy(models.TextChoices):
     EXCLUDE = "exclude", "Leave the team out"
     AVERAGE = "average", "Score it as average"
     WORST = "worst", "Score it as the worst in the cohort"
+
+
+class PriorMode(models.TextChoices):
+    """How much of the previous season a ranking blends in (docs/prior-season-blend.md)."""
+
+    OFF = "off", "Current season only"
+    FULL = "full", "Prior season counts as much as the current one"
+    FIXED = "fixed", "Fixed prior weight"
+    DECAYING = "decaying", "Prior weight fades as games are played"
 
 
 class Visibility(models.TextChoices):
@@ -147,6 +160,28 @@ class RankingConfig(models.Model):
         max_length=10,
         choices=list(MissingPolicy.choices),
         default=MissingPolicy.EXCLUDE,
+    )
+    # Weighted and formula rankings only: blend in the previous season's stats.
+    prior_mode = models.CharField(
+        max_length=8,
+        choices=list(PriorMode.choices),
+        default=PriorMode.OFF,
+        help_text="Blend in last season's stats. Useful early in a season, when "
+        "few games have been played.",
+    )
+    prior_weight = models.DecimalField(
+        max_digits=3,
+        decimal_places=2,
+        default=Decimal("0.50"),
+        validators=[MinValueValidator(Decimal("0.01")), MaxValueValidator(1)],
+        help_text="How much one game of last season counts next to one game of "
+        "this season (0.30 means 30%). For a fading weight, where it starts.",
+    )
+    prior_decay_games = models.PositiveSmallIntegerField(
+        default=6,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_PRIOR_DECAY_GAMES)],
+        help_text="A fading prior weight reaches zero once a team has played "
+        "this many games.",
     )
     visibility = models.CharField(
         max_length=16,
@@ -268,6 +303,11 @@ class RankingConfig(models.Model):
         super().save(*args, **kwargs)  # ty: ignore[invalid-argument-type]  # forwarded as received
 
     @property
+    def has_prior(self) -> bool:
+        """Return whether the previous season is blended into the stats."""
+        return self.prior_mode != PriorMode.OFF
+
+    @property
     def is_manual(self) -> bool:
         """Return whether the order is set by hand rather than by a formula."""
         return self.mode == Mode.MANUAL
@@ -319,4 +359,17 @@ class RankingConfig(models.Model):
         if self.cohort != Cohort.CONFERENCE and self.conference_id is not None:
             raise ValidationError(
                 {"conference": "Leave blank unless the cohort is one conference."}
+            )
+        # ``full`` always weighs a prior game as one game, so only the others read
+        # the weight.
+        if (
+            self.prior_mode in (PriorMode.FIXED, PriorMode.DECAYING)
+            and not Decimal("0.01") <= self.prior_weight <= 1
+        ):
+            raise ValidationError({"prior_weight": "Use a weight from 0.01 to 1."})
+        if self.prior_mode == PriorMode.DECAYING and not (
+            1 <= self.prior_decay_games <= MAX_PRIOR_DECAY_GAMES
+        ):
+            raise ValidationError(
+                {"prior_decay_games": f"Use from 1 to {MAX_PRIOR_DECAY_GAMES} games."}
             )

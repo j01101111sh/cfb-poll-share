@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
 from rankings.services.formula import FormulaError, parse_formula
+from rankings.services.prior_blend import canonical_prior
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,10 @@ def compute_config_hash(config: RankingConfig) -> str:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if (prior := canonical_prior(config)) is not None:
+        # Only rankings that blend in the previous season carry this key, so
+        # every other ranking keeps its hash.
+        payload["prior"] = prior
     if config.is_algebraic:
         # Only formula rankings carry this key, so every weighted ranking keeps
         # its hash. The canonical form ignores spacing and short stat names.

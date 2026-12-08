@@ -18,6 +18,7 @@ from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
 from rankings.services.formula import parse_formula
 from rankings.services.game_points import config_rules
+from rankings.services.prior_blend import canonical_prior
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,11 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if (prior := canonical_prior(config)) is not None:
+        # Only recipes that blend in the previous season carry this key, so every
+        # other model keeps its snapshot and hash. The setting is frozen with the
+        # model and read back at every cutoff (docs/prior-season-blend.md).
+        snapshot["prior"] = prior
     if config.is_points:
         # Only game-points recipes carry these keys, so every other model keeps
         # the snapshot (and hash) it had before this mode existed. The rules are

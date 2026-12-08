@@ -4,6 +4,7 @@ from typing import Any
 
 from django import forms
 
+from rankings.forms.prior_season import PRIOR_FIELDS, PriorSeasonFormMixin
 from rankings.models import RankingConfig
 from rankings.models.ranking_config import MAX_FORMULA_LENGTH
 from rankings.services.formula import FormulaError
@@ -11,7 +12,7 @@ from rankings.services.formula_builder import validate_formula
 from stats.models import Season
 
 
-class FormulaRankingForm(forms.ModelForm):
+class FormulaRankingForm(PriorSeasonFormMixin):
     """Title, season, cohort, missing-value setting, formula and visibility."""
 
     class Meta:
@@ -25,6 +26,7 @@ class FormulaRankingForm(forms.ModelForm):
             "conference",
             "missing_policy",
             "formula",
+            *PRIOR_FIELDS,
             "visibility",
         )
         labels = {"missing_policy": "Missing values"}  # noqa: RUF012  # Django Meta convention

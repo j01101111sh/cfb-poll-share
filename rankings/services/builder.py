@@ -99,6 +99,8 @@ class Preview:
     excluded_count: int = 0
     rows: list[PreviewRow] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # ``(games played, prior-season weight)`` when the recipe blends in last season.
+    prior_curve: tuple[tuple[int, float], ...] = ()
 
 
 def _parse_weight(raw: str) -> tuple[Decimal | None, str]:

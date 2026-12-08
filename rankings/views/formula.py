@@ -18,6 +18,7 @@ from rankings.services.formula_builder import (
     build_formula_preview,
     save_formula_ranking,
 )
+from rankings.services.prior_blend import curve_for
 
 logger = logging.getLogger(__name__)
 
@@ -57,6 +58,7 @@ class FormulaRankingView(LoginRequiredMixin, View):
         preview: Preview | None = None
         if not form.is_bound and config.formula:
             preview = build_formula_preview(config, config.formula)
+            preview.prior_curve = curve_for(config)
         context: dict[str, Any] = {
             "config": config,
             "form": form,
@@ -105,4 +107,5 @@ class FormulaPreviewView(LoginRequiredMixin, View):
             preview = Preview(problem=problem)
         else:
             preview = build_formula_preview(form.instance, text)
+        preview.prior_curve = curve_for(form.instance)
         return render(request, "rankings/builder_preview.html", {"preview": preview})
