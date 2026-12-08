@@ -241,7 +241,12 @@
                 <li>
                     <span class="font-semibold">{{ row.model }}</span>
                     <span class="text-ink-muted">
-                        {{ row.game }}, {% if row.kickoff %}kickoff {{ row.kickoff|date:"M j, H:i" }} UTC{% else %}no kickoff time{% endif %}
+                        {{ row.game }},
+                        {% if row.kickoff %}
+                            kickoff {{ row.kickoff|date:"M j, H:i" }} UTC
+                        {% else %}
+                            no kickoff time
+                        {% endif %}
                     </span>
                 </li>
             {% endfor %}
