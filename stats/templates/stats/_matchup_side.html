@@ -1,0 +1,34 @@
+{% comment %}
+One team's bar for one stat in the matchup comparison.
+Params:
+  side    a stats.services.matchup_page.SideValue or None (required)
+  school  the team's name (required)
+  label   the stat's label (required)
+  strong  "a", "b" or None, the stronger side of this stat (required)
+  is_a    True for team A's column (required)
+{% endcomment %}
+<div class="flex flex-col gap-1 rounded-md border p-2 {% if strong == 'a' and is_a or strong == 'b' and not is_a %}border-brand-ink bg-brand-soft{% else %}border-line{% endif %}">
+    <div class="flex items-baseline justify-between gap-2 text-sm">
+        <span class="font-medium break-words">{{ school }}</span>
+        {% if side %}
+            <span class="tabular-nums text-ink-muted">{{ side.value }} · #{{ side.rank }} of {{ side.cohort_size }}</span>
+        {% else %}
+            <span class="text-ink-muted">No value</span>
+        {% endif %}
+    </div>
+    {% if side %}
+        <meter class="h-3 w-full"
+               min="0"
+               max="100"
+               value="{{ side.percentile }}"
+               aria-label="{{ school }} {{ label }} percentile">
+            {{ side.percentile }}th percentile
+        </meter>
+        <span class="text-xs text-ink-muted tabular-nums">
+            {{ side.percentile }}th percentile
+            {% if strong == 'a' and is_a or strong == 'b' and not is_a %}
+                <strong class="text-brand-ink">· Stronger</strong>
+            {% endif %}
+        </span>
+    {% endif %}
+</div>
