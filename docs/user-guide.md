@@ -114,7 +114,7 @@ zero.
 
 **Hand-ordered rankings.** If you would rather rank by gut, `/rankings/new/manual/`
 lets you order up to 25 teams for one week, with a note for each. It looks and
-shares like any other ranking. See [manual-rankings.md](manual-rankings.md). To merge polls, rankings and computer ratings into one list, see [consensus-rankings.md](consensus-rankings.md).
+shares like any other ranking. See [manual-rankings.md](manual-rankings.md). To merge polls, rankings and computer ratings into one list, see [consensus-rankings.md](consensus-rankings.md). To compare a rebuilt BCS-style composite with a ranking and the final polls, see [bcs-comparison.md](bcs-comparison.md).
 
 **Game-points rankings.** `/rankings/new/points/` lets you write rules such as
 "win: 3 points" or "more yards than the opponent: 1 point"; each team earns

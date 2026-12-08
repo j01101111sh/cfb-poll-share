@@ -90,8 +90,8 @@ export function initSearch(form: HTMLElement): void {
       setOpen(true);
       activate(nextIndex(activeIndex(), options().length, event.key));
     } else if (event.key === "Enter") {
-      const link = options()[activeIndex()]?.querySelector("a");
-      if (link) {
+      const link = options()[activeIndex()];
+      if (link instanceof HTMLAnchorElement) {
         event.preventDefault();
         link.click();
       }
