@@ -12,6 +12,7 @@ from django.db.models import Q
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
+    from rankings.models.consensus_source import ConsensusSource
     from rankings.models.manual_ranking_entry import ManualRankingEntry
     from rankings.models.ranking_component import RankingComponent
 
@@ -67,6 +68,21 @@ class Mode(models.TextChoices):
 
     FORMULA = "formula", "Formula"
     MANUAL = "manual", "Hand-ordered"
+
+
+class CombineMethod(models.TextChoices):
+    """How a consensus ranking merges its sources (docs/consensus-rankings.md)."""
+
+    AVERAGE_RANK = "average_rank", "Average rank"
+    BORDA = "borda", "Borda points"
+    NORMALIZED = "normalized", "Average of normalized scores"
+
+
+class UnrankedRule(models.TextChoices):
+    """What a consensus ranking does with a team a source does not list."""
+
+    PLACEHOLDER = "placeholder", "Count it as ranked just below the source's list"
+    LISTED_ONLY = "listed_only", "Score it only over the sources that list it"
 
 
 # Fields below pass ``list(X.choices)`` for the reason given in stat_definition.py.
@@ -175,6 +191,19 @@ class RankingConfig(models.Model):
         validators=[MinValueValidator(1)],
         help_text="Most places a team may move from its computed rank. Blank means no limit.",
     )
+    # Consensus rankings only: how the sources are merged ("" for every other
+    # ranking) and what happens to a team a source leaves out.
+    combine_method = models.CharField(
+        max_length=12,
+        choices=[("", "Not a consensus ranking"), *CombineMethod.choices],
+        blank=True,
+        default="",
+    )
+    unranked_rule = models.CharField(
+        max_length=12,
+        choices=list(UnrankedRule.choices),
+        default=UnrankedRule.PLACEHOLDER,
+    )
     hidden_by_staff = models.BooleanField(
         default=False,
         help_text="Set by staff to take a ranking off every list and link.",
@@ -186,6 +215,7 @@ class RankingConfig(models.Model):
     # Reverse side of ``RankingComponent.config``, declared for the type checker.
     components: RelatedManager[RankingComponent]
     manual_entries: RelatedManager[ManualRankingEntry]
+    consensus_sources: RelatedManager[ConsensusSource]
     forks: RelatedManager[RankingConfig]
     adjustments: RelatedManager[RankingConfig]
 
@@ -233,6 +263,20 @@ class RankingConfig(models.Model):
     def is_adjusted(self) -> bool:
         """Return whether this is a hand-adjusted copy of another ranking's order."""
         return self.adjusted_from_id is not None
+
+    @property
+    def is_consensus(self) -> bool:
+        """Return whether this ranking merges other rankings, polls and ratings."""
+        return bool(self.combine_method)
+
+    @property
+    def editor_route(self) -> str:
+        """Return the URL name of the page that edits this ranking."""
+        if self.is_adjusted:
+            return "rankings:adjust"
+        if self.is_consensus:
+            return "rankings:edit_consensus"
+        return "rankings:edit_manual" if self.is_manual else "rankings:edit"
 
     @property
     def week_key(self) -> str:

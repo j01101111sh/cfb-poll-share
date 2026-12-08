@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("rankings", "0004_adjusted_rankings"),
+        ("rankings", "0005_consensus_rankings"),
     ]
 
     operations = [

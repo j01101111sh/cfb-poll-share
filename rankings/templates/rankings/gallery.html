@@ -11,6 +11,7 @@
                 <a href="{% url 'rankings:new' %}" class="btn btn-primary">New ranking</a>
                 <a href="{% url 'rankings:new_manual' %}" class="btn btn-secondary">New hand-ordered ranking</a>
                 <a href="{% url 'rankings:new_formula' %}" class="btn btn-secondary">New formula ranking</a>
+                <a href="{% url 'rankings:new_consensus' %}" class="btn btn-secondary">New consensus ranking</a>
             </div>
             <p class="max-w-prose text-ink-muted">
                 Rankings that members shared with everyone on this instance. Open one to see its recipe, or fork it to build on it.
@@ -36,7 +37,9 @@
                                class="inline-flex min-h-tap items-center text-lg font-semibold">{{ entry.config.title }}</a>
                             <p class="text-sm text-ink-muted">
                                 By {{ entry.owner_name }} ·
-                                {% if entry.config.is_adjusted %}
+                                {% if entry.config.is_consensus %}
+                                    Consensus ·
+                                {% elif entry.config.is_adjusted %}
                                     Human-adjusted ·
                                 {% elif entry.config.is_manual %}
                                     Hand-ordered ·

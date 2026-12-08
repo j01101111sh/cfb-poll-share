@@ -100,10 +100,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
         if config.is_manual:
             # A ranking keeps the mode it was created in; send it to its own editor.
             return HttpResponseRedirect(
-                reverse(
-                    "rankings:adjust" if config.is_adjusted else "rankings:edit_manual",
-                    args=[config.slug],
-                )
+                reverse(config.editor_route, args=[config.slug])
             )
         rows: list[ComponentRow] = []
         if not config._state.adding:
@@ -134,10 +131,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
         if config.is_manual:
             # A ranking keeps the mode it was created in; send it to its own editor.
             return HttpResponseRedirect(
-                reverse(
-                    "rankings:adjust" if config.is_adjusted else "rankings:edit_manual",
-                    args=[config.slug],
-                )
+                reverse(config.editor_route, args=[config.slug])
             )
         rows = _posted_rows(request)
         if added := request.POST.get("add_stat", ""):

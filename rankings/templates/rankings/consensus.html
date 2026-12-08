@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if config.pk %}
+        Edit {{ config.title }}
+    {% else %}
+        New consensus ranking
+    {% endif %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <h1 class="text-2xl font-bold">
+            {% if config.pk %}
+                Edit consensus ranking
+            {% else %}
+                New consensus ranking
+            {% endif %}
+        </h1>
+        <p class="max-w-prose text-ink-muted">
+            Merge two or more sources for one week into a single top 25: the polls, rankings you can open and computer ratings. The order is worked out when you save and does not follow the sources afterwards; press Recompute to refresh it. A consensus ranking cannot be made predictive.
+        </p>
+        <form method="post" class="flex flex-col gap-6">
+            {% csrf_token %}
+            {# First in the form, so Enter in a field saves instead of adding a source. #}
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="hidden"
+                    tabindex="-1"
+                    aria-hidden="true">Save</button>
+            {% if errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="options-title" class="flex flex-col gap-3">
+                <h2 id="options-title" class="text-xl font-semibold">Options</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for field in form %}
+                        <div class="flex flex-col gap-1">
+                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <dl class="grid gap-2 text-sm text-ink-muted">
+                    <div>
+                        <dt class="inline font-semibold">Average rank</dt>
+                        <dd class="inline">the weighted mean of each source's rank (default).</dd>
+                    </div>
+                    <div>
+                        <dt class="inline font-semibold">Borda points</dt>
+                        <dd class="inline">25 points for first down to 1 for 25th, 0 below; weighted mean.</dd>
+                    </div>
+                    <div>
+                        <dt class="inline font-semibold">Normalized scores</dt>
+                        <dd class="inline">first is 1 and the last place of a source's list is 1 divided by its length, so a long list does not outweigh a short one.</dd>
+                    </div>
+                    <div>
+                        <dt class="inline font-semibold">Ties</dt>
+                        <dd class="inline">more sources listing the team wins, then the best single rank, then name.</dd>
+                    </div>
+                </dl>
+                <p class="text-sm text-ink-muted">
+                    Using someone else's link-only ranking keeps the result link-only.
+                </p>
+            </section>
+            <section aria-labelledby="sources-title" class="flex flex-col gap-3">
+                <h2 id="sources-title" class="text-xl font-semibold">Sources</h2>
+                <ul class="flex flex-col gap-2">
+                    {% for row in rows %}
+                        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+                            <input type="hidden" name="source" value="{{ row.token }}" />
+                            <span class="font-semibold">{{ row.label }}</span>
+                            <label class="flex flex-col gap-1">
+                                <span class="text-xs text-ink-muted">Weight</span>
+                                <input type="number"
+                                       name="weight"
+                                       value="{{ row.weight }}"
+                                       min="0.001"
+                                       max="999.999"
+                                       step="any"
+                                       inputmode="decimal" />
+                            </label>
+                            {% if row.error %}<p class="text-sm text-danger">{{ row.error }}</p>{% endif %}
+                            <div>
+                                <button type="submit"
+                                        name="remove_source"
+                                        value="{{ row.token }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        aria-label="Remove {{ row.label }}">Remove</button>
+                            </div>
+                        </li>
+                    {% empty %}
+                        <li class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                            No sources yet. Pick at least two below.
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if full %}
+                    <p class="text-sm text-ink-muted">That is {{ max_sources }} sources, the most a consensus ranking holds.</p>
+                {% else %}
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                        <div class="flex flex-1 flex-col gap-1">
+                            <label for="pick-source" class="text-sm font-semibold">Add a source</label>
+                            <select id="pick-source" name="pick_source">
+                                <option value="">Choose a source</option>
+                                {% regroup choices by group as groups %}
+                                {% for group in groups %}
+                                    <optgroup label="{{ group.grouper }}">
+                                        {% for choice in group.list %}<option value="{{ choice.token }}">{{ choice.label }}</option>{% endfor %}
+                                    </optgroup>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit"
+                                name="action"
+                                value="add_source"
+                                formnovalidate
+                                class="btn btn-secondary">Add source</button>
+                    </div>
+                {% endif %}
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
+                {% if config.pk %}
+                    <button type="submit"
+                            name="action"
+                            value="recompute"
+                            formnovalidate
+                            class="btn btn-secondary">Recompute from saved sources</button>
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+{% endblock content %}
