@@ -43,8 +43,13 @@ class ExportView(LoginRequiredMixin, View, ABC):
         """Check the format, the viewer's access and the limit, then stream."""
         try:
             fmt = parse_format(request.GET.get("format"))
-        except InvalidExportFormatError as error:
-            return HttpResponse(str(error), status=400, content_type="text/plain")
+        except InvalidExportFormatError:
+            # A fixed message: nothing from the exception or the request is echoed.
+            return HttpResponse(
+                "Unknown format. Use csv, json or ndjson.",
+                status=400,
+                content_type="text/plain",
+            )
         table = self.build_export(request, **kwargs)
         user_pk = request.user.pk
         if user_pk is None:  # LoginRequiredMixin makes this unreachable
