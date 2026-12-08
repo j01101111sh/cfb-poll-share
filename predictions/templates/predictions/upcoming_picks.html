@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Upcoming picks · {{ model.name }} v{{ model.version }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="upcoming-title" class="flex flex-col gap-2">
+            <h1 id="upcoming-title" class="text-2xl font-bold">Upcoming picks</h1>
+            <p class="text-ink-muted">
+                <a href="{% url 'predictions:model' model.slug %}" class="underline">{{ model.name }} v{{ model.version }}</a>
+                · what it has locked, and when the rest will lock.
+            </p>
+            <p class="text-sm text-ink-muted">
+                Times are in your time zone. A pick locks up to {{ lock_lead_minutes }} minutes before kickoff.
+            </p>
+        </section>
+        {% include "predictions/_upcoming_picks.html#upcoming_picks" %}
+
+    </div>
+{% endblock content %}

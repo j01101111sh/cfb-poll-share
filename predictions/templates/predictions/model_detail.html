@@ -83,6 +83,9 @@
                     <a href="{% url 'predictions:game-log' model.slug %}" class="underline">See every pick in the game log</a>
                 </p>
             {% endif %}
+            <p>
+                <a href="{% url 'predictions:upcoming' model.slug %}" class="underline">See upcoming picks and lock times</a>
+            </p>
             <p class="text-sm text-ink-muted">
                 {% if model.is_locked %}
                     The recipe, home-field advantage, k and sigma are frozen. Change them by forking a new version.
