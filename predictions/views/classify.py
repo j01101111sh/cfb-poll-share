@@ -6,7 +6,7 @@ from typing import Any, cast
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views import View
@@ -39,6 +39,9 @@ class ClassifyRankingView(LoginRequiredMixin, View):
         """Return the ranking, or raise 404 or 403 if it is missing or not theirs."""
         ranking = get_object_or_404(RankingConfig, slug=slug)
         require_edit(request.user, ranking)
+        if ranking.is_manual:
+            # Hand-ordered rankings have no formula to classify (docs/manual-rankings.md).
+            raise Http404
         return ranking
 
     def _render(

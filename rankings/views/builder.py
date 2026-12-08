@@ -92,6 +92,11 @@ class RankingBuilderView(LoginRequiredMixin, View):
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Show a blank, template-filled or existing ranking."""
         config = self._config(slug, request)
+        if config.is_manual:
+            # A ranking keeps the mode it was created in; send it to its own editor.
+            return HttpResponseRedirect(
+                reverse("rankings:edit_manual", args=[config.slug])
+            )
         rows: list[ComponentRow] = []
         if not config._state.adding:
             rows = parse_rows(
@@ -113,6 +118,11 @@ class RankingBuilderView(LoginRequiredMixin, View):
     def post(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Add or remove a stat, or save the ranking."""
         config = self._config(slug, request)
+        if config.is_manual:
+            # A ranking keeps the mode it was created in; send it to its own editor.
+            return HttpResponseRedirect(
+                reverse("rankings:edit_manual", args=[config.slug])
+            )
         rows = _posted_rows(request)
         if added := request.POST.get("add_stat", ""):
             extra = parse_rows([added], [str(DEFAULT_WEIGHT)])

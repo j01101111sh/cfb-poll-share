@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if config.pk %}
+        Edit {{ config.title }}
+    {% else %}
+        New hand-ordered ranking
+    {% endif %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6" data-reorder-root>
+        <h1 class="text-2xl font-bold">
+            {% if config.pk %}
+                Edit hand-ordered ranking
+            {% else %}
+                New hand-ordered ranking
+            {% endif %}
+        </h1>
+        <p class="max-w-prose text-ink-muted">
+            Pick up to {{ max_teams }} teams for one week and put them in your order. Drag a team by its handle, or use the up and down buttons. A hand-ordered ranking has no formula, so it cannot be made predictive.
+        </p>
+        <form method="post" class="flex flex-col gap-6">
+            {% csrf_token %}
+            {# First in the form, so Enter in a field saves instead of adding a team. #}
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="hidden"
+                    tabindex="-1"
+                    aria-hidden="true">Save</button>
+            {% if errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="options-title" class="flex flex-col gap-3">
+                <h2 id="options-title" class="text-xl font-semibold">Options</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for field in form %}
+                        <div class="flex flex-col gap-1">
+                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <p class="text-sm text-ink-muted">
+                    After changing the season or cohort, press Add team to refresh the list of teams you can pick.
+                </p>
+            </section>
+            <section aria-labelledby="order-title" class="flex flex-col gap-3">
+                <h2 id="order-title" class="text-xl font-semibold">Your order</h2>
+                <p class="sr-only" role="status" aria-live="polite" data-reorder-status></p>
+                <ol class="flex flex-col gap-2" data-reorder-list>
+                    {% for row in rows %}
+                        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
+                            data-reorder-item
+                            data-reorder-label="{{ row.team.school }}">
+                            <input type="hidden" name="team" value="{{ row.team.pk }}" />
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 text-right text-lg font-bold tabular-nums"
+                                      data-reorder-position>{{ forloop.counter }}</span>
+                                <span class="flex-1 font-semibold">{{ row.team.school }}</span>
+                            </div>
+                            <label class="flex flex-col gap-1">
+                                <span class="text-xs text-ink-muted">Note (optional)</span>
+                                <input type="text"
+                                       name="note"
+                                       value="{{ row.note }}"
+                                       maxlength="280"
+                                       autocomplete="off" />
+                            </label>
+                            {% if row.error %}<p class="text-sm text-danger">{{ row.error }}</p>{% endif %}
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-secondary hidden touch-none cursor-grab in-[.js]:inline-flex"
+                                        data-reorder-handle
+                                        aria-label="Drag {{ row.team.school }} to reorder">⠿</button>
+                                <button type="submit"
+                                        name="move_up"
+                                        value="{{ row.team.pk }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        data-reorder-move="up"
+                                        aria-label="Move {{ row.team.school }} up">▲</button>
+                                <button type="submit"
+                                        name="move_down"
+                                        value="{{ row.team.pk }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        data-reorder-move="down"
+                                        aria-label="Move {{ row.team.school }} down">▼</button>
+                                <button type="submit"
+                                        name="remove_team"
+                                        value="{{ row.team.pk }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        aria-label="Remove {{ row.team.school }}">Remove</button>
+                            </div>
+                        </li>
+                    {% empty %}
+                        <li class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                            No teams yet. Pick some below.
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if full %}
+                    <p class="text-sm text-ink-muted">That is {{ max_teams }} teams, the most a hand-ordered ranking holds.</p>
+                {% else %}
+                    <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                        <div class="flex flex-1 flex-col gap-1">
+                            <label for="pick-team" class="text-sm font-semibold">Add a team</label>
+                            <select id="pick-team" name="pick_team">
+                                <option value="">Choose a team</option>
+                                {% for choice in choices %}
+                                    <option value="{{ choice.team_id }}">
+                                        {{ choice.school }}
+                                        {% if choice.conference %}({{ choice.conference }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit"
+                                name="action"
+                                value="add_team"
+                                formnovalidate
+                                class="btn btn-secondary">Add team</button>
+                    </div>
+                {% endif %}
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
+                {% if config.pk %}
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+{% endblock content %}

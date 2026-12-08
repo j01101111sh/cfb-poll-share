@@ -5,13 +5,20 @@ from typing import TYPE_CHECKING, override
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
+    from rankings.models.manual_ranking_entry import ManualRankingEntry
     from rankings.models.ranking_component import RankingComponent
+
+from stats.models import SeasonType
+
+# The latest week number CFBD uses within one season type.
+MAX_WEEK = 20
 
 # ``token_urlsafe(9)`` yields 12 URL-safe characters (72 bits of randomness).
 SLUG_BYTES = 9
@@ -50,6 +57,13 @@ class Visibility(models.TextChoices):
 
     INSTANCE_PUBLIC = "instance_public", "Everyone on this instance"
     LINK_ONLY = "link_only", "Only people with the link"
+
+
+class Mode(models.TextChoices):
+    """How a ranking's order is decided."""
+
+    FORMULA = "formula", "Formula"
+    MANUAL = "manual", "Hand-ordered"
 
 
 # Fields below pass ``list(X.choices)`` for the reason given in stat_definition.py.
@@ -111,6 +125,23 @@ class RankingConfig(models.Model):
         choices=list(Visibility.choices),
         default=Visibility.LINK_ONLY,
     )
+    # A ranking is created in one mode and keeps it (docs/manual-rankings.md).
+    mode = models.CharField(
+        max_length=8, choices=list(Mode.choices), default=Mode.FORMULA, editable=False
+    )
+    # Manual rankings only: the poll week the hand-made order is for.
+    week_season_type = models.CharField(
+        max_length=12,
+        choices=list(SeasonType.choices),
+        default=SeasonType.REGULAR,
+        blank=True,
+    )
+    week = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_WEEK)],
+        help_text="The week this order is for. Used by hand-ordered rankings only.",
+    )
     forked_from = models.ForeignKey(
         "self",
         on_delete=models.SET_NULL,
@@ -128,6 +159,7 @@ class RankingConfig(models.Model):
 
     # Reverse side of ``RankingComponent.config``, declared for the type checker.
     components: RelatedManager[RankingComponent]
+    manual_entries: RelatedManager[ManualRankingEntry]
     forks: RelatedManager[RankingConfig]
 
     class Meta:
@@ -139,6 +171,10 @@ class RankingConfig(models.Model):
                 condition=Q(cohort="conference", conference__isnull=False)
                 | ~Q(cohort="conference") & Q(conference__isnull=True),
                 name="ranking_config_conference_iff_cohort",
+            ),
+            models.CheckConstraint(
+                condition=~Q(mode="manual") | Q(week__isnull=False),
+                name="ranking_config_manual_has_week",
             ),
         )
 
@@ -156,10 +192,22 @@ class RankingConfig(models.Model):
         self.config_hash = compute_config_hash(self)
         super().save(*args, **kwargs)  # ty: ignore[invalid-argument-type]  # forwarded as received
 
+    @property
+    def is_manual(self) -> bool:
+        """Return whether the order is set by hand rather than by a formula."""
+        return self.mode == Mode.MANUAL
+
+    @property
+    def week_key(self) -> str:
+        """Return the poll week key (``regular-5``), or ``""`` for a formula ranking."""
+        return f"{self.week_season_type}-{self.week}" if self.week is not None else ""
+
     @override
     def clean(self) -> None:
-        """Explain the cohort and conference rule before the database does."""
+        """Explain the cohort, conference and week rules before the database does."""
         super().clean()
+        if self.is_manual and self.week is None:
+            raise ValidationError({"week": "Choose the week this order is for."})
         if self.cohort == Cohort.CONFERENCE and self.conference_id is None:
             raise ValidationError({"conference": "Choose a conference."})
         if self.cohort != Cohort.CONFERENCE and self.conference_id is not None:
