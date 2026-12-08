@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
     from rankings.models.manual_ranking_entry import ManualRankingEntry
+    from rankings.models.points_rule import PointsRule
     from rankings.models.ranking_component import RankingComponent
 
 from stats.models import SeasonType
@@ -64,6 +65,14 @@ class Mode(models.TextChoices):
 
     FORMULA = "formula", "Formula"
     MANUAL = "manual", "Hand-ordered"
+    POINTS = "points", "Game points"
+
+
+class Aggregation(models.TextChoices):
+    """How a game-points ranking turns a team's game points into one score."""
+
+    PER_GAME = "per_game", "Average per game"
+    TOTAL = "total", "Total"
 
 
 # Fields below pass ``list(X.choices)`` for the reason given in stat_definition.py.
@@ -165,6 +174,14 @@ class RankingConfig(models.Model):
         validators=[MinValueValidator(1)],
         help_text="Most places a team may move from its computed rank. Blank means no limit.",
     )
+    # Game-points rankings only: sum the points or average them per game played.
+    aggregation = models.CharField(
+        max_length=8,
+        choices=list(Aggregation.choices),
+        default=Aggregation.PER_GAME,
+        help_text="Game-points rankings only. An average is fair when teams have "
+        "played different numbers of games.",
+    )
     hidden_by_staff = models.BooleanField(
         default=False,
         help_text="Set by staff to take a ranking off every list and link.",
@@ -176,6 +193,7 @@ class RankingConfig(models.Model):
     # Reverse side of ``RankingComponent.config``, declared for the type checker.
     components: RelatedManager[RankingComponent]
     manual_entries: RelatedManager[ManualRankingEntry]
+    points_rules: RelatedManager[PointsRule]
     forks: RelatedManager[RankingConfig]
     adjustments: RelatedManager[RankingConfig]
 
@@ -213,6 +231,11 @@ class RankingConfig(models.Model):
     def is_manual(self) -> bool:
         """Return whether the order is set by hand rather than by a formula."""
         return self.mode == Mode.MANUAL
+
+    @property
+    def is_points(self) -> bool:
+        """Return whether teams are ranked by points earned in each game."""
+        return self.mode == Mode.POINTS
 
     @property
     def is_adjusted(self) -> bool:

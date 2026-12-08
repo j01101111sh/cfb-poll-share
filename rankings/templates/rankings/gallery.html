@@ -10,6 +10,7 @@
             <div class="flex flex-wrap gap-2">
                 <a href="{% url 'rankings:new' %}" class="btn btn-primary">New ranking</a>
                 <a href="{% url 'rankings:new_manual' %}" class="btn btn-secondary">New hand-ordered ranking</a>
+                <a href="{% url 'rankings:new_points' %}" class="btn btn-secondary">New game-points ranking</a>
             </div>
             <p class="max-w-prose text-ink-muted">
                 Rankings that members shared with everyone on this instance. Open one to see its recipe, or fork it to build on it.
@@ -39,6 +40,8 @@
                                     Human-adjusted ·
                                 {% elif entry.config.is_manual %}
                                     Hand-ordered ·
+                                {% elif entry.config.is_points %}
+                                    Game points ·
                                 {% endif %}
                                 {{ entry.config.created_at|date:"M j, Y" }} · {{ entry.fork_count }} fork{{ entry.fork_count|pluralize }}
                             </p>

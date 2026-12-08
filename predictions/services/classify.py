@@ -14,8 +14,9 @@ from accounts.models import User
 from predictions.models import AuditEventKind, PredictiveModel
 from predictions.services.audit import record_event
 from predictions.services.margin import DEFAULT_HFA
-from rankings.models import RankingConfig
+from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
+from rankings.services.game_points import config_rules
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         ),
         key=lambda item: str(item["stat"]),
     )
-    return {
+    snapshot: dict[str, Any] = {
         "v": SNAPSHOT_VERSION,
         "season": config.season_id,
         "cohort": config.cohort,
@@ -57,6 +58,31 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if config.is_points:
+        # Only game-points recipes carry these keys, so every other model keeps
+        # the snapshot (and hash) it had before this mode existed. The rules are
+        # copied by value, with their wording, so the model never changes.
+        snapshot["mode"] = config.mode
+        snapshot["aggregation"] = config.aggregation
+        snapshot["rules"] = sorted(
+            (
+                {
+                    "kind": spec.kind,
+                    "stat": spec.stat_key,
+                    "comparison": spec.comparison,
+                    "threshold": spec.threshold,
+                    "margin_min": spec.margin_min,
+                    "margin_max": spec.margin_max,
+                    "points": spec.points,
+                    "description": spec.description,
+                }
+                for spec in config_rules(config)
+            ),
+            key=lambda rule: json.dumps(rule, sort_keys=True),
+        )
+        # The margin model expects z-score composites; scores are standardized.
+        snapshot["normalization"] = Normalization.ZSCORE
+    return snapshot
 
 
 def hash_snapshot(snapshot: dict[str, Any]) -> str:
@@ -118,8 +144,10 @@ def make_predictive(
             }
         )
     snapshot = snapshot_config(ranking)
-    if not snapshot["components"]:
-        raise ValidationError({"__all__": "Add at least one stat before classifying."})
+    if not snapshot["components"] and not snapshot.get("rules"):
+        raise ValidationError(
+            {"__all__": "Add at least one stat or rule before classifying."}
+        )
     model_name = (name or ranking.title).strip()[:120] or "Model"
     with transaction.atomic():
         for _ in range(SLUG_ATTEMPTS):

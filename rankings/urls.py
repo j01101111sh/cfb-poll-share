@@ -11,6 +11,7 @@ from rankings.views.fork import RankingForkView
 from rankings.views.gallery import RankingGalleryView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
 from rankings.views.manual import ManualRankingView
+from rankings.views.points import PointsPreviewView, PointsRankingView
 from rankings.views.reddit import RankingRedditView
 
 app_name = "rankings"
@@ -20,7 +21,13 @@ urlpatterns = [
     # Fixed paths come before the slug route so "new" is never read as a slug.
     path("rankings/new/", RankingBuilderView.as_view(), name="new"),
     path("rankings/new/manual/", ManualRankingView.as_view(), name="new_manual"),
+    path("rankings/new/points/", PointsRankingView.as_view(), name="new_points"),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
+    path(
+        "rankings/preview/points/",
+        PointsPreviewView.as_view(),
+        name="preview_points",
+    ),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
@@ -28,6 +35,9 @@ urlpatterns = [
     path("rankings/<slug:slug>/edit/", RankingBuilderView.as_view(), name="edit"),
     path(
         "rankings/<slug:slug>/order/", ManualRankingView.as_view(), name="edit_manual"
+    ),
+    path(
+        "rankings/<slug:slug>/points/", PointsRankingView.as_view(), name="edit_points"
     ),
     path(
         "rankings/<slug:slug>/adjust/start/",

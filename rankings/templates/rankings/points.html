@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if config.pk %}
+        Edit {{ config.title }}
+    {% else %}
+        New game-points ranking
+    {% endif %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <h1 class="text-2xl font-bold">
+            {% if config.pk %}
+                Edit game-points ranking
+            {% else %}
+                New game-points ranking
+            {% endif %}
+        </h1>
+        <p class="max-w-prose text-ink-muted">
+            Teams earn points in every game, and are ranked by their total or their average per game. Each rule below adds (or, if negative, takes away) points whenever it applies to a team in a game. Only completed games count.
+        </p>
+        <form method="post"
+              id="points-form"
+              class="flex flex-col gap-6"
+              hx-post="{% url 'rankings:preview_points' %}"
+              hx-trigger="input changed delay:500ms, change"
+              hx-target="#points-preview"
+              hx-swap="innerHTML">
+            {% csrf_token %}
+            {# First in the form, so Enter in a field saves instead of removing a rule. #}
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="hidden"
+                    tabindex="-1"
+                    aria-hidden="true">Save</button>
+            {% if errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="options-title" class="flex flex-col gap-3">
+                <h2 id="options-title" class="text-xl font-semibold">Options</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for field in form %}
+                        <div class="flex flex-col gap-1">
+                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+            <section aria-labelledby="rules-title" class="flex flex-col gap-3">
+                <h2 id="rules-title" class="text-xl font-semibold">Rules</h2>
+                <p class="text-sm text-ink-muted">
+                    A rule that needs a box score earns nothing in a game that has none. Win and loss rules need only the final score. A margin is the team's score minus the opponent's.
+                </p>
+                <ol class="flex flex-col gap-2" id="rule-rows">
+                    {% for row in rows %}
+                        <li class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-3"
+                            data-rule-row>
+                            <input type="hidden" name="rule_kind" value="{{ row.kind }}" />
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="font-semibold">{{ forloop.counter }}. {{ row.kind_label }}</p>
+                                <button type="submit"
+                                        name="remove_rule"
+                                        value="{{ forloop.counter0 }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        aria-label="Remove rule {{ forloop.counter }}">Remove</button>
+                            </div>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                {% if row.is_stat_rule %}
+                                    <div class="flex flex-col gap-1">
+                                        <label for="rule-stat-{{ forloop.counter0 }}" class="text-sm font-semibold">Stat</label>
+                                        <select id="rule-stat-{{ forloop.counter0 }}" name="rule_stat">
+                                            <option value="">Choose a stat</option>
+                                            {% for stat in stats %}
+                                                <option value="{{ stat.key }}"
+                                                        {% if stat.key == row.stat.key %}selected{% endif %}>
+                                                    {{ stat.label }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="flex flex-col gap-1">
+                                        <label for="rule-comparison-{{ forloop.counter0 }}" class="text-sm font-semibold">When the team has</label>
+                                        <select id="rule-comparison-{{ forloop.counter0 }}" name="rule_comparison">
+                                            {% for comparison in row.comparisons %}
+                                                <option value="{{ comparison.value }}"
+                                                        {% if comparison.value == row.comparison %}selected{% endif %}>
+                                                    {{ comparison.label }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                {% else %}
+                                    <input type="hidden" name="rule_stat" value="" />
+                                    <input type="hidden" name="rule_comparison" value="" />
+                                {% endif %}
+                                {% if row.kind == "stat_threshold" %}
+                                    <div class="flex flex-col gap-1">
+                                        <label for="rule-threshold-{{ forloop.counter0 }}" class="text-sm font-semibold">Level</label>
+                                        <input id="rule-threshold-{{ forloop.counter0 }}"
+                                               type="number"
+                                               name="rule_threshold"
+                                               step="any"
+                                               inputmode="decimal"
+                                               value="{{ row.raw_threshold }}" />
+                                    </div>
+                                {% else %}
+                                    <input type="hidden" name="rule_threshold" value="" />
+                                {% endif %}
+                                {% if row.kind == "margin_band" %}
+                                    <div class="flex flex-col gap-1">
+                                        <label for="rule-min-{{ forloop.counter0 }}" class="text-sm font-semibold">Margin from (at least)</label>
+                                        <input id="rule-min-{{ forloop.counter0 }}"
+                                               type="number"
+                                               name="rule_min"
+                                               step="any"
+                                               inputmode="decimal"
+                                               value="{{ row.raw_min }}" />
+                                    </div>
+                                    <div class="flex flex-col gap-1">
+                                        <label for="rule-max-{{ forloop.counter0 }}" class="text-sm font-semibold">Margin up to (not including)</label>
+                                        <input id="rule-max-{{ forloop.counter0 }}"
+                                               type="number"
+                                               name="rule_max"
+                                               step="any"
+                                               inputmode="decimal"
+                                               value="{{ row.raw_max }}" />
+                                    </div>
+                                {% else %}
+                                    <input type="hidden" name="rule_min" value="" />
+                                    <input type="hidden" name="rule_max" value="" />
+                                {% endif %}
+                                <div class="flex flex-col gap-1">
+                                    <label for="rule-points-{{ forloop.counter0 }}" class="text-sm font-semibold">Points earned</label>
+                                    <input id="rule-points-{{ forloop.counter0 }}"
+                                           type="number"
+                                           name="rule_points"
+                                           step="any"
+                                           inputmode="decimal"
+                                           value="{{ row.raw_points }}" />
+                                </div>
+                            </div>
+                            {% if row.error %}<p class="text-sm text-danger">{{ row.error }}</p>{% endif %}
+                        </li>
+                    {% empty %}
+                        <li class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                            No rules yet. Add some below.
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if full %}
+                    <p class="text-sm text-ink-muted">That is {{ max_rules }} rules, the most a scheme holds.</p>
+                {% else %}
+                    <details class="rounded-lg border border-line bg-surface" id="rule-picker">
+                        <summary class="flex min-h-tap cursor-pointer items-center px-3 font-semibold">Add a rule</summary>
+                        <ul class="flex flex-col gap-1 p-3">
+                            {% for value, label in kinds %}
+                                <li>
+                                    <button type="submit"
+                                            name="add_rule"
+                                            value="{{ value }}"
+                                            formnovalidate
+                                            class="btn btn-secondary w-full !justify-start text-left">{{ label }}</button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                {% endif %}
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
+                {% if config.pk %}
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+        <section aria-labelledby="preview-title" class="flex flex-col gap-3">
+            <h2 id="preview-title" class="text-xl font-semibold">Top 25 preview</h2>
+            <p class="text-sm text-ink-muted">Uses every completed game of the season so far.</p>
+            <div id="points-preview" class="flex flex-col gap-3" aria-live="polite">
+                {% if preview %}
+                    {% include "rankings/builder_preview.html" %}
+
+                {% else %}
+                    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                        Add a rule to see the top 25.
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock content %}

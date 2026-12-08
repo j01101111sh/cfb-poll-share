@@ -204,6 +204,12 @@
                         </span>
                     </li>
                 {% endfor %}
+                {% for rule in rules %}
+                    <li>
+                        {{ rule.description }}
+                        <span class="text-sm text-ink-muted">· {{ rule.points|floatformat:"-2" }} points per game</span>
+                    </li>
+                {% endfor %}
             </ul>
         </section>
         <section aria-labelledby="audit-title" class="flex flex-col gap-3">

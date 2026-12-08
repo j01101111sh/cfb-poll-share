@@ -37,6 +37,8 @@
                     Human-adjusted
                 {% elif config.is_manual %}
                     Hand-ordered
+                {% elif config.is_points %}
+                    Game points
                 {% else %}
                     Recipe
                 {% endif %}
@@ -47,6 +49,11 @@
     href="{% url 'rankings:detail' config.adjusted_from.slug %}">{{ config.adjusted_from.title }}</a>, then adjusted by its owner for {{ results.selected_week.label }}. The Computed and Moved columns show the human effect.
                     {% if config.max_move %}A team could move at most {{ config.max_move }} places.{% endif %}
                     It cannot be made predictive: a hand-adjusted order cannot be shown to ignore results that came after it was written.
+                </p>
+            {% elif config.is_points %}
+                <p class="text-sm text-ink-muted">
+                    Each team earns points in every completed game from the rules below, and is ranked by its
+                    {% if config.aggregation == "per_game" %}average per game played{% else %}total{% endif %}.
                 </p>
             {% elif config.is_manual %}
                 <p class="text-sm text-ink-muted">
@@ -67,7 +74,7 @@
                         {{ config.season|default:"Current season" }}
                     </dd>
                 </div>
-                {% if not config.is_manual %}
+                {% if not config.is_manual and not config.is_points %}
                     <div>
                         <dt class="text-xs text-ink-muted">Normalization</dt>
                         <dd>
@@ -89,7 +96,13 @@
                         <span class="tabular-nums">× {{ component.weight|floatformat:"-4" }}</span>
                     </li>
                 {% empty %}
-                    {% if not config.is_manual %}<li class="text-ink-muted">No stats yet.</li>{% endif %}
+                    {% if not config.is_manual and not config.is_points %}<li class="text-ink-muted">No stats yet.</li>{% endif %}
+                {% endfor %}
+                {% for rule in rules %}
+                    <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
+                        <span>{{ rule.description }}</span>
+                        <span class="tabular-nums">{{ rule.points|floatformat:"-2" }}</span>
+                    </li>
                 {% endfor %}
             </ul>
         </section>
@@ -216,7 +229,7 @@
     </section>
     <div class="flex flex-wrap gap-2">
         {% if is_owner %}
-            <a href="{% if config.is_adjusted %}{% url 'rankings:adjust' config.slug %}{% elif config.is_manual %}{% url 'rankings:edit_manual' config.slug %}{% else %}{% url 'rankings:edit' config.slug %}{% endif %}"
+            <a href="{% if config.is_adjusted %}{% url 'rankings:adjust' config.slug %}{% elif config.is_manual %}{% url 'rankings:edit_manual' config.slug %}{% elif config.is_points %}{% url 'rankings:edit_points' config.slug %}{% else %}{% url 'rankings:edit' config.slug %}{% endif %}"
                class="btn btn-primary">Edit this ranking</a>
         {% else %}
             <form method="post" action="{% url 'rankings:fork' config.slug %}">

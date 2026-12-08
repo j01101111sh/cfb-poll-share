@@ -19,6 +19,25 @@ def _weight_text(weight: Decimal) -> str:
     return format(Decimal(weight).normalize(), "f")
 
 
+def points_rules_payload(config: RankingConfig) -> list[list[object]]:
+    """Return a game-points ranking's rules as sorted, JSON-ready lists."""
+    return sorted(
+        (
+            [
+                rule.kind,
+                rule.stat.key if rule.stat else "",
+                rule.comparison,
+                rule.threshold,
+                rule.margin_min,
+                rule.margin_max,
+                _weight_text(rule.points),
+            ]
+            for rule in config.points_rules.select_related("stat")
+        ),
+        key=str,
+    )
+
+
 def compute_config_hash(config: RankingConfig) -> str:
     """Return a SHA-256 hex digest of ``config``'s options and components.
 
@@ -56,6 +75,12 @@ def compute_config_hash(config: RankingConfig) -> str:
             if config._state.adding
             else list(config.manual_entries.values_list("team_id", flat=True))
         )
+    if config.is_points:
+        # Same idea: only game-points rankings carry these keys. Rule order does
+        # not change a result, so rules are sorted.
+        payload["mode"] = config.mode
+        payload["aggregation"] = config.aggregation
+        payload["rules"] = [] if config._state.adding else points_rules_payload(config)
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
 

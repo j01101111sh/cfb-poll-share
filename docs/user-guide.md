@@ -116,6 +116,11 @@ zero.
 lets you order up to 25 teams for one week, with a note for each. It looks and
 shares like any other ranking. See [manual-rankings.md](manual-rankings.md).
 
+**Game-points rankings.** `/rankings/new/points/` lets you write rules such as
+"win: 3 points" or "more yards than the opponent: 1 point"; each team earns
+points game by game and is ranked by its average or total. See
+[game-points-rankings.md](game-points-rankings.md).
+
 ### Results
 
 <p><img src="images/ranking-results-desktop.png" alt="Ranking results, desktop" width="640"> <img src="images/ranking-results-mobile.png" alt="Ranking results, 360 px phone" width="180"></p>

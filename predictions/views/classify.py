@@ -63,7 +63,10 @@ class ClassifyRankingView(LoginRequiredMixin, View):
             "ranking": ranking,
             "form": form,
             "preview": preview,
-            "has_stats": bool(draft.config_snapshot["components"]),
+            "has_stats": bool(
+                draft.config_snapshot["components"]
+                or draft.config_snapshot.get("rules")
+            ),
         }
         return render(request, self.template_name, context)
 

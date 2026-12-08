@@ -7,6 +7,7 @@ from django.db import transaction
 from accounts.models import User
 from rankings.models import (
     ManualRankingEntry,
+    PointsRule,
     RankingComponent,
     RankingConfig,
     Visibility,
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
-    """Copy ``source`` and its components (or, for a hand-ordered ranking, its order) into a new ranking owned by ``user``.
+    """Copy ``source`` and its components (or its order, or its points rules) into a new ranking owned by ``user``.
 
     The fork records ``forked_from`` and starts ``link_only`` so it is private
     until its new owner publishes it. Because every scoring option is copied,
@@ -43,11 +44,26 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
             forked_from=source,
             adjusted_from=source.adjusted_from,
             max_move=source.max_move,
+            aggregation=source.aggregation,
         )
         # ``bulk_create`` skips signals, so refresh the hash once afterwards.
         RankingComponent.objects.bulk_create(
             RankingComponent(config=fork, stat_id=c.stat_id, weight=c.weight)
             for c in source.components.all()
+        )
+        PointsRule.objects.bulk_create(
+            PointsRule(
+                config=fork,
+                position=r.position,
+                kind=r.kind,
+                stat_id=r.stat_id,
+                comparison=r.comparison,
+                threshold=r.threshold,
+                margin_min=r.margin_min,
+                margin_max=r.margin_max,
+                points=r.points,
+            )
+            for r in source.points_rules.all()
         )
         ManualRankingEntry.objects.bulk_create(
             ManualRankingEntry(

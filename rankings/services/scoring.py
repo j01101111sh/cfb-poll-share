@@ -252,7 +252,7 @@ def _normalize_stat(
     return percentiles
 
 
-def _rank(composites: Mapping[int, float]) -> dict[int, int]:
+def competition_ranks(composites: Mapping[int, float]) -> dict[int, int]:
     """Return competition ranks (1, 2, 2, 4), best composite first."""
     ordered = sorted(composites.items(), key=lambda item: (-item[1], item[0]))
     ranks: dict[int, int] = {}
@@ -338,7 +338,7 @@ def score_teams(
         contributions[team] = row
 
     composites = {team: math.fsum(row.values()) for team, row in contributions.items()}
-    ranks = _rank(composites)
+    ranks = competition_ranks(composites)
     scores = sorted(
         (
             TeamScore(
