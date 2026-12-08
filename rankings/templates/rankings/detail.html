@@ -53,7 +53,8 @@
                         <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
                             <span>
                                 {% if source.source %}
-                                    <a class="underline" href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
+                                    <a class="underline"
+                                       href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
                                 {% else %}
                                     {{ source.label }}
                                 {% endif %}
@@ -117,7 +118,9 @@
                             <span class="text-xs text-ink-muted">Formula</span>
                             <code class="break-words text-sm" data-formula>{{ config.formula }}</code>
                         </li>
-                    {% elif not config.is_manual %}<li class="text-ink-muted">No stats yet.</li>{% endif %}
+                    {% elif not config.is_manual %}
+                        <li class="text-ink-muted">No stats yet.</li>
+                    {% endif %}
                 {% endfor %}
             </ul>
         </section>
