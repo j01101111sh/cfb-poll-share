@@ -6,6 +6,8 @@ subqueries of ``TeamSeasonStat`` (and, for ``game.*`` inputs, of ``Game``), with
 the result is NULL when an input is missing or a divisor is zero.
 """
 
+from collections.abc import Callable, Mapping
+
 from django.db.models import (
     Case,
     Expression,
@@ -19,6 +21,10 @@ from django.db.models import (
 from django.db.models.functions import NullIf
 
 from stats.models import TeamSeasonStat
+from stats.services.conference_strength import (
+    CONFERENCE_STRENGTH_KEY,
+    team_conference_strength,
+)
 from stats.services.derived_team_stats import (
     EXPRESSIONS,
     Diff,
@@ -30,10 +36,16 @@ from stats.services.derived_team_stats import (
 from stats.services.game_totals import GAME_KEYS, game_total_subquery
 from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
+# Derived stats worked out in Python per season, then passed to SQL as constants.
+_PER_SEASON: dict[str, Callable[[int], Mapping[int, float]]] = {
+    SOR_KEY: strength_of_record,
+    CONFERENCE_STRENGTH_KEY: team_conference_strength,
+}
+
 
 def is_rankable(key: str) -> bool:
     """Return whether ``key`` is a derived stat the database can rank."""
-    return key in EXPRESSIONS or key == SOR_KEY
+    return key in EXPRESSIONS or key in _PER_SEASON
 
 
 def _to_sql(expr: Expr, team_season: str) -> Expression | F:
@@ -63,19 +75,20 @@ def derived_value(
 ) -> Expression | F:
     """Return the SQL expression for derived stat ``key``.
 
-    Strength of record is worked out in Python for ``season`` (it needs every
-    team's rating) and handed to the database as constants, NULL elsewhere.
+    Strength of record and conference strength are worked out in Python for
+    ``season`` (they need every team's rating or results) and handed to the
+    database as constants, NULL elsewhere.
 
     ``team_season`` is the lookup, on the rows it is annotated onto, of the
     ``TeamSeason`` id (``pk`` when annotating ``TeamSeason`` itself).
     """
-    if key == SOR_KEY:
+    if key in _PER_SEASON:
         if season is None:
-            raise ValueError("Strength of record needs a season.")
+            raise ValueError(f"{key} needs a season.")
         return Case(
             *(
                 When(**{team_season: team, "then": Value(value)})
-                for team, value in strength_of_record(season).items()
+                for team, value in _PER_SEASON[key](season).items()
             ),
             default=Value(None),
             output_field=FloatField(),

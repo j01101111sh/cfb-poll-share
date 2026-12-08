@@ -120,7 +120,7 @@ TABS: tuple[LeaderboardTab, ...] = (
             "team.losses",
             "team.strength_of_schedule",
         ),
-        more=(),
+        more=("team.conference_strength",),
     ),
 )
 

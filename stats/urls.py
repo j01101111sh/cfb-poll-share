@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from stats.views.conferences import ConferenceStrengthView
 from stats.views.matchup import MatchupView
 from stats.views.player_leaderboard import PlayerLeaderboardView
 from stats.views.player_leaderboard_export import PlayerLeaderboardExportView
@@ -34,6 +35,7 @@ urlpatterns = [
         name="player-leaderboard-export",
     ),
     path("leaderboards/columns/", SaveColumnsView.as_view(), name="save-columns"),
+    path("conferences/", ConferenceStrengthView.as_view(), name="conferences"),
     path("search/", SearchView.as_view(), name="search"),
     path("matchup/", MatchupView.as_view(), name="matchup"),
     path("teams/<int:pk>/", TeamProfileView.as_view(), name="team-profile"),
