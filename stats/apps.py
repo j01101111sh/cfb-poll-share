@@ -24,6 +24,7 @@ class StatsConfig(AppConfig):
             sync_player_season_stats,  # noqa: F401  # registers stats
             sync_players,  # noqa: F401  # registers PLAYERS
             sync_polls,  # noqa: F401  # registers POLLS
+            sync_ratings,  # noqa: F401  # registers RATINGS
             sync_team_season_stats,  # noqa: F401  # registers stats
             sync_teams,  # noqa: F401  # registers TEAMS
         )

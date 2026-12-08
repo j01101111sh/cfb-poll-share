@@ -20,6 +20,7 @@ PLAYERS = "players"
 GAMES = "games"
 STATS = "stats"
 POLLS = "polls"
+RATINGS = "ratings"
 LINES = "lines"
 
 

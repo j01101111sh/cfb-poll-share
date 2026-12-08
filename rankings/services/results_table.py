@@ -8,6 +8,7 @@ from rankings.services.ranking_results import (
     ComponentInfo,
     PollDelta,
     RankingResults,
+    RatingCell,
     ResultRow,
 )
 
@@ -59,6 +60,13 @@ def delta_badge(delta: PollDelta) -> SafeString:
         text=delta.text,
         description=delta.description,
     )
+
+
+def _rating_text(cell: RatingCell) -> str:
+    """Return a rating as ``#5 · 18.4`` (rank by value, then the value)."""
+    if cell.value is None or cell.rank is None:
+        return "—"
+    return f"#{cell.rank} · {cell.value:.1f}"
 
 
 def _computed_text(row: ResultRow) -> str:
@@ -114,8 +122,13 @@ def build_results_table(results: RankingResults) -> Table:
         ),
         *((Column(label="Score", numeric=True),) if scored or not results.rows else ()),
         *(Column(label=f"{c.name} Δ", numeric=True) for c in results.poll_columns),
+        *(Column(label=f"{c.name} Δ", numeric=True) for c in results.rating_columns),
         Column(label="Conference", secondary=True),
         *((Column(label="Note", secondary=True),) if noted else ()),
+        *(
+            Column(label=f"{c.name} rating", numeric=True, secondary=True)
+            for c in results.rating_columns
+        ),
         *(_component_column(info) for info in results.components),
     )
     rows = [
@@ -125,8 +138,10 @@ def build_results_table(results: RankingResults) -> Table:
             *((_computed_text(row), _moved_badge(row)) if results.adjusted else ()),
             *((f"{row.composite:+.2f}",) if scored or not results.rows else ()),
             *(delta_badge(row.deltas[c.poll_type]) for c in results.poll_columns),
+            *(delta_badge(row.ratings[c.system].delta) for c in results.rating_columns),
             row.conference or "—",
             *((row.note or "—",) if noted else ()),
+            *(_rating_text(row.ratings[c.system]) for c in results.rating_columns),
             *(
                 contribution_bar(
                     row.contributions[info.key], info.label, results.max_contribution

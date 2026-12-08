@@ -31,6 +31,7 @@ from stats.models.stat_definition import (
 from stats.models.sync_run import SyncRun
 from stats.models.team import Team
 from stats.models.team_game_stat import TeamGameStat
+from stats.models.team_rating import RatingSystem, TeamRating
 from stats.models.team_season import TeamSeason
 from stats.models.team_season_stat import TeamSeasonStat
 
@@ -53,6 +54,7 @@ __all__ = [
     "PollEntry",
     "PollType",
     "QuotaSnapshot",
+    "RatingSystem",
     "RawBody",
     "RawResponse",
     "SampleBasis",
@@ -65,6 +67,7 @@ __all__ = [
     "SyncRun",
     "Team",
     "TeamGameStat",
+    "TeamRating",
     "TeamSeason",
     "TeamSeasonStat",
 ]

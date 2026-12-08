@@ -24,6 +24,7 @@ from stats.tests.factories.stat_definition import StatDefinitionFactory
 from stats.tests.factories.sync_run import SyncRunFactory
 from stats.tests.factories.team import TeamFactory
 from stats.tests.factories.team_game_stat import TeamGameStatFactory
+from stats.tests.factories.team_rating import TeamRatingFactory
 from stats.tests.factories.team_season import TeamSeasonFactory
 from stats.tests.factories.team_season_stat import TeamSeasonStatFactory
 
@@ -50,6 +51,7 @@ __all__ = [
     "SyncRunFactory",
     "TeamFactory",
     "TeamGameStatFactory",
+    "TeamRatingFactory",
     "TeamSeasonFactory",
     "TeamSeasonStatFactory",
 ]

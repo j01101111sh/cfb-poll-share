@@ -12,13 +12,13 @@ task runs these steps (kind `incremental`), each at most once per slot:
 
 | Step | Scope | Resources |
 | ---- | ----- | --------- |
-| Finished week | latest regular-season week with a completed game | games, polls, team season stats, player season stats, game stats |
+| Finished week | latest regular-season week with a completed game | games, polls, ratings, team season stats, player season stats, game stats |
 | Prior week | the week before it, if it has games | games, game stats (corrections) |
 | Upcoming week | the next week with games | lines |
 
 When every regular-season game is finished, one season-wide run replaces the
 three (CFBD's week filter only reaches the regular season): games, polls, lines,
-season stats and game stats.
+ratings, season stats and game stats.
 
 A failed step stops the rest and is retried on later hourly ticks, resuming at
 the failed resource, up to 3 failures per slot. If the worker was down at the
@@ -42,13 +42,13 @@ day.
 
 ## CFBD calls
 
-Per weekly sync about 13: games 1, polls 1, team stats 2, player stats 1, game
+Per weekly sync about 17: games 1, polls 1, ratings 4, team stats 2, player stats 1, game
 stats 2, prior games 1, prior game stats 2, lines 1, plus 1 for the post-sync
 quota snapshot. Status: 1 per run. Resources declare their per-week cost with
 `registry.register(..., week_calls=N)`; the default is 1.
 
 The ops dashboard quota panel shows the projection for a peak in-season month:
 4.35 weekly syncs, 14 game hours a week at the status interval, and quota
-snapshots. With the defaults that is about 270 calls, 27% of the free tier;
+snapshots. With the defaults that is about 290 calls, 29% of the free tier;
 15-minute status syncs raise it to about 390. The assumptions are constants in
 `stats/services/sync_projection.py`.

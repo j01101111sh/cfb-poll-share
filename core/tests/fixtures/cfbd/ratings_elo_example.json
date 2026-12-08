@@ -1,0 +1,14 @@
+[
+  {
+    "year": 2025,
+    "team": "Home State",
+    "conference": "Example Conference",
+    "elo": 1850
+  },
+  {
+    "year": 2025,
+    "team": "Coastal Tech",
+    "conference": "Example Conference",
+    "elo": 1480
+  }
+]

@@ -179,6 +179,14 @@
                 <p class="text-sm text-ink-muted">
                     ▲3 means this ranking puts a team 3 places above the poll, ▼5 five places below, and NR means the poll did not rank it.
                 </p>
+                {% if results.rating_columns %}
+                    <p class="text-sm text-ink-muted">
+                        Computer ratings are for comparison only and never change this ranking. Each is ranked by its
+                        value, using the latest snapshot we stored by {{ results.selected_week.label }}:
+                        {{ results.rating_columns|join:", " }}.
+                        Open a row's details to see each rating's rank and value.
+                    </p>
+                {% endif %}
                 {% for warning in results.warnings %}<p class="text-sm text-warning">{{ warning }}</p>{% endfor %}
                 {% if results.excluded_count %}
                     <p class="text-sm text-ink-muted">
