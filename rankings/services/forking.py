@@ -6,6 +6,7 @@ from django.db import transaction
 
 from accounts.models import User
 from rankings.models import (
+    ConsensusSource,
     ManualRankingEntry,
     RankingComponent,
     RankingConfig,
@@ -42,6 +43,8 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
             week=source.week,
             forked_from=source,
             adjusted_from=source.adjusted_from,
+            combine_method=source.combine_method,
+            unranked_rule=source.unranked_rule,
             max_move=source.max_move,
         )
         # ``bulk_create`` skips signals, so refresh the hash once afterwards.
@@ -59,6 +62,18 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
                 pinned=e.pinned,
             )
             for e in source.manual_entries.all()
+        )
+        ConsensusSource.objects.bulk_create(
+            ConsensusSource(
+                config=fork,
+                kind=s.kind,
+                poll_type=s.poll_type,
+                source_id=s.source_id,
+                source_title=s.source_title,
+                rating_system=s.rating_system,
+                weight=s.weight,
+            )
+            for s in source.consensus_sources.all()
         )
         fork.save()
     logger.info("Ranking %s forked from %s by user %s", fork.pk, source.pk, user.pk)
