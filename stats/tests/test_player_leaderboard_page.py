@@ -111,7 +111,10 @@ class TestBuild:
         assert board.title == "Player leaderboards"
         assert board.table is not None
         assert [r[1].value for r in board.table.rows] == ["Quinn QB", "Rex QB"]
-        assert [r[2].value for r in board.table.rows] == ["Alpha", "Bravo"]
+        # The team name links to its profile now that the page exists.
+        teams = [str(r[2].value) for r in board.table.rows]
+        assert ["Alpha" in teams[0], "Bravo" in teams[1]] == [True, True]
+        assert all('href="/teams/' in t for t in teams)
         assert [r[0].value for r in board.table.rows] == [1, 2]
 
     def test_position_filter_sets_the_default_tab(self) -> None:

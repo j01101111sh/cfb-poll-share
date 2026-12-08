@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% load frontend %}
+
+{% block title %}
+    {{ profile.team.school }} · {{ site_name }}
+{% endblock title %}
+{% block head %}
+    {% frontend_entry "frontend/src/chart.ts" %}
+{% endblock head %}
+{% block content %}
+    {% with team=profile.team %}
+        <div class="flex flex-col gap-6">
+            <header class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+                <div class="flex items-center gap-4">
+                    {% if profile.logo_url %}
+                        <img src="{{ profile.logo_url }}"
+                             alt=""
+                             width="64"
+                             height="64"
+                             class="size-16 shrink-0 object-contain" />
+                    {% endif %}
+                    <div class="min-w-0">
+                        <h1 class="text-2xl font-bold break-words">
+                            {{ team.school }}
+                            {% if team.mascot %}<span class="font-normal text-ink-muted">{{ team.mascot }}</span>{% endif %}
+                        </h1>
+                        {% if profile.season %}
+                            <p class="text-sm text-ink-muted">
+                                {{ profile.season }} season
+                                {% if profile.conference %}· {{ profile.conference }}{% endif %}
+                                {% if profile.classification %}· {{ profile.classification }}{% endif %}
+                            </p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% if profile.season %}
+                    <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                        <div>
+                            <dt class="text-xs text-ink-muted">Record</dt>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {{ profile.record }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Conference</dt>
+                            <dd class="text-lg font-semibold tabular-nums">
+                                {{ profile.conference_record }}
+                            </dd>
+                        </div>
+                        {% for poll in profile.polls %}
+                            <div>
+                                <dt class="text-xs text-ink-muted">{{ poll.label }} (wk {{ poll.week }})</dt>
+                                <dd class="text-lg font-semibold tabular-nums">
+                                    #{{ poll.rank }}
+                                </dd>
+                            </div>
+                        {% endfor %}
+                    </dl>
+                {% endif %}
+                <nav aria-label="Team links">
+                    <ul class="flex flex-wrap gap-2">
+                        <li>
+                            <a href="#roster" class="btn btn-secondary">Players</a>
+                        </li>
+                        {% if profile.matchup_href %}
+                            <li>
+                                <a href="{{ profile.matchup_href }}" class="btn btn-secondary">Compare with another team</a>
+                            </li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                {% if profile.seasons|length > 1 %}
+                    <nav aria-label="Seasons">
+                        <ul class="flex flex-wrap gap-2">
+                            {% for link in profile.seasons %}
+                                <li>
+                                    <a href="{{ link.href }}"
+                                       {% if link.current %}aria-current="page"{% endif %}
+                                       class="btn {% if link.current %}btn-primary{% else %}btn-secondary{% endif %}">
+                                        {{ link.year }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            </header>
+            {% if not profile.season %}
+                {% include "ui/empty_state.html#empty_state" with empty_title="No seasons stored for this team" empty_message="Stats appear after the first sync." only %}
+
+            {% else %}
+                <section aria-labelledby="bars-heading"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                    <h2 id="bars-heading" class="text-lg font-semibold">Against FBS teams</h2>
+                    <p class="text-sm text-ink-muted">A longer bar is always better, including for stats where a lower number wins.</p>
+                    {% if profile.bars %}
+                        <ul class="flex flex-col gap-3">
+                            {% for bar in profile.bars %}
+                                <li class="flex flex-col gap-1">
+                                    <div class="flex items-baseline justify-between gap-2 text-sm">
+                                        <span>{{ bar.label }}</span>
+                                        <span class="tabular-nums text-ink-muted">{{ bar.value }} · #{{ bar.rank }} of {{ bar.cohort_size }}</span>
+                                    </div>
+                                    <meter class="h-3 w-full"
+                                           min="0"
+                                           max="100"
+                                           value="{{ bar.percentile }}"
+                                           aria-label="{{ bar.label }} percentile">
+                                        {{ bar.percentile }}th percentile
+                                    </meter>
+                                    <span class="text-xs text-ink-muted tabular-nums">{{ bar.percentile }}th percentile</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-sm text-ink-muted">No ranked stats for this season yet.</p>
+                    {% endif %}
+                </section>
+                {% partialdef trend inline %}
+                {# One swappable region (ADR 0004): the form is plain HTML, so it works without JavaScript. #}
+                <section id="trend"
+                         aria-labelledby="trend-heading"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+                         hx-target:inherited="#trend"
+                         hx-swap:inherited="outerHTML"
+                         hx-push-url:inherited="true"
+                         hx-boost:inherited="true">
+                    <h2 id="trend-heading" class="text-lg font-semibold">Weekly trend</h2>
+                    {% if profile.trend_choices %}
+                        <form method="get"
+                              action="{% url 'stats:team-profile' pk=profile.team.pk %}"
+                              class="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="season" value="{{ profile.season }}" />
+                            <label class="flex flex-col gap-1 text-sm">
+                                Stat
+                                <select name="stat"
+                                        class="min-h-tap rounded-md border border-line bg-surface px-2">
+                                    {% for choice in profile.trend_choices %}
+                                        <option value="{{ choice.key }}" {% if choice.selected %}selected{% endif %}>{{ choice.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button type="submit" class="btn btn-secondary">Show</button>
+                        </form>
+                    {% endif %}
+                    {% if profile.trend and profile.trend.table.rows %}
+                        <div class="relative h-64">
+                            <canvas data-chart="trend-data"
+                                    role="img"
+                                    aria-label="{{ profile.trend.stat_label }} by week, in the game and season to date. The same numbers are in the table below."></canvas>
+                        </div>
+                        {{ profile.trend.chart|json_script:"trend-data" }}
+                        {% include "ui/data_table.html#data_table" with table=profile.trend.table %}
+
+                    {% else %}
+                        <p class="text-sm text-ink-muted">No games to chart yet.</p>
+                    {% endif %}
+                </section>
+            {% endpartialdef %}
+            <section aria-labelledby="log-heading" class="flex flex-col gap-3">
+                <h2 id="log-heading" class="text-lg font-semibold">Game log</h2>
+                {% include "ui/data_table.html#data_table" with table=profile.game_log %}
+
+            </section>
+            {% if profile.splits %}
+                <section aria-labelledby="splits-heading" class="flex flex-col gap-3">
+                    <h2 id="splits-heading" class="text-lg font-semibold">Splits</h2>
+                    {% for split in profile.splits %}
+                        {% include "ui/data_table.html#data_table" with table=split.table %}
+
+                    {% endfor %}
+                </section>
+            {% endif %}
+            <section id="roster"
+                     aria-labelledby="roster-heading"
+                     class="flex flex-col gap-3">
+                <h2 id="roster-heading" class="text-lg font-semibold">Players</h2>
+                {% if profile.roster %}
+                    <ul class="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {% for player in profile.roster %}
+                            <li class="flex min-h-tap items-center gap-2 border-b border-line">
+                                <span class="w-10 text-sm text-ink-muted">{{ player.position }}</span>
+                                {% if player.href %}
+                                    <a href="{{ player.href }}" class="link">{{ player.name }}</a>
+                                {% else %}
+                                    {{ player.name }}
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if profile.roster_total > profile.roster|length %}
+                        <p class="text-sm text-ink-muted">Showing {{ profile.roster|length }} of {{ profile.roster_total }} players.</p>
+                    {% endif %}
+                {% else %}
+                    <p class="text-sm text-ink-muted">No players stored for this season.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endwith %}
+{% endblock content %}

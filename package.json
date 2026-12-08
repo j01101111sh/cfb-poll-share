@@ -20,6 +20,7 @@
     "vite": "8.4.1"
   },
   "dependencies": {
+    "chart.js": "4.6.3",
     "htmx.org": "4.0.2"
   }
 }
