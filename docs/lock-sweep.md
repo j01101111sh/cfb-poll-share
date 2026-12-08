@@ -16,6 +16,7 @@ A recurring task on the `locks` queue, every `LOCK_SWEEP_INTERVAL_MINUTES`
 (default 5; an environment setting, read when the scheduler starts). For each
 model that is not retired it:
 
+0. voids picks that a schedule change invalidated ([schedule-changes.md](schedule-changes.md)),
 1. calls `generate_picks` for games whose window is open (deadline within the
    lead), and
 2. records a `MissedLock` for every tracked game whose window closed with no

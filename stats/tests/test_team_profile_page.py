@@ -202,7 +202,7 @@ def test_unknown_team_is_a_404() -> None:
 
 
 def test_roster_links_to_player_profiles() -> None:
-    """Players are listed and link to their profile; the matchup page is not routed yet."""
+    """Players are listed and link to their profile; the compare link is set too."""
     team = _team_with_season()
     player_season = PlayerSeasonFactory.create(
         team_season=team, season=team.season, position="QB"
@@ -211,7 +211,7 @@ def test_roster_links_to_player_profiles() -> None:
     assert len(profile.roster) == 1
     assert profile.roster[0].href == player_url(player_season.player_id)
     assert profile.roster[0].href is not None
-    assert matchup_url(1) is None
+    assert matchup_url(1) == f"{reverse('stats:matchup')}?team=1"
 
 
 def _url(pk: int) -> str:

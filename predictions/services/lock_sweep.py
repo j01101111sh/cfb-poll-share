@@ -24,6 +24,7 @@ from django.utils import timezone
 from predictions.models import LockSweepRun, MissedLock, Pick, PredictiveModel
 from predictions.services.lock_window import lock_deadline, lock_lead
 from predictions.services.picks import generate_picks
+from predictions.services.schedule_changes import void_stale_picks
 from predictions.services.tracking import tracks_game
 from stats.models import Game
 
@@ -39,6 +40,7 @@ class SweepSummary:
     no_picks: int
     missed: int
     failed_models: int
+    voided: int = 0
 
 
 def record_missed_locks(model: PredictiveModel, now: datetime) -> int:
@@ -56,7 +58,11 @@ def record_missed_locks(model: PredictiveModel, now: datetime) -> int:
             cancelled=False,
             missing_from_feed=False,
         )
-        .exclude(pk__in=Pick.objects.filter(model=model).values("game_id"))
+        .exclude(
+            pk__in=Pick.objects.filter(model=model, voided_at__isnull=True).values(
+                "game_id"
+            )
+        )
         .exclude(pk__in=MissedLock.objects.filter(model=model).values("game_id"))
         .order_by("start_date", "cfbd_id")
     )
@@ -71,7 +77,9 @@ def record_missed_locks(model: PredictiveModel, now: datetime) -> int:
             # The same row lock a pick takes, so a pick still being written
             # either commits first (and is seen here) or never starts.
             fresh = Game.objects.select_for_update().get(pk=game.pk)
-            if Pick.objects.filter(model=model, game=fresh).exists():
+            if Pick.objects.filter(
+                model=model, game=fresh, voided_at__isnull=True
+            ).exists():
                 continue
             fresh_deadline = lock_deadline(fresh)
             if fresh_deadline is None or fresh_deadline > now:
@@ -106,6 +114,8 @@ def run_lock_sweep(
     started_at = clock()
     before = moment + lock_lead()
     picks = no_picks = missed = failed = 0
+    # Void first, so a postponed game can be locked again in this same sweep.
+    voided = void_stale_picks(clock())
     models = list(PredictiveModel.objects.filter(retired_at__isnull=True))
     for model in models:
         try:
@@ -118,11 +128,12 @@ def run_lock_sweep(
             failed += 1
             logger.exception("Lock sweep failed for model %s", model.pk)
     logger.info(
-        "Lock sweep: %d models, %d picks, %d no_picks, %d missed, %d failed",
+        "Lock sweep: %d models, %d picks, %d no_picks, %d missed, %d voided, %d failed",
         len(models),
         picks,
         no_picks,
         missed,
+        voided,
         failed,
     )
     finished_at = clock()
@@ -144,4 +155,5 @@ def run_lock_sweep(
         no_picks=no_picks,
         missed=missed,
         failed_models=failed,
+        voided=voided,
     )

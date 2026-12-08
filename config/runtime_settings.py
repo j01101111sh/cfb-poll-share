@@ -148,6 +148,17 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "lead uses fresher data but leaves less room if the worker is down.",
     ),
     RuntimeSetting(
+        key="POSTPONEMENT_HOURS",
+        kind="int",
+        min_value=1,
+        max_value=720,
+        default=24,
+        description="Hours a game's kickoff must move later, after a pick was "
+        "locked, for the game to count as postponed. A postponed game's pick is "
+        "voided and made again before the new kickoff; a smaller move keeps the "
+        "pick.",
+    ),
+    RuntimeSetting(
         key="SYNC_ENABLED",
         kind="bool",
         default=True,
