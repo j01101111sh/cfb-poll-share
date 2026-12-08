@@ -8,6 +8,7 @@ import pytest
 from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
+from django.utils.text import slugify
 
 from accounts.models import User
 from accounts.tests.factories import UserFactory
@@ -59,7 +60,7 @@ def test_owner_exports_ranked_rows_with_contributions_and_poll_deltas() -> None:
     assert rows[0]["ap_delta"] == "3"  # ranked 3 places above the poll
     assert rows[1]["ap_rank"] == ""
     assert (
-        f"ranking-{fixture.config.slug.lower()}-{SEASON}-"
+        f"{slugify(f'ranking-{fixture.config.slug}')}-{SEASON}-"
         in response["Content-Disposition"]
     )
 

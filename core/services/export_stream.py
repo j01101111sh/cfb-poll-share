@@ -21,6 +21,7 @@ from decimal import Decimal
 from enum import StrEnum
 
 from django.http import StreamingHttpResponse
+from django.http.response import HttpResponseBase
 from django.utils import timezone
 from django.utils.cache import add_never_cache_headers
 from django.utils.text import slugify
@@ -42,6 +43,8 @@ class ExportFormat(StrEnum):
     CSV = "csv"
     JSON = "json"
     NDJSON = "ndjson"
+    # Built in memory, so only exports with a known small bound offer it.
+    XLSX = "xlsx"
 
     @property
     def content_type(self) -> str:
@@ -50,6 +53,9 @@ class ExportFormat(StrEnum):
             ExportFormat.CSV: "text/csv; charset=utf-8",
             ExportFormat.JSON: "application/json",
             ExportFormat.NDJSON: "application/x-ndjson",
+            ExportFormat.XLSX: (
+                "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            ),
         }[self]
 
 
@@ -104,15 +110,22 @@ def json_value(value: Cell) -> str | int | float | bool | None:
 
 
 def export_filename(
-    entity: str, season: int | None, fmt: ExportFormat, now: datetime | None = None
+    entity: str,
+    season: int | None,
+    fmt: ExportFormat | str,
+    now: datetime | None = None,
 ) -> str:
-    """Return ``entity[-season]-YYYYMMDDTHHMMSSZ.ext`` with the time in UTC."""
+    """Return ``entity[-season]-YYYYMMDDTHHMMSSZ.ext`` with the time in UTC.
+
+    ``fmt`` is an export format or any other file extension, such as ``md``.
+    """
     stamp = (now or timezone.now()).astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
     parts = [slugify(entity) or "export"]
     if season is not None:
         parts.append(str(season))
     parts.append(stamp)
-    return f"{'-'.join(parts)}.{fmt.value}"
+    extension = fmt.value if isinstance(fmt, ExportFormat) else fmt
+    return f"{'-'.join(parts)}.{extension}"
 
 
 class _Echo:
@@ -166,8 +179,18 @@ def _encoded(chunks: Iterator[str], name: str) -> Iterator[bytes]:
     logger.info("Export %s finished: %d chunks sent", name, sent)
 
 
+def as_download[R: HttpResponseBase](response: R, name: str) -> R:
+    """Mark ``response`` as a download called ``name`` that no cache may keep."""
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    # Exports are per-member data: never let a shared cache keep one.
+    add_never_cache_headers(response)
+    return response
+
+
 def stream_export(table: ExportTable, fmt: ExportFormat) -> StreamingHttpResponse:
     """Return ``table`` as a downloadable streaming response in ``fmt``."""
+    if fmt is ExportFormat.XLSX:
+        raise ValueError("An Excel workbook is not streamed; use xlsx_response.")
     chunks = {
         ExportFormat.CSV: _csv_chunks,
         ExportFormat.JSON: _json_chunks,
@@ -177,7 +200,4 @@ def stream_export(table: ExportTable, fmt: ExportFormat) -> StreamingHttpRespons
     response = StreamingHttpResponse(
         _encoded(chunks, name), content_type=fmt.content_type
     )
-    response["Content-Disposition"] = f'attachment; filename="{name}"'
-    # Exports are per-member data: never let a shared cache keep one.
-    add_never_cache_headers(response)
-    return response
+    return as_download(response, name)

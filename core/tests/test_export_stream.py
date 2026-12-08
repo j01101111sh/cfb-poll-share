@@ -40,7 +40,7 @@ def test_parse_format_defaults_to_csv_and_rejects_unknown() -> None:
     assert parse_format("") is ExportFormat.CSV
     assert parse_format("NDJSON") is ExportFormat.NDJSON
     with pytest.raises(InvalidExportFormatError):
-        parse_format("xlsx")
+        parse_format("xls")
 
 
 @pytest.mark.parametrize("prefix", ["=", "+", "-", "@", "\t", "\r"])

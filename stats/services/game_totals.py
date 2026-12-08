@@ -224,15 +224,17 @@ def game_totals(
     team_season_ids: Collection[int] | None = None,
     season_id: int | None = None,
     include_opponents: bool = False,
+    as_of: datetime | None = None,
 ) -> dict[int, dict[str, float]]:
     """Return ``{team season id: {game key: total}}`` from counted games.
 
     Pass ``team_season_ids`` to read specific teams, or ``season_id`` for a
     whole season. Team seasons with no counted games are absent. The strength
     of schedule key is only computed when ``include_opponents`` is true, since
-    it reads the opponents' games too.
+    it reads the opponents' games too. ``as_of`` counts only games that kicked
+    off by then (default now).
     """
-    games = counted_games()
+    games = counted_games(as_of)
     if team_season_ids is not None:
         games = games.filter(
             Q(home_team_season_id__in=team_season_ids)
