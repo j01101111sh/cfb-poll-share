@@ -2,7 +2,7 @@
 
 import os
 import stat
-import subprocess
+import subprocess  # nosec B404  # runs only this repo's own script
 from pathlib import Path
 
 import pytest
@@ -40,7 +40,7 @@ def _run(
         "SEED_ASSUME_YES": "1",
         **(env or {}),
     }
-    return subprocess.run(
+    return subprocess.run(  # nosec B603  # fixed repo script, stubbed tools
         [str(SCRIPT), *args],
         capture_output=True,
         text=True,
@@ -78,7 +78,7 @@ def test_env_token_and_release_win(stub_bin: Path, tmp_path: Path) -> None:
     result = _run(
         stub_bin,
         "--force",
-        env={"DEV_SEED_RELEASE": "a/b@c", "DEV_SEED_TOKEN": "envtok"},
+        env={"DEV_SEED_RELEASE": "a/b@c", "DEV_SEED_TOKEN": "envtok"},  # nosec B105  # test value
     )
     assert result.returncode == 0
     log = (tmp_path / "calls.log").read_text()
