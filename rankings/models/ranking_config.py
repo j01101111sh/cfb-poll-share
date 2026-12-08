@@ -149,6 +149,22 @@ class RankingConfig(models.Model):
         blank=True,
         related_name="forks",
     )
+    # Human-assisted rankings only: the ranking this one was adjusted from, and
+    # how many places the owner may move a team from its computed rank.
+    adjusted_from = models.ForeignKey(
+        "self",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="adjustments",
+        editable=False,
+    )
+    max_move = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Most places a team may move from its computed rank. Blank means no limit.",
+    )
     hidden_by_staff = models.BooleanField(
         default=False,
         help_text="Set by staff to take a ranking off every list and link.",
@@ -161,6 +177,7 @@ class RankingConfig(models.Model):
     components: RelatedManager[RankingComponent]
     manual_entries: RelatedManager[ManualRankingEntry]
     forks: RelatedManager[RankingConfig]
+    adjustments: RelatedManager[RankingConfig]
 
     class Meta:
         """Ordering and integrity rules."""
@@ -196,6 +213,11 @@ class RankingConfig(models.Model):
     def is_manual(self) -> bool:
         """Return whether the order is set by hand rather than by a formula."""
         return self.mode == Mode.MANUAL
+
+    @property
+    def is_adjusted(self) -> bool:
+        """Return whether this is a hand-adjusted copy of another ranking's order."""
+        return self.adjusted_from_id is not None
 
     @property
     def week_key(self) -> str:

@@ -77,7 +77,7 @@ class ManualRankingView(LoginRequiredMixin, View):
         except RankingConfig.DoesNotExist:
             raise Http404 from None
         require_edit(request.user, config)
-        if not config.is_manual:
+        if not config.is_manual or config.is_adjusted:
             # Formula rankings are edited in the builder; the mode never changes.
             raise Http404
         return config

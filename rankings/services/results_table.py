@@ -8,6 +8,7 @@ from rankings.services.ranking_results import (
     ComponentInfo,
     PollDelta,
     RankingResults,
+    ResultRow,
 )
 
 # Width of the bar drawing in SVG user units; bars grow out from the middle.
@@ -60,6 +61,37 @@ def delta_badge(delta: PollDelta) -> SafeString:
     )
 
 
+def _computed_text(row: ResultRow) -> str:
+    """Return the base ranking's place, with a pin mark if the team is pinned."""
+    text = "—" if row.computed_rank is None else str(row.computed_rank)
+    return f"{text} (pinned)" if row.pinned else text
+
+
+def _moved_badge(row: ResultRow) -> SafeString:
+    """Return the places the owner moved a team, such as ``▲2``, with a spoken form."""
+    moved = row.moved
+    if moved is None:
+        text, spoken, colour = "—", "not in the computed ranking", "text-ink-muted"
+    elif moved == 0:
+        text, spoken, colour = "=", "not moved", "text-ink-muted"
+    elif moved > 0:
+        text, spoken, colour = f"▲{moved}", f"moved up {moved} places", "text-success"
+    else:
+        text, spoken, colour = (
+            f"▼{-moved}",
+            f"moved down {-moved} places",
+            "text-danger",
+        )
+    return format_html(
+        '<span class="{colour} font-semibold" title="{spoken}">'
+        '<span aria-hidden="true">{text}</span>'
+        '<span class="sr-only">{spoken}</span></span>',
+        colour=colour,
+        text=text,
+        spoken=spoken,
+    )
+
+
 def _component_column(info: ComponentInfo) -> Column:
     """Return the drawer column that shows one component's contribution."""
     return Column(label=f"{info.label} ({info.weight_share:.0%})", secondary=True)
@@ -72,6 +104,14 @@ def build_results_table(results: RankingResults) -> Table:
     columns = (
         Column(label="Rank", numeric=True, frozen=True),
         Column(label="Team", frozen=True),
+        *(
+            (
+                Column(label="Computed", numeric=True),
+                Column(label="Moved", numeric=True),
+            )
+            if results.adjusted
+            else ()
+        ),
         *((Column(label="Score", numeric=True),) if scored or not results.rows else ()),
         *(Column(label=f"{c.name} Δ", numeric=True) for c in results.poll_columns),
         Column(label="Conference", secondary=True),
@@ -82,6 +122,7 @@ def build_results_table(results: RankingResults) -> Table:
         (
             row.rank,
             row.team,
+            *((_computed_text(row), _moved_badge(row)) if results.adjusted else ()),
             *((f"{row.composite:+.2f}",) if scored or not results.rows else ()),
             *(delta_badge(row.deltas[c.poll_type]) for c in results.poll_columns),
             row.conference or "—",

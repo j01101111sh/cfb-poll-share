@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Cannot adjust {{ config.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <h1 class="text-2xl font-bold">Cannot adjust this ranking</h1>
+        <p role="alert" class="text-danger">{{ reason }}</p>
+        <div>
+            <a href="{% url 'rankings:detail' config.slug %}"
+               class="btn btn-secondary">Back to the ranking</a>
+        </div>
+    </div>
+{% endblock content %}
