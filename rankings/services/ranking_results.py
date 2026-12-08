@@ -122,6 +122,11 @@ class ResultRow:
     deltas: dict[str, PollDelta]
     # A hand-ordered ranking has no score; its owner's note for the team rides here.
     note: str = ""
+    # Human-assisted rankings only: the base ranking's place, whether the team is
+    # pinned, and the places gained (positive) or lost (negative) by hand.
+    computed_rank: int | None = None
+    pinned: bool = False
+    moved: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -173,6 +178,8 @@ class RankingResults:
     as_of: AsOfNote | None = None
     # One sentence on what the order is based on, shown above the table.
     basis: str = "Ranked on season-to-date stats."
+    # True for a human-adjusted ranking: the table shows computed rank and places moved.
+    adjusted: bool = False
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -492,6 +499,13 @@ def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResult
                 for poll_type in POLL_ORDER
             },
             note=entry.note,
+            computed_rank=entry.computed_rank,
+            pinned=entry.pinned,
+            moved=(
+                None
+                if entry.computed_rank is None
+                else entry.computed_rank - entry.position
+            ),
         )
         for entry in entries
         if entry.team_id in team_seasons
@@ -510,7 +524,11 @@ def _manual_results(config: RankingConfig, requested_poll: str) -> RankingResult
         selected_poll=selected_poll,
         has_polls=bool(every_week),
         basis=(
-            f"Hand-ordered by its owner for {week.label}: {count} "
+            f"Computed order from {config.adjusted_from.title} for {week.label}, "
+            f"adjusted by its owner: {count} team{'s' if count != 1 else ''}."
+            if config.adjusted_from is not None
+            else f"Hand-ordered by its owner for {week.label}: {count} "
             f"team{'s' if count != 1 else ''}, no stats involved."
         ),
+        adjusted=config.is_adjusted,
     )

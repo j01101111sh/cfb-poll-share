@@ -41,6 +41,8 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
             week_season_type=source.week_season_type,
             week=source.week,
             forked_from=source,
+            adjusted_from=source.adjusted_from,
+            max_move=source.max_move,
         )
         # ``bulk_create`` skips signals, so refresh the hash once afterwards.
         RankingComponent.objects.bulk_create(
@@ -49,7 +51,12 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
         )
         ManualRankingEntry.objects.bulk_create(
             ManualRankingEntry(
-                config=fork, team_id=e.team_id, position=e.position, note=e.note
+                config=fork,
+                team_id=e.team_id,
+                position=e.position,
+                note=e.note,
+                computed_rank=e.computed_rank,
+                pinned=e.pinned,
             )
             for e in source.manual_entries.all()
         )

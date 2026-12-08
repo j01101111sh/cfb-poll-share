@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from rankings.views.adjusted import AdjustRankingView, StartAdjustedView
 from rankings.views.builder import RankingBuilderView
 from rankings.views.builder_preview import RankingPreviewView
 from rankings.views.detail import RankingDetailView
@@ -28,5 +29,11 @@ urlpatterns = [
     path(
         "rankings/<slug:slug>/order/", ManualRankingView.as_view(), name="edit_manual"
     ),
+    path(
+        "rankings/<slug:slug>/adjust/start/",
+        StartAdjustedView.as_view(),
+        name="adjust_start",
+    ),
+    path("rankings/<slug:slug>/adjust/", AdjustRankingView.as_view(), name="adjust"),
     path("rankings/<slug:slug>/fork/", RankingForkView.as_view(), name="fork"),
 ]

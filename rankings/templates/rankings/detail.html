@@ -33,13 +33,22 @@
         </section>
         <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
             <h2 id="recipe-title" class="text-xl font-semibold">
-                {% if config.is_manual %}
+                {% if config.is_adjusted %}
+                    Human-adjusted
+                {% elif config.is_manual %}
                     Hand-ordered
                 {% else %}
                     Recipe
                 {% endif %}
             </h2>
-            {% if config.is_manual %}
+            {% if config.is_adjusted %}
+                <p class="text-sm text-ink-muted">
+                    Computed by <a class="underline"
+    href="{% url 'rankings:detail' config.adjusted_from.slug %}">{{ config.adjusted_from.title }}</a>, then adjusted by its owner for {{ results.selected_week.label }}. The Computed and Moved columns show the human effect.
+                    {% if config.max_move %}A team could move at most {{ config.max_move }} places.{% endif %}
+                    It cannot be made predictive: a hand-adjusted order cannot be shown to ignore results that came after it was written.
+                </p>
+            {% elif config.is_manual %}
                 <p class="text-sm text-ink-muted">
                     The owner ordered these teams by hand for {{ results.selected_week.label }}. There is no formula, so it cannot be made predictive.
                 </p>
@@ -199,7 +208,7 @@
     </section>
     <div class="flex flex-wrap gap-2">
         {% if is_owner %}
-            <a href="{% if config.is_manual %}{% url 'rankings:edit_manual' config.slug %}{% else %}{% url 'rankings:edit' config.slug %}{% endif %}"
+            <a href="{% if config.is_adjusted %}{% url 'rankings:adjust' config.slug %}{% elif config.is_manual %}{% url 'rankings:edit_manual' config.slug %}{% else %}{% url 'rankings:edit' config.slug %}{% endif %}"
                class="btn btn-primary">Edit this ranking</a>
         {% else %}
             <form method="post" action="{% url 'rankings:fork' config.slug %}">
@@ -207,6 +216,11 @@
                 <button type="submit" class="btn btn-primary">Fork this ranking</button>
             </form>
         {% endif %}
+        <form method="post" action="{% url 'rankings:adjust_start' config.slug %}">
+            {% csrf_token %}
+            <input type="hidden" name="week" value="{{ results.selected_week.key }}" />
+            <button type="submit" class="btn btn-secondary">Adjust by hand</button>
+        </form>
         {% if is_owner and not config.is_manual %}
             <a href="{% url 'predictions:classify' config.slug %}"
                class="btn btn-secondary">Make predictive model</a>

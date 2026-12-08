@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Adjust {{ config.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6" data-reorder-root>
+        <h1 class="text-2xl font-bold">Adjust {{ config.title }}</h1>
+        <p class="max-w-prose text-ink-muted">
+            This order started as the computed top teams of
+            <a class="underline"
+               href="{% url 'rankings:detail' config.adjusted_from.slug %}">{{ config.adjusted_from.title }}</a>. Move a team, pin it to its place so others move around it, or add a note. The computed rank stays on record next to your final order. It cannot be made predictive.
+        </p>
+        <form method="post" class="flex flex-col gap-6">
+            {% csrf_token %}
+            {# First in the form, so Enter in a field saves instead of moving a team. #}
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="hidden"
+                    tabindex="-1"
+                    aria-hidden="true">Save</button>
+            {% if errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="limit-title" class="flex flex-col gap-1">
+                <h2 id="limit-title" class="text-xl font-semibold">Move limit</h2>
+                <label for="max-move" class="text-sm font-semibold">Most places a team may move (optional)</label>
+                <input id="max-move"
+                       type="number"
+                       name="max_move"
+                       min="1"
+                       max="25"
+                       value="{{ max_move }}"
+                       inputmode="numeric" />
+            </section>
+            <section aria-labelledby="order-title" class="flex flex-col gap-3">
+                <h2 id="order-title" class="text-xl font-semibold">Final order</h2>
+                <p class="sr-only" role="status" aria-live="polite" data-reorder-status></p>
+                <ol class="flex flex-col gap-2" data-reorder-list>
+                    {% for row in rows %}
+                        <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3"
+                            data-reorder-item
+                            data-reorder-label="{{ row.team.school }}">
+                            <input type="hidden" name="team" value="{{ row.team.pk }}" />
+                            {% if row.pinned %}<input type="hidden" name="pinned" value="{{ row.team.pk }}" />{% endif %}
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 text-right text-lg font-bold tabular-nums"
+                                      data-reorder-position>{{ forloop.counter }}</span>
+                                <span class="flex-1 font-semibold">{{ row.team.school }}</span>
+                                <span class="text-sm text-ink-muted">
+                                    Computed: {{ row.computed_rank|default:"—" }}
+                                    {% if row.pinned %}· Pinned{% endif %}
+                                </span>
+                            </div>
+                            <label class="flex flex-col gap-1">
+                                <span class="text-xs text-ink-muted">Note (optional)</span>
+                                <input type="text"
+                                       name="note"
+                                       value="{{ row.note }}"
+                                       maxlength="280"
+                                       autocomplete="off" />
+                            </label>
+                            {% if row.error %}<p class="text-sm text-danger">{{ row.error }}</p>{% endif %}
+                            <div class="flex flex-wrap items-center gap-2">
+                                {% if not row.pinned %}
+                                    <button type="button"
+                                            class="btn btn-secondary hidden touch-none cursor-grab in-[.js]:inline-flex"
+                                            data-reorder-handle
+                                            aria-label="Drag {{ row.team.school }} to reorder">⠿</button>
+                                    <button type="submit"
+                                            name="move_up"
+                                            value="{{ row.team.pk }}"
+                                            class="btn btn-secondary"
+                                            formnovalidate
+                                            data-reorder-move="up"
+                                            aria-label="Move {{ row.team.school }} up">▲</button>
+                                    <button type="submit"
+                                            name="move_down"
+                                            value="{{ row.team.pk }}"
+                                            class="btn btn-secondary"
+                                            formnovalidate
+                                            data-reorder-move="down"
+                                            aria-label="Move {{ row.team.school }} down">▼</button>
+                                {% endif %}
+                                <button type="submit"
+                                        name="toggle_pin"
+                                        value="{{ row.team.pk }}"
+                                        class="btn btn-secondary"
+                                        formnovalidate
+                                        aria-pressed="{% if row.pinned %}true{% else %}false{% endif %}"
+                                        aria-label="{% if row.pinned %}Unpin{% else %}Pin{% endif %} {{ row.team.school }} at this place">
+                                    {% if row.pinned %}
+                                        Unpin
+                                    {% else %}
+                                        Pin
+                                    {% endif %}
+                                </button>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save adjustments</button>
+                <a href="{% url 'rankings:detail' config.slug %}"
+                   class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock content %}
