@@ -186,3 +186,19 @@ def test_long_hostile_input_is_rejected_quickly() -> None:
     for text in ("9" * MAX_LENGTH + "9", "A." * 250 + "!", "9" * 400 + "!"):
         with pytest.raises(FormulaError):
             parse_formula(text)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [(".5 + a", 0.5 + 2), ("5. + a", 7), ("1.5*a", 3), ("a.b + 1", None)],
+)
+def test_number_and_name_scanning(text: str, expected: float | None) -> None:
+    """Leading and trailing dots in numbers read as numbers; dotted names are one stat."""
+    formula = parse_formula(text)
+    assert evaluate(formula.root, {"team.a": 2.0}) == expected
+
+
+def test_a_trailing_dot_after_a_name_is_rejected() -> None:
+    """``a.`` is not a name followed by a dot."""
+    with pytest.raises(FormulaError, match="Unexpected character '.'"):
+        parse_formula("a. + 1")

@@ -32,7 +32,6 @@ different stats.
 
 import logging
 import math
-import re
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import override
@@ -48,15 +47,11 @@ MAX_ARGUMENTS = 8
 # The prefix a bare name gets, so ``points_per_game`` means ``team.points_per_game``.
 DEFAULT_PREFIX = "team."
 
-_TOKEN = re.compile(
-    r"""
-    (?P<space>\s+)
-    |(?P<number>\d+(?:\.\d*)?|\.\d+)
-    |(?P<name>[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)
-    |(?P<op>[-+*/(),])
-    """,
-    re.VERBOSE | re.ASCII,
-)
+_OPERATORS = frozenset("-+*/(),")
+_DIGITS = frozenset("0123456789")
+_NAME_START = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_")
+_NAME_PART = _NAME_START | _DIGITS
+
 
 # name -> (fewest arguments, most arguments)
 FUNCTION_ARITY: dict[str, tuple[int, int]] = {
@@ -155,18 +150,62 @@ class _Token:
     position: int
 
 
+def _scan_number(text: str, start: int) -> int:
+    """Return where the number starting at ``start`` ends: digits, then an optional ``.digits``."""
+    end = start
+    while end < len(text) and text[end] in _DIGITS:
+        end += 1
+    if end < len(text) and text[end] == ".":
+        end += 1
+        while end < len(text) and text[end] in _DIGITS:
+            end += 1
+    return end
+
+
+def _scan_name(text: str, start: int) -> int:
+    """Return where the dotted name starting at ``start`` ends.
+
+    A name is parts of letters, digits and underscores (not starting with a
+    digit) joined by single dots. A dot not followed by a part is not consumed,
+    so ``a.`` leaves the dot to be rejected as an unexpected character.
+    """
+    end = start
+    while True:
+        end += 1
+        while end < len(text) and text[end] in _NAME_PART:
+            end += 1
+        if end + 1 < len(text) and text[end] == "." and text[end + 1] in _NAME_START:
+            end += 1
+            continue
+        return end
+
+
 def _tokenize(text: str) -> list[_Token]:
-    """Split ``text`` into tokens, rejecting any character the grammar lacks."""
+    """Split ``text`` into tokens, rejecting any character the grammar lacks.
+
+    A single left-to-right scan with no regular expression, so the time taken
+    is linear in the length whatever the input.
+    """
     tokens: list[_Token] = []
     index = 0
     while index < len(text):
-        match = _TOKEN.match(text, index)
-        if match is None:
-            raise FormulaError(f"Unexpected character {text[index]!r}", index)
-        kind = match.lastgroup or ""
-        if kind != "space":
-            tokens.append(_Token(kind, match.group(), index))
-        index = match.end()
+        char = text[index]
+        if char.isspace():
+            index += 1
+            continue
+        if char in _DIGITS or (char == "." and text[index + 1 : index + 2] in _DIGITS):
+            end = _scan_number(text, index)
+            kind = "number"
+        elif char in _NAME_START:
+            end = _scan_name(text, index)
+            kind = "name"
+        elif char in _OPERATORS:
+            end = index + 1
+            kind = "op"
+        else:
+            raise FormulaError(f"Unexpected character {char!r}", index)
+        tokens.append(_Token(kind, text[index:end], index))
+        index = end
     return tokens
 
 
