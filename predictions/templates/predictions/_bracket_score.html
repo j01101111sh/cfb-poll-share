@@ -1,0 +1,13 @@
+{% comment %}
+One row of a score table: a label and a BracketGrade.
+
+Include with: label (text), grade (a BracketGrade)
+{% endcomment %}
+<tr>
+    <th scope="row" class="px-3 py-2 text-left font-semibold">{{ label }}</th>
+    <td class="px-3 py-2 text-right">{{ grade.earned }}</td>
+    <td class="px-3 py-2 text-right">{{ grade.best_case }}</td>
+    <td class="px-3 py-2 text-right">{{ grade.correct }}</td>
+    <td class="px-3 py-2 text-right">{{ grade.wrong }}</td>
+    <td class="px-3 py-2 text-right">{{ grade.pending }}</td>
+</tr>

@@ -121,6 +121,8 @@ shares like any other ranking. See [manual-rankings.md](manual-rankings.md). To 
 points game by game and is ranked by its average or total. See
 [game-points-rankings.md](game-points-rankings.md).
 
+**Playoff brackets.** A predictive model can pick every game of the playoff before the first kickoff, then be graded as games finish. See [playoff-brackets.md](playoff-brackets.md).
+
 **Multi-step rankings.** `/rankings/new/stages/` builds a ranking in steps: rank
 every team on offense, rank every team on defense, then combine the two. Each
 stage is scored on its own and you can see every stage's top teams. See

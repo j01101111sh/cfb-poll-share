@@ -1,0 +1,10 @@
+{% comment %}
+A pick's status as words, never colour alone. Include with card (a GameCard).
+{% endcomment %}
+{% if card.status == "correct" %}
+    <span class="font-semibold text-success">Correct +{{ card.earned }}</span>
+{% elif card.status == "wrong" %}
+    <span class="font-semibold text-danger">Wrong</span>
+{% else %}
+    <span class="font-semibold">Pending ({{ card.points }})</span>
+{% endif %}

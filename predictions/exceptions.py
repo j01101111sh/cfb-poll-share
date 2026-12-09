@@ -23,3 +23,10 @@ class ModelLockedError(ValidationError):
 
 class AuditLogImmutableError(RuntimeError):
     """The model audit log is append-only: nothing in it can change or go."""
+
+
+class BracketError(ValidationError):
+    """A bracket or its field cannot be made or changed as asked.
+
+    A ``ValidationError`` so views can show its message like a form problem.
+    """

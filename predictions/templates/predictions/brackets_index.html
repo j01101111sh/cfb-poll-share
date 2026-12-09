@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Playoff brackets · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="brackets-title" class="flex flex-col gap-2">
+            <h1 id="brackets-title" class="text-2xl font-bold">Playoff brackets</h1>
+            <p class="text-ink-muted">
+                A model picks every game of the playoff up front, before the first kickoff. The picks are
+                locked, then graded against what really happens.
+            </p>
+        </section>
+        <section aria-labelledby="fields-title" class="flex flex-col gap-2">
+            <h2 id="fields-title" class="text-xl font-semibold">Playoff fields</h2>
+            {% if fields %}
+                <ul class="flex flex-col gap-2">
+                    {% for field, format_name in fields %}
+                        <li>
+                            <a href="{% url 'predictions:bracket-field' field.season_id field.format_slug %}"
+                               class="inline-flex min-h-tap items-center underline">{{ field.season_id }} · {{ format_name }}</a>
+                            <span class="text-sm text-ink-muted">first kickoff {{ field.lock_at|date:"M j, Y H:i" }} UTC</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-ink-muted">No playoff field has been entered yet.</p>
+            {% endif %}
+            {% if can_edit_field %}
+                <form method="get"
+                      action="{% url 'predictions:bracket-field-edit' %}"
+                      class="flex flex-wrap items-end gap-3">
+                    <div class="flex flex-col gap-1">
+                        <label for="field-season" class="text-sm font-semibold">Season</label>
+                        <input id="field-season"
+                               name="season"
+                               type="number"
+                               inputmode="numeric"
+                               min="2000"
+                               required />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="field-format" class="text-sm font-semibold">Format</label>
+                        <select id="field-format" name="format">
+                            {% for item in formats %}<option value="{{ item.slug }}">{{ item.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Enter or edit a field</button>
+                </form>
+            {% endif %}
+        </section>
+        <section aria-labelledby="mine-title" class="flex flex-col gap-2">
+            <h2 id="mine-title" class="text-xl font-semibold">My brackets</h2>
+            {% if my_brackets %}
+                <ul class="flex flex-col gap-2">
+                    {% for bracket in my_brackets %}
+                        <li>
+                            <a href="{% url 'predictions:bracket' bracket.slug %}"
+                               class="inline-flex min-h-tap items-center underline">{{ bracket.name }}</a>
+                            <span class="text-sm text-ink-muted">{{ bracket.model.name }}, locked {{ bracket.locked_at|date:"M j, Y H:i" }} UTC</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-ink-muted">You have no brackets yet. Open a playoff field to make one with one of your models.</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}
