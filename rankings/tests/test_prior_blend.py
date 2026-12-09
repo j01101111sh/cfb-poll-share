@@ -584,7 +584,7 @@ def test_owner_saves_the_option_and_the_preview_shows_the_curve() -> None:
     assert world.config.prior_mode == PriorMode.DECAYING
     assert world.config.prior_decay_games == 4
     page = client.get(url).content.decode()
-    assert "Last season" in page
+    assert "Prior year" in page
     assert "<progress" in page
     assert "style=" not in page.split("<progress", 1)[1].split("</progress>", 1)[0]
 
