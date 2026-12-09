@@ -11,7 +11,8 @@
             </h1>
             <p class="text-ink-muted">
                 By {{ owner_name }} ·
-                <a href="{% url 'predictions:model' bracket.model.slug %}" class="underline">{{ bracket.model.name }} v{{ bracket.model.version }}</a> ·
+                <a href="{% url 'predictions:model' bracket.model.slug %}"
+                   class="underline">{{ bracket.model.name }} v{{ bracket.model.version }}</a> ·
                 <a href="{% url 'predictions:bracket-field' bracket.field.season_id bracket.field.format_slug %}"
                    class="underline">{{ bracket.field.season_id }} {{ fmt.name }}</a>
             </p>
@@ -26,11 +27,13 @@
             </p>
             {% if bracket.parent %}
                 <p class="text-sm text-ink-muted">
-                    Rebuilt from <a href="{% url 'predictions:bracket' bracket.parent.slug %}" class="underline">version {{ bracket.parent.version }}</a>.
+                    Rebuilt from <a href="{% url 'predictions:bracket' bracket.parent.slug %}"
+    class="underline">version {{ bracket.parent.version }}</a>.
                 </p>
             {% endif %}
             {% if field_changed %}
-                <p class="rounded-md border border-warning px-3 py-2 text-sm" role="note">
+                <p class="rounded-md border border-warning px-3 py-2 text-sm"
+                   role="note">
                     The real field now differs from the one this bracket was made for. It is still graded by who really wins each game.
                 </p>
             {% endif %}
@@ -41,7 +44,7 @@
                 <div>
                     <dt class="text-xs text-ink-muted">Points</dt>
                     <dd class="text-2xl font-bold">
-                        {{ grade.earned }}<span class="text-sm font-normal text-ink-muted"> of {{ grade.total_possible }}</span>
+                        {{ grade.earned }}<span class="text-sm font-normal text-ink-muted">of {{ grade.total_possible }}</span>
                     </dd>
                 </div>
                 <div>
@@ -89,6 +92,7 @@
                         {% include "predictions/_bracket_score.html" with label="This bracket" grade=grade %}
                         {% include "predictions/_bracket_score.html" with label="Committee seeds" grade=chalk %}
                         {% include "predictions/_bracket_score.html" with label="Vegas favorites" grade=vegas %}
+
                     </tbody>
                 </table>
             </div>
@@ -100,17 +104,21 @@
         <section aria-labelledby="picked-title" class="flex flex-col gap-2">
             <h2 id="picked-title" class="text-xl font-semibold">The picked bracket</h2>
             {% include "predictions/_bracket_columns.html" with columns=picked_columns label="Picked bracket" %}
+
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=picked_columns %}
+
             </details>
         </section>
         <section aria-labelledby="real-title" class="flex flex-col gap-2">
             <h2 id="real-title" class="text-xl font-semibold">What really happened</h2>
             {% include "predictions/_bracket_columns.html" with columns=real_columns label="Real bracket" %}
+
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
+
             </details>
         </section>
         {% if settings_form %}
@@ -121,7 +129,8 @@
                       class="flex flex-wrap items-end gap-3">
                     {% csrf_token %}
                     <div class="flex flex-col gap-1">
-                        <label for="{{ settings_form.name.id_for_label }}" class="text-sm font-semibold">Name</label>
+                        <label for="{{ settings_form.name.id_for_label }}"
+                               class="text-sm font-semibold">Name</label>
                         {{ settings_form.name }}
                     </div>
                     <div class="flex flex-col gap-1">

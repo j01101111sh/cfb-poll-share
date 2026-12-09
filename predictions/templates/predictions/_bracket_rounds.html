@@ -27,10 +27,11 @@ Include with:
                         {% elif card.away.winner %}
                             · winner: {{ card.away.name }}
                         {% endif %}
-                        <br>
+                        <br />
                         <span class="text-xs text-ink-muted">
                             {% if card.status %}
                                 {% include "predictions/_bracket_status.html" with card=card %}
+
                                 ·
                             {% endif %}
                             {{ card.detail }}

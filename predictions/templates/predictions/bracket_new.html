@@ -6,7 +6,9 @@
 {% block content %}
     <div class="flex flex-col gap-6">
         <section aria-labelledby="new-title" class="flex flex-col gap-2">
-            <h1 id="new-title" class="text-2xl font-bold">{{ field.season_id }} bracket for {{ model.name }} v{{ model.version }}</h1>
+            <h1 id="new-title" class="text-2xl font-bold">
+                {{ field.season_id }} bracket for {{ model.name }} v{{ model.version }}
+            </h1>
             <p class="text-ink-muted">
                 This is a preview. Nothing is stored until you lock it. Locking makes every pick at once from
                 games played before now, and the picks can never change afterwards. First kickoff is
@@ -44,7 +46,9 @@
                                         {% endif %}
                                     </span>
                                     <span class="text-xs text-ink-muted">
-                                        (home team's chance {{ pick.home_win_probability|floatformat:"0" }}%{% if pick.toss_up %}, a toss-up{% endif %})
+                                        (home team's chance {{ pick.home_win_probability|floatformat:"0" }}%
+                                        {% if pick.toss_up %}, a toss-up{% endif %}
+                                        )
                                     </span>
                                 </li>
                             {% endfor %}
@@ -53,13 +57,14 @@
                 {% endfor %}
                 <p class="text-xs text-ink-muted">
                     Margins use k = {{ plan.params.k|floatformat:2 }}, sigma = {{ plan.params.sigma|floatformat:1 }}
-                    {% if not plan.params_stored %}(defaults until the model's first lock){% endif %}.
+                    {% if not plan.params_stored %}(defaults until the model's first lock){% endif %}
+                    .
                     The home team is the better seed.
                 </p>
             </section>
             <form method="post" class="flex flex-col gap-4">
                 {% csrf_token %}
-                <input type="hidden" name="model" value="{{ model.slug }}">
+                <input type="hidden" name="model" value="{{ model.slug }}" />
                 <div class="grid gap-3 sm:grid-cols-2">
                     <div class="flex flex-col gap-1">
                         <label for="{{ form.name.id_for_label }}" class="text-sm font-semibold">{{ form.name.label }}</label>

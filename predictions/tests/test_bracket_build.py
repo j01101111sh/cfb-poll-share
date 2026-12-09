@@ -1,6 +1,6 @@
 """Tests for making, locking and protecting a model's bracket (E14-20)."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from django.core.exceptions import PermissionDenied
@@ -32,7 +32,7 @@ pytestmark = [
 ]
 
 
-def _pick_map(world: BracketWorld, now=NOW) -> dict[str, int]:  # noqa: ANN001
+def _pick_map(world: BracketWorld, now: datetime = NOW) -> dict[str, int]:
     """Return the planned winners, slot id to seed, for the default model."""
     plan = preview_bracket(world.model, world.field, now=now)
     seed_of = {team.pk: seed for seed, team in world.teams.items()}

@@ -97,8 +97,7 @@ def real_bracket(field: PlayoffField, fmt: BracketFormat) -> dict[str, RealSlot]
             if side.seed is not None:
                 teams.append(seeds.get(side.seed))
             else:
-                assert side.winner_of is not None  # a validated side
-                teams.append(results[side.winner_of].winner)
+                teams.append(results[str(side.winner_of)].winner)
         first, second = teams
         if first is None or second is None:
             # Only one team is known so far: show it, with no game yet.

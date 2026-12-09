@@ -50,14 +50,14 @@
                         <div class="flex flex-col gap-1">
                             <label for="bracket-model" class="text-sm font-semibold">Model</label>
                             <select id="bracket-model" name="model">
-                                {% for model in my_models %}<option value="{{ model.slug }}">{{ model.name }} v{{ model.version }}</option>{% endfor %}
+                                {% for model in my_models %}
+                                    <option value="{{ model.slug }}">{{ model.name }} v{{ model.version }}</option>
+                                {% endfor %}
                             </select>
                         </div>
                         <button type="submit" class="btn btn-primary">Preview bracket</button>
                     </form>
-                    <p class="text-xs text-ink-muted">
-                        You see the whole bracket before you lock it. Once locked, no pick can change.
-                    </p>
+                    <p class="text-xs text-ink-muted">You see the whole bracket before you lock it. Once locked, no pick can change.</p>
                 {% else %}
                     <p class="text-ink-muted">You need a predictive model first. Make one from a ranking, then come back.</p>
                 {% endif %}
@@ -66,9 +66,11 @@
         <section aria-labelledby="real-title" class="flex flex-col gap-2">
             <h2 id="real-title" class="text-xl font-semibold">What really happened</h2>
             {% include "predictions/_bracket_columns.html" with columns=real_columns label="Real bracket" %}
+
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
+
             </details>
         </section>
         <section aria-labelledby="table-title" class="flex flex-col gap-2">
@@ -114,6 +116,7 @@
                         {% endfor %}
                         {% include "predictions/_bracket_score.html" with label="Committee seeds (baseline)" grade=standing.chalk %}
                         {% include "predictions/_bracket_score.html" with label="Vegas favorites (baseline)" grade=standing.vegas %}
+
                     </tbody>
                 </table>
             </div>
@@ -131,7 +134,8 @@
             </p>
             <form method="get" class="flex flex-wrap items-end gap-3">
                 <div class="flex flex-col gap-1">
-                    <label for="{{ whatif_form.ranking.id_for_label }}" class="text-sm font-semibold">Ranking</label>
+                    <label for="{{ whatif_form.ranking.id_for_label }}"
+                           class="text-sm font-semibold">Ranking</label>
                     {{ whatif_form.ranking }}
                 </div>
                 <button type="submit" class="btn btn-secondary">Compare</button>
@@ -159,7 +163,11 @@
                                     <td class="px-3 py-2">{{ row.team|default:"-" }}</td>
                                     <td class="px-3 py-2">{{ row.field_team|default:"-" }}</td>
                                     <td class="px-3 py-2">
-                                        {% if row.same %}Same{% else %}Different{% endif %}
+                                        {% if row.same %}
+                                            Same
+                                        {% else %}
+                                            Different
+                                        {% endif %}
                                     </td>
                                 </tr>
                             {% endfor %}

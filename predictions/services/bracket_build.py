@@ -147,8 +147,8 @@ def plan_bracket(
             if side.seed is not None:
                 entrants.append((seeds[side.seed], ""))
             else:
-                assert side.winner_of is not None  # a validated side
-                entrants.append((picked[side.winner_of].picked, side.winner_of))
+                feeder = str(side.winner_of)  # a validated side
+                entrants.append((picked[feeder].picked, feeder))
         home, away = order_by_seed(entrants[0][0], entrants[1][0], seed_of)
         sources = dict(entrants)
         rnd = fmt.round(slot.round)

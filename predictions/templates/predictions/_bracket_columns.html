@@ -31,11 +31,16 @@ same games as plain text.
                 <ol class="flex flex-1 flex-col justify-around gap-3">
                     {% for card in column.cards %}
                         <li class="rounded-md border border-line bg-surface-muted px-2 py-1 text-sm">
-                            {% with team=card.home %}{% partial team_line %}{% endwith %}
-                            {% with team=card.away %}{% partial team_line %}{% endwith %}
+                            {% with team=card.home %}
+                                {% partial team_line %}
+                            {% endwith %}
+                            {% with team=card.away %}
+                                {% partial team_line %}
+                            {% endwith %}
                             <p class="pb-1 text-xs text-ink-muted">
                                 {% if card.status %}
                                     {% include "predictions/_bracket_status.html" with card=card %}
+
                                     ·
                                 {% endif %}
                                 {{ card.detail }}
