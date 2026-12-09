@@ -11,6 +11,7 @@
                 <a href="{% url 'rankings:new' %}" class="btn btn-primary">New ranking</a>
                 <a href="{% url 'rankings:new_manual' %}" class="btn btn-secondary">New hand-ordered ranking</a>
                 <a href="{% url 'rankings:new_points' %}" class="btn btn-secondary">New game-points ranking</a>
+                <a href="{% url 'rankings:new_stages' %}" class="btn btn-secondary">New multi-step ranking</a>
                 <a href="{% url 'rankings:new_formula' %}" class="btn btn-secondary">New formula ranking</a>
                 <a href="{% url 'rankings:new_consensus' %}" class="btn btn-secondary">New consensus ranking</a>
                 <a href="{% url 'rankings:bcs' %}" class="btn btn-secondary">BCS-style comparison</a>
@@ -47,6 +48,8 @@
                                     Hand-ordered ·
                                 {% elif entry.config.is_points %}
                                     Game points ·
+                                {% elif entry.config.is_staged %}
+                                    Multi-step ·
                                 {% endif %}
                                 {{ entry.config.created_at|date:"M j, Y" }} · {{ entry.fork_count }} fork{{ entry.fork_count|pluralize }}
                             </p>

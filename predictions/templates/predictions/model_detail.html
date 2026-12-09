@@ -209,6 +209,19 @@
                         </span>
                     </li>
                 {% endfor %}
+                {% for stage in stages %}
+                    <li>
+                        {{ stage.name }}
+                        <span class="text-sm text-ink-muted">
+                            ·
+                            {% if stage.formula %}
+                                {{ stage.formula }}
+                            {% else %}
+                                {{ stage.terms|length }} input{{ stage.terms|length|pluralize }}
+                            {% endif %}
+                        </span>
+                    </li>
+                {% endfor %}
                 {% for rule in rules %}
                     <li>
                         {{ rule.description }}

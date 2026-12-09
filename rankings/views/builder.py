@@ -97,7 +97,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
             return HttpResponseRedirect(
                 reverse("rankings:edit_formula", args=[config.slug])
             )
-        if config.is_manual or config.is_points:
+        if config.is_manual or config.is_points or config.is_staged:
             # A ranking keeps the mode it was created in; send it to its own editor.
             return HttpResponseRedirect(
                 reverse(config.editor_route, args=[config.slug])
@@ -128,7 +128,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
             return HttpResponseRedirect(
                 reverse("rankings:edit_formula", args=[config.slug])
             )
-        if config.is_manual or config.is_points:
+        if config.is_manual or config.is_points or config.is_staged:
             # A ranking keeps the mode it was created in; send it to its own editor.
             return HttpResponseRedirect(
                 reverse(config.editor_route, args=[config.slug])
