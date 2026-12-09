@@ -1,6 +1,6 @@
 # CFBD Ranker
 
-> **Status: M0 to M3 are done, and M4 Predictions and M5 Analytics & ops are mostly built.** Everything described under "Features" works on main today, apart from the items listed under "Not built yet". Work is tracked as GitHub issues (epics E1–E14), and the target is a v1.0 release before Week 0 of the 2027 season.
+> **Status: M0 to M5 are feature complete, and the docs, end-to-end tests and accessibility pass have landed.** Everything described under "Features" works on main today. A handful of backlog features (E14) are still in progress, and the v1.0 release is on hold for now. Work is tracked as GitHub issues (epics E1–E14).
 
 CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
 
@@ -42,12 +42,21 @@ These show some of the pages that exist today, filled with made-up demo data (no
 - A results page that breaks down each team's score by stat and shows how far it sits above or below the AP, Coaches and CFP polls, and beside SP+, FPI, SRS and Elo when ratings are synced
 - Visibility settings: *public* (listed for everyone on the instance) or *link only* (unlisted, opened only by permalink)
 - Permanent share links, plus a gallery of public rankings that others can copy and build on
-- Hand-ordered rankings you drag into order yourself, and as-of-week rankings that use only the games played up to that week
+- Other ways to build a ranking, all of which share, fork and export like any other:
+  - **Hand-ordered** rankings you drag into order yourself
+  - **Formula** rankings that score teams with an algebraic formula over stats, such as `(points_per_game - points_allowed_per_game) + 0.5 * strength_of_schedule`
+  - **Game-points** rankings that award points per game for rules you write (a win over a ranked team, a road win) and rank by average or total
+  - **Consensus** rankings that merge polls, your rankings and computer ratings into one top 25
+  - **Human-adjusted** rankings: start from any ranking and move teams by hand, keeping the original untouched
+  - **As-of-week** rankings that use only the games played up to that week
+- Computer ratings (SP+, FPI, SRS, Elo) next to the polls, and a strength of record measure that rates opponents with SP+
+- Conference strength, measured by how each league does outside its own conference
+- A BCS-style comparison at `/rankings/bcs/` that sets the old formula's shape beside your ranking and the final AP poll. It is not the official BCS standings.
 - Only a ranking's owner can edit it or classify it as predictive
 
 ### Predictive models and forward tracking
 
-These are built: models, locking, grading, baselines, the model page, the graded game log, upcoming picks and the model leaderboard.
+These are built: models, locking, grading, baselines, the model scorecard and accuracy chart, the graded game log, upcoming picks and the model leaderboard.
 
 - Turn any ranking into a predictive model with a home-field advantage in points. The advantage is dropped for neutral-site games.
 - Each model predicts a winner, a margin and a win probability for every game
@@ -63,8 +72,8 @@ These are built: models, locking, grading, baselines, the model page, the graded
   - record when disagreeing with Vegas
   - optional calibration scores (Brier score, log loss, margin error)
 - **Baselines:** every model is measured against the Vegas favorite and against picking the higher-ranked AP or CFP team, using only the games both picked, so the comparison is fair
-- **Model page:** summary numbers next to each baseline, the upcoming locked picks, and a log of every graded game. A chart of cumulative accuracy by week is not built yet.
-- **Model leaderboard:** grouped by owner, with a minimum number of graded games to qualify. The minimum is lower on small friends-only instances and higher on public ones.
+- **Model page:** summary numbers next to each baseline, the upcoming locked picks, and a log of every graded game. A chart under the scorecard shows cumulative accuracy by week for the model, the Vegas favorite and the AP favorite.
+- **Model leaderboard:** grouped by owner and ranked against matched baselines, with a minimum number of graded games to qualify. The minimum is lower on small friends-only instances and higher on public ones.
 - Optional backtests on past seasons (`manage.py backtest_model`), kept separate from forward results and never counted on the leaderboard
 - A season replay harness that locks and grades a past season to check the whole pipeline
 
@@ -72,6 +81,7 @@ These are built: models, locking, grading, baselines, the model page, the graded
 - Team and player profile pages with percentile bars, game logs, home/away and conference splits, and weekly trend charts
 - A side-by-side comparison of any two teams at `/matchup/`, with an optional projection from one of your models
 - CSV and JSON exports of leaderboards, rankings and game logs, streamed so large exports don't load into memory
+- Export a ranking to Excel, or as a Markdown table ready to paste into a Reddit post
 - Search for teams and players, and a home page that shows what's current
 
 ### Accounts and sharing
@@ -91,13 +101,13 @@ These are built: models, locking, grading, baselines, the model page, the graded
   - an admin dashboard tracks the API calls you have left
 - **Operations dashboard** at `/ops/` (staff only): API usage, sync history, background worker health, data-quality warnings, a manual sync and backfill wizard, and the pick lock sweep
 - Optional daily database backups, and error reporting only if you turn it on
+- Guides for [self-hosting](docs/self-hosting.md) and for [members](docs/user-guide.md), an end-to-end browser test suite that runs in CI at desktop and phone widths, and an accessibility pass ([details](docs/accessibility-qa.md))
 - A [Codespaces and dev container guide](docs/codespaces.md), plus `cfbseed` to fill a dev database from recorded CFBD data without using API calls
 
-### Not built yet
-- The model scorecard chart and a leaderboard ranked against matched baselines (E10)
-- Excel and Reddit-post export of rankings (E11-08)
-- The self-hosting guide, user guide, configuration reference, end-to-end tests and accessibility pass (E13)
-- Ideas for later, such as other ranking systems, consensus rankings and conference strength, are collected under E14 (#354)
+### Still in progress
+- More E14 backlog items: playoff brackets, a CSV seed for dev databases, and more ranking systems (see #354)
+- Hands-on accessibility checks on real phones and screen readers ([steps](docs/accessibility-hands-on.md))
+- The v1.0 release itself, which is on hold
 
 ## Setup
 
@@ -130,11 +140,11 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 | M1 Data | CFBD sync, API usage tracking, accounts and invites | Done |
 | M2 Leaderboards | Team and player leaderboards, including on mobile | Done |
 | M3 Rankings | Ranking builder, poll comparisons, sharing | Done |
-| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | In progress (scorecard chart and matched-baseline ranking left) |
-| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Mostly done (Excel and Reddit export left) |
-| M6 v1.0 | Docs, end-to-end and accessibility testing, release | Not started |
+| M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | Done |
+| M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Done |
+| M6 v1.0 | Docs, end-to-end and accessibility testing, release | Docs and tests done; release on hold |
 
-Epic status: E1 to E9 and E12 are closed. E10 (scorecards), E11 (profiles and exports) and E13 (docs, QA and release) are open with a few issues each, and E14 is the backlog and never closes.
+Epic status: E1 to E13 are done apart from the release issue (#208), which is on hold. E14 is the backlog and never closes.
 
 The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PLAN.md). Acceptance criteria live in each issue.
 
