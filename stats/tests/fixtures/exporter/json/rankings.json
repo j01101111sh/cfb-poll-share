@@ -1,0 +1,61 @@
+[
+ {
+  "season": 2025,
+  "seasonType": "regular",
+  "week": 1,
+  "polls": [
+   {
+    "poll": "AP Top 25",
+    "isFinal": null,
+    "ranks": [
+     {
+      "rank": 1,
+      "teamId": 101,
+      "school": "Alder State",
+      "conference": "Prairie",
+      "firstPlaceVotes": 40,
+      "points": 1500
+     },
+     {
+      "rank": 2,
+      "teamId": 102,
+      "school": "Birch Tech",
+      "conference": "Prairie",
+      "firstPlaceVotes": 5,
+      "points": 1400
+     },
+     {
+      "rank": 3,
+      "teamId": null,
+      "school": "Unknown Tech",
+      "conference": "Prairie",
+      "firstPlaceVotes": 0,
+      "points": 1200
+     }
+    ]
+   },
+   {
+    "poll": "Coaches Poll",
+    "isFinal": null,
+    "ranks": [
+     {
+      "rank": 1,
+      "teamId": 102,
+      "school": "Birch Tech",
+      "conference": "Prairie",
+      "firstPlaceVotes": 20,
+      "points": 1600
+     },
+     {
+      "rank": 2,
+      "teamId": 101,
+      "school": "Alder State",
+      "conference": "Prairie",
+      "firstPlaceVotes": 18,
+      "points": 1580
+     }
+    ]
+   }
+  ]
+ }
+]

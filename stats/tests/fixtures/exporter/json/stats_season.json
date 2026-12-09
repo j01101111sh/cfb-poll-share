@@ -1,0 +1,30 @@
+[
+ {
+  "season": 2025,
+  "team": "Alder State",
+  "conference": "Prairie",
+  "statName": "firstDowns",
+  "statValue": 280
+ },
+ {
+  "season": 2025,
+  "team": "Alder State",
+  "conference": "Prairie",
+  "statName": "rushingYards",
+  "statValue": 2100.5
+ },
+ {
+  "season": 2025,
+  "team": "Birch Tech",
+  "conference": "Prairie",
+  "statName": "firstDowns",
+  "statValue": 260
+ },
+ {
+  "season": 2025,
+  "team": "Cedar A&M",
+  "conference": "Harbor",
+  "statName": "firstDowns",
+  "statValue": 240
+ }
+]

@@ -1,0 +1,58 @@
+[
+ {
+  "id": "7001",
+  "firstName": "Sam",
+  "lastName": "Pruitt",
+  "team": "Alder State",
+  "weight": 210,
+  "height": 74,
+  "jersey": 12,
+  "year": 3,
+  "position": "QB",
+  "homeCity": "Alderton",
+  "homeState": "KS",
+  "homeCountry": "US",
+  "homeLatitude": 38.5,
+  "homeLongitude": -97.1,
+  "homeCountyFIPS": "20001",
+  "recruitIds": [
+   "9001"
+  ]
+ },
+ {
+  "id": "7002",
+  "firstName": "Jo",
+  "lastName": "Larkin",
+  "team": "Birch Tech",
+  "weight": 200,
+  "height": 75,
+  "jersey": 7,
+  "year": 2,
+  "position": "QB",
+  "homeCity": "Birchfield",
+  "homeState": "NE",
+  "homeCountry": "US",
+  "homeLatitude": 41.2,
+  "homeLongitude": -96.0,
+  "homeCountyFIPS": "31001",
+  "recruitIds": []
+ },
+ {
+  "id": "7003",
+  "firstName": "Max",
+  "lastName": "Okoye",
+  "team": "Cedar A&M",
+  "weight": 185,
+  "height": 70,
+  "jersey": 22,
+  "year": 1,
+  "position": "RB",
+  "homeCity": "Cedarport",
+  "homeState": "ME",
+  "homeCountry": "US",
+  "homeLatitude": 44.0,
+  "homeLongitude": -69.0,
+  "homeCountyFIPS": "23001",
+  "recruitIds": []
+ }
+]

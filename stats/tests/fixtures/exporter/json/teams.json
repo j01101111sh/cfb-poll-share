@@ -1,0 +1,136 @@
+[
+ {
+  "id": 101,
+  "school": "Alder State",
+  "mascot": "Badgers",
+  "abbreviation": "ALD",
+  "alternateNames": [
+   "ALD",
+   "Alder St"
+  ],
+  "conference": "Prairie",
+  "division": null,
+  "classification": "fbs",
+  "color": "#112233",
+  "alternateColor": "#ffffff",
+  "logos": [
+   "https://example.invalid/logos/500/101.png",
+   "https://example.invalid/logos-dark/500/101.png"
+  ],
+  "twitter": "@AlderFB",
+  "location": {
+   "id": 701,
+   "name": "Alder Field",
+   "city": "Alderton",
+   "state": "KS",
+   "zip": "66001",
+   "countryCode": "US",
+   "timezone": "America/Chicago",
+   "latitude": 38.5,
+   "longitude": -97.1,
+   "elevation": "350",
+   "capacity": 30000,
+   "constructionYear": 1960,
+   "grass": true,
+   "dome": false
+  }
+ },
+ {
+  "id": 102,
+  "school": "Birch Tech",
+  "mascot": "Foxes",
+  "abbreviation": "BIR",
+  "alternateNames": [
+   "BIR"
+  ],
+  "conference": "Prairie",
+  "division": null,
+  "classification": "fbs",
+  "color": "#445566",
+  "alternateColor": "#eeeeee",
+  "logos": [
+   "https://example.invalid/logos/500/102.png"
+  ],
+  "twitter": "@BirchFB",
+  "location": {
+   "id": 702,
+   "name": "Birch Dome",
+   "city": "Birchfield",
+   "state": "NE",
+   "zip": "68001",
+   "countryCode": "US",
+   "timezone": "America/Chicago",
+   "latitude": 41.2,
+   "longitude": -96.0,
+   "elevation": "1100",
+   "capacity": 45000,
+   "constructionYear": 1999,
+   "grass": false,
+   "dome": true
+  }
+ },
+ {
+  "id": 103,
+  "school": "Cedar A&M",
+  "mascot": "Hawks",
+  "abbreviation": "CED",
+  "alternateNames": [
+   "CED"
+  ],
+  "conference": "Harbor",
+  "division": null,
+  "classification": "fcs",
+  "color": "#778899",
+  "alternateColor": "#000000",
+  "logos": [
+   "https://example.invalid/logos/500/103.png"
+  ],
+  "twitter": "@CedarFB",
+  "location": {
+   "id": 703,
+   "name": "Cedar Stadium",
+   "city": "Cedarport",
+   "state": "ME",
+   "zip": "04001",
+   "countryCode": "US",
+   "timezone": "America/New_York",
+   "latitude": 44.0,
+   "longitude": -69.0,
+   "elevation": "20",
+   "capacity": 12000,
+   "constructionYear": 1925,
+   "grass": true,
+   "dome": false
+  }
+ },
+ {
+  "id": 105,
+  "school": "Elm Valley",
+  "mascot": "Owls",
+  "abbreviation": "ELM",
+  "alternateNames": [],
+  "conference": "Valley",
+  "division": null,
+  "classification": "ii",
+  "color": "#101010",
+  "alternateColor": "#202020",
+  "logos": [],
+  "twitter": null,
+  "location": {
+   "id": 705,
+   "name": "Elm Park",
+   "city": "Elmwood",
+   "state": "OH",
+   "zip": "43001",
+   "countryCode": "US",
+   "timezone": "America/New_York",
+   "latitude": 40.0,
+   "longitude": -82.0,
+   "elevation": "300",
+   "capacity": 5000,
+   "constructionYear": 1950,
+   "grass": true,
+   "dome": false
+  }
+ }
+]

@@ -1,0 +1,34 @@
+[
+ {
+  "season": 2025,
+  "team": "Alder State",
+  "conference": "Prairie",
+  "offense": {
+   "plays": 800,
+   "ppa": 0.21,
+   "fieldPosition": {
+    "averageStart": 31.5
+   }
+  },
+  "defense": {
+   "plays": 610,
+   "ppa": -0.05
+  }
+ },
+ {
+  "season": 2025,
+  "team": "Birch Tech",
+  "conference": "Prairie",
+  "offense": {
+   "plays": 760,
+   "ppa": 0.12,
+   "fieldPosition": {
+    "averageStart": 29.0
+   }
+  },
+  "defense": {
+   "plays": 640,
+   "ppa": 0.02
+  }
+ }
+]

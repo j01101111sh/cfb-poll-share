@@ -1,0 +1,113 @@
+{
+ "season": 2025,
+ "files": {
+  "conferences": {
+   "endpoint": "/conferences",
+   "params": {}
+  },
+  "teams": {
+   "endpoint": "/teams",
+   "params": {
+    "year": 2025
+   }
+  },
+  "games_regular": {
+   "endpoint": "/games",
+   "params": {
+    "year": 2025,
+    "seasonType": "regular"
+   }
+  },
+  "games_postseason": {
+   "endpoint": "/games",
+   "params": {
+    "year": 2025,
+    "seasonType": "postseason"
+   }
+  },
+  "games_teams_regular_1": {
+   "endpoint": "/games/teams",
+   "params": {
+    "year": 2025,
+    "week": 1,
+    "seasonType": "regular"
+   }
+  },
+  "roster": {
+   "endpoint": "/roster",
+   "params": {
+    "year": 2025
+   }
+  },
+  "stats_player_season": {
+   "endpoint": "stats/player/season",
+   "params": {
+    "year": 2025
+   }
+  },
+  "games_players_regular_1": {
+   "endpoint": "/games/players",
+   "params": {
+    "year": 2025,
+    "week": 1,
+    "seasonType": "regular"
+   }
+  },
+  "stats_season": {
+   "endpoint": "stats/season",
+   "params": {
+    "year": 2025
+   }
+  },
+  "stats_season_advanced": {
+   "endpoint": "stats/season/advanced",
+   "params": {
+    "year": 2025
+   }
+  },
+  "rankings": {
+   "endpoint": "/rankings",
+   "params": {
+    "year": 2025
+   }
+  },
+  "lines_regular": {
+   "endpoint": "/lines",
+   "params": {
+    "year": 2025,
+    "seasonType": "regular"
+   }
+  },
+  "lines_postseason": {
+   "endpoint": "/lines",
+   "params": {
+    "year": 2025,
+    "seasonType": "postseason"
+   }
+  },
+  "ratings_sp": {
+   "endpoint": "/ratings/sp",
+   "params": {
+    "year": 2025
+   }
+  },
+  "ratings_srs": {
+   "endpoint": "/ratings/srs",
+   "params": {
+    "year": 2025
+   }
+  },
+  "ratings_elo": {
+   "endpoint": "/ratings/elo",
+   "params": {
+    "year": 2025
+   }
+  },
+  "ratings_fpi": {
+   "endpoint": "/ratings/fpi",
+   "params": {
+    "year": 2025
+   }
+  }
+ }
+}

@@ -209,6 +209,70 @@ cfbd-<season>.tar.gz assets` means the asset names do not match. Plain
   If `gh release list` does not show it, delete the draft on the repository's
   Releases page on github.com.
 
+## 5. Seeding from the CFBD web exporter CSVs
+
+The CollegeFootballData [exporter](https://collegefootballdata.com/exporter)
+lets you pick an endpoint, set filters and download the rows as CSV. A seed from
+those CSVs needs no API key and the importer makes **zero CFBD calls**. The
+columns are the API's JSON flattened, so `--from-csv` rebuilds the JSON, writes a
+temporary snapshot and replays it through the same parsers as every other seed.
+
+```sh
+cfbseed --from-csv ~/Downloads/cfbd-2025          # a folder of CSVs
+cfbseed --from-csv exports.zip --season 2025      # a zip, repeatable
+```
+
+1. On the exporter, open each dataset below, set **Year** to the season (and the
+   filters in the table), run the query and press **Export**. Put the files in
+   one folder. File names do not matter: a dataset is recognised by its header
+   row.
+2. Run `cfbseed --from-csv <folder>`. It prints what it read, what it skipped
+   and why, then the usual seed summary.
+
+| Exporter dataset | Filters to set | Fills |
+| --- | --- | --- |
+| Conferences | none | conferences |
+| Teams | Year | teams, team seasons |
+| Games | Year (all season types) | games |
+| Games > Teams | Year, one Week at a time | team box scores |
+| Games > Players | Year, one Week at a time | player box scores |
+| Stats > Season | Year | team season stats |
+| Stats > Season > Advanced | Year | advanced team stats |
+| Stats > Player > Season | Year, one Category at a time | player season stats |
+| Roster | Year | players, rosters |
+| Rankings | Year | polls |
+| Betting | Year | betting lines |
+| Ratings > SP+, SRS, Elo, FPI | Year | computer ratings |
+
+Rules and limits (details and the gap table are in
+[`cfbd-exporter.md`](cfbd-exporter.md)):
+
+- The same guards as every seed: dev or test settings only, and a database that
+  already has games needs `--force` (a forced rerun changes nothing).
+- A file that is not a known dataset, or lacks columns, is reported by name and
+  **nothing** is imported.
+- Teams and rosters have no season column. If the other CSVs name exactly one
+  season it is used; otherwise pass `--season`.
+- Exporter box scores have no team ids, and player box scores have no athlete
+  ids. Team ids come from the Games CSV. Athlete ids come from the Roster and
+  Player Season CSVs by exact team and name; a name that matches no one, or two
+  people, is skipped and counted. Download Roster and Games > Games for the
+  season along with the box scores.
+- Games with no FBS or FCS team are not stored, exactly as in a real sync.
+
+### The terms
+
+The CFBD [terms](https://collegefootballdata.com/terms) allow private caching
+and storage of API data but prohibit publishing it as a standalone dataset, a
+bulk download or a mirror. The exporter is a front end on the same API (each
+page is one endpoint with the same parameters and the same fields), so treat
+its CSVs as API data: **keep them on your own machine or in a private store you
+alone use, and never commit, attach or share them.** The repository holds only a
+few-row synthetic fixture (`stats/tests/fixtures/exporter/`). Nothing here links
+to a shared copy; each developer downloads their own. This is our reading of the
+terms, not CFBD's answer. We have not asked CFBD whether exporter output counts
+as API data, so ask them before ever hosting a bundle.
+
 ## Reference
 
 | Command | What it does |
@@ -220,6 +284,7 @@ cfbd-<season>.tar.gz assets` means the asset names do not match. Plain
 | `cfbseed --from SRC` | Folder, `.zip`, `.tar.gz` or https URL; repeat for several seasons |
 | `cfbseed --from URL --token-env NAME` | Bearer token read from `$NAME` |
 | `cfbseed --release owner/repo@tag` | Every `cfbd-<season>.tar.gz` asset of a release, oldest first |
+| `cfbseed --from-csv SRC` | Folder, `.csv` or `.zip` of CFBD web exporter downloads; repeatable |
 | `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; repeat `--season` for a folder of per-season archives |
 
 Team logos are still downloaded from their image host during the teams sync.
