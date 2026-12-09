@@ -72,6 +72,8 @@ the version; read it from the footer.
 
 ### Cutting a release
 
+The full checklist is in [releasing.md](releasing.md). The tag step is:
+
 ```sh
 git tag -a v0.1.0 -m "v0.1.0"
 git push origin v0.1.0

@@ -1,0 +1,55 @@
+# Releasing
+
+How a release goes from `main` to a published image. Versions follow
+[SemVer](https://semver.org/). Tags are `vMAJOR.MINOR.PATCH`, and
+pre-releases such as `v1.1.0-rc.1` are allowed.
+
+- **Patch** (1.0.1): fixes only, no new settings, safe to upgrade straight to.
+- **Minor** (1.1.0): new features and settings with defaults, migrations that
+  only add.
+- **Major** (2.0.0): anything that needs action from the host, such as a
+  removed setting or a data change that needs a manual step.
+
+## What a tag does
+
+Pushing a `v*.*.*` tag runs `.github/workflows/publish.yml`. It builds the
+image natively on amd64 and arm64, smoke-tests each with the Compose stack,
+and only then joins them into one manifest list on GHCR tagged `X.Y.Z`,
+`X.Y`, `X` (not for 0.x), `latest` (not for pre-releases) and `sha-<commit>`.
+The version is baked in as `APP_VERSION` and shown in the footer. See
+[docker.md](docker.md). The tag does not create a GitHub release; that is
+done by hand in step 7.
+
+## Checklist
+
+1. **Every P0 issue is closed** and the milestone has nothing open that
+   blocks the release.
+2. **CI is green on `main`**: ruff, ty, pytest, frontend, pre-commit,
+   CodeQL, and the end-to-end suite on both desktop and phone widths.
+3. **The image build passes on both architectures** (the `publish` run for the
+   latest `main` commit shows amd64 and arm64 smoke tests green).
+4. **Definition of Done met** ([definition-of-done.md](definition-of-done.md))
+   and the docs are current (README, `docs/configuration.md`, UPGRADING.md).
+5. **Release PR**, titled `[E13-07] Release vX.Y.Z`:
+   - move `[Unreleased]` entries in `CHANGELOG.md` under the new version and
+     date, and update the compare links at the bottom;
+   - set `version` in `pyproject.toml` and run `uv lock` so `uv.lock` agrees;
+   - write upgrade notes (new settings, slow or irreversible migrations,
+     CFBD calls per month).
+6. **Merge, then tag the merge commit**:
+
+   ```sh
+   git switch main && git pull
+   git tag -a vX.Y.Z -m "vX.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+   Wait for the `publish` run on the tag to go green.
+7. **Create the GitHub release** from the tag using
+   [`.github/release-notes-template.md`](../.github/release-notes-template.md).
+   Mark pre-releases as such.
+8. **Check the result**: `docker pull ghcr.io/j01101111sh/cfb-poll-share:X.Y.Z`
+   works for both architectures, the package is public, and a fresh
+   `docker compose up -d` shows the new version in the footer.
+
+A bad release is never deleted or retagged. Fix forward with a patch release.

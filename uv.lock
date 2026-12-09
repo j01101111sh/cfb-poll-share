@@ -67,7 +67,7 @@ wheels = [
 
 [[package]]
 name = "cfb-poll-share"
-version = "0.1.0"
+version = "1.0.0"
 source = { virtual = "." }
 default-groups = ["dev", "e2e"]
 dependencies = [
