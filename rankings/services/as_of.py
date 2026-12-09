@@ -27,18 +27,21 @@ from datetime import datetime
 from typing import cast
 
 from django.core.cache import cache
-from django.db.models import Count, Min, Sum
+from django.db.models import Count, Min, QuerySet, Sum
 
 from rankings.models.ranking_config import MissingPolicy, Normalization, RankingConfig
 from rankings.services.compute import (
     CACHE_TIMEOUT_SECONDS,
-    cohort_filter,
+    cohort_team_ids,
     config_components,
     latest_sync_run_id,
+    prior_data_version,
     resolve_season,
+    team_scope,
 )
 from rankings.services.formula import parse_formula
 from rankings.services.formula_scoring import score_formula
+from rankings.services.prior_blend import PriorSetting, blend_inputs
 from rankings.services.scoring import (
     ScoringComponent,
     ScoringOptions,
@@ -122,23 +125,25 @@ def cutoff_for_week(season: int, season_type: str, week: int) -> datetime | None
     return cast("datetime | None", first)
 
 
-def build_as_of_matrix(
-    config: RankingConfig, season: int, stat_keys: list[str], cutoff: datetime
-) -> tuple[dict[int, dict[str, float | None]], int]:
-    """Return ``({team id: {stat key: value}}, games counted)`` as of ``cutoff``.
+def _box_totals(
+    config: RankingConfig,
+    season: int,
+    stored: set[str],
+    stat_keys: list[str],
+    cutoff: datetime | None,
+    team_ids: set[int] | None = None,
+) -> tuple[dict[int, dict[str, float]], QuerySet[TeamGameStat]]:
+    """Return one season's summed box scores per team, and the games they came from.
 
-    Only games with ``start_date`` strictly before ``cutoff`` are read, so
-    nothing that happened at or after it can reach the result. Every key in
-    ``stat_keys`` must be available (see ``split_availability``).
+    With a ``cutoff`` only games that kicked off strictly before it count;
+    without one the whole season does (the prior season of a blended ranking).
+    ``team_ids`` replaces the config's cohort when given.
     """
-    stored: set[str] = set()
-    for key in stat_keys:
-        stored |= stored_inputs(key)
     games = TeamGameStat.objects.filter(
-        cohort_filter(config),
-        game__season_id=season,
-        game__start_date__lt=cutoff,
+        team_scope(config, "team_season__", team_ids), game__season_id=season
     )
+    if cutoff is not None:
+        games = games.filter(game__start_date__lt=cutoff)
     totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
     sums = (
         games.filter(stat_definition__key__in=stored - {GAMES_KEY})
@@ -157,12 +162,45 @@ def build_as_of_matrix(
         values[GAMES_KEY] = float(played[team_id])
     if CONFERENCE_STRENGTH_KEY in stat_keys:
         # Strictly before the cutoff, like the box scores above.
-        strengths = team_conference_strength(season, before=cutoff)
+        strengths = (
+            team_conference_strength(season, before=cutoff)
+            if cutoff is not None
+            else team_conference_strength(season)
+        )
         cohort = TeamSeason.objects.filter(
-            cohort_filter(config, ""), season_id=season, pk__in=strengths.keys()
+            team_scope(config, "", team_ids), season_id=season, pk__in=strengths.keys()
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
+    return dict(totals), games
+
+
+def build_as_of_matrix(
+    config: RankingConfig, season: int, stat_keys: list[str], cutoff: datetime
+) -> tuple[dict[int, dict[str, float | None]], int]:
+    """Return ``({team id: {stat key: value}}, games counted)`` as of ``cutoff``.
+
+    Only games with ``start_date`` strictly before ``cutoff`` are read, so
+    nothing that happened at or after it can reach the result. Every key in
+    ``stat_keys`` must be available (see ``split_availability``).
+
+    A config that blends in the previous season also reads that season's box
+    scores in full. They all kicked off before this season began, so they sit
+    before any cutoff of this season. The prior weight of a fading blend uses
+    each team's games before the cutoff (``docs/prior-season-blend.md``).
+    """
+    stored: set[str] = set()
+    for key in stat_keys:
+        stored |= stored_inputs(key)
+    totals, games = _box_totals(config, season, stored, stat_keys, cutoff)
+    setting = PriorSetting.from_config(config)
+    if setting.enabled:
+        team_ids = cohort_team_ids(config, season)
+        prior, _prior_games = _box_totals(
+            config, season - 1, stored, stat_keys, None, team_ids
+        )
+        played = {t: v[GAMES_KEY] for t, v in totals.items() if GAMES_KEY in v}
+        totals = blend_inputs(totals, prior, setting, played, stored | set(stat_keys))
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in totals.items():
@@ -172,14 +210,23 @@ def build_as_of_matrix(
 
 
 def as_of_cache_key(
-    config_hash: str, season: int, cutoff: datetime, sync_run_id: int | None
+    config_hash: str,
+    season: int,
+    cutoff: datetime,
+    sync_run_id: int | None,
+    prior_run_id: int | None = None,
 ) -> str:
-    """Return the cache key for one recipe, cutoff and data version."""
+    """Return the cache key for one recipe, cutoff and data version.
+
+    ``prior_run_id`` is given only by a ranking that blends in the previous
+    season (see ``compute.prior_data_version``).
+    """
     run = sync_run_id if sync_run_id is not None else 0
-    return (
+    key = (
         f"ranking-asof:v{CACHE_KEY_VERSION}:{config_hash}:{season}"
         f":{cutoff.isoformat()}:{run}"
     )
+    return key if prior_run_id is None else f"{key}:prior{prior_run_id}"
 
 
 def _formula_as_of(
@@ -245,7 +292,9 @@ def compute_ranking_as_of(
     """
     season = season if season is not None else resolve_season(config)
     run_id = latest_sync_run_id(season)
-    key = as_of_cache_key(config.config_hash, season, cutoff, run_id)
+    key = as_of_cache_key(
+        config.config_hash, season, cutoff, run_id, prior_data_version(config, season)
+    )
     if use_cache:
         hit = cache.get(key)
         if isinstance(hit, AsOfRanking):

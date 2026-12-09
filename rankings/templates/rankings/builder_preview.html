@@ -3,6 +3,8 @@ The builder's live top 25. Swapped into #builder-preview by htmx.
 
 Context: preview (rankings.services.builder.Preview).
 {% endcomment %}
+{% include "rankings/prior_curve.html" %}
+
 {% if preview.problem %}
     <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">{{ preview.problem }}</p>
 {% else %}

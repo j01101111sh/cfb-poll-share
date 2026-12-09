@@ -108,6 +108,8 @@ class Preview:
     excluded_count: int = 0
     rows: list[PreviewRow] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    # ``(games played, prior-season weight)`` when the recipe blends in last season.
+    prior_curve: tuple[tuple[int, float], ...] = ()
     # Multi-step rankings only: every stage's best teams, in stage order.
     stages: list[StagePreview] = field(default_factory=list)
 

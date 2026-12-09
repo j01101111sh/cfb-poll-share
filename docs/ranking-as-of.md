@@ -37,6 +37,12 @@ Exception: conference strength (`team.conference_strength`) is read from game
 results with the cutoff applied, so it is available. See
 `docs/conference-strength.md`.
 
+## Blending last season
+
+A ranking with a prior-season option also blends in last season's box scores
+(`docs/prior-season-blend.md`). Its weight comes from the games each team has
+played before the cutoff, so nothing at or after the cutoff matters.
+
 ## Cache
 
 `ranking-asof:v1:<config_hash>:<season>:<cutoff>:<latest non-status sync run id>`

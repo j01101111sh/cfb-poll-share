@@ -57,6 +57,17 @@ def normalization_of(model: PredictiveModel) -> Normalization:
     return Normalization(model.config_snapshot["normalization"])
 
 
+def prior_fields(prior: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the ``RankingConfig`` fields for a snapshot's frozen prior-season setting."""
+    if prior is None:
+        return {}
+    return {
+        "prior_mode": prior["mode"],
+        "prior_weight": Decimal(prior["weight"]),
+        "prior_decay_games": prior["decay_games"] or 1,
+    }
+
+
 def snapshot_components(snapshot: dict[str, Any]) -> list[ScoringComponent]:
     """Return the scoring components stored in a recipe snapshot."""
     return [
@@ -178,6 +189,7 @@ def score_teams_as_of(
         conference_id=snapshot["conference"],
         normalization=snapshot["normalization"],
         missing_policy=snapshot["missing_policy"],
+        **prior_fields(snapshot.get("prior")),
     )
     if snapshot.get("mode") == Mode.STAGED:
         return _staged_scores_as_of(snapshot, cohort, season, cutoff)

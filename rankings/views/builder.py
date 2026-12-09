@@ -25,6 +25,7 @@ from rankings.services.builder import (
     row_errors,
     save_ranking,
 )
+from rankings.services.prior_blend import curve_for
 from rankings.services.ranking_templates import (
     UnknownTemplateError,
     get_template,
@@ -76,6 +77,9 @@ class RankingBuilderView(LoginRequiredMixin, View):
     ) -> HttpResponse:
         """Draw the builder with the preview of the current rows."""
         add_percents(rows)
+        preview = build_preview(config, rows) if rows else None
+        if preview is not None:
+            preview.prior_curve = curve_for(config)
         context: dict[str, Any] = {
             "config": config,
             "form": form,
@@ -85,7 +89,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
             "templates": load_templates() if config._state.adding else [],
             "min_weight": MIN_WEIGHT,
             "max_weight": MAX_WEIGHT,
-            "preview": build_preview(config, rows) if rows else None,
+            "preview": preview,
         }
         return render(request, TEMPLATE, context)
 
