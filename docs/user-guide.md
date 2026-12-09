@@ -146,7 +146,7 @@ and keeps the selectors in the link, so what you paste is what others see.
   weeks, and the other weights are rescaled.
 - Open a row to see the bars of what each stat contributed.
 - **Copy link**, download **CSV** or **JSON**, an **Excel** file, or a **Reddit
-  post** table ([exports.md](exports.md), [export-excel-reddit.md](export-excel-reddit.md)).
+  post** table ([exports.md](exports.md)).
 
 ### Visibility, editing and forking
 

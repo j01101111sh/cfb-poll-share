@@ -39,7 +39,7 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   the same game rows. Strength of record (`team.strength_of_record`) ranks
   low-first and is available as a column and ranking component, not in a tab.
   See `docs/team-season-stats.md` and ADR 0008.
-- **Limits:** derived player stats (such as `player.games_played`) show as `None`.
+- **Limits:** `player.games_played` is counted from the games a player has box-score rows for, so it can be used as a qualifier. Other derived player stats show as `None`.
 
 ## Team leaderboard page (E6-03)
 
