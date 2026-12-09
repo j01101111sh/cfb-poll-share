@@ -100,6 +100,21 @@ class TeamScore:
 
 
 @dataclass(frozen=True, slots=True)
+class StageSummary:
+    """One stage of a multi-step ranking: its name and its best teams.
+
+    ``top`` holds ``(team id, the stage's own score)`` best first; ``count`` is
+    how many teams the stage scored. ``kind`` is ``stats``, ``formula`` or
+    ``combine``.
+    """
+
+    name: str
+    kind: str
+    count: int
+    top: tuple[tuple[int, float], ...]
+
+
+@dataclass(frozen=True, slots=True)
 class ScoringResult:
     """Everything the engine produces for one run.
 
@@ -114,6 +129,8 @@ class ScoringResult:
     excluded: tuple[int, ...] = ()
     warnings: tuple[str, ...] = ()
     stat_warnings: tuple[StatWarning, ...] = ()
+    # Multi-step rankings only: every stage's best teams, in stage order.
+    stages: tuple[StageSummary, ...] = ()
 
 
 def normalize_weights(components: Sequence[ScoringComponent]) -> dict[str, float]:

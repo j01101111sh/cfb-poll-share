@@ -89,6 +89,15 @@ class PreviewRow:
     imputed: bool
 
 
+@dataclass(frozen=True, slots=True)
+class StagePreview:
+    """One stage of a multi-step ranking and its best teams, for the preview."""
+
+    name: str
+    kind: str
+    rows: tuple[PreviewRow, ...]
+
+
 @dataclass(slots=True)
 class Preview:
     """What the preview panel shows. ``problem`` replaces the rest when set."""
@@ -101,6 +110,8 @@ class Preview:
     warnings: list[str] = field(default_factory=list)
     # ``(games played, prior-season weight)`` when the recipe blends in last season.
     prior_curve: tuple[tuple[int, float], ...] = ()
+    # Multi-step rankings only: every stage's best teams, in stage order.
+    stages: list[StagePreview] = field(default_factory=list)
 
 
 def _parse_weight(raw: str) -> tuple[Decimal | None, str]:

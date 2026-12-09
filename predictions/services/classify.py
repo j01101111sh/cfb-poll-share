@@ -19,6 +19,7 @@ from rankings.services.access import require_edit
 from rankings.services.formula import parse_formula
 from rankings.services.game_points import config_rules
 from rankings.services.prior_blend import canonical_prior
+from rankings.services.stage_config import stages_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -98,6 +99,16 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         )
         # The margin model expects z-score composites; scores are standardized.
         snapshot["normalization"] = Normalization.ZSCORE
+    if config.is_staged:
+        # Only multi-step recipes carry these keys. The whole stage graph is
+        # copied by value. The final scores are standardized for the margin
+        # model, so ``normalization`` says z-score and the recipe's own choice
+        # for stats stages is kept apart.
+        snapshot["mode"] = config.mode
+        snapshot["stage_pass"] = config.stage_pass
+        snapshot["stage_normalization"] = config.normalization
+        snapshot["stages"] = stages_snapshot(config)
+        snapshot["normalization"] = Normalization.ZSCORE.value
     if config.is_algebraic:
         snapshot["formula"] = parse_formula(config.formula).canonical
         snapshot["normalization"] = Normalization.ZSCORE.value
@@ -166,6 +177,7 @@ def make_predictive(
     if (
         not snapshot["components"]
         and not snapshot.get("rules")
+        and not snapshot.get("stages")
         and "formula" not in snapshot
     ):
         raise ValidationError(

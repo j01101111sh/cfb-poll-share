@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("rankings", "0007_game_points_rankings"),
+        ("rankings", "0008_multi_step_rankings"),
     ]
 
     operations = [

@@ -48,6 +48,8 @@ from rankings.services.scoring import (
     ScoringResult,
     score_teams,
 )
+from rankings.services.stage_config import config_specs
+from rankings.services.stages import all_stat_keys, score_stages
 from stats.models import Game, TeamGameStat, TeamSeason
 from stats.services.conference_strength import (
     CONFERENCE_STRENGTH_KEY,
@@ -248,6 +250,29 @@ def _formula_as_of(
     return available, unavailable, result, games_counted
 
 
+def _staged_as_of(
+    config: RankingConfig, season: int, cutoff: datetime
+) -> tuple[list[str], list[str], ScoringResult | None, int]:
+    """Score a multi-step ranking as of ``cutoff``.
+
+    Like a formula, a graph needs every stat it reads: dropping one would change
+    what its stage means. If any stat has no game-level source nothing is scored
+    and all the unavailable stats are listed.
+    """
+    specs = config_specs(config)
+    keys = all_stat_keys(specs)
+    available, unavailable = split_availability(keys)
+    if unavailable:
+        return available, unavailable, None, 0
+    matrix, games_counted = build_as_of_matrix(config, season, keys, cutoff)
+    options = ScoringOptions(
+        normalization=Normalization(config.normalization),
+        missing_policy=MissingPolicy(config.missing_policy),
+    )
+    result = score_stages(matrix, specs, options, config.stage_pass)
+    return available, unavailable, result, games_counted
+
+
 def compute_ranking_as_of(
     config: RankingConfig,
     cutoff: datetime,
@@ -277,9 +302,11 @@ def compute_ranking_as_of(
             return replace(hit, from_cache=True)
     result: ScoringResult | None = None
     games_counted = 0
-    if config.is_algebraic:
-        available_keys, unavailable, result, games_counted = _formula_as_of(
-            config, season, cutoff
+    if config.is_algebraic or config.is_staged:
+        available_keys, unavailable, result, games_counted = (
+            _staged_as_of(config, season, cutoff)
+            if config.is_staged
+            else _formula_as_of(config, season, cutoff)
         )
         usable: list[ScoringComponent] = []
     else:
