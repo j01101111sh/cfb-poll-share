@@ -23,7 +23,7 @@ class PriorSeasonFormMixin(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in PRIOR_FIELDS:
             self.fields[name].required = False
-        self.fields["prior_mode"].label = "Last season's stats"
+        self.fields["prior_mode"].label = "Prior-year stats"
         self.fields["prior_weight"].label = "Prior weight"
         self.fields["prior_decay_games"].label = "Fades out after (games)"
 

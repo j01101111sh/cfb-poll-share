@@ -86,7 +86,7 @@ checks that games at or after the cutoff change nothing.
 
 ## Builder
 
-Weighted and formula builders have a "Last season" section with the mode, weight
+Weighted and formula builders have a "Prior year" section with the mode, weight
 and number of games. The preview panel plots the weight by games played with
 `<progress>` bars (no scripts or inline styles). Game-points, hand-ordered and
 consensus rankings do not use it.
