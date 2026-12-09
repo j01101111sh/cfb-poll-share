@@ -73,11 +73,11 @@
                 {% endif %}
             </dl>
             <div role="region"
-                 aria-label="Baselines"
+                 aria-label="Baseline"
                  tabindex="0"
                  class="overflow-x-auto rounded-lg border border-line bg-surface">
                 <table class="w-full border-collapse text-sm">
-                    <caption class="sr-only">This bracket next to the baselines</caption>
+                    <caption class="sr-only">This bracket next to the baseline</caption>
                     <thead>
                         <tr class="bg-surface-muted">
                             <th scope="col" class="px-3 py-2 text-left">Bracket</th>
@@ -91,14 +91,13 @@
                     <tbody>
                         {% include "predictions/_bracket_score.html" with label="This bracket" grade=grade %}
                         {% include "predictions/_bracket_score.html" with label="Committee seeds" grade=chalk %}
-                        {% include "predictions/_bracket_score.html" with label="Vegas favorites" grade=vegas %}
 
                     </tbody>
                 </table>
             </div>
             <p class="text-xs text-ink-muted">
                 A pick scores only if that team really wins that game. A team picked to go far that loses early earns nothing
-                in later rounds. The Vegas row picks each real game as it comes, so it sees matchups a bracket cannot.
+                in later rounds.
             </p>
         </section>
         <section aria-labelledby="picked-title" class="flex flex-col gap-2">

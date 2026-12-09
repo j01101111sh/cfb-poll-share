@@ -1,7 +1,6 @@
 """Tests for the real bracket, March Madness scoring and the baselines (E14-20)."""
 
 from datetime import timedelta
-from decimal import Decimal
 
 import pytest
 
@@ -14,7 +13,6 @@ from predictions.services.bracket_grading import (
     chalk_picks,
     grade_bracket,
     grade_picks,
-    vegas_picks,
 )
 from predictions.services.bracket_real import (
     game_winner,
@@ -27,7 +25,6 @@ from predictions.tests.support_brackets import (
     build_world,
     playoff_game,
 )
-from stats.tests.factories import BettingLineFactory
 
 pytestmark = [
     pytest.mark.django_db,
@@ -207,40 +204,3 @@ def test_the_committee_seed_baseline_is_a_chalk_bracket() -> None:
     grade = grade_picks(FMT, chalk, real_bracket(world.field, FMT))
     assert _statuses(grade)["r1-5v12"] is SlotStatus.WRONG
     assert grade.earned == 0
-
-
-def test_the_vegas_baseline_follows_the_favorite_of_each_real_game() -> None:
-    """The favorite at kickoff is the pick; no line or no game is no call."""
-    world = build_world()
-    game = playoff_game(
-        world.teams[5],
-        world.teams[12],
-        start=LOCK_AT + DAY,
-        home_points=10,
-        away_points=20,
-    )
-    BettingLineFactory.create(
-        game=game, spread=Decimal("-6.5"), fetched_at=LOCK_AT - DAY
-    )
-    # A line fetched after kickoff must not be read.
-    BettingLineFactory.create(
-        game=game, provider="late", spread=Decimal("9.5"), fetched_at=LOCK_AT + 2 * DAY
-    )
-    real = real_bracket(world.field, FMT)
-    picks = vegas_picks(FMT, real)
-    assert picks["r1-5v12"] == world.teams[5].pk  # home favored
-    assert picks["r1-6v11"] is None  # no game
-    grade = grade_picks(FMT, picks, real)
-    assert _statuses(grade)["r1-5v12"] is SlotStatus.WRONG  # 12 won
-    assert grade.no_call == 10
-    assert grade.earned == 0
-
-
-def test_a_pickem_game_is_no_call_for_vegas() -> None:
-    """A spread of zero names no favorite."""
-    world = build_world()
-    game = playoff_game(world.teams[8], world.teams[9], start=LOCK_AT + DAY)
-    BettingLineFactory.create(
-        game=game, spread=Decimal("0.0"), fetched_at=LOCK_AT - DAY
-    )
-    assert vegas_picks(FMT, real_bracket(world.field, FMT))["r1-8v9"] is None
