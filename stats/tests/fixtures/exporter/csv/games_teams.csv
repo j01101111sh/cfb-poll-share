@@ -1,0 +1,13 @@
+Game Id,Team,Conference,HomeAway,Points,Stat Category,Stat
+5001,Alder State,Prairie,home,31,rushingYards,180
+5001,Alder State,Prairie,home,31,totalYards,420
+5001,Alder State,Prairie,home,31,netPassingYards,240
+5001,Alder State,Prairie,home,31,firstDowns,22
+5001,Birch Tech,Prairie,away,24,rushingYards,90
+5001,Birch Tech,Prairie,away,24,totalYards,330
+5001,Birch Tech,Prairie,away,24,netPassingYards,240
+5001,Birch Tech,Prairie,away,24,firstDowns,17
+5003,Elm Valley,Valley,home,20,rushingYards,100
+5003,Elm Valley,Valley,home,20,totalYards,250
+5003,Dunmore College,Valley,away,13,rushingYards,80
+5003,Dunmore College,Valley,away,13,totalYards,200

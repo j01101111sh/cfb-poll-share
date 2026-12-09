@@ -25,16 +25,20 @@ from rankings.models.ranking_config import (
     Cohort,
     MissingPolicy,
     Normalization,
+    PriorMode,
     RankingConfig,
 )
 from rankings.services.formula import parse_formula
 from rankings.services.formula_scoring import score_formula
+from rankings.services.prior_blend import PriorSetting, blend_inputs
 from rankings.services.scoring import (
     ScoringComponent,
     ScoringOptions,
     ScoringResult,
     score_teams,
 )
+from rankings.services.stage_config import config_specs
+from rankings.services.stages import StageSpec, all_stat_keys, score_stages
 from rankings.services.stat_checks import StatInfo
 from stats.models import Classification, SyncRun, TeamSeason, TeamSeasonStat
 from stats.services.conference_strength import (
@@ -42,7 +46,12 @@ from stats.services.conference_strength import (
     team_conference_strength,
 )
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
-from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
+from stats.services.game_totals import (
+    GAME_KEYS,
+    GAMES_KEY,
+    OPP_WIN_PCT_KEY,
+    game_totals,
+)
 from stats.services.season import current_season
 from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
@@ -90,10 +99,32 @@ def latest_sync_run_id(season: int) -> int | None:
     return cast("int | None", latest)
 
 
-def cache_key(config_hash: str, season: int, sync_run_id: int | None) -> str:
-    """Return the cache key for one recipe, season and data version."""
+def cache_key(
+    config_hash: str,
+    season: int,
+    sync_run_id: int | None,
+    prior_run_id: int | None = None,
+) -> str:
+    """Return the cache key for one recipe, season and data version.
+
+    ``prior_run_id`` is the latest sync run of the previous season, given only
+    by a ranking that blends it in (see ``prior_data_version``), so a sync of
+    last season's data also gives a new key.
+    """
     run = sync_run_id if sync_run_id is not None else 0
-    return f"ranking:v{CACHE_KEY_VERSION}:{config_hash}:{season}:{run}"
+    key = f"ranking:v{CACHE_KEY_VERSION}:{config_hash}:{season}:{run}"
+    return key if prior_run_id is None else f"{key}:prior{prior_run_id}"
+
+
+def prior_data_version(config: RankingConfig, season: int) -> int | None:
+    """Return the previous season's latest sync run id (0 if none), or None.
+
+    None when the ranking does not blend the previous season in, which keeps
+    the key of every other ranking unchanged.
+    """
+    if not config.has_prior:
+        return None
+    return latest_sync_run_id(season - 1) or 0
 
 
 def cohort_filter(config: RankingConfig, prefix: str = "team_season__") -> Q:
@@ -109,14 +140,28 @@ def cohort_filter(config: RankingConfig, prefix: str = "team_season__") -> Q:
     return Q(**{f"{prefix}classification__in": classes})
 
 
-def build_matrix(
-    config: RankingConfig, season: int, stat_keys: list[str]
-) -> dict[int, dict[str, float | None]]:
-    """Return ``{team id: {stat key: value}}`` for the config's cohort.
+def team_scope(config: RankingConfig, prefix: str, team_ids: set[int] | None) -> Q:
+    """Return the filter for the teams to read: the cohort, or exactly ``team_ids``.
 
-    One query reads every stored stat the components need, including the
-    inputs of derived stats, which are then computed in Python with the same
-    expressions the leaderboards use. Teams with no values at all are absent.
+    ``prefix`` is the path to the ``TeamSeason`` (empty on ``TeamSeason`` itself).
+    """
+    if team_ids is None:
+        return cohort_filter(config, prefix)
+    return Q(**{f"{prefix}team_id__in": team_ids})
+
+
+def stored_values(
+    config: RankingConfig,
+    season: int,
+    stat_keys: list[str],
+    team_ids: set[int] | None = None,
+) -> dict[int, dict[str, float]]:
+    """Return ``{team id: {stored input key: value}}`` for one season.
+
+    One query reads every stored stat the keys need, including the inputs of
+    derived stats. The cohort is the config's, unless ``team_ids`` names the
+    teams to read (the prior season of a blended ranking is read for the teams
+    in this season's cohort, whatever their classification was last year).
     """
     stored_keys: set[str] = set()
     for key in stat_keys:
@@ -124,7 +169,7 @@ def build_matrix(
         stored_keys |= input_keys(expression) if expression else {key}
     rows = (
         TeamSeasonStat.objects.filter(
-            cohort_filter(config),
+            team_scope(config, "team_season__", team_ids),
             team_season__season_id=season,
             stat_definition__key__in=stored_keys,
         )
@@ -141,7 +186,7 @@ def build_matrix(
             season_id=season, include_opponents=OPP_WIN_PCT_KEY in stored_keys
         )
         cohort = TeamSeason.objects.filter(
-            cohort_filter(config, ""), season_id=season, pk__in=totals.keys()
+            team_scope(config, "", team_ids), season_id=season, pk__in=totals.keys()
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id].update(totals[team_season_id])
@@ -149,17 +194,76 @@ def build_matrix(
         # Worked out per season from every team's rating, then matched to teams.
         records = strength_of_record(season)
         cohort = TeamSeason.objects.filter(
-            cohort_filter(config, ""), season_id=season, pk__in=records.keys()
+            team_scope(config, "", team_ids), season_id=season, pk__in=records.keys()
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id][SOR_KEY] = records[team_season_id]
     if CONFERENCE_STRENGTH_KEY in stat_keys:
         strengths = team_conference_strength(season)
         cohort = TeamSeason.objects.filter(
-            cohort_filter(config, ""), season_id=season, pk__in=strengths.keys()
+            team_scope(config, "", team_ids),
+            season_id=season,
+            pk__in=strengths.keys(),
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
+    return dict(stored)
+
+
+def cohort_team_ids(config: RankingConfig, season: int) -> set[int]:
+    """Return the ids of the teams in the config's cohort in ``season``."""
+    return set(
+        TeamSeason.objects.filter(
+            cohort_filter(config, ""), season_id=season
+        ).values_list("team_id", flat=True)
+    )
+
+
+def games_played(season: int, team_ids: set[int]) -> dict[int, float]:
+    """Return ``{team id: games counted so far}`` for ``season``."""
+    totals = game_totals(season_id=season)
+    pairs = TeamSeason.objects.filter(
+        season_id=season, pk__in=totals.keys(), team_id__in=team_ids
+    ).values_list("team_id", "pk")
+    return {team_id: totals[pk][GAMES_KEY] for team_id, pk in pairs}
+
+
+def build_matrix(
+    config: RankingConfig, season: int, stat_keys: list[str]
+) -> dict[int, dict[str, float | None]]:
+    """Return ``{team id: {stat key: value}}`` for the config's cohort.
+
+    One query reads every stored stat the components need, including the
+    inputs of derived stats, which are then computed in Python with the same
+    expressions the leaderboards use. Teams with no values at all are absent.
+
+    When the config blends in the previous season (``prior_blend``), the stored
+    inputs of both seasons are mixed first, so derived stats come out of the
+    blended totals. That costs the prior season's reads, one more cohort query,
+    and, for a fading weight, the current season's game totals.
+    """
+    stored = stored_values(config, season, stat_keys)
+    setting = PriorSetting.from_config(config)
+    if setting.enabled:
+        stored_keys: set[str] = set()
+        for key in stat_keys:
+            expression = EXPRESSIONS.get(key)
+            stored_keys |= input_keys(expression) if expression else {key}
+        team_ids = cohort_team_ids(config, season)
+        prior = stored_values(config, season - 1, stat_keys, team_ids)
+        games = (
+            games_played(season, team_ids) if setting.mode == PriorMode.DECAYING else {}
+        )
+        stored = blend_inputs(
+            stored, prior, setting, games, stored_keys | set(stat_keys)
+        )
+        if team_ids and not prior:
+            logger.warning(
+                "Ranking blends season %s into %s, but season %s has no stats",
+                season - 1,
+                season,
+                season - 1,
+            )
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in stored.items():
@@ -212,8 +316,38 @@ def score_formula_config(config: RankingConfig, season: int) -> ScoringResult:
     return score_formula(matrix, formula, MissingPolicy(config.missing_policy))
 
 
+def score_staged_config(config: RankingConfig, season: int) -> ScoringResult:
+    """Score a multi-step ranking for ``season``, with no caching.
+
+    Every stage reads the one team-by-stat matrix the cohort already needs, so a
+    graph costs the same queries as a weighted ranking over the same stats
+    (docs/multi-step-rankings.md). ``config`` may be unsaved only if its stages
+    are saved; use ``score_stage_specs`` to preview an unsaved graph.
+    """
+    specs = config_specs(config)
+    return score_stage_specs(config, season, specs)
+
+
+def score_stage_specs(
+    config: RankingConfig, season: int, specs: Sequence[StageSpec]
+) -> ScoringResult:
+    """Score ``specs`` with the cohort and options of ``config``.
+
+    ``config`` may be unsaved, which is how the builder previews a graph.
+    Raises ``ValueError`` if the graph is not valid.
+    """
+    matrix = build_matrix(config, season, all_stat_keys(specs))
+    options = ScoringOptions(
+        normalization=Normalization(config.normalization),
+        missing_policy=MissingPolicy(config.missing_policy),
+    )
+    return score_stages(matrix, specs, options, config.stage_pass)
+
+
 def score_config(config: RankingConfig, season: int) -> ScoringResult:
     """Score ``config`` against the warehouse for ``season``, with no caching."""
+    if config.is_staged:
+        return score_staged_config(config, season)
     if config.is_algebraic:
         return score_formula_config(config, season)
     return score_components(config, season, config_components(config))
@@ -230,7 +364,9 @@ def compute_ranking(
     """
     season = resolve_season(config)
     run_id = latest_sync_run_id(season)
-    key = cache_key(config.config_hash, season, run_id)
+    key = cache_key(
+        config.config_hash, season, run_id, prior_data_version(config, season)
+    )
     if use_cache:
         hit = cache.get(key)
         if isinstance(hit, ScoringResult):

@@ -119,6 +119,7 @@ flowchart TD
 | Data quality checks | Built | E5-17, [`data-quality.md`](data-quality.md) |
 | Manual sync and backfill wizard on `/ops/sync/` | Built | E12-03, [`manual-sync.md`](manual-sync.md) |
 | `RawResponse` gzip archive deduped by sha256, retention, re-derive | Built | E5-19, [`cfbd-client.md`](cfbd-client.md#raw-response-archive) |
+| Dev seed from CFBD web exporter CSVs (`seed_dev_data --from-csv`), 0 calls | Built | E14-19, [`cfbd-exporter.md`](cfbd-exporter.md) |
 
 ## Rules the flow depends on
 

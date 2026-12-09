@@ -1,0 +1,4 @@
+Id,FirstName,LastName,Team,Weight,Height,Jersey,Year,Position,HomeCity,HomeState,HomeCountry,HomeLatitude,HomeLongitude,HomeCountyFIPS,RecruitIds
+7001,Sam,Pruitt,Alder State,210,74,12,3,QB,Alderton,KS,US,38.5,-97.1,20001,"[ ""9001"" ]"
+7002,Jo,Larkin,Birch Tech,200,75,7,2,QB,Birchfield,NE,US,41.2,-96.0,31001,[]
+7003,Max,Okoye,Cedar A&M,185,70,22,1,RB,Cedarport,ME,US,44.0,-69.0,23001,[]

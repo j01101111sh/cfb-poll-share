@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
 from rankings.services.formula import FormulaError, parse_formula
+from rankings.services.prior_blend import canonical_prior
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,37 @@ def points_rules_payload(config: RankingConfig) -> list[list[object]]:
         ),
         key=str,
     )
+
+
+def stages_payload(config: RankingConfig) -> list[list[object]]:
+    """Return a multi-step ranking's stages as JSON-ready lists, in stage order.
+
+    Each stage is ``[name, canonical formula, terms]``; a term is a stat key or
+    the index of the earlier stage it reads, with its weight. Terms are sorted
+    so their order does not matter.
+    """
+    stages = list(config.stages.prefetch_related("terms__stat"))
+    index = {stage.pk: i for i, stage in enumerate(stages)}
+    return [
+        [
+            stage.name,
+            canonical_formula(stage.formula) if stage.formula else "",
+            sorted(
+                (
+                    [
+                        term.stat.key if term.stat else "",
+                        index.get(term.input_stage_id, -1)
+                        if term.input_stage_id
+                        else -1,
+                        _weight_text(term.weight),
+                    ]
+                    for term in stage.terms.all()
+                ),
+                key=str,
+            ),
+        ]
+        for stage in stages
+    ]
 
 
 def canonical_formula(text: str) -> str:
@@ -78,6 +110,10 @@ def compute_config_hash(config: RankingConfig) -> str:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if (prior := canonical_prior(config)) is not None:
+        # Only rankings that blend in the previous season carry this key, so
+        # every other ranking keeps its hash.
+        payload["prior"] = prior
     if config.is_algebraic:
         # Only formula rankings carry this key, so every weighted ranking keeps
         # its hash. The canonical form ignores spacing and short stat names.
@@ -116,6 +152,13 @@ def compute_config_hash(config: RankingConfig) -> str:
                 for s in config.consensus_sources.all()
             )
         )
+    if config.is_staged:
+        # Only multi-step rankings carry these keys. Stage order matters (inputs
+        # point at positions), and names are kept because a cached result
+        # carries them.
+        payload["mode"] = config.mode
+        payload["stage_pass"] = config.stage_pass
+        payload["stages"] = [] if config._state.adding else stages_payload(config)
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(encoded.encode()).hexdigest()
 

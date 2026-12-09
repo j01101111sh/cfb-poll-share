@@ -11,10 +11,13 @@ from rankings.models.ranking_config import (
     MissingPolicy,
     Mode,
     Normalization,
+    PriorMode,
     RankingConfig,
+    StagePass,
     UnrankedRule,
     Visibility,
 )
+from rankings.models.ranking_stage import RankingStage, StageTerm
 
 __all__ = [
     "Aggregation",
@@ -27,10 +30,14 @@ __all__ = [
     "Mode",
     "Normalization",
     "PointsRule",
+    "PriorMode",
     "RankingComponent",
     "RankingConfig",
+    "RankingStage",
     "RuleKind",
     "SourceKind",
+    "StagePass",
+    "StageTerm",
     "UnrankedRule",
     "Visibility",
 ]

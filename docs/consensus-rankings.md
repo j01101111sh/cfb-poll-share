@@ -71,8 +71,8 @@ computer ratings are never included in exports.
 ## Reusing the combine step
 
 `rankings/services/combine.py` is a pure function (`combine(sources, method,
-rule, names, limit)`) with no database access. Multi-step rankings (#401) are
-meant to call it for each stage. `rankings/services/consensus.py` loads the
+rule, names, limit)`) with no database access. Multi-step rankings
+([multi-step-rankings.md](multi-step-rankings.md)) call it for each combine stage that passes ranks. `rankings/services/consensus.py` loads the
 sources, enforces access and stores the result.
 
 ## Data and quota

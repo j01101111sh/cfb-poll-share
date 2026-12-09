@@ -18,6 +18,8 @@ from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
 from rankings.services.formula import parse_formula
 from rankings.services.game_points import config_rules
+from rankings.services.prior_blend import canonical_prior
+from rankings.services.stage_config import stages_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +70,11 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         "missing_policy": config.missing_policy,
         "components": components,
     }
+    if (prior := canonical_prior(config)) is not None:
+        # Only recipes that blend in the previous season carry this key, so every
+        # other model keeps its snapshot and hash. The setting is frozen with the
+        # model and read back at every cutoff (docs/prior-season-blend.md).
+        snapshot["prior"] = prior
     if config.is_points:
         # Only game-points recipes carry these keys, so every other model keeps
         # the snapshot (and hash) it had before this mode existed. The rules are
@@ -92,6 +99,16 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         )
         # The margin model expects z-score composites; scores are standardized.
         snapshot["normalization"] = Normalization.ZSCORE
+    if config.is_staged:
+        # Only multi-step recipes carry these keys. The whole stage graph is
+        # copied by value. The final scores are standardized for the margin
+        # model, so ``normalization`` says z-score and the recipe's own choice
+        # for stats stages is kept apart.
+        snapshot["mode"] = config.mode
+        snapshot["stage_pass"] = config.stage_pass
+        snapshot["stage_normalization"] = config.normalization
+        snapshot["stages"] = stages_snapshot(config)
+        snapshot["normalization"] = Normalization.ZSCORE.value
     if config.is_algebraic:
         snapshot["formula"] = parse_formula(config.formula).canonical
         snapshot["normalization"] = Normalization.ZSCORE.value
@@ -160,6 +177,7 @@ def make_predictive(
     if (
         not snapshot["components"]
         and not snapshot.get("rules")
+        and not snapshot.get("stages")
         and "formula" not in snapshot
     ):
         raise ValidationError(

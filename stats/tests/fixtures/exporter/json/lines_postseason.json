@@ -1,0 +1,27 @@
+[
+  {
+    "id": 5004,
+    "season": 2025,
+    "seasonType": "postseason",
+    "week": 1,
+    "startDate": "2025-12-20T20:00:00.000Z",
+    "homeTeamId": 102,
+    "homeTeam": "Birch Tech",
+    "homeScore": 20,
+    "awayTeamId": 101,
+    "awayTeam": "Alder State",
+    "awayScore": 17,
+    "lines": [
+      {
+        "provider": "Bovada",
+        "spread": 1.0,
+        "formattedSpread": "Alder State -1",
+        "spreadOpen": null,
+        "overUnder": 50.0,
+        "overUnderOpen": 49.5,
+        "homeMoneyline": null,
+        "awayMoneyline": null
+      }
+    ]
+  }
+]

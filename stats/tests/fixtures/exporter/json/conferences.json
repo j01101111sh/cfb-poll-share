@@ -1,0 +1,26 @@
+[
+  {
+    "id": 9001,
+    "name": "Prairie",
+    "shortName": "Prairie Conference",
+    "abbreviation": "PRA",
+    "classification": "fbs",
+    "memberCount": 2
+  },
+  {
+    "id": 9002,
+    "name": "Harbor",
+    "shortName": "Harbor League",
+    "abbreviation": "HAR",
+    "classification": "fcs",
+    "memberCount": 1
+  },
+  {
+    "id": 9003,
+    "name": "Valley",
+    "shortName": "Valley Conference",
+    "abbreviation": "",
+    "classification": "ii",
+    "memberCount": 0
+  }
+]

@@ -1,0 +1,96 @@
+[
+  {
+    "id": 5001,
+    "teams": [
+      {
+        "teamId": 101,
+        "team": "Alder State",
+        "conference": "Prairie",
+        "homeAway": "home",
+        "points": 31,
+        "stats": [
+          {
+            "category": "rushingYards",
+            "stat": "180"
+          },
+          {
+            "category": "totalYards",
+            "stat": "420"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "240"
+          },
+          {
+            "category": "firstDowns",
+            "stat": "22"
+          }
+        ]
+      },
+      {
+        "teamId": 102,
+        "team": "Birch Tech",
+        "conference": "Prairie",
+        "homeAway": "away",
+        "points": 24,
+        "stats": [
+          {
+            "category": "rushingYards",
+            "stat": "90"
+          },
+          {
+            "category": "totalYards",
+            "stat": "330"
+          },
+          {
+            "category": "netPassingYards",
+            "stat": "240"
+          },
+          {
+            "category": "firstDowns",
+            "stat": "17"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": 5003,
+    "teams": [
+      {
+        "teamId": 105,
+        "team": "Elm Valley",
+        "conference": "Valley",
+        "homeAway": "home",
+        "points": 20,
+        "stats": [
+          {
+            "category": "rushingYards",
+            "stat": "100"
+          },
+          {
+            "category": "totalYards",
+            "stat": "250"
+          }
+        ]
+      },
+      {
+        "teamId": 106,
+        "team": "Dunmore College",
+        "conference": "Valley",
+        "homeAway": "away",
+        "points": 13,
+        "stats": [
+          {
+            "category": "rushingYards",
+            "stat": "80"
+          },
+          {
+            "category": "totalYards",
+            "stat": "200"
+          }
+        ]
+      }
+    ]
+  }
+]
