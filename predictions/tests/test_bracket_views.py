@@ -89,7 +89,7 @@ def test_the_field_page_shows_seeds_baselines_and_public_brackets_only() -> None
     body = theirs.content.decode()
     assert bracket.name not in body
     assert "Committee seeds (baseline)" in body
-    assert "Vegas favorites (baseline)" in body
+    assert "Vegas" not in body
     assert "Seed1" in body
     Bracket.objects.filter(pk=bracket.pk).update(visibility=Visibility.INSTANCE_PUBLIC)
     with frozen_clock(NOW):

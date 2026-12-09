@@ -1,4 +1,4 @@
-"""Grade a bracket against the real results, and against two baselines.
+"""Grade a bracket against the real results, and against a baseline.
 
 Scoring is March Madness style (Josh, 2026-12-08): a correct pick earns the
 round's points, which grow each round and live in the format. A pick scores
@@ -6,7 +6,7 @@ only if the picked team really wins *that game*, so a team picked to go deep
 that loses early earns nothing later, even if the real matchup changed. There
 is no partial credit.
 
-Baselines:
+Baseline:
 
 - **Committee seeds**: the better seed wins every game, picked up front like a
   model's bracket and scored by the same rules.
@@ -22,10 +22,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from predictions.models import Bracket, BracketPick
-from predictions.services.baselines import vegas_baseline_pick
 from predictions.services.bracket_formats import BracketFormat
 from predictions.services.bracket_real import RealSlot
-from predictions.services.lock_window import lock_deadline
 
 logger = logging.getLogger(__name__)
 
@@ -163,29 +161,3 @@ def chalk_picks(fmt: BracketFormat, seeds: Mapping[int, int]) -> dict[str, int]:
         ]
         winners[slot.id] = min(entrants, key=lambda team: seed_of[team])
     return winners
-
-
-def vegas_picks(
-    fmt: BracketFormat, real: Mapping[str, RealSlot]
-) -> dict[str, int | None]:
-    """Return the Vegas favorite of each real game, None where there is no call.
-
-    The line is the consensus known at the game's lock deadline (kickoff), so
-    nothing after kickoff is read. A slot with no real game yet has no call.
-    """
-    picks: dict[str, int | None] = {}
-    for slot in fmt.ordered_slots():
-        game = real[slot.id].game
-        deadline = lock_deadline(game) if game is not None else None
-        favorite_home = (
-            vegas_baseline_pick(game, deadline)
-            if game is not None and deadline is not None
-            else None
-        )
-        if game is None or favorite_home is None:
-            picks[slot.id] = None
-        else:
-            picks[slot.id] = (
-                game.home_team_season_id if favorite_home else game.away_team_season_id
-            )
-    return picks

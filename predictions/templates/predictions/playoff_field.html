@@ -115,15 +115,12 @@
                             </tr>
                         {% endfor %}
                         {% include "predictions/_bracket_score.html" with label="Committee seeds (baseline)" grade=standing.chalk %}
-                        {% include "predictions/_bracket_score.html" with label="Vegas favorites (baseline)" grade=standing.vegas %}
 
                     </tbody>
                 </table>
             </div>
             <p class="text-xs text-ink-muted">
                 Committee seeds: the better seed wins every game, picked up front like a model's bracket.
-                Vegas favorites: the consensus favorite in each real game ({{ standing.vegas.correct|add:standing.vegas.wrong|add:standing.vegas.pending }}
-                called so far). It is picked game by game, so it sees the real matchups that a bracket cannot.
             </p>
         </section>
         <section aria-labelledby="whatif-title" class="flex flex-col gap-2">

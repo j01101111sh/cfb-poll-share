@@ -63,7 +63,6 @@ class BracketDetailView(LoginRequiredMixin, TemplateView):
             is_owner=is_owner,
             grade=grade,
             chalk=standing.chalk,
-            vegas=standing.vegas,
             picked_columns=columns,
             real_columns=real_columns(
                 fmt, standing.real, field_seeds(bracket.field), names

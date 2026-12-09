@@ -17,7 +17,7 @@ what really happens as games finish. Pages live under `/brackets/`.
    single transaction. From that moment the picks never change.
 4. **It is graded as games finish.** The bracket page (`/brackets/<slug>/`)
    shows the picked bracket and the real one, each pick marked correct, wrong
-   or pending in words, and the totals beside two baselines.
+   or pending in words, and the totals beside the committee-seed baseline.
 
 Brackets are public to every signed-in member when their visibility is "Everyone
 on this instance", as with rankings and models. A link-only bracket opens by
@@ -76,15 +76,10 @@ The real bracket is read from games already synced, so nothing here calls CFBD
 (not `quota-impact`). A slot's real matchup is built from the seeds and the real
 winners of its feeders, and its game is the postseason game between those teams.
 
-## Baselines
+## Baseline
 
 - **Committee seeds:** the better seed wins every game, picked up front and
   scored by the same rules.
-- **Vegas favorites:** the consensus favorite at kickoff in each *real* game
-  (only lines fetched before kickoff are read). It is picked game by game, so it
-  sees real matchups that a bracket filled in up front cannot. Games with no
-  line, a pick'em or no real matchup yet are no calls. Read it as a ceiling-style
-  comparison, not a like-for-like one.
 
 ## What-if from a ranking
 
