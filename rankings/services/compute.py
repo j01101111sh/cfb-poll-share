@@ -35,6 +35,8 @@ from rankings.services.scoring import (
     ScoringResult,
     score_teams,
 )
+from rankings.services.stage_config import config_specs
+from rankings.services.stages import StageSpec, all_stat_keys, score_stages
 from rankings.services.stat_checks import StatInfo
 from stats.models import Classification, SyncRun, TeamSeason, TeamSeasonStat
 from stats.services.conference_strength import (
@@ -212,8 +214,38 @@ def score_formula_config(config: RankingConfig, season: int) -> ScoringResult:
     return score_formula(matrix, formula, MissingPolicy(config.missing_policy))
 
 
+def score_staged_config(config: RankingConfig, season: int) -> ScoringResult:
+    """Score a multi-step ranking for ``season``, with no caching.
+
+    Every stage reads the one team-by-stat matrix the cohort already needs, so a
+    graph costs the same queries as a weighted ranking over the same stats
+    (docs/multi-step-rankings.md). ``config`` may be unsaved only if its stages
+    are saved; use ``score_stage_specs`` to preview an unsaved graph.
+    """
+    specs = config_specs(config)
+    return score_stage_specs(config, season, specs)
+
+
+def score_stage_specs(
+    config: RankingConfig, season: int, specs: Sequence[StageSpec]
+) -> ScoringResult:
+    """Score ``specs`` with the cohort and options of ``config``.
+
+    ``config`` may be unsaved, which is how the builder previews a graph.
+    Raises ``ValueError`` if the graph is not valid.
+    """
+    matrix = build_matrix(config, season, all_stat_keys(specs))
+    options = ScoringOptions(
+        normalization=Normalization(config.normalization),
+        missing_policy=MissingPolicy(config.missing_policy),
+    )
+    return score_stages(matrix, specs, options, config.stage_pass)
+
+
 def score_config(config: RankingConfig, season: int) -> ScoringResult:
     """Score ``config`` against the warehouse for ``season``, with no caching."""
+    if config.is_staged:
+        return score_staged_config(config, season)
     if config.is_algebraic:
         return score_formula_config(config, season)
     return score_components(config, season, config_components(config))

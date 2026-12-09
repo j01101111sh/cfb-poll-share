@@ -41,6 +41,8 @@
                     Hand-ordered
                 {% elif config.is_points %}
                     Game points
+                {% elif config.is_staged %}
+                    Multi-step
                 {% else %}
                     Recipe
                 {% endif %}
@@ -77,6 +79,15 @@
                     Each team earns points in every completed game from the rules below, and is ranked by its
                     {{ config.get_aggregation_display|lower }}.
                 </p>
+            {% elif config.is_staged %}
+                <p class="text-sm text-ink-muted">
+                    Built in steps: each stage below ranks every team on its own, and the last stage combines them using each earlier stage's
+                    {% if config.stage_pass == "score" %}
+                        standardized score.
+                    {% else %}
+                        rank.
+                    {% endif %}
+                </p>
             {% elif config.is_manual %}
                 <p class="text-sm text-ink-muted">
                     The owner ordered these teams by hand for {{ results.selected_week.label }}. There is no formula, so it cannot be made predictive.
@@ -105,6 +116,14 @@
                             </dd>
                         </div>
                     {% endif %}
+                    {% if config.is_staged %}
+                        <div>
+                            <dt class="text-xs text-ink-muted">Passed between stages</dt>
+                            <dd>
+                                {{ config.get_stage_pass_display }}
+                            </dd>
+                        </div>
+                    {% endif %}
                     <div>
                         <dt class="text-xs text-ink-muted">Missing values</dt>
                         <dd>
@@ -125,9 +144,27 @@
                             <span class="text-xs text-ink-muted">Formula</span>
                             <code class="break-words text-sm" data-formula>{{ config.formula }}</code>
                         </li>
-                    {% elif not config.is_manual and not config.is_points %}
+                    {% elif not config.is_manual and not config.is_points and not config.is_staged %}
                         <li class="text-ink-muted">No stats yet.</li>
                     {% endif %}
+                {% endfor %}
+                {% for stage in stage_list %}
+                    <li class="flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2">
+                        <span class="font-semibold">{{ forloop.counter }}. {{ stage.name }}</span>
+                        {% if stage.formula %}<code class="break-words text-sm">{{ stage.formula }}</code>{% endif %}
+                        {% for term in stage.terms.all %}
+                            <span class="flex justify-between gap-4 text-sm">
+                                <span>
+                                    {% if term.stat %}
+                                        {{ term.stat.label }}
+                                    {% else %}
+                                        {{ term.input_stage.name }}
+                                    {% endif %}
+                                </span>
+                                <span class="tabular-nums">× {{ term.weight|floatformat:"-4" }}</span>
+                            </span>
+                        {% endfor %}
+                    </li>
                 {% endfor %}
                 {% for rule in rules %}
                     <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
@@ -255,6 +292,33 @@
                 {% include "ui/export_links.html#export_links" with links=export_links %}
                 {% include "ui/data_table.html#data_table" %}
 
+                {% if results.stages %}
+                    <div class="flex flex-col gap-3" data-stage-results>
+                        <h3 class="text-lg font-semibold">Stage by stage</h3>
+                        <p class="text-sm text-ink-muted">
+                            Each stage's best teams, before they are combined. A stage's score is its own and not comparable with another stage's.
+                        </p>
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            {% for stage in results.stages %}
+                                <section class="flex flex-col gap-1" aria-label="Stage {{ stage.name }}">
+                                    <h4 class="font-semibold">
+                                        {{ stage.name }}
+                                        <span class="text-sm font-normal text-ink-muted">{{ stage.count }} team{{ stage.count|pluralize }}</span>
+                                    </h4>
+                                    <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+                                        {% for place, school, score in stage.rows %}
+                                            <li class="flex min-h-tap items-center gap-3 px-3 py-1">
+                                                <span class="w-6 text-right font-semibold tabular-nums">{{ place }}</span>
+                                                <span class="flex-1">{{ school }}</span>
+                                                <span class="tabular-nums text-ink-muted">{{ score|floatformat:2 }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ol>
+                                </section>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endif %}
             {% endpartialdef %}
         </div>
     </section>

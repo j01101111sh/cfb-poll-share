@@ -35,4 +35,20 @@ Context: preview (rankings.services.builder.Preview).
             No teams have data for these stats in this season yet.
         </p>
     {% endif %}
+    {% for stage in preview.stages %}
+        <section class="flex flex-col gap-1" aria-label="Stage {{ stage.name }}">
+            <h3 class="text-sm font-semibold">
+                {{ stage.name }} <span class="font-normal text-ink-muted">top {{ stage.rows|length }}</span>
+            </h3>
+            <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+                {% for row in stage.rows %}
+                    <li class="flex min-h-tap items-center gap-3 px-3 py-1">
+                        <span class="w-8 text-right font-semibold tabular-nums">{{ row.rank }}</span>
+                        <span class="flex-1">{{ row.school }}</span>
+                        <span class="tabular-nums text-ink-muted">{{ row.composite|floatformat:2 }}</span>
+                    </li>
+                {% endfor %}
+            </ol>
+        </section>
+    {% endfor %}
 {% endif %}

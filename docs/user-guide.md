@@ -121,6 +121,11 @@ shares like any other ranking. See [manual-rankings.md](manual-rankings.md). To 
 points game by game and is ranked by its average or total. See
 [game-points-rankings.md](game-points-rankings.md).
 
+**Multi-step rankings.** `/rankings/new/stages/` builds a ranking in steps: rank
+every team on offense, rank every team on defense, then combine the two. Each
+stage is scored on its own and you can see every stage's top teams. See
+[multi-step-rankings.md](multi-step-rankings.md).
+
 ### Results
 
 <p><img src="images/ranking-results-desktop.png" alt="Ranking results, desktop" width="640"> <img src="images/ranking-results-mobile.png" alt="Ranking results, 360 px phone" width="180"></p>

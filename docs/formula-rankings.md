@@ -62,5 +62,5 @@ teams, or as the lowest.
 ## For later work
 
 `parse_formula`, `evaluate` and `score_formula` are pure and take any mapping of
-names to values, so multi-step rankings (#401) can use stage outputs as
+names to values, so multi-step rankings ([multi-step-rankings.md](multi-step-rankings.md)) can use a formula as a stage, and later work can use stage outputs as
 variables and prior-season blends (#410) can use week or games counts.

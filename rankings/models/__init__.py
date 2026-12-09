@@ -12,9 +12,11 @@ from rankings.models.ranking_config import (
     Mode,
     Normalization,
     RankingConfig,
+    StagePass,
     UnrankedRule,
     Visibility,
 )
+from rankings.models.ranking_stage import RankingStage, StageTerm
 
 __all__ = [
     "Aggregation",
@@ -29,8 +31,11 @@ __all__ = [
     "PointsRule",
     "RankingComponent",
     "RankingConfig",
+    "RankingStage",
     "RuleKind",
     "SourceKind",
+    "StagePass",
+    "StageTerm",
     "UnrankedRule",
     "Visibility",
 ]

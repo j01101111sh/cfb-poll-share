@@ -36,6 +36,8 @@ from rankings.services.scoring import (
     score_teams,
     zscores,
 )
+from rankings.services.stage_config import snapshot_specs
+from rankings.services.stages import all_stat_keys, score_stages
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +105,31 @@ def _score_points_as_of(
     )
 
 
+def _staged_scores_as_of(
+    snapshot: dict[str, Any], cohort: RankingConfig, season: int, cutoff: datetime
+) -> TeamScores:
+    """Score a multi-step model's cohort using only games before ``cutoff``.
+
+    Like a formula, the graph needs every stat any stage reads, so if one has no
+    box-score source no team is scored and the stats are listed as unavailable.
+    The final composites are standardized so the margin model can read them.
+    """
+    specs = snapshot_specs(snapshot["stages"])
+    keys = all_stat_keys(specs)
+    available, unavailable = split_availability(keys)
+    if unavailable:
+        return TeamScores(cutoff, {}, (), tuple(unavailable))
+    matrix, _games = build_as_of_matrix(cohort, season, available, cutoff)
+    options = ScoringOptions(
+        normalization=Normalization(snapshot["stage_normalization"]),
+        missing_policy=MissingPolicy(snapshot["missing_policy"]),
+    )
+    result = standardize(score_stages(matrix, specs, options, snapshot["stage_pass"]))
+    return TeamScores(
+        cutoff, {s.team_id: s for s in result.scores}, tuple(available), ()
+    )
+
+
 def _formula_scores_as_of(
     snapshot: dict[str, Any], cohort: RankingConfig, season: int, cutoff: datetime
 ) -> TeamScores:
@@ -152,6 +179,8 @@ def score_teams_as_of(
         normalization=snapshot["normalization"],
         missing_policy=snapshot["missing_policy"],
     )
+    if snapshot.get("mode") == Mode.STAGED:
+        return _staged_scores_as_of(snapshot, cohort, season, cutoff)
     if snapshot.get("formula"):
         return _formula_scores_as_of(snapshot, cohort, season, cutoff)
     components = snapshot_components(snapshot)

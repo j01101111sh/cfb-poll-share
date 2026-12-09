@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from rankings.models.manual_ranking_entry import ManualRankingEntry
     from rankings.models.points_rule import PointsRule
     from rankings.models.ranking_component import RankingComponent
+    from rankings.models.ranking_stage import RankingStage
 
 from stats.models import SeasonType
 
@@ -70,6 +71,7 @@ class Mode(models.TextChoices):
     FORMULA = "formula", "Formula"
     MANUAL = "manual", "Hand-ordered"
     POINTS = "points", "Game points"
+    STAGED = "staged", "Multi-step"
 
 
 class Aggregation(models.TextChoices):
@@ -77,6 +79,13 @@ class Aggregation(models.TextChoices):
 
     PER_GAME = "per_game", "Average per game"
     TOTAL = "total", "Total"
+
+
+class StagePass(models.TextChoices):
+    """What one stage hands to the next in a multi-step ranking."""
+
+    SCORE = "score", "Normalized score"
+    RANK = "rank", "Rank"
 
 
 class CombineMethod(models.TextChoices):
@@ -208,6 +217,15 @@ class RankingConfig(models.Model):
         help_text="Game-points rankings only. An average is fair when teams have "
         "played different numbers of games.",
     )
+    # Multi-step rankings only: whether a combining stage reads its inputs'
+    # standardized scores or their ranks (docs/multi-step-rankings.md).
+    stage_pass = models.CharField(
+        max_length=5,
+        choices=list(StagePass.choices),
+        default=StagePass.SCORE,
+        help_text="Multi-step rankings only. Scores keep how far apart teams are; "
+        "ranks ignore it.",
+    )
     # Consensus rankings only: how the sources are merged ("" for every other
     # ranking) and what happens to a team a source leaves out.
     combine_method = models.CharField(
@@ -233,6 +251,7 @@ class RankingConfig(models.Model):
     components: RelatedManager[RankingComponent]
     manual_entries: RelatedManager[ManualRankingEntry]
     points_rules: RelatedManager[PointsRule]
+    stages: RelatedManager[RankingStage]
     consensus_sources: RelatedManager[ConsensusSource]
     forks: RelatedManager[RankingConfig]
     adjustments: RelatedManager[RankingConfig]
@@ -278,6 +297,11 @@ class RankingConfig(models.Model):
         return self.mode == Mode.POINTS
 
     @property
+    def is_staged(self) -> bool:
+        """Return whether the ranking is built from named stages feeding one another."""
+        return self.mode == Mode.STAGED
+
+    @property
     def is_algebraic(self) -> bool:
         """Return whether the score is a formula rather than a weighted sum of stats."""
         return bool(self.formula)
@@ -301,6 +325,8 @@ class RankingConfig(models.Model):
             return "rankings:edit_consensus"
         if self.is_points:
             return "rankings:edit_points"
+        if self.is_staged:
+            return "rankings:edit_stages"
         return "rankings:edit_manual" if self.is_manual else "rankings:edit"
 
     @property

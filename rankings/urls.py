@@ -15,6 +15,7 @@ from rankings.views.legacy_redirect import RankingLegacyRedirectView
 from rankings.views.manual import ManualRankingView
 from rankings.views.points import PointsPreviewView, PointsRankingView
 from rankings.views.reddit import RankingRedditView
+from rankings.views.stages import StagePreviewView, StageRankingView
 
 app_name = "rankings"
 
@@ -25,6 +26,7 @@ urlpatterns = [
     path("rankings/new/manual/", ManualRankingView.as_view(), name="new_manual"),
     path("rankings/new/points/", PointsRankingView.as_view(), name="new_points"),
     path("rankings/new/formula/", FormulaRankingView.as_view(), name="new_formula"),
+    path("rankings/new/stages/", StageRankingView.as_view(), name="new_stages"),
     path(
         "rankings/new/consensus/",
         ConsensusRankingView.as_view(),
@@ -41,6 +43,11 @@ urlpatterns = [
         FormulaPreviewView.as_view(),
         name="preview_formula",
     ),
+    path(
+        "rankings/preview/stages/",
+        StagePreviewView.as_view(),
+        name="preview_stages",
+    ),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
@@ -56,6 +63,11 @@ urlpatterns = [
     ),
     path(
         "rankings/<slug:slug>/points/", PointsRankingView.as_view(), name="edit_points"
+    ),
+    path(
+        "rankings/<slug:slug>/stages/",
+        StageRankingView.as_view(),
+        name="edit_stages",
     ),
     path(
         "rankings/<slug:slug>/combine/",

@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Literal, override
 
-from rankings.models import Aggregation, RankingConfig
+from rankings.models import Aggregation, RankingConfig, StagePass
 from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
 from rankings.services.compute import compute_ranking, resolve_season
 from rankings.services.formula import Formula, parse_formula
@@ -28,7 +28,9 @@ from rankings.services.game_points import (
     config_rules,
     rule_key,
 )
-from rankings.services.scoring import ScoringResult, TeamScore
+from rankings.services.scoring import ScoringResult, StageSummary, TeamScore
+from rankings.services.stage_config import config_specs
+from rankings.services.stages import StageSpec, all_stat_keys, stage_key
 from stats.models import (
     Poll,
     PollEntry,
@@ -36,6 +38,7 @@ from stats.models import (
     RatingSystem,
     SeasonType,
     StatDefinition,
+    Team,
     TeamSeason,
 )
 from stats.services.ratings import SYSTEM_ORDER, RatingSnapshot, release_at_week
@@ -215,6 +218,16 @@ class AsOfNote:
 
 
 @dataclass(frozen=True, slots=True)
+class StageTop:
+    """One stage of a multi-step ranking and its best teams, with school names."""
+
+    name: str
+    kind: str
+    count: int
+    rows: tuple[tuple[int, str, float], ...]
+
+
+@dataclass(frozen=True, slots=True)
 class RankingResults:
     """Everything the results page shows."""
 
@@ -241,6 +254,8 @@ class RankingResults:
     # Formula rankings: the canonical formula and the stats it reads, in order of use.
     formula: str = ""
     inputs: tuple[ComponentInfo, ...] = ()
+    # Multi-step rankings: each stage's best teams, in stage order.
+    stages: tuple[StageTop, ...] = ()
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -421,7 +436,8 @@ def build_results(
     rules: tuple[RuleSpec, ...] = ()
     if config.is_points:
         rules = tuple(config_rules(config))
-    if not stored_components and formula is None and not rules:
+    stage_specs = config_specs(config) if config.is_staged else []
+    if not stored_components and formula is None and not rules and not stage_specs:
         return RankingResults(
             season=season,
             components=(),
@@ -448,6 +464,8 @@ def build_results(
         labels = (
             {key: stat.label for key, stat in stats.items()}
             if formula
+            else _stage_stat_labels(stage_specs)
+            if stage_specs
             else {c.stat.key: c.stat.label for c in stored_components}
         )
         result, as_of, available = _as_of_result(config, season, week, labels)
@@ -479,7 +497,9 @@ def build_results(
     rating_columns, snapshots = _rating_snapshots(season, week)
     rows = tuple(_row(score, team_seasons, ranks, snapshots) for score in result.scores)
     infos = (
-        tuple(
+        _stage_infos(stage_specs, result)
+        if stage_specs
+        else tuple(
             ComponentInfo(
                 key=rule_key(i),
                 label=rule.description,
@@ -530,13 +550,66 @@ def build_results(
         rating_columns=rating_columns,
         formula=formula.canonical if formula else "",
         inputs=inputs if not (as_of and as_of.unavailable and formula) else (),
+        stages=_stage_tops(result.stages),
         basis=(
-            _points_basis(config)
+            _stages_basis(config, stage_specs)
+            if stage_specs
+            else _points_basis(config)
             if config.is_points
             else "Ranked by a formula: the higher the value, the better."
             if formula
             else DEFAULT_BASIS
         ),
+    )
+
+
+def _stage_stat_labels(specs: list[StageSpec]) -> dict[str, str]:
+    """Return ``{stat key: label}`` for every stat any stage reads."""
+    keys = all_stat_keys(specs)
+    found = {s.key: s.label for s in StatDefinition.objects.filter(key__in=keys)}
+    return {key: found.get(key, key) for key in keys}
+
+
+def _stage_infos(
+    specs: list[StageSpec], result: ScoringResult
+) -> tuple[ComponentInfo, ...]:
+    """Return the final stage's inputs as the columns of the table."""
+    return tuple(
+        ComponentInfo(
+            key=stage_key(index),
+            label=specs[index].name,
+            short_label=specs[index].name,
+            weight_share=result.weights.get(stage_key(index), 0.0),
+        )
+        for index, _weight in specs[-1].inputs
+    )
+
+
+def _stage_tops(stages: tuple[StageSummary, ...]) -> tuple[StageTop, ...]:
+    """Attach school names to every stage's best teams."""
+    team_ids = {team for stage in stages for team, _ in stage.top}
+    schools = dict(Team.objects.filter(pk__in=team_ids).values_list("pk", "school"))
+    return tuple(
+        StageTop(
+            name=stage.name,
+            kind=stage.kind,
+            count=stage.count,
+            rows=tuple(
+                (place, schools.get(team, "Unknown team"), score)
+                for place, (team, score) in enumerate(stage.top, start=1)
+            ),
+        )
+        for stage in stages
+    )
+
+
+def _stages_basis(config: RankingConfig, specs: list[StageSpec]) -> str:
+    """Return the sentence that says how a multi-step ranking is scored."""
+    names = ", ".join(spec.name for spec in specs[:-1])
+    passes = "standardized scores" if config.stage_pass == StagePass.SCORE else "ranks"
+    return (
+        f"Built in {len(specs)} steps ({names}), combined by {specs[-1].name} "
+        f"using each earlier stage's {passes}."
     )
 
 

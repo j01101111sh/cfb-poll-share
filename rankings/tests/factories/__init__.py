@@ -5,6 +5,10 @@ from rankings.tests.factories.manual_ranking_entry import ManualRankingEntryFact
 from rankings.tests.factories.points_rule import PointsRuleFactory
 from rankings.tests.factories.ranking_component import RankingComponentFactory
 from rankings.tests.factories.ranking_config import RankingConfigFactory
+from rankings.tests.factories.ranking_stage import (
+    RankingStageFactory,
+    StageTermFactory,
+)
 
 __all__ = [
     "ConsensusSourceFactory",
@@ -12,4 +16,6 @@ __all__ = [
     "PointsRuleFactory",
     "RankingComponentFactory",
     "RankingConfigFactory",
+    "RankingStageFactory",
+    "StageTermFactory",
 ]

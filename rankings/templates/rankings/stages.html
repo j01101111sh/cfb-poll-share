@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if config.pk %}
+        Edit {{ config.title }}
+    {% else %}
+        New multi-step ranking
+    {% endif %}
+    · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <h1 class="text-2xl font-bold">
+            {% if config.pk %}
+                Edit multi-step ranking
+            {% else %}
+                New multi-step ranking
+            {% endif %}
+        </h1>
+        <p class="max-w-prose text-ink-muted">
+            Build a ranking in steps. Each stage ranks every team on its own, such as an offense stage and a defense stage. The last stage combines the earlier ones with weights. Each stage is scored on its own stats, so look at its top teams below before trusting the final order.
+        </p>
+        <form method="post"
+              id="stages-form"
+              class="flex flex-col gap-6"
+              hx-post="{% url 'rankings:preview_stages' %}"
+              hx-trigger="input changed delay:500ms, change"
+              hx-target="#stages-preview"
+              hx-swap="innerHTML">
+            {% csrf_token %}
+            {# First in the form, so Enter in a field saves instead of removing a stage. #}
+            <button type="submit"
+                    name="action"
+                    value="save"
+                    class="hidden"
+                    tabindex="-1"
+                    aria-hidden="true">Save</button>
+            {% if errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            <section aria-labelledby="options-title" class="flex flex-col gap-3">
+                <h2 id="options-title" class="text-xl font-semibold">Options</h2>
+                <div class="grid gap-3 sm:grid-cols-2">
+                    {% for field in form %}
+                        <div class="flex flex-col gap-1">
+                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+                <p class="max-w-prose text-sm text-ink-muted">
+                    Passing a normalized score is the default: every stage is turned into a z-score once, so a stage built on a formula and one built on weighted stats are on the same scale and a big gap between teams still counts. Passing ranks ignores the gaps.
+                </p>
+            </section>
+            <section aria-labelledby="stages-title" class="flex flex-col gap-3">
+                <h2 id="stages-title" class="text-xl font-semibold">Stages</h2>
+                <p class="text-sm text-ink-muted">
+                    The last stage is the ranking, so it must combine earlier stages, and every other stage must feed a later one. Stages can be chained {{ max_depth }} deep at most.
+                </p>
+                <ol class="flex flex-col gap-3" id="stage-rows">
+                    {% for row in rows %}
+                        {% with stage_index=forloop.counter0 %}
+                            <li class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-3"
+                                data-stage-row>
+                                <input type="hidden" name="stage_kind" value="{{ row.kind }}" />
+                                <div class="flex items-start justify-between gap-2">
+                                    <p class="font-semibold">
+                                        {{ forloop.counter }}. {{ row.kind_label }}
+                                        {% if forloop.last and row.kind == "combine" %}
+                                            <span class="text-sm font-normal text-ink-muted">(the ranking)</span>
+                                        {% endif %}
+                                    </p>
+                                    <button type="submit"
+                                            name="remove_stage"
+                                            value="{{ stage_index }}"
+                                            class="btn btn-secondary"
+                                            formnovalidate
+                                            aria-label="Remove stage {{ forloop.counter }}">Remove</button>
+                                </div>
+                                <div class="flex flex-col gap-1">
+                                    <label for="stage-name-{{ stage_index }}" class="text-sm font-semibold">Name</label>
+                                    <input id="stage-name-{{ stage_index }}"
+                                           type="text"
+                                           name="stage_name"
+                                           maxlength="60"
+                                           value="{{ row.name }}" />
+                                </div>
+                                {% if row.kind == "formula" %}
+                                    <div class="flex flex-col gap-1">
+                                        <label for="stage-formula-{{ stage_index }}" class="text-sm font-semibold">Formula</label>
+                                        <input id="stage-formula-{{ stage_index }}"
+                                               type="text"
+                                               name="stage_formula"
+                                               maxlength="500"
+                                               autocomplete="off"
+                                               spellcheck="false"
+                                               value="{{ row.formula }}" />
+                                        <p class="text-xs text-ink-muted">
+                                            For example <code>points_per_game - 0.5 * turnovers_per_game</code>. See the <a href="{% url 'rankings:new_formula' %}">formula builder</a> for the language.
+                                        </p>
+                                    </div>
+                                {% else %}
+                                    <input type="hidden" name="stage_formula" value="" />
+                                    <ul class="flex flex-col gap-2">
+                                        {% for term in row.terms %}
+                                            <li class="flex flex-wrap items-end gap-2">
+                                                <input type="hidden" name="term_stage" value="{{ stage_index }}" />
+                                                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                                                    <label for="term-ref-{{ stage_index }}-{{ forloop.counter0 }}"
+                                                           class="text-sm font-semibold">
+                                                        {% if row.kind == "combine" %}
+                                                            Stage
+                                                        {% else %}
+                                                            Stat
+                                                        {% endif %}
+                                                    </label>
+                                                    <select id="term-ref-{{ stage_index }}-{{ forloop.counter0 }}"
+                                                            name="term_ref">
+                                                        {% if row.kind == "combine" %}
+                                                            <option value="">Choose an earlier stage</option>
+                                                            {% for name in names %}
+                                                                {% if forloop.counter0 < stage_index %}
+                                                                    <option value="{{ forloop.counter0 }}"
+                                                                            {% if term.ref == forloop.counter0|stringformat:"d" %}selected{% endif %}>
+                                                                        {{ name }}
+                                                                    </option>
+                                                                {% endif %}
+                                                            {% endfor %}
+                                                        {% else %}
+                                                            <option value="">Choose a stat</option>
+                                                            {% for group in groups %}
+                                                                <optgroup label="{{ group.label }}">
+                                                                    {% for stat in group.stats %}
+                                                                        <option value="{{ stat.key }}"
+                                                                                {% if term.ref == stat.key %}selected{% endif %}>
+                                                                            {{ stat.label }}
+                                                                        </option>
+                                                                    {% endfor %}
+                                                                </optgroup>
+                                                            {% endfor %}
+                                                        {% endif %}
+                                                    </select>
+                                                </div>
+                                                <div class="flex w-24 flex-col gap-1">
+                                                    <label for="term-weight-{{ stage_index }}-{{ forloop.counter0 }}"
+                                                           class="text-sm font-semibold">Weight</label>
+                                                    <input id="term-weight-{{ stage_index }}-{{ forloop.counter0 }}"
+                                                           type="number"
+                                                           name="term_weight"
+                                                           step="any"
+                                                           inputmode="decimal"
+                                                           value="{{ term.raw_weight }}" />
+                                                </div>
+                                                <button type="submit"
+                                                        name="remove_term"
+                                                        value="{{ stage_index }}:{{ forloop.counter0 }}"
+                                                        class="btn btn-secondary"
+                                                        formnovalidate
+                                                        aria-label="Remove term {{ forloop.counter }} of stage {{ stage_index|add:1 }}">
+                                                    Remove
+                                                </button>
+                                                {% if term.error %}<p class="w-full text-sm text-danger">{{ term.error }}</p>{% endif %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                    {% if row.terms|length < max_terms %}
+                                        <button type="submit"
+                                                name="add_term"
+                                                value="{{ stage_index }}"
+                                                class="btn btn-secondary self-start"
+                                                formnovalidate>
+                                            {% if row.kind == "combine" %}
+                                                Add an input
+                                            {% else %}
+                                                Add a stat
+                                            {% endif %}
+                                        </button>
+                                    {% endif %}
+                                {% endif %}
+                                {% if row.error %}<p class="text-sm text-danger">{{ row.error }}</p>{% endif %}
+                            </li>
+                        {% endwith %}
+                    {% empty %}
+                        <li class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                            No stages yet. Add some below.
+                        </li>
+                    {% endfor %}
+                </ol>
+                {% if full %}
+                    <p class="text-sm text-ink-muted">That is {{ max_stages }} stages, the most a ranking holds.</p>
+                {% else %}
+                    <details class="rounded-lg border border-line bg-surface" id="stage-picker">
+                        <summary class="flex min-h-tap cursor-pointer items-center px-3 font-semibold">Add a stage</summary>
+                        <ul class="flex flex-col gap-1 p-3">
+                            {% for value, label in kinds.items %}
+                                <li>
+                                    <button type="submit"
+                                            name="add_stage"
+                                            value="{{ value }}"
+                                            formnovalidate
+                                            class="btn btn-secondary w-full !justify-start text-left">
+                                        {{ label }}
+                                    </button>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </details>
+                {% endif %}
+            </section>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
+                {% if config.pk %}
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% endif %}
+            </div>
+        </form>
+        <section aria-labelledby="preview-title" class="flex flex-col gap-3">
+            <h2 id="preview-title" class="text-xl font-semibold">Top 25 preview</h2>
+            <p class="text-sm text-ink-muted">The final order first, then the best teams in each stage. Uses the season so far.</p>
+            <div id="stages-preview" class="flex flex-col gap-3" aria-live="polite">
+                {% if preview %}
+                    {% include "rankings/builder_preview.html" %}
+
+                {% else %}
+                    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                        Add stages to see the top 25.
+                    </p>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+{% endblock content %}

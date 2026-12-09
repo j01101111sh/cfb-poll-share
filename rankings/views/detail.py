@@ -55,6 +55,13 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             consensus_summary=describe(config) if config.is_consensus else "",
             components=config.components.select_related("stat"),
             rules=config_rules(config) if config.is_points else [],
+            stage_list=(
+                list(
+                    config.stages.prefetch_related("terms__stat", "terms__input_stage")
+                )
+                if config.is_staged
+                else []
+            ),
             owner_name=member_name(config.owner),
             credit=fork_credit(self.request.user, config),
             fork_count=config.forks.count(),
