@@ -1,37 +1,37 @@
 [
- {
-  "id": 5001,
-  "season": 2025,
-  "seasonType": "regular",
-  "week": 1,
-  "startDate": "2025-08-30T19:00:00.000Z",
-  "homeTeamId": 101,
-  "homeTeam": "Alder State",
-  "homeScore": 31,
-  "awayTeamId": 102,
-  "awayTeam": "Birch Tech",
-  "awayScore": 24,
-  "lines": [
-   {
-    "provider": "Bovada",
-    "spread": -3.5,
-    "formattedSpread": "Alder State -3.5",
-    "spreadOpen": -3.0,
-    "overUnder": 58.5,
-    "overUnderOpen": 57.5,
-    "homeMoneyline": -160,
-    "awayMoneyline": 140
-   },
-   {
-    "provider": "DraftKings",
-    "spread": -4.0,
-    "formattedSpread": "Alder State -4",
-    "spreadOpen": null,
-    "overUnder": 58.5,
-    "overUnderOpen": 58.0,
-    "homeMoneyline": -170,
-    "awayMoneyline": 145
-   }
-  ]
- }
+  {
+    "id": 5001,
+    "season": 2025,
+    "seasonType": "regular",
+    "week": 1,
+    "startDate": "2025-08-30T19:00:00.000Z",
+    "homeTeamId": 101,
+    "homeTeam": "Alder State",
+    "homeScore": 31,
+    "awayTeamId": 102,
+    "awayTeam": "Birch Tech",
+    "awayScore": 24,
+    "lines": [
+      {
+        "provider": "Bovada",
+        "spread": -3.5,
+        "formattedSpread": "Alder State -3.5",
+        "spreadOpen": -3.0,
+        "overUnder": 58.5,
+        "overUnderOpen": 57.5,
+        "homeMoneyline": -160,
+        "awayMoneyline": 140
+      },
+      {
+        "provider": "DraftKings",
+        "spread": -4.0,
+        "formattedSpread": "Alder State -4",
+        "spreadOpen": null,
+        "overUnder": 58.5,
+        "overUnderOpen": 58.0,
+        "homeMoneyline": -170,
+        "awayMoneyline": 145
+      }
+    ]
+  }
 ]

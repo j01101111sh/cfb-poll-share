@@ -1,63 +1,63 @@
 [
- {
-  "id": 5001,
-  "teams": [
-   {
-    "team": "Alder State",
-    "conference": "Prairie",
-    "homeAway": "home",
-    "points": 31,
-    "categories": [
-     {
-      "name": "passing",
-      "types": [
-       {
-        "name": "YDS",
-        "athletes": [
-         {
-          "id": "7001",
-          "name": "Sam Pruitt",
-          "stat": "250"
-         }
+  {
+    "id": 5001,
+    "teams": [
+      {
+        "team": "Alder State",
+        "conference": "Prairie",
+        "homeAway": "home",
+        "points": 31,
+        "categories": [
+          {
+            "name": "passing",
+            "types": [
+              {
+                "name": "YDS",
+                "athletes": [
+                  {
+                    "id": "7001",
+                    "name": "Sam Pruitt",
+                    "stat": "250"
+                  }
+                ]
+              },
+              {
+                "name": "TD",
+                "athletes": [
+                  {
+                    "id": "7001",
+                    "name": "Sam Pruitt",
+                    "stat": "3"
+                  }
+                ]
+              }
+            ]
+          }
         ]
-       },
-       {
-        "name": "TD",
-        "athletes": [
-         {
-          "id": "7001",
-          "name": "Sam Pruitt",
-          "stat": "3"
-         }
+      },
+      {
+        "team": "Birch Tech",
+        "conference": "Prairie",
+        "homeAway": "away",
+        "points": 24,
+        "categories": [
+          {
+            "name": "passing",
+            "types": [
+              {
+                "name": "YDS",
+                "athletes": [
+                  {
+                    "id": "7002",
+                    "name": "Jo Larkin",
+                    "stat": "230"
+                  }
+                ]
+              }
+            ]
+          }
         ]
-       }
-      ]
-     }
+      }
     ]
-   },
-   {
-    "team": "Birch Tech",
-    "conference": "Prairie",
-    "homeAway": "away",
-    "points": 24,
-    "categories": [
-     {
-      "name": "passing",
-      "types": [
-       {
-        "name": "YDS",
-        "athletes": [
-         {
-          "id": "7002",
-          "name": "Jo Larkin",
-          "stat": "230"
-         }
-        ]
-       }
-      ]
-     }
-    ]
-   }
-  ]
- }
+  }
 ]
