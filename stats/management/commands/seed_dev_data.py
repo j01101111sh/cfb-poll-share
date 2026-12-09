@@ -1,6 +1,7 @@
 """Management command that seeds the dev database from recorded CFBD responses."""
 
 import logging
+import tempfile
 from argparse import ArgumentParser
 from contextlib import ExitStack
 from pathlib import Path
@@ -14,6 +15,9 @@ from core.log.redaction import register_secret
 from core.services.progress_bar import reporter_for
 from stats.models import Game, SyncRun
 from stats.services import seed_dev_data
+from stats.services.exporter_import.build import BuildResult, build_snapshots
+from stats.services.exporter_import.errors import ExporterImportError
+from stats.services.exporter_import.reader import open_sources, read_files
 from stats.services.snapshot_fetch import (
     list_release_assets,
     open_snapshot,
@@ -38,7 +42,8 @@ class Command(FileLoggedCommand):
         "Fill an empty dev database from recorded CFBD responses. Makes no "
         "CFBD calls. Default source: the recordings in core/tests/fixtures/cfbd "
         "(or the DEV_SEED_RELEASE release when configured). --from (repeatable) "
-        "loads snapshots; --release loads every cfbd-<season>.tar.gz of a release."
+        "loads snapshots; --release loads every cfbd-<season>.tar.gz of a release; "
+        "--from-csv (repeatable) loads CSVs downloaded from the CFBD web exporter."
     )
 
     @override
@@ -50,6 +55,14 @@ class Command(FileLoggedCommand):
             action="append",
             help="Snapshot folder, .zip, .tar.gz or https URL. Repeat for several; "
             "they replay oldest season first.",
+        )
+        parser.add_argument(
+            "--from-csv",
+            dest="csv_locations",
+            action="append",
+            help="Folder, .csv or .zip of CSVs downloaded from the CollegeFootballData "
+            "web exporter (see docs/cfbd-exporter.md). Datasets are recognised by "
+            "their header row. Repeat for several.",
         )
         parser.add_argument(
             "--release",
@@ -90,20 +103,33 @@ class Command(FileLoggedCommand):
         locations = (
             [str(x) for x in raw_locations] if isinstance(raw_locations, list) else []
         )
+        raw_csv = options["csv_locations"]
+        csv_locations = [str(x) for x in raw_csv] if isinstance(raw_csv, list) else []
         release = str(options["release"]) if options["release"] else ""
         token_env = str(options["token_env"]) if options["token_env"] else None
         season = options["season"] if isinstance(options["season"], int) else None
+        if csv_locations and (release or locations):
+            raise CommandError(
+                "Use --from-csv on its own, not with --from or --release"
+            )
         if release and locations:
             raise CommandError("Use --release or --from, not both")
         if season is not None and (len(locations) > 1 or release):
             raise CommandError("--season only works with a single --from")
         # A release named by the setting is a convenience, so a failure falls
         # back to the sample; one named on the command line is an error.
-        configured = not locations and not release and bool(settings.DEV_SEED_RELEASE)
+        configured = (
+            not locations
+            and not release
+            and not csv_locations
+            and bool(settings.DEV_SEED_RELEASE)
+        )
         if configured:
             release = settings.DEV_SEED_RELEASE
         try:
-            reports = self._seed(locations, release, token_env, season)
+            reports = self._seed(locations, release, token_env, season, csv_locations)
+        except ExporterImportError as error:
+            raise CommandError(str(error)) from error
         except SnapshotError as error:
             if not configured:
                 raise CommandError(str(error)) from error
@@ -111,7 +137,7 @@ class Command(FileLoggedCommand):
                 "Could not use DEV_SEED_RELEASE (%s); seeding the sample", error
             )
             self.stderr.write(f"Release unavailable ({error}); seeding the sample.")
-            reports = self._seed([], "", None, None)
+            reports = self._seed([], "", None, None, [])
         except SyncAlreadyRunningError as error:
             raise CommandError(str(error)) from error
         self._report(reports)
@@ -122,11 +148,18 @@ class Command(FileLoggedCommand):
         release: str,
         token_env: str | None,
         season: int | None,
+        csv_locations: list[str],
     ) -> list[seed_dev_data.SeedReport]:
         """Open every source and replay them; temporary files go away on exit."""
         with ExitStack() as stack:
             directories: list[Path] = []
-            if release:
+            if csv_locations:
+                paths = stack.enter_context(open_sources(csv_locations))
+                output = Path(stack.enter_context(tempfile.TemporaryDirectory()))
+                built = build_snapshots(read_files(paths), season, output)
+                self._report_import(built)
+                directories.extend(built.directories)
+            elif release:
                 token = read_token(token_env)
                 if token is None and settings.DEV_SEED_TOKEN:
                     token = settings.DEV_SEED_TOKEN
@@ -162,6 +195,17 @@ class Command(FileLoggedCommand):
                 return seed_dev_data.seed_all(directories, on_progress=reporter.update)
             finally:
                 reporter.finish()
+
+    def _report_import(self, built: BuildResult) -> None:
+        """Say what was read from the CSVs and what could not be used."""
+        found = ", ".join(
+            f"{count} x {name}" for name, count in built.files_per_dataset.items()
+        )
+        self.stdout.write(f"Read exporter CSVs: {found}.")
+        for note in built.notes:
+            self.stdout.write(note)
+        for reason, count in built.tally.dropped.items():
+            self.stdout.write(f"Skipped {count} {reason}.")
 
     def _report(self, reports: list[seed_dev_data.SeedReport]) -> None:
         """Print one line per run and fail if a run failed."""

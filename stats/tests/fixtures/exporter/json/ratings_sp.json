@@ -1,0 +1,23 @@
+[
+  {
+    "year": 2025,
+    "team": "Alder State",
+    "conference": "Prairie",
+    "rating": 18.4,
+    "ranking": 1
+  },
+  {
+    "year": 2025,
+    "team": "Birch Tech",
+    "conference": "Prairie",
+    "rating": 12.2,
+    "ranking": 2
+  },
+  {
+    "year": 2025,
+    "team": "Cedar A&M",
+    "conference": "Harbor",
+    "rating": -2.0,
+    "ranking": 3
+  }
+]

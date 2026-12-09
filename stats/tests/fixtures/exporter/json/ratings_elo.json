@@ -1,0 +1,20 @@
+[
+  {
+    "year": 2025,
+    "team": "Alder State",
+    "conference": "Prairie",
+    "elo": 1710
+  },
+  {
+    "year": 2025,
+    "team": "Birch Tech",
+    "conference": "Prairie",
+    "elo": 1640
+  },
+  {
+    "year": 2025,
+    "team": "Cedar A&M",
+    "conference": "Harbor",
+    "elo": 1500
+  }
+]

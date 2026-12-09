@@ -1,0 +1,35 @@
+[
+  {
+    "season": 2025,
+    "playerId": "7001",
+    "player": "Sam Pruitt",
+    "position": "QB",
+    "team": "Alder State",
+    "conference": "Prairie",
+    "category": "passing",
+    "statType": "YDS",
+    "stat": "2900"
+  },
+  {
+    "season": 2025,
+    "playerId": "7001",
+    "player": "Sam Pruitt",
+    "position": "QB",
+    "team": "Alder State",
+    "conference": "Prairie",
+    "category": "passing",
+    "statType": "TD",
+    "stat": "24"
+  },
+  {
+    "season": 2025,
+    "playerId": "7002",
+    "player": "Jo Larkin",
+    "position": "QB",
+    "team": "Birch Tech",
+    "conference": "Prairie",
+    "category": "passing",
+    "statType": "YDS",
+    "stat": "2500"
+  }
+]
