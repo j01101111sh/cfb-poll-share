@@ -52,7 +52,7 @@ values.
   somewhere else, such as the CFBD key from the database, must call
   `core.log.redaction.register_secret(value)` once it has it.
 - **Patterns.** Per-user secrets cannot be known in advance, so these are
-  masked by shape: the segment after `/invite/` and `/setup/`, `Bearer`,
+  masked by shape: the segment after `/accounts/invite/` and `/setup/`, `Bearer`,
   `Basic` and `Token` credentials, URL passwords, and values after names that
   mention `token`, `secret`, `password` or an API key (`token=…`,
   `"password": "…"`, `X-Api-Key: …`). An `extra=` key with such a name is

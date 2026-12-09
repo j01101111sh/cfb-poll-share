@@ -6,7 +6,7 @@ call CFBD: only the worker does, through the single client in
 [ADR 0005](adr/0005-data-model-and-stat-storage.md) and the E5 issues in
 [`PLAN.md`](PLAN.md).
 
-Status as of 2026-12-05, after epic 5 merged. **Built** means merged to
+Status as of 2026-12-09, after epic 5 merged. **Built** means merged to
 `main`. **Not built** means designed in the ADR but with no code. Update the
 diagram and the table when that changes.
 
