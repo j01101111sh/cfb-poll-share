@@ -28,6 +28,12 @@ link; signed-in users get a button that opens the account drawer.
                class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Invites</a>
         </li>
     {% endif %}
+    {% if user.is_staff %}
+        <li>
+            <a href="{% url 'core:ops-dashboard' %}"
+               class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Operations</a>
+        </li>
+    {% endif %}
     <li>
         <form method="post" action="{% url 'accounts:logout' %}">
             {% csrf_token %}
