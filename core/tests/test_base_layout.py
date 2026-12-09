@@ -168,3 +168,20 @@ def test_header_grows_instead_of_clipping_at_large_text(rf: RequestFactory) -> N
     assert "min-h-16" in classes
     assert "flex-wrap" in classes
     assert "h-16" not in classes
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [("staff", True), ("regular", False), ("anonymous", False)],
+)
+def test_operations_link_is_for_staff_only(
+    client: Client, kind: str, expected: bool
+) -> None:
+    """Only staff see the Operations link to ``/ops/`` in the account menu."""
+    if kind == "staff":
+        client.force_login(UserFactory.create(staff=True))
+    elif kind == "regular":
+        client.force_login(UserFactory.create())
+    html = squash(client.get("/ui-kit/").content.decode())
+    assert ('href="/ops/"' in html) is expected

@@ -67,8 +67,8 @@ docker buildx imagetools inspect ghcr.io/j01101111sh/cfb-poll-share:edge \
 The build passes the primary tag as `APP_VERSION` (`1.2.3`, `edge`, or `sha-<commit>` on pull requests)
 and the commit as `APP_COMMIT`. The Dockerfile stores both as environment
 variables and the footer and admin show them. A local `docker build` without
-`--build-arg` shows `dev`. The ops dashboard (E12-01) is not built yet; it
-should reuse `core.services.build_info.get_build_info`.
+`--build-arg` shows `dev`. The operations dashboard at `/ops/` does not show
+the version; read it from the footer.
 
 ### Cutting a release
 
@@ -274,10 +274,9 @@ starting point is two to four workers per CPU core.
 ## Health check
 
 The image's `HEALTHCHECK` requests `http://127.0.0.1:8000/healthz` every 30
-seconds. That endpoint (E2-04) answers without touching the database and
+seconds. That endpoint answers without touching the database and
 before host validation, so the local request works whatever `ALLOWED_HOSTS`
-holds. Until E2-04 merges, Docker reports the container as unhealthy even when
-it serves pages.
+holds.
 
 Gunicorn's access log is off, so these probes do not fill the log. Django
 still logs 4xx and 5xx responses.
