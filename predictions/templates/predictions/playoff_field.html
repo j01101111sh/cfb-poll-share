@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ field.season_id }} {{ fmt.name }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-8">
+        <section aria-labelledby="field-title" class="flex flex-col gap-2">
+            <h1 id="field-title" class="text-2xl font-bold">{{ field.season_id }} {{ fmt.name }}</h1>
+            <p class="text-ink-muted">
+                First kickoff {{ field.lock_at|date:"M j, Y H:i" }} UTC.
+                {% if is_open %}
+                    Brackets lock before then.
+                {% else %}
+                    The playoff has started: brackets are locked and the field is frozen.
+                {% endif %}
+            </p>
+            <p>
+                <a href="{% url 'predictions:brackets' %}" class="underline">All playoff brackets</a>
+                {% if can_edit_field and is_open %}
+                    ·
+                    <a href="{% url 'predictions:bracket-field-edit' %}?season={{ field.season_id }}&format={{ field.format_slug }}"
+                       class="underline">Edit the field</a>
+                {% endif %}
+            </p>
+        </section>
+        <section aria-labelledby="seeds-title" class="flex flex-col gap-2">
+            <h2 id="seeds-title" class="text-xl font-semibold">The field</h2>
+            {% if complete %}
+                <ol class="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+                    {% for seed, school, bye in seed_rows %}
+                        <li>
+                            <span class="inline-block w-8 text-ink-muted">{{ seed }}</span>
+                            {{ school }}
+                            {% if bye %}<span class="text-xs text-ink-muted">first-round bye</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            {% else %}
+                <p class="text-ink-muted">The field is not complete yet.</p>
+            {% endif %}
+        </section>
+        {% if is_open and complete %}
+            <section aria-labelledby="make-title" class="flex flex-col gap-2">
+                <h2 id="make-title" class="text-xl font-semibold">Make a bracket</h2>
+                {% if my_models %}
+                    <form method="get"
+                          action="{% url 'predictions:bracket-new' field.season_id field.format_slug %}"
+                          class="flex flex-wrap items-end gap-3">
+                        <div class="flex flex-col gap-1">
+                            <label for="bracket-model" class="text-sm font-semibold">Model</label>
+                            <select id="bracket-model" name="model">
+                                {% for model in my_models %}<option value="{{ model.slug }}">{{ model.name }} v{{ model.version }}</option>{% endfor %}
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Preview bracket</button>
+                    </form>
+                    <p class="text-xs text-ink-muted">
+                        You see the whole bracket before you lock it. Once locked, no pick can change.
+                    </p>
+                {% else %}
+                    <p class="text-ink-muted">You need a predictive model first. Make one from a ranking, then come back.</p>
+                {% endif %}
+            </section>
+        {% endif %}
+        <section aria-labelledby="real-title" class="flex flex-col gap-2">
+            <h2 id="real-title" class="text-xl font-semibold">What really happened</h2>
+            {% include "predictions/_bracket_columns.html" with columns=real_columns label="Real bracket" %}
+            <details>
+                <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
+                {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
+            </details>
+        </section>
+        <section aria-labelledby="table-title" class="flex flex-col gap-2">
+            <h2 id="table-title" class="text-xl font-semibold">Scores</h2>
+            <p class="text-sm text-ink-muted">
+                A correct pick earns its round's points. A pick scores only if that team really wins that game.
+                "Best case" is points earned plus every pick still alive.
+            </p>
+            <div role="region"
+                 aria-label="Bracket scores"
+                 tabindex="0"
+                 class="overflow-x-auto rounded-lg border border-line bg-surface">
+                <table class="w-full border-collapse text-sm">
+                    <caption class="sr-only">Bracket scores for the {{ field.season_id }} playoff</caption>
+                    <thead>
+                        <tr class="bg-surface-muted">
+                            <th scope="col" class="px-3 py-2 text-left">Bracket</th>
+                            <th scope="col" class="px-3 py-2 text-right">Points</th>
+                            <th scope="col" class="px-3 py-2 text-right">Best case</th>
+                            <th scope="col" class="px-3 py-2 text-right">Right</th>
+                            <th scope="col" class="px-3 py-2 text-right">Wrong</th>
+                            <th scope="col" class="px-3 py-2 text-right">Pending</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for bracket, owner_name, grade in rows %}
+                            <tr>
+                                <th scope="row" class="px-3 py-2 text-left font-semibold">
+                                    <a href="{% url 'predictions:bracket' bracket.slug %}"
+                                       class="inline-flex min-h-tap items-center underline">{{ bracket.name }}</a>
+                                    <span class="block text-xs font-normal text-ink-muted">{{ owner_name }}</span>
+                                </th>
+                                <td class="px-3 py-2 text-right">{{ grade.earned }}</td>
+                                <td class="px-3 py-2 text-right">{{ grade.best_case }}</td>
+                                <td class="px-3 py-2 text-right">{{ grade.correct }}</td>
+                                <td class="px-3 py-2 text-right">{{ grade.wrong }}</td>
+                                <td class="px-3 py-2 text-right">{{ grade.pending }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="px-3 py-3 text-ink-muted">No brackets to show yet.</td>
+                            </tr>
+                        {% endfor %}
+                        {% include "predictions/_bracket_score.html" with label="Committee seeds (baseline)" grade=standing.chalk %}
+                        {% include "predictions/_bracket_score.html" with label="Vegas favorites (baseline)" grade=standing.vegas %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-ink-muted">
+                Committee seeds: the better seed wins every game, picked up front like a model's bracket.
+                Vegas favorites: the consensus favorite in each real game ({{ standing.vegas.correct|add:standing.vegas.wrong|add:standing.vegas.pending }}
+                called so far). It is picked game by game, so it sees the real matchups that a bracket cannot.
+            </p>
+        </section>
+        <section aria-labelledby="whatif-title" class="flex flex-col gap-2">
+            <h2 id="whatif-title" class="text-xl font-semibold">What if you had seeded it?</h2>
+            <p class="text-sm text-ink-muted">
+                Seed the top {{ fmt.team_count }} of one of your rankings in order and see where it differs from the real field.
+                The format's own selection rules (such as automatic bids for conference champions) are not applied.
+            </p>
+            <form method="get" class="flex flex-wrap items-end gap-3">
+                <div class="flex flex-col gap-1">
+                    <label for="{{ whatif_form.ranking.id_for_label }}" class="text-sm font-semibold">Ranking</label>
+                    {{ whatif_form.ranking }}
+                </div>
+                <button type="submit" class="btn btn-secondary">Compare</button>
+            </form>
+            {% if whatif_error %}<p class="text-danger" role="alert">{{ whatif_error }}</p>{% endif %}
+            {% if whatif %}
+                <div role="region"
+                     aria-label="What-if field"
+                     tabindex="0"
+                     class="overflow-x-auto rounded-lg border border-line bg-surface">
+                    <table class="w-full border-collapse text-sm">
+                        <caption class="sr-only">Your ranking's seeding next to the real field</caption>
+                        <thead>
+                            <tr class="bg-surface-muted">
+                                <th scope="col" class="px-3 py-2 text-left">Seed</th>
+                                <th scope="col" class="px-3 py-2 text-left">Your ranking</th>
+                                <th scope="col" class="px-3 py-2 text-left">Real field</th>
+                                <th scope="col" class="px-3 py-2 text-left">Match</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in whatif %}
+                                <tr>
+                                    <th scope="row" class="px-3 py-2 text-left">{{ row.seed }}</th>
+                                    <td class="px-3 py-2">{{ row.team|default:"-" }}</td>
+                                    <td class="px-3 py-2">{{ row.field_team|default:"-" }}</td>
+                                    <td class="px-3 py-2">
+                                        {% if row.same %}Same{% else %}Different{% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}

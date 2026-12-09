@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Preview bracket · {{ model.name }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="new-title" class="flex flex-col gap-2">
+            <h1 id="new-title" class="text-2xl font-bold">{{ field.season_id }} bracket for {{ model.name }} v{{ model.version }}</h1>
+            <p class="text-ink-muted">
+                This is a preview. Nothing is stored until you lock it. Locking makes every pick at once from
+                games played before now, and the picks can never change afterwards. First kickoff is
+                {{ field.lock_at|date:"M j, Y H:i" }} UTC.
+            </p>
+        </section>
+        {% if problem %}
+            <p class="rounded-md border border-danger px-4 py-3 text-danger"
+               role="alert">{{ problem }}</p>
+        {% endif %}
+        {% if form.non_field_errors %}
+            <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                role="alert">
+                {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        {% if plan %}
+            <section aria-labelledby="picks-title" class="flex flex-col gap-3">
+                <h2 id="picks-title" class="text-xl font-semibold">Picks, round by round</h2>
+                {% for rnd, picks in rounds %}
+                    <div class="flex flex-col gap-2">
+                        <h3 class="font-semibold">
+                            {{ rnd.name }} <span class="text-xs font-normal text-ink-muted">{{ rnd.points }} points each</span>
+                        </h3>
+                        <ul class="flex flex-col gap-2">
+                            {% for pick, home_name, away_name in picks %}
+                                <li class="rounded-md border border-line px-3 py-2 text-sm">
+                                    ({{ pick.home_seed }}) {{ home_name }} vs ({{ pick.away_seed }}) {{ away_name }}:
+                                    <span class="font-semibold">
+                                        picks
+                                        {% if pick.picked == pick.home %}
+                                            {{ home_name }}
+                                        {% else %}
+                                            {{ away_name }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="text-xs text-ink-muted">
+                                        (home team's chance {{ pick.home_win_probability|floatformat:"0" }}%{% if pick.toss_up %}, a toss-up{% endif %})
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+                <p class="text-xs text-ink-muted">
+                    Margins use k = {{ plan.params.k|floatformat:2 }}, sigma = {{ plan.params.sigma|floatformat:1 }}
+                    {% if not plan.params_stored %}(defaults until the model's first lock){% endif %}.
+                    The home team is the better seed.
+                </p>
+            </section>
+            <form method="post" class="flex flex-col gap-4">
+                {% csrf_token %}
+                <input type="hidden" name="model" value="{{ model.slug }}">
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ form.name.id_for_label }}" class="text-sm font-semibold">{{ form.name.label }}</label>
+                        {{ form.name }}
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ form.visibility.id_for_label }}"
+                               class="text-sm font-semibold">{{ form.visibility.label }}</label>
+                        {{ form.visibility }}
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-3">
+                    <button type="submit" class="btn btn-primary">Lock this bracket</button>
+                    <a href="{% url 'predictions:bracket-field' field.season_id field.format_slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        {% else %}
+            <a href="{% url 'predictions:bracket-field' field.season_id field.format_slug %}"
+               class="btn btn-secondary self-start">Back to the field</a>
+        {% endif %}
+    </div>
+{% endblock content %}

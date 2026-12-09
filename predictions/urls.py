@@ -2,12 +2,18 @@
 
 from django.urls import path
 
+from predictions.views.bracket_detail import BracketDetailView
+from predictions.views.bracket_new import NewBracketView
+from predictions.views.bracket_settings import BracketSettingsView
+from predictions.views.brackets_index import BracketsIndexView
 from predictions.views.classify import ClassifyRankingView
 from predictions.views.fork import ForkModelView
 from predictions.views.game_log import GameLogView
 from predictions.views.game_log_export import GameLogExportView
 from predictions.views.leaderboard import LeaderboardView
 from predictions.views.model_detail import ModelDetailView
+from predictions.views.playoff_field import PlayoffFieldView
+from predictions.views.playoff_field_edit import PlayoffFieldEditView
 from predictions.views.upcoming_picks import UpcomingPicksView
 
 app_name = "predictions"
@@ -28,4 +34,26 @@ urlpatterns = [
     ),
     path("models/<slug:slug>/picks/", UpcomingPicksView.as_view(), name="upcoming"),
     path("models/<slug:slug>/fork/", ForkModelView.as_view(), name="fork"),
+    path("brackets/", BracketsIndexView.as_view(), name="brackets"),
+    path(
+        "brackets/field/edit/",
+        PlayoffFieldEditView.as_view(),
+        name="bracket-field-edit",
+    ),
+    path(
+        "brackets/field/<int:season>/<slug:format_slug>/",
+        PlayoffFieldView.as_view(),
+        name="bracket-field",
+    ),
+    path(
+        "brackets/field/<int:season>/<slug:format_slug>/new/",
+        NewBracketView.as_view(),
+        name="bracket-new",
+    ),
+    path("brackets/<slug:slug>/", BracketDetailView.as_view(), name="bracket"),
+    path(
+        "brackets/<slug:slug>/settings/",
+        BracketSettingsView.as_view(),
+        name="bracket-settings",
+    ),
 ]

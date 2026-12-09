@@ -1,0 +1,49 @@
+{% comment %}
+A bracket drawn as a tree: one column per round, one card per game.
+
+Include with:
+  columns  a tuple of predictions.services.bracket_view.RoundColumn (required)
+  label    what the region is called for screen readers (required)
+
+The region scrolls sideways on narrow screens and takes focus, so a keyboard
+user can scroll it. The round-by-round list (_bracket_rounds.html) shows the
+same games as plain text.
+{% endcomment %}
+{% partialdef team_line %}
+<div class="flex min-h-tap items-center gap-2 {% if team.winner %}font-bold{% endif %}">
+    {% if team.seed %}<span class="w-6 shrink-0 text-xs text-ink-muted">{{ team.seed }}</span>{% endif %}
+    <span class="{% if not team.team_season_id %}text-ink-muted{% endif %}">{{ team.name }}</span>
+    {% if team.winner %}<span class="sr-only">(winner)</span><span aria-hidden="true">✓</span>{% endif %}
+</div>
+{% endpartialdef %}
+<div role="region"
+     aria-label="{{ label }}"
+     tabindex="0"
+     class="overflow-x-auto rounded-lg border border-line bg-surface p-3">
+    <div class="flex min-w-max gap-4">
+        {% for column in columns %}
+            <section aria-labelledby="{{ label|slugify }}-round-{{ column.number }}"
+                     class="flex w-60 shrink-0 flex-col gap-2">
+                <h3 id="{{ label|slugify }}-round-{{ column.number }}"
+                    class="text-sm font-semibold">
+                    {{ column.name }} <span class="text-xs font-normal text-ink-muted">{{ column.points }} points</span>
+                </h3>
+                <ol class="flex flex-1 flex-col justify-around gap-3">
+                    {% for card in column.cards %}
+                        <li class="rounded-md border border-line bg-surface-muted px-2 py-1 text-sm">
+                            {% with team=card.home %}{% partial team_line %}{% endwith %}
+                            {% with team=card.away %}{% partial team_line %}{% endwith %}
+                            <p class="pb-1 text-xs text-ink-muted">
+                                {% if card.status %}
+                                    {% include "predictions/_bracket_status.html" with card=card %}
+                                    ·
+                                {% endif %}
+                                {{ card.detail }}
+                            </p>
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% endfor %}
+    </div>
+</div>

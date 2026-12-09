@@ -1,0 +1,170 @@
+{
+  "version": 1,
+  "formats": [
+    {
+      "slug": "cfp-12",
+      "name": "12-team playoff",
+      "team_count": 12,
+      "rounds": [
+        {
+          "number": 1,
+          "name": "First round",
+          "points": 10,
+          "neutral_site": false
+        },
+        {
+          "number": 2,
+          "name": "Quarterfinals",
+          "points": 20,
+          "neutral_site": true
+        },
+        {
+          "number": 3,
+          "name": "Semifinals",
+          "points": 40,
+          "neutral_site": true
+        },
+        {
+          "number": 4,
+          "name": "Championship",
+          "points": 80,
+          "neutral_site": true
+        }
+      ],
+      "slots": [
+        {
+          "id": "r1-5v12",
+          "round": 1,
+          "sides": [
+            {
+              "seed": 5
+            },
+            {
+              "seed": 12
+            }
+          ]
+        },
+        {
+          "id": "r1-6v11",
+          "round": 1,
+          "sides": [
+            {
+              "seed": 6
+            },
+            {
+              "seed": 11
+            }
+          ]
+        },
+        {
+          "id": "r1-7v10",
+          "round": 1,
+          "sides": [
+            {
+              "seed": 7
+            },
+            {
+              "seed": 10
+            }
+          ]
+        },
+        {
+          "id": "r1-8v9",
+          "round": 1,
+          "sides": [
+            {
+              "seed": 8
+            },
+            {
+              "seed": 9
+            }
+          ]
+        },
+        {
+          "id": "r2-1",
+          "round": 2,
+          "sides": [
+            {
+              "seed": 1
+            },
+            {
+              "winner_of": "r1-8v9"
+            }
+          ]
+        },
+        {
+          "id": "r2-2",
+          "round": 2,
+          "sides": [
+            {
+              "seed": 2
+            },
+            {
+              "winner_of": "r1-7v10"
+            }
+          ]
+        },
+        {
+          "id": "r2-3",
+          "round": 2,
+          "sides": [
+            {
+              "seed": 3
+            },
+            {
+              "winner_of": "r1-6v11"
+            }
+          ]
+        },
+        {
+          "id": "r2-4",
+          "round": 2,
+          "sides": [
+            {
+              "seed": 4
+            },
+            {
+              "winner_of": "r1-5v12"
+            }
+          ]
+        },
+        {
+          "id": "r3-top",
+          "round": 3,
+          "sides": [
+            {
+              "winner_of": "r2-1"
+            },
+            {
+              "winner_of": "r2-4"
+            }
+          ]
+        },
+        {
+          "id": "r3-bottom",
+          "round": 3,
+          "sides": [
+            {
+              "winner_of": "r2-2"
+            },
+            {
+              "winner_of": "r2-3"
+            }
+          ]
+        },
+        {
+          "id": "r4-final",
+          "round": 4,
+          "sides": [
+            {
+              "winner_of": "r3-top"
+            },
+            {
+              "winner_of": "r3-bottom"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
