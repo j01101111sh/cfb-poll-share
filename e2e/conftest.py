@@ -9,7 +9,7 @@ import logging
 import secrets
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
@@ -110,7 +110,7 @@ def console_guard(
 @pytest.fixture
 def new_visitor(
     browser: Browser, browser_context_args: dict[str, Any]
-) -> Generator[Callable[[], Page]]:
+) -> Generator[Callable[..., Page]]:
     """Return a factory for pages in separate, signed-out browser contexts.
 
     Every context gets the same console and CSP watching as the default page,
@@ -119,9 +119,16 @@ def new_visitor(
     guards: list[ConsoleGuard] = []
     contexts: list[BrowserContext] = []
 
-    def make() -> Page:
-        """Open a new context and return its first page."""
-        context = browser.new_context(**browser_context_args)
+    def make(color_scheme: Literal["light", "dark"] | None = None) -> Page:
+        """Open a new context and return its first page.
+
+        ``color_scheme`` sets the browser's preferred colour scheme; the default
+        leaves it to the browser (light).
+        """
+        options = dict(browser_context_args)
+        if color_scheme is not None:
+            options["color_scheme"] = color_scheme
+        context = browser.new_context(**options)
         guard = ConsoleGuard()
         guard.attach(context)
         contexts.append(context)
