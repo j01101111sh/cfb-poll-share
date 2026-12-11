@@ -4,10 +4,10 @@ import os
 import shlex
 from dataclasses import dataclass, field
 
-# A phone and a desktop, as in the issue's acceptance criteria.
+# A desktop and the narrowest supported phone (360 px, see CLAUDE.md).
 VIEWPORTS: dict[str, dict[str, int]] = {
     "desktop-1280": {"width": 1280, "height": 900},
-    "phone-390": {"width": 390, "height": 844},
+    "phone-360": {"width": 360, "height": 800},
 }
 
 

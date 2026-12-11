@@ -4,6 +4,8 @@ import re
 
 from playwright.sync_api import Page, expect
 
+from e2e.support.checks import assert_page_ok
+from e2e.support.config import CONFIG
 from e2e.support.pages import visit
 
 
@@ -25,6 +27,7 @@ def test_team_leaderboard(page: Page) -> None:
 
     page.get_by_role("link", name="Defense").first.click()
     expect(page).to_have_url(re.compile(r"category=defense"))
+    assert_page_ok(page)
     visit(page, "/leaderboards/?category=offense&stat=team.yards_per_play")
     expect(page.get_by_role("table")).to_be_visible()
 
@@ -33,7 +36,7 @@ def test_team_leaderboard(page: Page) -> None:
     ).first.click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/teams/\d+/"))
-    visit(page, page.url.removeprefix("http://localhost:8000"))
+    visit(page, page.url.removeprefix(CONFIG.base_url))
 
 
 def test_player_leaderboard(page: Page) -> None:

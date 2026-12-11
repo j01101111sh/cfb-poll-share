@@ -58,7 +58,7 @@ def stages_payload(config: RankingConfig) -> list[list[object]]:
                     [
                         term.stat.key if term.stat else "",
                         index.get(term.input_stage_id, -1)
-                        if term.input_stage_id
+                        if term.input_stage_id is not None
                         else -1,
                         _weight_text(term.weight),
                     ]

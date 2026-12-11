@@ -49,7 +49,7 @@ def _posted_scope(request: HttpRequest, config: RankingConfig) -> RankingConfig:
         """Return the posted whole number, ``fallback`` if absent, None if blank."""
         if name not in post:
             return fallback
-        text = post[name].strip()
+        text = str(post[name]).strip()
         return int(text) if text.isdigit() else None
 
     return RankingConfig(

@@ -6,7 +6,7 @@ image: the `e2e/` folder, run by the `e2e` CI job on every pull request.
 
 ## What it covers
 
-One story, told twice: once in a 1280 px wide window and once at 390 px (a
+One story, told twice: once in a 1280 px wide window and once at 360 px (a
 phone, with touch). It starts from an empty database.
 
 | Step | Test file | What happens |
@@ -97,4 +97,4 @@ Writing it found three real bugs, fixed in the same change or filed:
 - A ranking's poll comparison table made the whole page scroll sideways on a
   phone: screen-reader text inside the table was positioned against the page,
   outside the table's scroll box. The scroll box is now `relative`.
-- Search results nest a link inside a listbox option (#433, listed as known).
+- Search results nested a link inside a listbox option (#433, fixed in PR 444).

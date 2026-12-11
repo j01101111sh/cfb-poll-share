@@ -19,7 +19,7 @@ INVALID_LOGIN = "That username and password did not match. Check them and try ag
 TOO_MANY_ATTEMPTS = "Too many failed attempts. Wait a few minutes and try again."
 
 
-class LoginForm(AuthenticationForm):
+class LoginForm(AuthenticationForm):  # ty: ignore[missing-type-argument]  # not subscriptable at runtime
     """Django's sign-in form with throttling and uniform error messages."""
 
     error_messages = {  # noqa: RUF012  # Django's own pattern: a class-level dict

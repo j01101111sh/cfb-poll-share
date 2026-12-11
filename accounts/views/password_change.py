@@ -20,7 +20,7 @@ class PasswordChangeView(DjangoPasswordChangeView):
     success_url = reverse_lazy("accounts:password-change")
 
     @override
-    def form_valid(self, form: PasswordChangeForm) -> HttpResponse:
+    def form_valid(self, form: PasswordChangeForm) -> HttpResponse:  # ty: ignore[missing-type-argument]  # not subscriptable at runtime
         """Save the new password and confirm with a toast."""
         response = super().form_valid(form)
         messages.success(self.request, "Your password was changed.")

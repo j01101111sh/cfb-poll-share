@@ -8,7 +8,7 @@ Scoring is ``rankings.services.game_points``; nothing here calls CFBD.
 
 import logging
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
@@ -172,7 +172,7 @@ def parse_rule_rows(data: QueryDict | Mapping[str, Sequence[str]]) -> list[RuleR
     A list shorter than the others is read as blank for the missing rows, so a
     hand-made post cannot misalign the rest.
     """
-    get = (
+    get: Callable[[str], list[str]] = (
         data.getlist
         if isinstance(data, QueryDict)
         else lambda name: list(data.get(name, ()))
@@ -188,7 +188,7 @@ def parse_rule_rows(data: QueryDict | Mapping[str, Sequence[str]]) -> list[RuleR
         def cell(name: str, index: int = index) -> str:
             """Return the posted text for this rule, blank if the list is short."""
             values = lists[name]
-            return values[index] if index < len(values) else ""
+            return str(values[index]) if index < len(values) else ""
 
         row = RuleRow(
             kind=kind,

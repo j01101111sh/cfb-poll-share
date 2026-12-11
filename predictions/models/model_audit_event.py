@@ -71,7 +71,7 @@ class ModelAuditEvent(models.Model):
     detail = models.JSONField(default=dict, blank=True)
     occurred_at = models.DateTimeField(default=timezone.now, editable=False)
 
-    objects = ModelAuditEventQuerySet.as_manager()  # ty: ignore[unsound-assignment]  # stubs type as_manager() as a plain Manager
+    objects = ModelAuditEventQuerySet.as_manager()
 
     class Meta:
         """Oldest first, so the log reads as a history."""

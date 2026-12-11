@@ -1,6 +1,6 @@
 """The options half of the consensus ranking page (the sources are parsed apart)."""
 
-from typing import Any
+from typing import Any, cast
 
 from django import forms
 
@@ -8,7 +8,7 @@ from rankings.models import RankingConfig
 from stats.models import Season
 
 
-class ConsensusRankingForm(forms.ModelForm):
+class ConsensusRankingForm(forms.ModelForm[RankingConfig]):
     """Title, season, week, combine method, unranked rule and visibility.
 
     Which stats or teams are involved is decided by the sources, so there is no
@@ -44,6 +44,8 @@ class ConsensusRankingForm(forms.ModelForm):
             season.empty_label = "Current season"
         method = self.fields["combine_method"]
         if isinstance(method, forms.ChoiceField):
-            method.choices = [c for c in method.choices if c[0]]
+            method.choices = [
+                c for c in cast(list[tuple[str, str]], method.choices) if c[0]
+            ]
         for name in ("week", "week_season_type", "combine_method"):
             self.fields[name].required = True

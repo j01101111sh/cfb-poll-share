@@ -1,6 +1,6 @@
 """A model-picked bracket: every pick, locked in before the first kickoff."""
 
-from typing import Any, override
+from typing import TYPE_CHECKING, Any, override
 
 from django.conf import settings
 from django.db import models
@@ -10,6 +10,9 @@ from predictions.models.playoff_field import PlayoffField
 from predictions.models.predictive_model import PredictiveModel
 from rankings.models import Visibility
 from stats.models import TeamSeason
+
+if TYPE_CHECKING:
+    from django.db.models.manager import RelatedManager
 
 
 class Bracket(models.Model):
@@ -71,6 +74,9 @@ class Bracket(models.Model):
     hfa_points = models.FloatField(editable=False)
     locked_at = models.DateTimeField(editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    # Reverse side of ``BracketPick.bracket``, declared for the type checker.
+    picks: RelatedManager[BracketPick]
 
     class Meta:
         """One row per version of a model's bracket for a field."""

@@ -1,6 +1,6 @@
 """Forms for brackets and the playoff field."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, MutableMapping
 from typing import Any, cast
 
 from django import forms
@@ -35,7 +35,10 @@ class PlayoffFieldForm(forms.Form):
         initial: Mapping[str, Any] | None = None,
     ) -> None:
         """Add one team choice per seed of ``fmt``, limited to ``season``'s teams."""
-        super().__init__(data, initial=initial)
+        super().__init__(
+            cast(MutableMapping[str, Any] | None, data),
+            initial=cast(MutableMapping[str, Any] | None, initial),
+        )
         teams = TeamSeason.objects.filter(season_id=season).select_related("team")
         choices = [("", "Choose a team")] + [
             (str(team.pk), team.team.school)
@@ -87,8 +90,13 @@ class NewBracketForm(forms.Form):
         initial: Mapping[str, Any] | None = None,
     ) -> None:
         """Limit the model choice to ``models``."""
-        super().__init__(data, initial=initial)
-        cast(forms.ModelChoiceField, self.fields["model"]).queryset = models
+        super().__init__(
+            cast(MutableMapping[str, Any] | None, data),
+            initial=cast(MutableMapping[str, Any] | None, initial),
+        )
+        cast(
+            forms.ModelChoiceField[PredictiveModel], self.fields["model"]
+        ).queryset = models
 
 
 class BracketSettingsForm(forms.Form):
@@ -113,5 +121,7 @@ class WhatIfForm(forms.Form):
         data: Mapping[str, str] | None = None,
     ) -> None:
         """Limit the choice to ``rankings``."""
-        super().__init__(data)
-        cast(forms.ModelChoiceField, self.fields["ranking"]).queryset = rankings
+        super().__init__(cast(MutableMapping[str, Any] | None, data))
+        cast(
+            forms.ModelChoiceField[RankingConfig], self.fields["ranking"]
+        ).queryset = rankings

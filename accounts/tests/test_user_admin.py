@@ -14,7 +14,7 @@ pytestmark = pytest.mark.django_db
 
 def test_user_model_is_registered_with_the_project_admin() -> None:
     """``accounts.User`` uses the project's ``UserAdmin``."""
-    model_admin = admin.site.get_model_admin(User)  # ty: ignore[missing-attribute]  # django-types lacks this Django 5.0+ method
+    model_admin = admin.site.get_model_admin(User)
     assert isinstance(model_admin, UserAdmin)
 
 

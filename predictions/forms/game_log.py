@@ -1,5 +1,7 @@
 """Filters for a model's graded game log."""
 
+from typing import cast
+
 from django import forms
 from django.http import QueryDict
 
@@ -26,4 +28,7 @@ class GameLogFilterForm(forms.Form):
     ) -> None:
         """Set the week choices, with an empty "all weeks" first."""
         super().__init__(data)
-        self.fields["week"].choices = [("", "All weeks"), *week_choices]
+        cast(forms.ChoiceField, self.fields["week"]).choices = [
+            ("", "All weeks"),
+            *week_choices,
+        ]

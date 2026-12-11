@@ -1,6 +1,6 @@
 """Admin for runtime settings: shows where each value comes from."""
 
-from typing import Any, override
+from typing import Any, cast, override
 
 from django import forms
 from django.contrib import admin, messages
@@ -26,7 +26,7 @@ MASKED_VALUE = "(set)"
 UNSET_VALUE = "(not set)"
 
 
-class SiteSettingForm(forms.ModelForm):
+class SiteSettingForm(forms.ModelForm[SiteSetting]):
     """Pick the setting from the ones the admin may still change."""
 
     class Meta:
@@ -195,7 +195,7 @@ class SiteSettingAdmin(admin.ModelAdmin[SiteSetting]):
             for item in runtime_settings.resolve_all()
         ]
         context: dict[str, Any] = {**(extra_context or {}), "effective_settings": rows}
-        return super().changelist_view(request, context)
+        return cast(TemplateResponse, super().changelist_view(request, context))
 
 
 def _display_value(item: runtime_settings.ResolvedSetting) -> str:

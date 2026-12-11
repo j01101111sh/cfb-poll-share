@@ -39,7 +39,7 @@ def build_quality_panel() -> QualityPanel:
     summary = {
         str(name): int(count) for name, count in dict(run.quality_summary).items()
     }
-    counts = [(labels.get(name, name), count) for name, count in summary.items()]
+    counts = [(str(labels.get(name, name)), count) for name, count in summary.items()]
     findings = list(DataQualityFinding.objects.filter(sync_run=run)[:PANEL_ROW_LIMIT])
     return QualityPanel(
         run=run,

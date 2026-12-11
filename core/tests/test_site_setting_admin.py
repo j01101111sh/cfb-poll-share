@@ -38,7 +38,7 @@ def admin_client(client: Client) -> Client:
 
 def test_model_is_registered_with_the_project_admin() -> None:
     """``SiteSetting`` uses ``SiteSettingAdmin``."""
-    model_admin = admin.site.get_model_admin(SiteSetting)  # ty: ignore[missing-attribute]  # django-types lacks this Django 5.0+ method
+    model_admin = admin.site.get_model_admin(SiteSetting)
     assert isinstance(model_admin, SiteSettingAdmin)
 
 

@@ -69,7 +69,7 @@ class StageRankingView(LoginRequiredMixin, View):
         """Draw the page with the current stages and a preview of the graph."""
         preview: Preview | None = None
         if rows and (not form.is_bound or form.is_valid()):
-            preview = build_stage_preview(cast(RankingConfig, form.instance), rows)
+            preview = build_stage_preview(form.instance, rows)
         context: dict[str, Any] = {
             "config": config,
             "form": form,

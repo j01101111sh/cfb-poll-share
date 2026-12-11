@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 from django.db import transaction
 
@@ -100,7 +100,8 @@ def _parse_template(
     if not all(isinstance(v, str) and v for v in (key, title, description)):
         raise RankingTemplateFileError(f"{where}: text fields must be non-empty")
     where = f"template {key}"
-    if len(title) > RankingConfig._meta.get_field("title").max_length:
+    title_limit = cast(int, RankingConfig._meta.get_field("title").max_length)
+    if len(title) > title_limit:
         raise RankingTemplateFileError(f"{where}: title is too long")
     raw_components = entry["components"]
     if not isinstance(raw_components, list) or not raw_components:

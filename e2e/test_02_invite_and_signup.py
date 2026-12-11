@@ -6,6 +6,7 @@ from collections.abc import Callable
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import Member, World
+from e2e.support.checks import assert_page_ok
 from e2e.support.config import CONFIG
 from e2e.support.pages import sign_in, visit
 
@@ -26,7 +27,7 @@ def test_admin_creates_an_invite(page: Page, world: World) -> None:
     assert url.startswith(f"{CONFIG.base_url}/accounts/invite/")
     world.invite_url = url
     # The page that shows the link must pass the same checks as any other.
-    page.wait_for_load_state("networkidle")
+    assert_page_ok(page)
 
 
 def test_friend_signs_up_from_the_invite(

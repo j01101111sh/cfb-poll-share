@@ -28,7 +28,7 @@ class ProfileView(LoginRequiredMixin, UpdateView):
         return user
 
     @override
-    def form_valid(self, form: BaseModelForm) -> HttpResponse:
+    def form_valid(self, form: BaseModelForm[User]) -> HttpResponse:
         """Save the profile and confirm with a toast."""
         messages.success(self.request, "Your profile was saved.")
         return super().form_valid(form)
