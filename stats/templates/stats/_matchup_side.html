@@ -26,9 +26,7 @@ Params:
         </meter>
         <span class="text-xs text-ink-muted tabular-nums">
             {{ side.percentile }}th percentile
-            {% if strong == 'a' and is_a or strong == 'b' and not is_a %}
-                <strong class="text-brand">· Stronger</strong>
-            {% endif %}
+            {% if strong == 'a' and is_a or strong == 'b' and not is_a %}<strong class="text-brand">· Stronger</strong>{% endif %}
         </span>
     {% endif %}
 </div>
