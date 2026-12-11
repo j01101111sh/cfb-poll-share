@@ -4,12 +4,13 @@ from typing import Any
 
 from django import forms
 
+from rankings.forms.game_filter import GAME_FILTER_FIELDS, GameFilterFormMixin
 from rankings.forms.prior_season import PRIOR_FIELDS, PriorSeasonFormMixin
 from rankings.models import RankingConfig
 from stats.models import Season
 
 
-class RankingBuilderForm(PriorSeasonFormMixin):
+class RankingBuilderForm(GameFilterFormMixin, PriorSeasonFormMixin):
     """Title, season, cohort, scoring options and visibility of one ranking."""
 
     class Meta:
@@ -24,6 +25,7 @@ class RankingBuilderForm(PriorSeasonFormMixin):
             "normalization",
             "missing_policy",
             *PRIOR_FIELDS,
+            *GAME_FILTER_FIELDS,
             "visibility",
         )
 

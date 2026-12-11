@@ -27,6 +27,8 @@ MAX_WEEK = 20
 # Longest formula; the parser enforces the same limit (rankings.services.formula).
 MAX_FORMULA_LENGTH = 500
 
+# Most games a last-N window may hold (a season has at most 15 or so games).
+MAX_LAST_N_GAMES = 20
 # Most games a decaying prior-season weight may take to fall to zero.
 MAX_PRIOR_DECAY_GAMES = 15
 
@@ -192,6 +194,23 @@ class RankingConfig(models.Model):
         help_text="A fading prior weight reaches zero once a team has played "
         "this many games.",
     )
+    # Weighted, formula and multi-step rankings only: limit which games feed the
+    # stats (docs/game-filters.md).
+    fbs_opponents_only = models.BooleanField(
+        default=False,
+        help_text="Count only games against FBS opponents, to leave out FCS padding.",
+    )
+    last_n_games = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(MAX_LAST_N_GAMES)],
+        help_text="Use only each team's most recent games. Blank uses every game.",
+    )
+    last_n_reach_back = models.BooleanField(
+        default=False,
+        help_text="A team with fewer games than this in the current season also "
+        "uses its latest games from last season to make up the number.",
+    )
     visibility = models.CharField(
         max_length=16,
         choices=list(Visibility.choices),
@@ -327,6 +346,11 @@ class RankingConfig(models.Model):
         return self.prior_mode != PriorMode.OFF
 
     @property
+    def has_game_filter(self) -> bool:
+        """Return True if the FBS-only or last-N option is on."""
+        return self.fbs_opponents_only or self.last_n_games is not None
+
+    @property
     def is_manual(self) -> bool:
         """Return whether the order is set by hand rather than by a formula."""
         return self.mode == Mode.MANUAL
@@ -398,4 +422,21 @@ class RankingConfig(models.Model):
         ):
             raise ValidationError(
                 {"prior_decay_games": f"Use from 1 to {MAX_PRIOR_DECAY_GAMES} games."}
+            )
+        if self.last_n_reach_back and self.last_n_games is None:
+            raise ValidationError(
+                {"last_n_reach_back": "Choose how many games to use first."}
+            )
+        if self.last_n_games is not None and self.has_prior:
+            # Both pull in last season's games; using both would count a game twice.
+            raise ValidationError(
+                {
+                    "last_n_games": "Last N games cannot be combined with prior-year stats."
+                }
+            )
+        if self.has_game_filter and (
+            self.is_manual or self.is_points or self.is_consensus
+        ):
+            raise ValidationError(
+                "FBS-only and last-N apply to weighted, formula and multi-step rankings."
             )

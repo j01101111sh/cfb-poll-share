@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 from django.db import transaction
 
 from rankings.models import RankingConfig
+from rankings.services.as_of import split_availability
 from rankings.services.builder import (
     PREVIEW_SIZE,
     Preview,
@@ -64,6 +65,16 @@ def build_formula_preview(
         return Preview(problem=str(error))
     config.formula = text.strip()
     season = resolve_season(config)
+    if config.has_game_filter:
+        formula = parse_formula(config.formula)
+        _usable, unavailable = split_availability(
+            list(formula.variables), filtered=True
+        )
+        if unavailable:
+            return Preview(
+                problem="A formula needs every stat it reads, and these have no "
+                "game-by-game source for the game filters: " + ", ".join(unavailable)
+            )
     result = score_formula_config(config, season)
     preview = to_preview(result, season, limit)
     preview.warnings.extend(result.warnings)
