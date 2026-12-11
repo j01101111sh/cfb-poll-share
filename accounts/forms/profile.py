@@ -13,7 +13,7 @@ TIME_ZONE_CHOICES: list[tuple[str, str]] = [
 ]
 
 
-class ProfileForm(forms.ModelForm):
+class ProfileForm(forms.ModelForm[User]):
     """Edit the display name and display time zone of one's own account."""
 
     time_zone = forms.ChoiceField(

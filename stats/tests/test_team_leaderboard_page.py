@@ -2,6 +2,7 @@
 
 import json
 from pathlib import Path
+from typing import Any, cast
 
 import pytest
 from django.utils.html import strip_tags
@@ -259,7 +260,7 @@ def test_seasons_without_stats_are_not_offered() -> None:
         if with_stat:
             TeamSeasonStatFactory.create(team_season=ts, stat_definition=stat, value=1)
     board = build_team_leaderboard({"category": "efficiency"})
-    choices = [value for value, _ in board.form.fields["season"].choices]
+    choices = [value for value, _ in cast(Any, board.form.fields["season"]).choices]
     assert choices == ["2025", "2023"]
 
 

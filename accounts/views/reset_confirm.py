@@ -13,7 +13,7 @@ from accounts.models import PasswordResetLink, User
 from accounts.services.reset_links import find_usable_link, redeem_link
 
 
-class ResetConfirmView(FormView[SetPasswordForm]):
+class ResetConfirmView(FormView[SetPasswordForm]):  # ty: ignore[missing-type-argument]  # not subscriptable at runtime
     """Show the new-password form for a usable link; spend the link on success.
 
     Opening the page does not use the link up, so mail scanners that fetch
@@ -45,7 +45,7 @@ class ResetConfirmView(FormView[SetPasswordForm]):
         return kwargs
 
     @override
-    def form_valid(self, form: SetPasswordForm) -> HttpResponse:
+    def form_valid(self, form: SetPasswordForm) -> HttpResponse:  # ty: ignore[missing-type-argument]  # not subscriptable at runtime
         """Set the password and spend the link in one locked step."""
 
         def apply(user: User) -> None:

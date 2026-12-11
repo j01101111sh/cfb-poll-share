@@ -100,7 +100,7 @@ class PointsRankingView(LoginRequiredMixin, View):
     def _scope(self, form: PointsRankingForm, config: RankingConfig) -> RankingConfig:
         """Return an unsaved config holding the options currently in the form."""
         if form.is_bound and form.is_valid():
-            return cast(RankingConfig, form.instance)
+            return form.instance
         return config
 
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:

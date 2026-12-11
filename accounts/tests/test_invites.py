@@ -246,4 +246,4 @@ def test_simultaneous_use_of_single_use_invite_creates_one_account() -> None:
     assert InviteRedemption.objects.count() == 1
     issued.invite.refresh_from_db()
     assert issued.invite.use_count == 1
-    assert connection.is_usable()
+    assert connection.is_usable()  # ty: ignore[redundant-condition]  # stubs type is_usable() as None

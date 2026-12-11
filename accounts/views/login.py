@@ -5,11 +5,12 @@ from typing import Any, override
 from django.contrib.auth.views import LoginView as DjangoLoginView
 
 from accounts.forms.login import LoginForm
+from accounts.models import User
 from accounts.services.registration import public_signup_allowed
 from accounts.services.reset_email import email_reset_enabled
 
 
-class LoginView(DjangoLoginView):
+class LoginView(DjangoLoginView[User]):
     """Ask for a username and password. Signed-in visitors are sent onward."""
 
     template_name = "accounts/login.html"

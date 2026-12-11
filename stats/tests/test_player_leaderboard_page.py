@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 from types import ModuleType
+from typing import Any, cast
 
 import pytest
 from django.http import HttpRequest, HttpResponse
@@ -140,7 +141,9 @@ class TestBuild:
         """The position field lists only positions that have stats."""
         self._data()
         board = build_player_leaderboard({})
-        choices = [value for value, _ in board.form.fields["position"].choices]
+        choices = [
+            value for value, _ in cast(Any, board.form.fields["position"]).choices
+        ]
         assert choices == ["", "QB", "WR"]
 
     def test_unknown_position_is_ignored(self) -> None:

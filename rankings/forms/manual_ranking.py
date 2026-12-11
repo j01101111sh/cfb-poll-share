@@ -8,7 +8,7 @@ from rankings.models import RankingConfig
 from stats.models import Season
 
 
-class ManualRankingForm(forms.ModelForm):
+class ManualRankingForm(forms.ModelForm[RankingConfig]):
     """Title, season, cohort, week and visibility of a hand-ordered ranking.
 
     The cohort decides which teams the picker offers. The mode is not a field:
@@ -38,7 +38,10 @@ class ManualRankingForm(forms.ModelForm):
             season.queryset = Season.objects.order_by("-year")
             season.empty_label = "Current season"
         conference = self.fields["conference"]
-        if isinstance(conference, forms.ModelChoiceField):
+        if (
+            isinstance(conference, forms.ModelChoiceField)
+            and conference.queryset is not None
+        ):
             conference.empty_label = "Not used"
             conference.queryset = conference.queryset.order_by("name")
         self.fields["week"].required = True

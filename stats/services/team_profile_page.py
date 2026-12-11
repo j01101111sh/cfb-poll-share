@@ -209,7 +209,7 @@ def _poll_ranks(team_season: TeamSeason) -> tuple[PollRank, ...]:
             latest[poll.poll_type] = entry
     return tuple(
         PollRank(
-            label=PollType(kind).label,
+            label=str(PollType(kind).label),
             rank=latest[kind].rank,
             week=latest[kind].poll.week,
         )

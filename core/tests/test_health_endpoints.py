@@ -5,11 +5,11 @@ from datetime import datetime, timedelta
 
 import pytest
 from django.conf import settings
-from django.contrib.auth.models import AbstractBaseUser
 from django.db import OperationalError
 from django.test import Client
 from django.test.utils import override_settings
 
+from accounts.models import User
 from core.health_paths import HEALTHZ_PATH, READYZ_PATH
 from core.middleware.request_id import REQUEST_ID_HEADER
 from core.services import readiness
@@ -19,7 +19,7 @@ from core.tests.factories import WorkerHeartbeatFactory
 CALLERS: tuple[str, ...] = ("anonymous", "user", "staff")
 
 
-def _client_for(caller: str, django_user_model: type[AbstractBaseUser]) -> Client:
+def _client_for(caller: str, django_user_model: type[User]) -> Client:
     """Return a test client logged in as ``caller`` (or not, for anonymous)."""
     client = Client()
     if caller != "anonymous":
@@ -86,7 +86,7 @@ def test_paths_with_a_trailing_slash_are_not_probes(client: Client) -> None:
 @pytest.mark.django_db
 @pytest.mark.parametrize("caller", CALLERS)
 def test_readyz_is_ok_for_every_caller(
-    caller: str, django_user_model: type[AbstractBaseUser], frozen_now: datetime
+    caller: str, django_user_model: type[User], frozen_now: datetime
 ) -> None:
     """With every dependency up, anyone gets 200 and the list of checks."""
     WorkerHeartbeatFactory(last_run_at=frozen_now - timedelta(seconds=5))
@@ -107,7 +107,7 @@ def test_readyz_is_ok_for_every_caller(
 @pytest.mark.django_db
 @pytest.mark.parametrize("caller", CALLERS)
 def test_healthz_is_ok_for_every_caller(
-    caller: str, django_user_model: type[AbstractBaseUser]
+    caller: str, django_user_model: type[User]
 ) -> None:
     """Liveness does not depend on who is asking."""
     response = _client_for(caller, django_user_model).get(HEALTHZ_PATH)
