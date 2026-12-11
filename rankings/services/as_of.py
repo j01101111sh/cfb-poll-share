@@ -23,11 +23,23 @@ import logging
 from collections import defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import cast
 
 from django.core.cache import cache
-from django.db.models import Count, Min, QuerySet, Sum
+from django.db.models import (
+    Count,
+    DateTimeField,
+    DurationField,
+    ExpressionWrapper,
+    F,
+    FloatField,
+    Min,
+    QuerySet,
+    Sum,
+    Value,
+)
+from django.db.models.functions import Cast, Extract, Power
 
 from rankings.models.ranking_config import MissingPolicy, Normalization, RankingConfig
 from rankings.services.compute import (
@@ -125,6 +137,49 @@ def cutoff_for_week(season: int, season_type: str, week: int) -> datetime | None
     return cast("datetime | None", first)
 
 
+def recency_weight(cutoff: datetime, half_life_weeks: int) -> Power:
+    """Return the SQL weight of a game: 0.5 ** (weeks before ``cutoff`` / half-life)."""
+    age = ExpressionWrapper(
+        Value(cutoff, output_field=DateTimeField()) - F("game__start_date"),
+        output_field=DurationField(),
+    )
+    weeks = Cast(Extract(age, "epoch"), FloatField()) / Value(
+        half_life_weeks * 7 * 24 * 3600.0, output_field=FloatField()
+    )
+    return Power(
+        Value(0.5, output_field=FloatField()), weeks, output_field=FloatField()
+    )
+
+
+def games_played_by_team(
+    games: QuerySet[TeamGameStat],
+    cutoff: datetime | None,
+    half_life_weeks: int | None = None,
+) -> dict[int, float]:
+    """Return ``{team id: games counted}``; with recency, the sum of game weights.
+
+    A game has one box-score row per stat, so each (team, game) pair is
+    collapsed first and the weight is summed once per game.
+    """
+    if cutoff is None or half_life_weeks is None:
+        return {
+            row["team_season__team_id"]: float(row["n"])
+            for row in games.values("team_season__team_id").annotate(
+                n=Count("game", distinct=True)
+            )
+        }
+    half_life = timedelta(weeks=half_life_weeks)
+    seen: set[tuple[int, int]] = set()
+    counted: defaultdict[int, float] = defaultdict(float)
+    for team_id, game_id, kickoff in games.values_list(
+        "team_season__team_id", "game_id", "game__start_date"
+    ).distinct():
+        if (team_id, game_id) not in seen:
+            seen.add((team_id, game_id))
+            counted[team_id] += 0.5 ** ((cutoff - kickoff) / half_life)
+    return dict(counted)
+
+
 def _box_totals(
     config: RankingConfig,
     season: int,
@@ -132,12 +187,18 @@ def _box_totals(
     stat_keys: list[str],
     cutoff: datetime | None,
     team_ids: set[int] | None = None,
+    half_life_weeks: int | None = None,
 ) -> tuple[dict[int, dict[str, float]], QuerySet[TeamGameStat]]:
     """Return one season's summed box scores per team, and the games they came from.
 
     With a ``cutoff`` only games that kicked off strictly before it count;
     without one the whole season does (the prior season of a blended ranking).
     ``team_ids`` replaces the config's cohort when given.
+
+    With ``half_life_weeks`` (and a ``cutoff``) each game counts ``0.5 **
+    (weeks before the cutoff / half_life_weeks)``: box scores are summed with
+    that weight, and ``team.games`` is the sum of the weights, so per-game stats
+    become weighted averages (docs/recency-weighting.md).
     """
     games = TeamGameStat.objects.filter(
         team_scope(config, "team_season__", team_ids), game__season_id=season
@@ -145,19 +206,18 @@ def _box_totals(
     if cutoff is not None:
         games = games.filter(game__start_date__lt=cutoff)
     totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
+    if cutoff is not None and half_life_weeks is not None:
+        total_expr = Sum(F("value") * recency_weight(cutoff, half_life_weeks))
+    else:
+        total_expr = Sum("value")
     sums = (
         games.filter(stat_definition__key__in=stored - {GAMES_KEY})
         .values("team_season__team_id", "stat_definition__key")
-        .annotate(total=Sum("value"))
+        .annotate(total=total_expr)
     )
     for row in sums:
         totals[row["team_season__team_id"]][row["stat_definition__key"]] = row["total"]
-    played = {
-        row["team_season__team_id"]: row["n"]
-        for row in games.values("team_season__team_id").annotate(
-            n=Count("game", distinct=True)
-        )
-    }
+    played = games_played_by_team(games, cutoff, half_life_weeks)
     for team_id, values in totals.items():
         values[GAMES_KEY] = float(played[team_id])
     if CONFERENCE_STRENGTH_KEY in stat_keys:
@@ -192,14 +252,22 @@ def build_as_of_matrix(
     stored: set[str] = set()
     for key in stat_keys:
         stored |= stored_inputs(key)
-    totals, games = _box_totals(config, season, stored, stat_keys, cutoff)
+    totals, games = _box_totals(
+        config,
+        season,
+        stored,
+        stat_keys,
+        cutoff,
+        half_life_weeks=config.recency_half_life_weeks,
+    )
     setting = PriorSetting.from_config(config)
     if setting.enabled:
         team_ids = cohort_team_ids(config, season)
         prior, _prior_games = _box_totals(
             config, season - 1, stored, stat_keys, None, team_ids
         )
-        played = {t: v[GAMES_KEY] for t, v in totals.items() if GAMES_KEY in v}
+        # A fading prior weight follows real games played, not recency-weighted ones.
+        played = games_played_by_team(games, cutoff)
         totals = blend_inputs(totals, prior, setting, played, stored | set(stat_keys))
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}

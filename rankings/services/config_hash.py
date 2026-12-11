@@ -114,6 +114,10 @@ def compute_config_hash(config: RankingConfig) -> str:
         # Only rankings that blend in the previous season carry this key, so
         # every other ranking keeps its hash.
         payload["prior"] = prior
+    if config.recency_half_life_weeks is not None:
+        # Only rankings that weight recent games carry this key, so every other
+        # ranking keeps its hash.
+        payload["recency"] = int(config.recency_half_life_weeks)
     if config.is_algebraic:
         # Only formula rankings carry this key, so every weighted ranking keeps
         # its hash. The canonical form ignores spacing and short stat names.

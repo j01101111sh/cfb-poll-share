@@ -29,6 +29,8 @@ MAX_FORMULA_LENGTH = 500
 
 # Most games a decaying prior-season weight may take to fall to zero.
 MAX_PRIOR_DECAY_GAMES = 15
+# Longest half-life, in weeks, of the in-season recency weighting.
+MAX_RECENCY_HALF_LIFE_WEEKS = 20
 
 # ``token_urlsafe(9)`` yields 12 URL-safe characters (72 bits of randomness).
 SLUG_BYTES = 9
@@ -192,6 +194,18 @@ class RankingConfig(models.Model):
         help_text="A fading prior weight reaches zero once a team has played "
         "this many games.",
     )
+    # Weighted and formula rankings only: weight recent games more heavily.
+    recency_half_life_weeks = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(1),
+            MaxValueValidator(MAX_RECENCY_HALF_LIFE_WEEKS),
+        ],
+        help_text="Weight recent games more heavily: a game this many weeks old "
+        "counts half as much as one played today. Leave blank to count every "
+        "game of the season equally.",
+    )
     visibility = models.CharField(
         max_length=16,
         choices=list(Visibility.choices),
@@ -322,6 +336,11 @@ class RankingConfig(models.Model):
         super().save(*args, **kwargs)  # ty: ignore[invalid-argument-type]  # forwarded as received
 
     @property
+    def has_recency(self) -> bool:
+        """Return whether recent games of this season count for more."""
+        return self.recency_half_life_weeks is not None
+
+    @property
     def has_prior(self) -> bool:
         """Return whether the previous season is blended into the stats."""
         return self.prior_mode != PriorMode.OFF
@@ -393,6 +412,15 @@ class RankingConfig(models.Model):
             and not Decimal("0.01") <= self.prior_weight <= 1
         ):
             raise ValidationError({"prior_weight": "Use a weight from 0.01 to 1."})
+        if self.recency_half_life_weeks is not None and not (
+            1 <= self.recency_half_life_weeks <= MAX_RECENCY_HALF_LIFE_WEEKS
+        ):
+            raise ValidationError(
+                {
+                    "recency_half_life_weeks": "Use from 1 to "
+                    f"{MAX_RECENCY_HALF_LIFE_WEEKS} weeks."
+                }
+            )
         if self.prior_mode == PriorMode.DECAYING and not (
             1 <= self.prior_decay_games <= MAX_PRIOR_DECAY_GAMES
         ):

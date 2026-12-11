@@ -190,6 +190,7 @@ def score_teams_as_of(
         normalization=snapshot["normalization"],
         missing_policy=snapshot["missing_policy"],
         **prior_fields(snapshot.get("prior")),
+        recency_half_life_weeks=snapshot.get("recency_half_life_weeks"),
     )
     if snapshot.get("mode") == Mode.STAGED:
         return _staged_scores_as_of(snapshot, cohort, season, cutoff)

@@ -1,7 +1,7 @@
 {% comment %}
 The prior-season option of the weighted and formula builders.
 
-Context: form (has prior_mode, prior_weight, prior_decay_games).
+Context: form (has prior_mode, prior_weight, prior_decay_games, recency_half_life_weeks).
 {% endcomment %}
 <section aria-labelledby="prior-title" class="flex flex-col gap-3">
     <h2 id="prior-title" class="text-xl font-semibold">Prior year</h2>
@@ -22,4 +22,19 @@ Context: form (has prior_mode, prior_weight, prior_decay_games).
             {% endif %}
         {% endfor %}
     </div>
+</section>
+<section aria-labelledby="recency-title" class="flex flex-col gap-3">
+    <h2 id="recency-title" class="text-xl font-semibold">Recent games</h2>
+    <p class="max-w-prose text-sm text-ink-muted">
+        Count recent games of this season more than early ones. With a half-life of 4 weeks, a game played 4 weeks before the ranking date counts half as much as one played that day.
+        Only game stats are weighted; stats without game-level data (strength of schedule, strength of record) are not.
+    </p>
+    {% with field=form.recency_half_life_weeks %}
+        <div class="flex max-w-xs flex-col gap-1">
+            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+            {% for error in field.errors %}<p class="text-sm text-danger" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+    {% endwith %}
 </section>
