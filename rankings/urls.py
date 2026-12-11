@@ -6,6 +6,7 @@ from rankings.views.adjusted import AdjustRankingView, StartAdjustedView
 from rankings.views.bcs import BcsComparisonView
 from rankings.views.builder import RankingBuilderView
 from rankings.views.builder_preview import RankingPreviewView
+from rankings.views.compare import RankingCompareView
 from rankings.views.consensus import ConsensusRankingView
 from rankings.views.detail import RankingDetailView
 from rankings.views.export import RankingExportView
@@ -34,6 +35,7 @@ urlpatterns = [
         name="new_consensus",
     ),
     path("rankings/bcs/", BcsComparisonView.as_view(), name="bcs"),
+    path("rankings/compare/", RankingCompareView.as_view(), name="compare"),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
     path(
         "rankings/preview/points/",
