@@ -131,3 +131,40 @@ def assert_page_ok(page: Page) -> None:
     assert page.locator("h1").count() >= 1, f"{page.url} has no h1"
     assert_no_sideways_scroll(page)
     assert_accessible(page)
+
+
+# Smallest side, in CSS pixels, of anything a finger must hit (CLAUDE.md: 44).
+MIN_TAP = 44
+# Rounding in layout can leave a 44 px box at 43.99.
+TOLERANCE = 0.5
+
+# Finds visible controls smaller than the minimum. Inline text links (a link
+# inside a sentence) are exempt, as are tick boxes and radios whose label is
+# the target, and anything clipped to nothing (the skip link, sr-only text).
+SMALL_TARGETS_SCRIPT = """
+([minimum, tolerance]) => {
+  const selector = 'a[href], button, select, textarea, summary, ' +
+    'input:not([type=hidden]), [role=button], [role=tab]';
+  const small = [];
+  for (const el of document.querySelectorAll(selector)) {
+    const style = getComputedStyle(el);
+    if (style.visibility === 'hidden' || style.display === 'none') continue;
+    let box = el.getBoundingClientRect();
+    if (box.width <= 1 || box.height <= 1) continue;
+    if (el.tagName === 'A' && style.display === 'inline') continue;
+    if (el.matches('input[type=checkbox], input[type=radio]')) {
+      const label = el.closest('label');
+      if (label) box = label.getBoundingClientRect();
+    }
+    if (el.closest('[hidden], [aria-hidden=true]')) continue;
+    if (box.width + tolerance < minimum || box.height + tolerance < minimum) {
+      small.push(
+        el.tagName.toLowerCase() + ' "' +
+        (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 40) +
+        '" ' + Math.round(box.width) + 'x' + Math.round(box.height)
+      );
+    }
+  }
+  return small;
+}
+"""
