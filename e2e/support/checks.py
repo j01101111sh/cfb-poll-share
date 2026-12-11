@@ -6,7 +6,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 from axe_playwright_python.sync_playwright import Axe
-from playwright.sync_api import BrowserContext, ConsoleMessage, Page
+from playwright.sync_api import BrowserContext, ConsoleMessage, Page, Request, Response
 
 logger = logging.getLogger(__name__)
 
@@ -21,6 +21,10 @@ document.addEventListener('securitypolicyviolation', (event) => {
   );
 });
 """
+
+# A request the browser cancelled itself (a navigation that replaced another, a
+# download starting) is not a failure.
+ABORTED_FAILURE = "net::ERR_ABORTED"
 
 BLOCKING_IMPACTS = ("serious", "critical")
 
@@ -42,6 +46,23 @@ class ConsoleGuard:
         context.add_init_script(CSP_LISTENER_SCRIPT)
         context.on("console", self._on_console)
         context.on("weberror", lambda error: self._record(f"page error: {error.error}"))
+        context.on("requestfailed", self._on_request_failed)
+        context.on("response", self._on_response)
+
+    def _on_request_failed(self, request: Request) -> None:
+        """Record a request that never got a response, except browser aborts."""
+        failure = request.failure or "unknown failure"
+        if ABORTED_FAILURE in failure:
+            return
+        self._record(f"request failed: {request.method} {request.url}: {failure}")
+
+    def _on_response(self, response: Response) -> None:
+        """Record a server error, including a failed htmx swap or broken asset."""
+        if response.status >= 500:
+            self._record(
+                f"server error: {response.status} {response.request.method} "
+                f"{response.url}"
+            )
 
     def _on_console(self, message: ConsoleMessage) -> None:
         """Record error-level console output."""
