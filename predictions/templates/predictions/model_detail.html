@@ -139,6 +139,8 @@
                         {% include "ui/data_table.html#data_table" with table=trend.table %}
 
                     </section>
+                    {% include "predictions/_spread_calibration.html" %}
+
                 {% else %}
                     <p class="text-ink-muted">No games have been graded yet. Results appear here once locked picks are graded.</p>
                 {% endif %}

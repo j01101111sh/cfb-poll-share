@@ -181,3 +181,102 @@ def margin_mae(picks: Iterable[GradedPick]) -> MetricResult:
         if p.predicted_margin is not None
     ]
     return MetricResult(sum(errors) / len(errors) if errors else None, len(errors))
+
+
+# High-conviction ATS filters: the model's margin differs from the line by this much.
+ATS_EDGE_THRESHOLDS = (3.0, 7.0)
+
+CALIBRATION_BUCKETS = 10
+
+
+@dataclass(frozen=True, slots=True)
+class AtsRecord:
+    """An against-the-spread record. Pushes are kept apart from wins and losses."""
+
+    wins: int
+    losses: int
+    pushes: int
+
+    @property
+    def n(self) -> int:
+        """Return every game with an ATS call, pushes included."""
+        return self.wins + self.losses + self.pushes
+
+    @property
+    def win_rate(self) -> float | None:
+        """Return wins over decided games (pushes left out), or None with none."""
+        decided = self.wins + self.losses
+        return self.wins / decided if decided else None
+
+
+def ats_record(picks: Iterable[GradedPick], min_edge: float = 0.0) -> AtsRecord:
+    """Return the record of the model's side against the spread.
+
+    The edge is ``predicted_margin + spread`` (the market's home margin is
+    ``-spread``). The model's ATS side is home when the edge is positive and
+    away when it is negative. A game where the model agrees exactly with the line has no side,
+    and a pick without a spread or margin cannot be judged; both are left out,
+    as is any game with ``abs(edge) < min_edge``. A game that lands exactly on
+    the line is a push.
+    """
+    if min_edge < 0:
+        raise ValueError("min_edge must not be negative")
+    wins = losses = pushes = 0
+    for p in picks:
+        if p.spread is None or p.predicted_margin is None:
+            continue
+        edge = p.predicted_margin + p.spread
+        if edge == 0 or abs(edge) < min_edge:
+            continue
+        cover = p.actual_home_margin + p.spread
+        if cover == 0:
+            pushes += 1
+        elif (cover > 0) == (edge > 0):
+            wins += 1
+        else:
+            losses += 1
+    return AtsRecord(wins=wins, losses=losses, pushes=pushes)
+
+
+@dataclass(frozen=True, slots=True)
+class CalibrationBucket:
+    """Picks whose home win probability fell in ``[low, high)`` (last is closed)."""
+
+    low: float
+    high: float
+    n: int
+    mean_predicted: float | None
+    actual_rate: float | None
+
+
+def calibration_buckets(
+    picks: Iterable[GradedPick], buckets: int = CALIBRATION_BUCKETS
+) -> tuple[CalibrationBucket, ...]:
+    """Return equal-width reliability buckets of home win probability.
+
+    Each bucket pairs the mean predicted home win probability with the share of
+    those games the home team won. Picks without a probability are left out;
+    buckets with no picks are returned empty (``None`` values) so the axis is
+    stable.
+    """
+    if buckets < 1:
+        raise ValueError("buckets must be at least 1")
+    predicted: list[list[float]] = [[] for _ in range(buckets)]
+    home_wins = [0] * buckets
+    for p in picks:
+        prob = p.home_win_probability
+        if prob is None:
+            continue
+        index = min(int(prob * buckets), buckets - 1)
+        predicted[index].append(prob)
+        home_wins[index] += p.home_won
+    return tuple(
+        CalibrationBucket(
+            low=i / buckets,
+            high=(i + 1) / buckets,
+            n=len(values),
+            mean_predicted=sum(values) / len(values) if values else None,
+            actual_rate=home_wins[i] / len(values) if values else None,
+        )
+        for i, values in enumerate(predicted)
+    )

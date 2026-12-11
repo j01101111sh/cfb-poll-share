@@ -8,7 +8,9 @@ from hypothesis import strategies as st
 
 from predictions.services.metrics import (
     GradedPick,
+    ats_record,
     brier_score,
+    calibration_buckets,
     close_game_accuracy,
     log_loss,
     margin_mae,
@@ -193,3 +195,74 @@ def test_flipping_every_side_inverts_accuracy(picks: list[GradedPick]) -> None:
     assert a.n == b.n
     if a.value is not None and b.value is not None:
         assert a.value + b.value == pytest.approx(1.0)
+
+
+def _ats(margin: float | None, spread: float | None, actual: float) -> GradedPick:
+    """Build a pick with the given predicted margin, line and final margin."""
+    return GradedPick(
+        pick_home=(margin or 0) > 0,
+        actual_home_margin=actual,
+        predicted_margin=margin,
+        spread=spread,
+    )
+
+
+def test_ats_record_counts_wins_losses_and_pushes() -> None:
+    """Edge is margin + spread; the model's side wins when it covers."""
+    picks = [
+        _ats(10, -3, 14),  # edge +7 (home); home covers by 11: win
+        _ats(10, -3, 2),  # edge +7 (home); home misses: loss
+        _ats(-2, -3, -7),  # edge -5 (away vs home -3); away covers: win
+        _ats(10, -3, 3),  # edge +7 (home); lands on the line: push
+    ]
+    record = ats_record(picks)
+    assert (record.wins, record.losses, record.pushes) == (2, 1, 1)
+    assert record.n == 4
+    assert record.win_rate == pytest.approx(2 / 3)
+
+
+def test_ats_record_leaves_out_missing_spread_or_margin_and_zero_edge() -> None:
+    """No line, no margin, or agreeing exactly with the line means no ATS call."""
+    picks = [_ats(10, None, 5), _ats(None, -3, 5), _ats(3, -3, 5)]
+    record = ats_record(picks)
+    assert record.n == 0
+    assert record.win_rate is None
+
+
+def test_ats_high_conviction_filter_uses_absolute_edge() -> None:
+    """Only picks whose edge is at least the threshold are counted."""
+    picks = [_ats(10, -3, 14), _ats(-2, -3, -7), _ats(5, -3, 9)]  # edges 7, -5, 2
+    assert ats_record(picks, min_edge=3.0).n == 2
+    assert ats_record(picks, min_edge=7.0).n == 1
+    assert ats_record(picks, min_edge=7.0).wins == 1
+    with pytest.raises(ValueError, match="negative"):
+        ats_record(picks, min_edge=-1)
+
+
+def _prob(probability: float | None, actual: float) -> GradedPick:
+    """Build a pick with a home win probability and a final margin."""
+    return GradedPick(
+        pick_home=True, actual_home_margin=actual, home_win_probability=probability
+    )
+
+
+def test_calibration_buckets_pair_predicted_with_actual() -> None:
+    """Each bucket holds its mean prediction and the share home won."""
+    picks = [_prob(0.72, 3), _prob(0.78, -3), _prob(0.75, 9), _prob(None, 4)]
+    buckets = calibration_buckets(picks)
+    assert len(buckets) == 10
+    seventies = buckets[7]
+    assert (seventies.low, seventies.high, seventies.n) == (0.7, 0.8, 3)
+    assert seventies.mean_predicted == pytest.approx(0.75)
+    assert seventies.actual_rate == pytest.approx(2 / 3)
+    assert buckets[0].n == 0
+    assert buckets[0].actual_rate is None
+
+
+def test_calibration_bucket_edges() -> None:
+    """A probability of exactly 1 lands in the last bucket, 0 in the first."""
+    buckets = calibration_buckets([_prob(1.0, 5), _prob(0.0, -5)])
+    assert (buckets[0].n, buckets[9].n) == (1, 1)
+    assert buckets[9].actual_rate == 1.0
+    with pytest.raises(ValueError, match="at least 1"):
+        calibration_buckets([], buckets=0)
