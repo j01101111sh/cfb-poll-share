@@ -14,6 +14,8 @@ from predictions.views.leaderboard import LeaderboardView
 from predictions.views.model_detail import ModelDetailView
 from predictions.views.playoff_field import PlayoffFieldView
 from predictions.views.playoff_field_edit import PlayoffFieldEditView
+from predictions.views.simulation_result import SimulationResultView
+from predictions.views.simulation_start import StartSimulationView
 from predictions.views.upcoming_picks import UpcomingPicksView
 
 app_name = "predictions"
@@ -34,6 +36,16 @@ urlpatterns = [
     ),
     path("models/<slug:slug>/picks/", UpcomingPicksView.as_view(), name="upcoming"),
     path("models/<slug:slug>/fork/", ForkModelView.as_view(), name="fork"),
+    path(
+        "models/<slug:slug>/simulate/",
+        StartSimulationView.as_view(),
+        name="simulate",
+    ),
+    path(
+        "models/<slug:slug>/simulations/<str:run_id>/",
+        SimulationResultView.as_view(),
+        name="simulation",
+    ),
     path("brackets/", BracketsIndexView.as_view(), name="brackets"),
     path(
         "brackets/field/edit/",

@@ -111,6 +111,7 @@ accuracy-chart
 game-log
 result-summaries
 backtests
+simulation
 season-replay
 audit-log
 playoff-brackets
