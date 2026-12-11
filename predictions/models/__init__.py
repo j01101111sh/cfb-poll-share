@@ -13,6 +13,7 @@ from predictions.models.pick import NoPickReason, Pick, PickStatus, VoidReason
 from predictions.models.playoff_field import PlayoffField, PlayoffSeed
 from predictions.models.predictive_model import PredictiveModel
 from predictions.models.result_counts import ResultCounts
+from predictions.models.season_projection import SeasonProjection
 from predictions.models.team_score_snapshot import TeamScoreSnapshot
 
 __all__ = [
@@ -35,6 +36,7 @@ __all__ = [
     "PlayoffSeed",
     "PredictiveModel",
     "ResultCounts",
+    "SeasonProjection",
     "TeamScoreSnapshot",
     "VoidReason",
 ]
