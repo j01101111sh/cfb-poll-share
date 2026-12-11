@@ -105,7 +105,7 @@ These are built: models, locking, grading, baselines, the model scorecard and ac
 - A [Codespaces and dev container guide](docs/codespaces.md), plus `cfbseed` to fill a dev database from recorded CFBD data without using API calls
 
 ### Still in progress
-- More E14 backlog items: playoff brackets, a CSV seed for dev databases, and more ranking systems (see #354)
+- More E14 backlog items, such as grading the BCS comparison and the 24-team playoff format (see #354)
 - Hands-on accessibility checks on real phones and screen readers ([steps](docs/accessibility-hands-on.md))
 - The v1.0 release itself: the changelog and release process are ready, and the tag waits on the open M6 issues
 

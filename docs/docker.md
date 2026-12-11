@@ -75,8 +75,8 @@ the version; read it from the footer.
 The full checklist is in [releasing.md](releasing.md). The tag step is:
 
 ```sh
-git tag -a v0.1.0 -m "v0.1.0"
-git push origin v0.1.0
+git tag -a v1.0.0 -m "v1.0.0"
+git push origin v1.0.0
 ```
 
 ### Repository and package settings

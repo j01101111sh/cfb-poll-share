@@ -15,6 +15,7 @@ comments and any empty section. Keep it in step with CHANGELOG.md.
 changed settings (also in docs/configuration.md), migrations that take long or
 cannot be reversed, changes in CFBD API calls per month, removed features. -->
 
+- Set `IMAGE_TAG=X.Y.Z` in `.env` unless you run `latest`.
 - Back up first, then follow [UPGRADING.md](https://github.com/j01101111sh/cfb-poll-share/blob/main/UPGRADING.md).
 
 ## Changes

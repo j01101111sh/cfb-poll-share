@@ -7,18 +7,18 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
-## [1.0.0] - Unreleased
-
-First release. The date is filled in when the `v1.0.0` tag is pushed.
+First release, planned as 1.0.0. The release PR renames this heading to
+`## [1.0.0] - YYYY-MM-DD`.
 
 ### Added
 - Team and player stat leaderboards with filters, per-stat sort direction,
   minimum sample sizes and shareable URLs, built for 360 px screens.
-- Custom weighted ranking builder with Z-score and percentile normalisation,
+- Custom weighted ranking builder with Z-score and percentile normalization,
   templates, double-counting warnings, a live preview and comparison with the
   AP, Coaches and CFP polls and with computer ratings (SP+, FPI, SRS, Elo).
 - More ranking types: manual, formula, game-points, consensus,
-  human-adjusted and as-of-week. Strength of record, conference strength and a
+  human-adjusted, as-of-week and multi-step (staged) rankings, plus blending
+  of prior-season stats. Strength of record, conference strength and a
   read-only BCS-style comparison.
 - Public and link-only visibility, permalinks, a rankings gallery and copying
   of public rankings.
@@ -30,6 +30,8 @@ First release. The date is filled in when the `v1.0.0` tag is pushed.
   scorecard, accuracy chart, graded game log, upcoming picks, model
   leaderboard, backtests and a season replay harness.
 - Playoff brackets (12-team format).
+- `cfbseed` to fill a dev database from recorded CFBD data, and a CSV seed
+  from a CFBD web exporter download.
 - Team and player profiles, a two-team matchup page, search and a home page.
 - CSV, JSON, Excel and Reddit Markdown exports.
 - Accounts with invite-only (default), open or disabled registration, invite
@@ -48,5 +50,5 @@ First release. The date is filled in when the `v1.0.0` tag is pushed.
   append-only from here on, and downgrades are unsupported (see
   [UPGRADING.md](UPGRADING.md)).
 
-[Unreleased]: https://github.com/j01101111sh/cfb-poll-share/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/j01101111sh/cfb-poll-share/releases/tag/v1.0.0
+<!-- The release PR adds the [1.0.0] and [Unreleased] compare links once the
+tag exists; until then they would 404. -->
