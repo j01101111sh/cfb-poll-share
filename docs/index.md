@@ -31,6 +31,7 @@ health
 logging
 error-reporting
 site-icons
+markdown-text
 ```
 
 ```{toctree}
