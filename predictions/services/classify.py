@@ -75,6 +75,10 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         # other model keeps its snapshot and hash. The setting is frozen with the
         # model and read back at every cutoff (docs/prior-season-blend.md).
         snapshot["prior"] = prior
+    if config.recency_half_life_weeks is not None:
+        # Frozen with the model like the prior-season setting, so it cannot
+        # change after locking (docs/recency-weighting.md).
+        snapshot["recency_half_life_weeks"] = int(config.recency_half_life_weeks)
     if config.is_points:
         # Only game-points recipes carry these keys, so every other model keeps
         # the snapshot (and hash) it had before this mode existed. The rules are
