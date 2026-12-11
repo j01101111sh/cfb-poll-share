@@ -20,6 +20,7 @@ phone, with touch). It starts from an empty database.
 | 7 | `test_07_builders.py` | The formula builder (live preview, stat picker, a refused formula), the hand-ordered builder (add, reorder, save) and the Excel download. |
 | 8 | `test_08_admin_and_accounts.py` | Ops pages for staff and 404 for everyone else, a revoked invite link, changing a password and back. |
 | 9 | `test_09_graded_model.py` | With three graded picks: the scorecard (2 of 3), the accuracy chart under the strict CSP, the game log and its CSV, and forking the locked model. |
+| 10 | `test_10_browse_deeper.py` | Matchup with two teams, the player board filter, conferences, the table drawer and the phone menu drawer, saving column defaults as a member, and live search. |
 
 The second pass skips what only happens once (the admin is already claimed, so
 it checks that `/setup/` is gone and signs in).
