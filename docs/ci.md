@@ -19,6 +19,8 @@ request and runs again on every push to `main`.
 | `backup`         | runs `.github/scripts/backup-restore-check.sh`: backs up a throwaway stack, deletes its volumes, restores onto a fresh one and compares (see [backup.md](backup.md)) |
 | `docs`            | builds the documentation site with `sphinx-build -W` and uploads the HTML as an artifact (see [ADR 0010](adr/0010-documentation-site-with-sphinx.md)); not a required check. On `main`, `docs-pages.yml` also publishes it to GitHub Pages |
 
+A `changes` job (`.github/scripts/changed-paths.sh`) checks which files a pull request touches. When it only changes Markdown, `docs/` or the issue templates, the `image`, `docker`, `e2e` and `backup` jobs are skipped at job level, so they report as skipped (which counts as passing) instead of leaving a required check pending. Pushes to `main` always run every job; `ruff`, `ty`, `pytest`, `frontend`, `pre-commit`, `security` and `docs` always run, because tests read `docs/`.
+
 The jobs run in parallel. Each has a timeout of 10 minutes (15 for
 `pytest`, `docker` and `e2e`), and a clean-cache run is expected to finish in under 10 minutes.
 
