@@ -211,3 +211,11 @@ def test_gallery_links_to_the_formula_builder() -> None:
     """The rankings page offers the new builder."""
     response = _login(UserFactory.create()).get(reverse("rankings:index"))
     assert reverse("rankings:new_formula") in response.content.decode()
+
+
+def test_each_option_field_is_rendered_once() -> None:
+    """The game filters and recency show once, in their own sections (#454)."""
+    client = _login(UserFactory())
+    html = client.get(NEW).content.decode()
+    for name in ("fbs_opponents_only", "last_n_games", "recency_half_life_weeks"):
+        assert html.count(f'id="id_{name}"') == 1

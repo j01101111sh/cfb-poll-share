@@ -65,7 +65,7 @@
                 <h2 id="options-title" class="text-xl font-semibold">Options</h2>
                 <div class="grid gap-3 sm:grid-cols-2">
                     {% for field in form %}
-                        {% if field.name != "formula" and field.name != "prior_mode" and field.name != "prior_weight" and field.name != "prior_decay_games" %}
+                        {% if field.name != "formula" and field.name != "prior_mode" and field.name != "prior_weight" and field.name != "prior_decay_games" and field.name != "recency_half_life_weeks" and field.name != "fbs_opponents_only" and field.name != "last_n_games" and field.name != "last_n_reach_back" %}
                             <div class="flex flex-col gap-1">
                                 <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
                                 {{ field }}
