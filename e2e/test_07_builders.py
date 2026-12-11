@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
@@ -73,6 +74,8 @@ def test_manual_builder(member_page: Page, world: World) -> None:
     expect(page.get_by_text(first or "")).to_be_visible()
 
 
+@pytest.mark.usefixtures("ranked")
+@pytest.mark.one_viewport
 def test_excel_export(member_page: Page, world: World) -> None:
     """The ranking's Excel link downloads a real .xlsx workbook."""
     page = member_page

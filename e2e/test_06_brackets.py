@@ -3,6 +3,7 @@
 import re
 from collections.abc import Callable
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
@@ -14,6 +15,7 @@ FIRST_KICKOFF = "2099-12-20T20:00"
 FIELD_PATH = "/brackets/field/2025/cfp-12/"
 
 
+@pytest.mark.usefixtures("admin_ready")
 def test_staff_enter_the_playoff_field(page: Page) -> None:
     """The admin picks twelve seeds and a first kickoff, and the field page opens."""
     sign_in(page, CONFIG.admin_username, CONFIG.admin_password)
@@ -34,6 +36,7 @@ def test_staff_enter_the_playoff_field(page: Page) -> None:
     ).to_be_visible()
 
 
+@pytest.mark.usefixtures("admin_ready")
 def test_field_edit_is_for_staff_only(member_page: Page) -> None:
     """A member sees the field but is refused the page that edits it."""
     page = member_page
@@ -44,6 +47,7 @@ def test_field_edit_is_for_staff_only(member_page: Page) -> None:
     assert response.status == 403
 
 
+@pytest.mark.usefixtures("admin_ready")
 def test_member_opens_the_field(member_page: Page) -> None:
     """The field page lists the seeds and offers the member their models."""
     page = member_page
@@ -53,6 +57,7 @@ def test_member_opens_the_field(member_page: Page) -> None:
     expect(page.get_by_role("link", name="Edit the field")).to_have_count(0)
 
 
+@pytest.mark.usefixtures("admin_ready", "modelled")
 def test_preview_a_bracket(member_page: Page, world: World) -> None:
     """Previewing makes a plan, or says plainly why the sample cannot.
 
@@ -69,8 +74,9 @@ def test_preview_a_bracket(member_page: Page, world: World) -> None:
     world.notes["bracket_preview"] = page.url
 
 
+@pytest.mark.one_viewport
 def test_signed_out_visitors_cannot_see_brackets(
-    new_visitor: Callable[[], Page],
+    new_visitor: Callable[..., Page],
 ) -> None:
     """Brackets are for members: a stranger is sent to sign in."""
     page = new_visitor()

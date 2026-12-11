@@ -91,9 +91,14 @@ E2E_EXEC="uv run" E2E_DATA_DIR=/path/to/DATA_DIR \
 uv run pytest -c e2e/pytest.ini e2e
 ```
 
-The tests share state (the admin, the invite, the ranking), so always run the
-whole folder in order, not a single test. The run leaves its admin, friends and
-rankings in that stack, so use a throwaway one.
+Run the whole folder for the real check. A single module also works against
+a fresh stack: fixtures create what an earlier module would have left behind
+(`admin_ready`, the `friend` account of `member_page`, `ranked`, `modelled`),
+through the stack's own `manage.py shell` or the same UI steps the journey uses
+(`e2e/support/journey.py`). Tests inside one module still build on each other
+(the bracket field, the graded model). Tests marked `one_viewport` (permission
+checks, downloads, command-line checks) run on the first viewport pass only.
+The run leaves its admin, friends and rankings in that stack, so use a throwaway one.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
