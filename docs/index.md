@@ -65,6 +65,7 @@ operations-dashboard
 :caption: Rankings and leaderboards
 :maxdepth: 1
 
+model-options
 leaderboards
 scoring
 ranking-builder
