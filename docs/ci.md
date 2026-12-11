@@ -16,6 +16,7 @@ request and runs again on every push to `main`.
 | `docker`         | builds the production image, checks it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
 | `e2e`            | builds the production image, starts it with Compose and runs the browser tests in `e2e/` against it at 1280 and 390 px (see [e2e.md](e2e.md)) |
 | `backup`         | runs `.github/scripts/backup-restore-check.sh`: backs up a throwaway stack, deletes its volumes, restores onto a fresh one and compares (see [backup.md](backup.md)) |
+| `docs`            | builds the documentation site with `sphinx-build -W` and uploads the HTML as an artifact (see [ADR 0010](adr/0010-documentation-site-with-sphinx.md)); not a required check. On `main`, `docs-pages.yml` also publishes it to GitHub Pages |
 
 The jobs run in parallel. Each has a timeout of 10 minutes (15 for
 `pytest`, `docker` and `e2e`), and a clean-cache run is expected to finish in under 10 minutes.

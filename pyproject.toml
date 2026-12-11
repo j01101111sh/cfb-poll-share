@@ -46,6 +46,12 @@ dev = [
     "types-markdown>=3.11.4.20261128",
     "types-pyyaml>=6.0.12.20261122",
 ]
+docs = [
+    "furo>=2025.12.19",
+    "myst-parser>=5.2.0",
+    "sphinx>=9.2.0",
+    "sphinxcontrib-mermaid>=2.1.1",
+]
 e2e = [
     "axe-playwright-python>=0.1.10",
     "pytest-playwright>=0.10.0",
