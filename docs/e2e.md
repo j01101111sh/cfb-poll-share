@@ -27,6 +27,11 @@ it checks that `/setup/` is gone and signs in).
   `ConsoleGuard`). A failed subresource also logs a console error, so a 404 on
   a script or image fails too. A test that expects one marks itself
   `@pytest.mark.allow_console("text")`.
+- **Failed requests.** Any request that fails (a dropped connection, a blocked
+  asset) or any response with a status of 500 or more fails the test, even when
+  nothing reaches the console, so a broken htmx swap is caught. Requests the
+  browser aborts itself (`net::ERR_ABORTED`, such as a replaced navigation or a
+  download) are ignored. `allow_console` also covers these messages.
 - **Accessibility.** Every page opened with `visit()` runs
   [axe-core](https://github.com/dequelabs/axe-core) (through
   `axe-playwright-python`). Any *serious* or *critical* violation fails.
