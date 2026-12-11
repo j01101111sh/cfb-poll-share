@@ -21,54 +21,89 @@
             {% if waiting %}
                 <p role="status">Running. This page updates when the simulation finishes.</p>
             {% elif run.error %}
-                <p class="rounded-md border border-danger px-4 py-3 text-danger" role="alert">{{ run.error }}</p>
+                <p class="rounded-md border border-danger px-4 py-3 text-danger"
+                   role="alert">{{ run.error }}</p>
             {% elif report %}
                 <p class="text-sm text-ink-muted">
                     Teams were rated from {{ report.estimates.teams_rated }} teams' games before
                     {{ report.estimates.cutoff|date:"M j, Y H:i" }} UTC and never refreshed. k is
                     {{ report.estimates.params.k|floatformat:2 }} and sigma
                     {{ report.estimates.params.sigma|floatformat:1 }}
-                    ({% if report.estimates.params.fitted %}fitted on earlier seasons{% else %}documented defaults{% endif %}).
+                    {% if report.estimates.params.fitted %}
+                        Both were fitted on earlier seasons.
+                    {% else %}
+                        Both are the documented defaults.
+                    {% endif %}
                 </p>
                 <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
                     <div>
                         <dt class="text-xs text-ink-muted">Straight up</dt>
                         <dd class="text-xl font-semibold">
-                            {% if report.straight_up.value is not None %}{{ report.straight_up.value|floatformat:3 }}{% else %}–{% endif %}
+                            {% if report.straight_up.value is not None %}
+                                {{ report.straight_up.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
                         </dd>
-                        <dd class="text-xs text-ink-muted">{{ report.straight_up.n }} games</dd>
+                        <dd class="text-xs text-ink-muted">
+                            {{ report.straight_up.n }} games
+                        </dd>
                     </div>
                     <div>
                         <dt class="text-xs text-ink-muted">Brier score</dt>
                         <dd class="text-xl font-semibold">
-                            {% if report.brier.value is not None %}{{ report.brier.value|floatformat:3 }}{% else %}–{% endif %}
+                            {% if report.brier.value is not None %}
+                                {{ report.brier.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
                         </dd>
                     </div>
                     <div>
                         <dt class="text-xs text-ink-muted">Log loss</dt>
                         <dd class="text-xl font-semibold">
-                            {% if report.log_loss.value is not None %}{{ report.log_loss.value|floatformat:3 }}{% else %}–{% endif %}
+                            {% if report.log_loss.value is not None %}
+                                {{ report.log_loss.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
                         </dd>
                     </div>
                     <div>
                         <dt class="text-xs text-ink-muted">Margin error (MAE, points)</dt>
                         <dd class="text-xl font-semibold">
-                            {% if report.margin_mae.value is not None %}{{ report.margin_mae.value|floatformat:1 }}{% else %}–{% endif %}
+                            {% if report.margin_mae.value is not None %}
+                                {{ report.margin_mae.value|floatformat:1 }}
+                            {% else %}
+                                –
+                            {% endif %}
                         </dd>
                     </div>
                     <div>
                         <dt class="text-xs text-ink-muted">Vegas favorite, straight up</dt>
                         <dd class="text-xl font-semibold">
-                            {% if report.vegas_straight_up.value is not None %}{{ report.vegas_straight_up.value|floatformat:3 }}{% else %}–{% endif %}
+                            {% if report.vegas_straight_up.value is not None %}
+                                {{ report.vegas_straight_up.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
                         </dd>
-                        <dd class="text-xs text-ink-muted">{{ report.vegas_straight_up.n }} games with a line</dd>
+                        <dd class="text-xs text-ink-muted">
+                            {{ report.vegas_straight_up.n }} games with a line
+                        </dd>
                     </div>
                     <div>
                         <dt class="text-xs text-ink-muted">Higher-ranked AP team, straight up</dt>
                         <dd class="text-xl font-semibold">
-                            {% if report.poll_straight_up.value is not None %}{{ report.poll_straight_up.value|floatformat:3 }}{% else %}–{% endif %}
+                            {% if report.poll_straight_up.value is not None %}
+                                {{ report.poll_straight_up.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
                         </dd>
-                        <dd class="text-xs text-ink-muted">{{ report.poll_straight_up.n }} games</dd>
+                        <dd class="text-xs text-ink-muted">
+                            {{ report.poll_straight_up.n }} games
+                        </dd>
                     </div>
                 </dl>
                 <p class="text-xs text-ink-muted">
@@ -78,6 +113,6 @@
 
             {% endif %}
         </div>
-        {% endpartialdef %}
-    </div>
+    {% endpartialdef %}
+</div>
 {% endblock content %}
