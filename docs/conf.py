@@ -1,0 +1,24 @@
+"""Sphinx configuration for the project documentation site (ADR 0010)."""
+
+from __future__ import annotations
+
+project = "CFB Poll Share"
+author = "CFB Poll Share contributors"
+
+extensions = ["myst_parser", "sphinxcontrib.mermaid"]
+source_suffix = {".md": "markdown"}
+root_doc = "index"
+exclude_patterns = ["_build", "adr/0000-template.md", "images/README.md"]
+# ```mermaid fences render as diagrams (the same fences render on GitHub).
+myst_fence_as_directive = ["mermaid"]
+
+# Markdown features the existing docs rely on: task lists and colon fences.
+myst_enable_extensions = ["colon_fence", "tasklist"]
+myst_heading_anchors = 3
+# Links such as ../README.md or ../config/csp.py point at repo files outside
+# docs/. They stay as plain text in the site rather than warning.
+suppress_warnings = ["myst.xref_missing"]
+
+html_theme = "furo"
+html_title = project
+html_static_path: list[str] = []
