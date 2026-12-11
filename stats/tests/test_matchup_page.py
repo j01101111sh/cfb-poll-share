@@ -297,6 +297,9 @@ def test_page_labels_the_projection_and_stacks_at_360(client: Client) -> None:
     assert "Unlocked preview, not a pick" in html
     assert "grid grid-cols-1 gap-2 sm:grid-cols-2" in html
     assert "Stronger" in html
+    # The label sits on the brand-soft tint, so it must not use brand-ink (#518).
+    assert "text-brand-ink" not in html
+    assert "border-brand-ink" not in html
     assert "style=" not in html
 
 
