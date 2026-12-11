@@ -149,7 +149,7 @@ def test_image_job_builds_once_with_a_layer_cache() -> None:
     assert build["with"]["cache-from"].startswith("type=gha")
     assert build["with"]["cache-to"].startswith("type=gha")
     assert any(s["uses"].startswith("actions/upload-artifact") for s in _uses(job))
-    for consumer in ("docker", "e2e"):
+    for consumer in ("docker", "e2e-pass"):
         consumer_job = _jobs()[consumer]
         assert "image" in consumer_job["needs"]
         assert not any(
@@ -222,14 +222,29 @@ def test_codeql_workflow_scans_every_language_on_a_schedule() -> None:
 
 
 def test_e2e_job_runs_the_browser_tests_against_the_built_image() -> None:
-    """The ``e2e`` job runs the script that drives the suite on the shared image."""
-    job = _jobs()["e2e"]
+    """The ``e2e-pass`` jobs run the script that drives the suite on the shared image."""
+    job = _jobs()["e2e-pass"]
     commands = _run_commands(job)
     assert ".github/scripts/e2e-test-image.sh" in "\n".join(commands)
     script = BASE_DIR / ".github" / "scripts" / "e2e-test-image.sh"
     assert script.is_file()
     assert (BASE_DIR / ".github" / "e2e" / "compose.override.yaml").is_file()
     assert "e2e/pytest.ini" in script.read_text()
+
+
+def test_e2e_runs_one_job_per_viewport_and_a_stable_gathering_check() -> None:
+    """The passes run in parallel; ``e2e`` gathers them under the old check name."""
+    jobs = _jobs()
+    matrix = jobs["e2e-pass"]["strategy"]["matrix"]["viewport"]
+    assert matrix == ["desktop-1280", "phone-360"]
+    run = next(
+        s for s in jobs["e2e-pass"]["steps"] if s.get("name") == "Run the browser tests"
+    )
+    assert run["env"]["E2E_VIEWPORTS"] == "${{ matrix.viewport }}"
+    gather = jobs["e2e"]
+    assert gather["name"] == "e2e"
+    assert gather["if"] == "always()"
+    assert set(gather["needs"]) == {"changes", "e2e-pass"}
 
 
 def test_unit_test_run_leaves_the_browser_tests_alone() -> None:
@@ -240,7 +255,7 @@ def test_unit_test_run_leaves_the_browser_tests_alone() -> None:
 
 def test_e2e_job_caches_the_playwright_browser() -> None:
     """The browser download is cached on the lockfile, so only libraries reinstall."""
-    job = _jobs()["e2e"]
+    job = _jobs()["e2e-pass"]
     cache = next(s for s in _uses(job) if s["uses"].startswith("actions/cache"))
     assert cache["with"]["path"] == "~/.cache/ms-playwright"
     assert "uv.lock" in cache["with"]["key"]
@@ -252,7 +267,7 @@ def test_heavy_jobs_skip_documentation_only_changes_at_job_level() -> None:
     jobs = _jobs()
     # A workflow-level paths filter would leave required checks pending.
     assert "paths" not in (_triggers()["pull_request"] or {})
-    for job_id in ("image", "docker", "e2e", "backup"):
+    for job_id in ("image", "docker", "e2e-pass", "backup"):
         assert jobs[job_id]["if"] == "needs.changes.outputs.app == 'true'", job_id
     for check in REQUIRED_CHECKS:
         assert "if" not in jobs[check], check

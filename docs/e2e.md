@@ -57,6 +57,8 @@ check that a graded model shows its accuracy.
 
 ## Running it in CI
 
+CI runs the two viewport passes as two parallel jobs, `e2e pass (desktop-1280)` and `e2e pass (phone-360)`, each with its own stack, by setting `E2E_VIEWPORTS` to one name from `e2e/support/config.py` (a comma-separated list works too; unset runs both, as locally). A small `e2e` job gathers them so the check name stays stable. The replay harness runs on the desktop job only.
+
 `.github/scripts/e2e-test-image.sh <image>` starts `compose.yaml` with
 `.github/e2e/compose.override.yaml` (the image under test, no
 `ADMIN_USERNAME`), waits for `/readyz` and runs pytest from the host. The replay
