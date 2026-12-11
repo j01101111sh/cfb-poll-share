@@ -3,6 +3,7 @@
 import logging
 import os
 import subprocess  # nosec B404  # runs the stack's own commands, never user input
+from pathlib import Path
 
 from e2e.support.config import CONFIG
 
@@ -60,3 +61,27 @@ def manage(*args: str, timeout: int = 300) -> str:
 def read_setup_token() -> str:
     """Return the one-time first-admin token the stack saved to its data folder."""
     return run_in_stack("cat", f"{CONFIG.data_dir}/setup_token").strip()
+
+
+SEED_GRADED_SCRIPT = Path(__file__).with_name("seed_graded_picks_script.py")
+
+
+def seed_graded_picks(model_slug: str) -> int:
+    """Lock ``model_slug`` and give it three graded picks; return how many were made.
+
+    The sample season is too small for a replay to make picks, so this runs
+    ``seed_graded_picks_script.py`` in the stack (see that file for why).
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        f"E2E_MODEL_SLUG={model_slug}",
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_GRADED_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))
