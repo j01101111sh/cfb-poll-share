@@ -4,9 +4,13 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.http import HttpRequest, HttpResponse, HttpResponseBadRequest
+from django.http import (
+    HttpRequest,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseRedirect,
+)
 from django.shortcuts import redirect
-from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
 
@@ -38,10 +42,10 @@ class FavoriteSetView(LoginRequiredMixin, View):
         except FavoriteError as error:
             messages.error(request, str(error))
         target = request.POST.get("next", "")
-        if not url_has_allowed_host_and_scheme(
+        if url_has_allowed_host_and_scheme(
             target,
             allowed_hosts={request.get_host()},
             require_https=request.is_secure(),
         ):
-            target = reverse("core:home")
-        return redirect(target)
+            return HttpResponseRedirect(target)
+        return redirect("core:home")
