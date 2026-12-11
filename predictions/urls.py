@@ -14,6 +14,7 @@ from predictions.views.leaderboard import LeaderboardView
 from predictions.views.model_detail import ModelDetailView
 from predictions.views.playoff_field import PlayoffFieldView
 from predictions.views.playoff_field_edit import PlayoffFieldEditView
+from predictions.views.projection import ProjectionView, RefreshProjectionView
 from predictions.views.upcoming_picks import UpcomingPicksView
 
 app_name = "predictions"
@@ -33,6 +34,12 @@ urlpatterns = [
         name="game-log-export",
     ),
     path("models/<slug:slug>/picks/", UpcomingPicksView.as_view(), name="upcoming"),
+    path("models/<slug:slug>/projection/", ProjectionView.as_view(), name="projection"),
+    path(
+        "models/<slug:slug>/projection/refresh/",
+        RefreshProjectionView.as_view(),
+        name="projection-refresh",
+    ),
     path("models/<slug:slug>/fork/", ForkModelView.as_view(), name="fork"),
     path("brackets/", BracketsIndexView.as_view(), name="brackets"),
     path(
