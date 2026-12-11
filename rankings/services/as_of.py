@@ -41,6 +41,12 @@ from rankings.services.compute import (
 )
 from rankings.services.formula import parse_formula
 from rankings.services.formula_scoring import score_formula
+from rankings.services.game_filter import (
+    GameFilter,
+    GameRef,
+    fbs_opponent_q,
+    select_window,
+)
 from rankings.services.prior_blend import PriorSetting, blend_inputs
 from rankings.services.scoring import (
     ScoringComponent,
@@ -75,7 +81,7 @@ class AsOfRanking:
     """
 
     season: int
-    cutoff: datetime
+    cutoff: datetime | None
     result: ScoringResult | None
     available: tuple[str, ...]
     unavailable: tuple[str, ...]
@@ -97,20 +103,23 @@ def stored_inputs(key: str) -> set[str]:
     return input_keys(expression) if expression else {key}
 
 
-def is_available(key: str) -> bool:
+def is_available(key: str, *, filtered: bool = False) -> bool:
     """Return True if ``key`` can be built from box scores or game results.
 
     Conference strength is read from game results with the cutoff applied, so
-    unlike the other game-result stats it can be rewound.
+    unlike the other game-result stats it can be rewound. It cannot follow a
+    game filter (FBS-only or last N), so with ``filtered`` it is unavailable.
     """
     if key == CONFERENCE_STRENGTH_KEY:
-        return True
+        return not filtered
     return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
 
 
-def split_availability(keys: list[str]) -> tuple[list[str], list[str]]:
+def split_availability(
+    keys: list[str], *, filtered: bool = False
+) -> tuple[list[str], list[str]]:
     """Split ``keys`` into ``(available, unavailable)``, keeping their order."""
-    available = [key for key in keys if is_available(key)]
+    available = [key for key in keys if is_available(key, filtered=filtered)]
     return available, [key for key in keys if key not in available]
 
 
@@ -125,6 +134,48 @@ def cutoff_for_week(season: int, season_type: str, week: int) -> datetime | None
     return cast("datetime | None", first)
 
 
+def _team_games(
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    team_ids: set[int] | None = None,
+) -> QuerySet[TeamGameStat]:
+    """Return the box-score rows that may count: one season, before ``cutoff``.
+
+    With a ``cutoff`` only games that kicked off strictly before it count;
+    without one the whole season does. ``team_ids`` replaces the config's cohort
+    when given. The FBS-only option is applied here, so every read honors it.
+    """
+    games = TeamGameStat.objects.filter(
+        team_scope(config, "team_season__", team_ids), game__season_id=season
+    )
+    if cutoff is not None:
+        games = games.filter(game__start_date__lt=cutoff)
+    if config.fbs_opponents_only:
+        games = games.filter(fbs_opponent_q())
+    return games
+
+
+def _conference_strengths(
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    totals: dict[int, dict[str, float]],
+    team_ids: set[int] | None,
+) -> None:
+    """Add each team's conference strength to ``totals``, using games before ``cutoff``."""
+    strengths = (
+        team_conference_strength(season, before=cutoff)
+        if cutoff is not None
+        else team_conference_strength(season)
+    )
+    cohort = TeamSeason.objects.filter(
+        team_scope(config, "", team_ids), season_id=season, pk__in=strengths.keys()
+    ).values_list("team_id", "pk")
+    for team_id, team_season_id in cohort:
+        totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
+
+
 def _box_totals(
     config: RankingConfig,
     season: int,
@@ -132,18 +183,14 @@ def _box_totals(
     stat_keys: list[str],
     cutoff: datetime | None,
     team_ids: set[int] | None = None,
-) -> tuple[dict[int, dict[str, float]], QuerySet[TeamGameStat]]:
-    """Return one season's summed box scores per team, and the games they came from.
+) -> tuple[dict[int, dict[str, float]], int]:
+    """Return one season's summed box scores per team, and the games counted.
 
     With a ``cutoff`` only games that kicked off strictly before it count;
     without one the whole season does (the prior season of a blended ranking).
     ``team_ids`` replaces the config's cohort when given.
     """
-    games = TeamGameStat.objects.filter(
-        team_scope(config, "team_season__", team_ids), game__season_id=season
-    )
-    if cutoff is not None:
-        games = games.filter(game__start_date__lt=cutoff)
+    games = _team_games(config, season, cutoff, team_ids)
     totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
     sums = (
         games.filter(stat_definition__key__in=stored - {GAMES_KEY})
@@ -162,27 +209,82 @@ def _box_totals(
         values[GAMES_KEY] = float(played[team_id])
     if CONFERENCE_STRENGTH_KEY in stat_keys:
         # Strictly before the cutoff, like the box scores above.
-        strengths = (
-            team_conference_strength(season, before=cutoff)
-            if cutoff is not None
-            else team_conference_strength(season)
+        _conference_strengths(config, season, cutoff, totals, team_ids)
+    return dict(totals), games.values("game_id").distinct().count()
+
+
+def _kickoffs(games: QuerySet[TeamGameStat]) -> dict[int, list[GameRef]]:
+    """Return ``{team id: [(kickoff, game id)]}`` for the games with a kickoff time.
+
+    A game with no kickoff cannot be placed in order, so a last-N window
+    leaves it out.
+    """
+    rows = (
+        games.filter(game__start_date__isnull=False)
+        .values_list("team_season__team_id", "game__start_date", "game_id")
+        .distinct()
+    )
+    found: defaultdict[int, list[GameRef]] = defaultdict(list)
+    for team_id, kickoff, game_id in rows:
+        found[team_id].append((kickoff, game_id))
+    return found
+
+
+def _window_totals(
+    config: RankingConfig,
+    season: int,
+    stored: set[str],
+    cutoff: datetime | None,
+    last_n: int,
+    reach_back: bool,
+) -> tuple[dict[int, dict[str, float]], int]:
+    """Return each team's box scores summed over its last-N window, and the games used.
+
+    The window is picked from games that kicked off before the cutoff (and, with
+    reach-back, the previous season's, which are older still), so a game at or
+    after the cutoff never changes it. Last season's games are read for the
+    teams in this season's cohort, whatever division they were in last year.
+    """
+    current = _kickoffs(_team_games(config, season, cutoff))
+    prior: dict[int, list[GameRef]] = {}
+    if reach_back:
+        prior = _kickoffs(
+            _team_games(config, season - 1, cutoff, cohort_team_ids(config, season))
         )
-        cohort = TeamSeason.objects.filter(
-            team_scope(config, "", team_ids), season_id=season, pk__in=strengths.keys()
-        ).values_list("team_id", "pk")
-        for team_id, team_season_id in cohort:
-            totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
-    return dict(totals), games
+    window = select_window(current, prior, last_n, reach_back)
+    picked = {(team_id, game_id) for team_id, ids in window.items() for game_id in ids}
+    totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
+    rows = TeamGameStat.objects.filter(
+        team_season__team_id__in=window.keys(),
+        game_id__in={game_id for _team, game_id in picked},
+        stat_definition__key__in=stored - {GAMES_KEY},
+    ).values_list("team_season__team_id", "game_id", "stat_definition__key", "value")
+    for team_id, game_id, key, value in rows:
+        if (team_id, game_id) in picked:
+            totals[team_id][key] = totals[team_id].get(key, 0.0) + value
+    for team_id, ids in window.items():
+        if team_id in totals:
+            totals[team_id][GAMES_KEY] = float(len(ids))
+    return dict(totals), len({game_id for _team, game_id in picked})
 
 
 def build_as_of_matrix(
-    config: RankingConfig, season: int, stat_keys: list[str], cutoff: datetime
+    config: RankingConfig,
+    season: int,
+    stat_keys: list[str],
+    cutoff: datetime | None,
 ) -> tuple[dict[int, dict[str, float | None]], int]:
     """Return ``({team id: {stat key: value}}, games counted)`` as of ``cutoff``.
 
     Only games with ``start_date`` strictly before ``cutoff`` are read, so
-    nothing that happened at or after it can reach the result. Every key in
-    ``stat_keys`` must be available (see ``split_availability``).
+    nothing that happened at or after it can reach the result. A ``cutoff`` of
+    None reads every game played so far (season to date, for a ranking with a
+    game filter). Every key in ``stat_keys`` must be available (see
+    ``split_availability``, with ``filtered`` when the config has a game filter).
+
+    The game filters (``docs/game-filters.md``) narrow which games are summed:
+    FBS-only drops games against other opponents, and last N keeps each team's
+    newest N games. Last N and the prior-season blend never combine.
 
     A config that blends in the previous season also reads that season's box
     scores in full. They all kicked off before this season began, so they sit
@@ -192,7 +294,13 @@ def build_as_of_matrix(
     stored: set[str] = set()
     for key in stat_keys:
         stored |= stored_inputs(key)
-    totals, games = _box_totals(config, season, stored, stat_keys, cutoff)
+    window = GameFilter.from_config(config)
+    if window.last_n is not None:
+        totals, games_counted = _window_totals(
+            config, season, stored, cutoff, window.last_n, window.reach_back
+        )
+        return _matrix(totals, stat_keys), games_counted
+    totals, games_counted = _box_totals(config, season, stored, stat_keys, cutoff)
     setting = PriorSetting.from_config(config)
     if setting.enabled:
         team_ids = cohort_team_ids(config, season)
@@ -201,18 +309,25 @@ def build_as_of_matrix(
         )
         played = {t: v[GAMES_KEY] for t, v in totals.items() if GAMES_KEY in v}
         totals = blend_inputs(totals, prior, setting, played, stored | set(stat_keys))
+    return _matrix(totals, stat_keys), games_counted
+
+
+def _matrix(
+    totals: dict[int, dict[str, float]], stat_keys: list[str]
+) -> dict[int, dict[str, float | None]]:
+    """Work out derived stats from each team's summed inputs; keep ``stat_keys``."""
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in totals.items():
         combined: Mapping[str, float] = {**values, **derive_team_stats(values)}
         matrix[team_id] = {key: combined.get(key) for key in wanted}
-    return matrix, games.values("game_id").distinct().count()
+    return matrix
 
 
 def as_of_cache_key(
     config_hash: str,
     season: int,
-    cutoff: datetime,
+    cutoff: datetime | None,
     sync_run_id: int | None,
     prior_run_id: int | None = None,
 ) -> str:
@@ -224,13 +339,13 @@ def as_of_cache_key(
     run = sync_run_id if sync_run_id is not None else 0
     key = (
         f"ranking-asof:v{CACHE_KEY_VERSION}:{config_hash}:{season}"
-        f":{cutoff.isoformat()}:{run}"
+        f":{cutoff.isoformat() if cutoff is not None else 'to-date'}:{run}"
     )
     return key if prior_run_id is None else f"{key}:prior{prior_run_id}"
 
 
 def _formula_as_of(
-    config: RankingConfig, season: int, cutoff: datetime
+    config: RankingConfig, season: int, cutoff: datetime | None
 ) -> tuple[list[str], list[str], ScoringResult | None, int]:
     """Score a formula ranking as of ``cutoff``.
 
@@ -240,7 +355,9 @@ def _formula_as_of(
     stats are listed.
     """
     formula = parse_formula(config.formula)
-    available, unavailable = split_availability(list(formula.variables))
+    available, unavailable = split_availability(
+        list(formula.variables), filtered=config.has_game_filter
+    )
     if unavailable:
         return available, unavailable, None, 0
     matrix, games_counted = build_as_of_matrix(
@@ -251,7 +368,7 @@ def _formula_as_of(
 
 
 def _staged_as_of(
-    config: RankingConfig, season: int, cutoff: datetime
+    config: RankingConfig, season: int, cutoff: datetime | None
 ) -> tuple[list[str], list[str], ScoringResult | None, int]:
     """Score a multi-step ranking as of ``cutoff``.
 
@@ -261,7 +378,7 @@ def _staged_as_of(
     """
     specs = config_specs(config)
     keys = all_stat_keys(specs)
-    available, unavailable = split_availability(keys)
+    available, unavailable = split_availability(keys, filtered=config.has_game_filter)
     if unavailable:
         return available, unavailable, None, 0
     matrix, games_counted = build_as_of_matrix(config, season, keys, cutoff)
@@ -275,12 +392,16 @@ def _staged_as_of(
 
 def compute_ranking_as_of(
     config: RankingConfig,
-    cutoff: datetime,
+    cutoff: datetime | None,
     *,
     use_cache: bool = True,
     season: int | None = None,
 ) -> AsOfRanking:
     """Score ``config`` using only games that kicked off before ``cutoff``.
+
+    A ``cutoff`` of None uses every game played so far, which is how a ranking
+    with a game filter (FBS-only, last N) is scored season to date: those
+    options need box scores, so they never read season stats.
 
     ``season`` overrides the config's own season, so a backtest (E9-06) can
     apply one recipe to earlier seasons.
@@ -311,7 +432,9 @@ def compute_ranking_as_of(
         usable: list[ScoringComponent] = []
     else:
         components = config_components(config)
-        available_keys, unavailable = split_availability([c.key for c in components])
+        available_keys, unavailable = split_availability(
+            [c.key for c in components], filtered=config.has_game_filter
+        )
         usable = [c for c in components if c.key in available_keys]
     if usable:
         matrix, games_counted = build_as_of_matrix(

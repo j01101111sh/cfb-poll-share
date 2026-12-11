@@ -37,6 +37,12 @@ Exception: conference strength (`team.conference_strength`) is read from game
 results with the cutoff applied, so it is available. See
 `docs/conference-strength.md`.
 
+## Game filters
+
+A ranking with FBS-only or last-N games (`docs/game-filters.md`) is always built
+from this path, even for the latest week, where it has no cutoff and reads every
+game played so far.
+
 ## Blending last season
 
 A ranking with a prior-season option also blends in last season's box scores

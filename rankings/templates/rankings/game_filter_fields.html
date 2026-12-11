@@ -1,0 +1,33 @@
+{% comment %}
+The game-filter options of the weighted and formula builders.
+
+Context: form (has fbs_opponents_only, last_n_games, last_n_reach_back).
+{% endcomment %}
+<section aria-labelledby="games-title" class="flex flex-col gap-3">
+    <h2 id="games-title" class="text-xl font-semibold">Which games count</h2>
+    <p class="max-w-prose text-sm text-ink-muted">
+        Leave FCS padding out, or rank on recent form. These options are built from game box scores, so a stat
+        with no game-by-game source (yards allowed, for example) is left out of the score and listed on the ranking.
+        They cannot be combined with prior-year stats when you choose a last-N window.
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+        {% for field in form %}
+            {% if field.name == "fbs_opponents_only" or field.name == "last_n_games" or field.name == "last_n_reach_back" %}
+                <div class="flex flex-col gap-1">
+                    {% if field.name == "last_n_games" %}
+                        <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    {% else %}
+                        <label for="{{ field.id_for_label }}"
+                               class="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                            <span class="[&>input]:size-5">{{ field }}</span>
+                            {{ field.label }}
+                        </label>
+                    {% endif %}
+                    {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                    {% for error in field.errors %}<p class="text-sm text-danger" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</section>

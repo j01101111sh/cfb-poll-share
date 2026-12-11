@@ -58,6 +58,12 @@ are **ignored for now**: a team's last season is its whole last season.
 If the cohort has current teams but the previous season has no stats at all, a
 warning is logged and nobody is scored.
 
+## Last N games
+
+Last N games with reach-back (`docs/game-filters.md`) is a different way to bring
+last season in. It cannot be combined with this blend: a ranking uses one or the
+other.
+
 ## Past weeks
 
 The prior weight is a function of the cutoff: it uses each team's games that

@@ -16,6 +16,7 @@ from typing import TYPE_CHECKING
 from django.db import transaction
 
 from rankings.models import RankingComponent, RankingConfig
+from rankings.services.as_of import split_availability
 from rankings.services.compute import resolve_season, score_components
 from rankings.services.formula import DEFAULT_PREFIX
 from rankings.services.scoring import (
@@ -232,11 +233,32 @@ def build_preview(
         for row in rows
     }
     season = resolve_season(config)
+    left_out: list[str] = []
+    if config.has_game_filter:
+        # Stats with no game-by-game source cannot follow a game filter; they are
+        # left out and the other weights rescaled, as on the saved ranking.
+        usable, unavailable = split_availability(
+            [c.key for c in components], filtered=True
+        )
+        components = [c for c in components if c.key in usable]
+        left_out = [info[key].label for key in unavailable]
+        if not components:
+            return Preview(
+                problem="None of these stats can be built from game box scores, "
+                "so the game filters leave nothing to rank."
+            )
     try:
         result = score_components(config, season, components, info)
     except InvalidScoringInputError as error:
         return Preview(problem=str(error))
-    return to_preview(result, season, limit)
+    preview = to_preview(result, season, limit)
+    if left_out:
+        preview.warnings.append(
+            "Left out (no game-by-game source for the game filters): "
+            + ", ".join(left_out)
+            + "."
+        )
+    return preview
 
 
 def to_preview(result: ScoringResult, season: int, limit: int) -> Preview:
