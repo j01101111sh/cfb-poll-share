@@ -3,17 +3,19 @@
 import re
 from collections.abc import Callable
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import Member, World
+from e2e.support.accounts import FRIEND_PASSWORD
 from e2e.support.checks import assert_page_ok
 from e2e.support.config import CONFIG
 from e2e.support.pages import sign_in, visit
 
 PASSWORD = re.compile(r"^Password:?$")
-FRIEND_PASSWORD = "friend-only-Hk4-passphrase"  # nosec B105  # throwaway test account
 
 
+@pytest.mark.usefixtures("admin_ready")
 def test_admin_creates_an_invite(page: Page, world: World) -> None:
     """The invite link is built from the base URL and shown once, after creating."""
     sign_in(page, CONFIG.admin_username, CONFIG.admin_password)
@@ -31,7 +33,7 @@ def test_admin_creates_an_invite(page: Page, world: World) -> None:
 
 
 def test_friend_signs_up_from_the_invite(
-    new_visitor: Callable[[], Page], world: World
+    new_visitor: Callable[..., Page], world: World
 ) -> None:
     """A signed-out visitor opens the link, signs up and is signed in."""
     assert world.invite_url is not None, "the invite test runs first"

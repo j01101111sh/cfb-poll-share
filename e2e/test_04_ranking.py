@@ -3,37 +3,24 @@
 import re
 from collections.abc import Callable
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
 from e2e.support.config import CONFIG
+from e2e.support.journey import build_ranking
 from e2e.support.pages import sign_in, visit
 
 
 def test_build_a_ranking(member_page: Page, world: World) -> None:
     """Start from a template, pick the sample season, preview and save."""
-    page = member_page
-    visit(page, "/rankings/new/")
-    page.get_by_role("link", name="Balanced efficiency").click()
-    page.wait_for_load_state("networkidle")
-    title = f"E2E ranking {world.label}"
-    page.get_by_label("Title").fill(title)
-    page.get_by_label("Season").select_option("2025")
-    # The preview refreshes by itself after the form changes.
-    expect(page.get_by_text("3 teams ranked")).to_be_visible()
-    page.get_by_role("button", name="Save ranking").click()
-    page.wait_for_load_state("networkidle")
-
-    expect(page).to_have_url(re.compile(r"/r/[\w-]+/$"))
-    expect(page.get_by_role("heading", level=1, name=title)).to_be_visible()
-    expect(page.get_by_role("table")).to_be_visible()
-    world.ranking_slug = page.url.rstrip("/").rsplit("/", 1)[-1]
-    world.ranking_title = title
-    visit(page, f"/r/{world.ranking_slug}/")
+    build_ranking(member_page, world)
+    visit(member_page, f"/r/{world.ranking_slug}/")
 
 
+@pytest.mark.usefixtures("admin_ready", "ranked")
 def test_another_member_can_open_the_link(
-    new_visitor: Callable[[], Page], world: World
+    new_visitor: Callable[..., Page], world: World
 ) -> None:
     """The unlisted ranking opens by its link for another member, read-only."""
     page = new_visitor()
@@ -49,8 +36,10 @@ def test_another_member_can_open_the_link(
     expect(page.get_by_role("link", name="Make predictive model")).to_have_count(0)
 
 
+@pytest.mark.usefixtures("ranked")
+@pytest.mark.one_viewport
 def test_signed_out_visitors_are_sent_to_sign_in(
-    new_visitor: Callable[[], Page], world: World
+    new_visitor: Callable[..., Page], world: World
 ) -> None:
     """Rankings are for members: a stranger gets the sign-in page instead."""
     page = new_visitor()
@@ -60,6 +49,8 @@ def test_signed_out_visitors_are_sent_to_sign_in(
     expect(page).to_have_url(re.compile(r"/accounts/login/"))
 
 
+@pytest.mark.usefixtures("ranked")
+@pytest.mark.one_viewport
 def test_export_csv(member_page: Page, world: World) -> None:
     """The ranking's CSV link downloads one row per team."""
     page = member_page
@@ -74,6 +65,7 @@ def test_export_csv(member_page: Page, world: World) -> None:
     assert "Birkdale College" in "\n".join(lines)
 
 
+@pytest.mark.usefixtures("ranked")
 def test_reddit_post_page(member_page: Page, world: World) -> None:
     """The Reddit post export page renders."""
     visit(member_page, f"/r/{world.ranking_slug}/reddit/")

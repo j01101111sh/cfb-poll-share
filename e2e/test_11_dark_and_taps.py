@@ -68,6 +68,7 @@ def test_dark_mode_is_accessible(new_visitor: Callable[..., Page], path: str) ->
     assert page.evaluate("matchMedia('(prefers-color-scheme: dark)').matches")
 
 
+@pytest.mark.usefixtures("admin_ready")
 def test_dark_mode_signed_in(new_visitor: Callable[..., Page]) -> None:
     """A signed-in form page (the ranking builder) passes in dark mode too."""
     page = new_visitor(color_scheme="dark")

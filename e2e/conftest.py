@@ -1,8 +1,11 @@
 """Fixtures for the end-to-end suite.
 
 The journey is one story told twice, once per viewport (see
-``e2e/support/config.py``). Tests run in file order and hand state to each
-other through the ``world`` fixture, so run the whole folder, not one test.
+``e2e/support/config.py``). Tests run in file order and leave what they made in
+the ``world`` fixture, but a module that needs an admin, a friend, a ranking or
+a model asks a fixture for it (``admin_ready``, ``member_page``, ``ranked``,
+``modelled``), and the fixture makes it when no earlier test did. So a module
+can run alone against a fresh stack; the whole folder is still the real run.
 """
 
 import logging
@@ -14,8 +17,10 @@ from typing import Any, Literal
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
 
+from e2e.support.accounts import create_member, ensure_admin
 from e2e.support.checks import ConsoleGuard
 from e2e.support.config import CONFIG, VIEWPORTS, selected_viewports
+from e2e.support.journey import build_ranking, make_model
 from e2e.support.pages import sign_in
 from e2e.support.stack import manage
 
@@ -142,9 +147,58 @@ def new_visitor(
     assert not problems, "Browser problems:\n" + "\n".join(problems)
 
 
+@pytest.fixture(scope="session")
+def admin_ready() -> None:
+    """Make sure the stack has its admin (the first-run test claims it by hand)."""
+    ensure_admin()
+
+
 @pytest.fixture
-def member_page(page: Page, world: World) -> Page:
-    """The default page, signed in as the friend who signed up earlier."""
-    assert world.friend, "the signup test runs first"
-    sign_in(page, world.friend.username, world.friend.password)
+def friend(world: World, admin_ready: None) -> Member:
+    """The member account of this pass, created directly if signup did not.
+
+    Needs the admin first: until one exists every page redirects to ``/setup/``.
+    """
+    if world.friend is None:
+        username = f"friend-{world.label}"
+        display_name = f"Friend {world.label}"
+        world.friend = Member(
+            username=username,
+            password=create_member(username, display_name),
+            display_name=display_name,
+        )
+    return world.friend
+
+
+@pytest.fixture
+def member_page(page: Page, friend: Member) -> Page:
+    """The default page, signed in as the friend."""
+    sign_in(page, friend.username, friend.password)
     return page
+
+
+@pytest.fixture
+def ranked(member_page: Page, world: World) -> None:
+    """Make sure the friend has a ranking, building one if no earlier test did."""
+    if world.ranking_slug is None:
+        build_ranking(member_page, world)
+
+
+@pytest.fixture
+def modelled(ranked: None, member_page: Page, world: World) -> None:
+    """Make sure the friend has a predictive model, making one if needed."""
+    if world.model_slug is None:
+        make_model(member_page, world)
+
+
+@pytest.fixture(autouse=True)
+def one_viewport_only(request: pytest.FixtureRequest) -> None:
+    """Skip a ``one_viewport`` test everywhere but the first viewport pass.
+
+    Permission checks, downloads and command-line checks look the same at any
+    width, so they run once (on the desktop job in CI).
+    """
+    if request.node.get_closest_marker("one_viewport") is None:
+        return
+    if request.getfixturevalue("viewport_name") != next(iter(VIEWPORTS)):
+        pytest.skip("not a visual check, run once on the first viewport pass")

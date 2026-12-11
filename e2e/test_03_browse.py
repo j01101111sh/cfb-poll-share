@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.support.checks import assert_page_ok
@@ -63,6 +64,7 @@ def test_exports_need_an_account(page: Page) -> None:
     assert response.status in {302, 401, 403, 404}
 
 
+@pytest.mark.one_viewport
 def test_leaderboard_csv_download(member_page: Page) -> None:
     """A member's CSV link downloads a file with a header row."""
     page = member_page
