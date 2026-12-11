@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+
 {% load frontend %}
+
 {% block title %}
     Compare rankings · {{ site_name }}
 {% endblock title %}
@@ -59,7 +61,9 @@
                 <button type="submit" class="btn btn-primary">Compare</button>
             </div>
         </form>
-        {% for label in missing %}<p class="text-danger">No ranking has the link name given for ranking {{ label }}.</p>{% endfor %}
+        {% for label in missing %}
+            <p class="text-danger">No ranking has the link name given for ranking {{ label }}.</p>
+        {% endfor %}
         {% if error %}<p class="text-danger">{{ error }}</p>{% endif %}
         {% if comparison %}
             <section aria-labelledby="agreement" class="flex flex-col gap-2">
@@ -73,11 +77,15 @@
                     <dl class="grid grid-cols-2 gap-3 sm:max-w-md">
                         <div class="rounded-lg border border-line bg-surface p-3">
                             <dt class="text-sm text-ink-muted">Spearman</dt>
-                            <dd class="text-2xl font-bold tabular-nums">{{ comparison.correlation.spearman|floatformat:3 }}</dd>
+                            <dd class="text-2xl font-bold tabular-nums">
+                                {{ comparison.correlation.spearman|floatformat:3 }}
+                            </dd>
                         </div>
                         <div class="rounded-lg border border-line bg-surface p-3">
                             <dt class="text-sm text-ink-muted">Kendall</dt>
-                            <dd class="text-2xl font-bold tabular-nums">{{ comparison.correlation.kendall|floatformat:3 }}</dd>
+                            <dd class="text-2xl font-bold tabular-nums">
+                                {{ comparison.correlation.kendall|floatformat:3 }}
+                            </dd>
                         </div>
                     </dl>
                 {% endif %}
@@ -108,7 +116,9 @@
                                     class="min-h-tap rounded border border-line bg-surface px-2">
                                 {% for pk, name in comparison.team_choices %}
                                     <option value="{{ pk }}"
-                                            {% if pk == comparison.team_season_id %}selected{% endif %}>{{ name }}</option>
+                                            {% if pk == comparison.team_season_id %}selected{% endif %}>
+                                        {{ name }}
+                                    </option>
                                 {% endfor %}
                             </select>
                         </label>
