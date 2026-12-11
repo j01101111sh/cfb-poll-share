@@ -115,6 +115,10 @@ def compute_config_hash(config: RankingConfig) -> str:
         # Only rankings that blend in the previous season carry this key, so
         # every other ranking keeps its hash.
         payload["prior"] = prior
+    if config.recency_half_life_weeks is not None:
+        # Only rankings that weight recent games carry this key, so every other
+        # ranking keeps its hash.
+        payload["recency"] = int(config.recency_half_life_weeks)
     if (games := GameFilter.from_config(config).canonical()) is not None:
         # Only rankings with a game filter carry this key, so every other
         # ranking keeps its hash (docs/game-filters.md).

@@ -242,8 +242,9 @@ def build_matrix(
     blended totals. That costs the prior season's reads, one more cohort query,
     and, for a fading weight, the current season's game totals.
     """
-    if config.has_game_filter:
-        # FBS-only and last N are read from box scores (docs/game-filters.md).
+    if config.needs_game_level:
+        # Game filters and recency weighting are read from box scores
+        # (docs/game-filters.md, docs/recency-weighting.md).
         # Imported here because ``as_of`` imports this module.
         from rankings.services.as_of import build_as_of_matrix  # circular import
 

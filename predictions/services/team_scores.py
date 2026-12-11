@@ -193,6 +193,7 @@ def score_teams_as_of(
         normalization=snapshot["normalization"],
         missing_policy=snapshot["missing_policy"],
         **prior_fields(snapshot.get("prior")),
+        recency_half_life_weeks=snapshot.get("recency_half_life_weeks"),
         **GameFilter.from_snapshot(snapshot.get("game_filter")).config_fields(),
     )
     if snapshot.get("mode") == Mode.STAGED:

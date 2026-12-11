@@ -65,15 +65,16 @@ def build_formula_preview(
         return Preview(problem=str(error))
     config.formula = text.strip()
     season = resolve_season(config)
-    if config.has_game_filter:
+    if config.needs_game_level:
         formula = parse_formula(config.formula)
         _usable, unavailable = split_availability(
-            list(formula.variables), filtered=True
+            list(formula.variables), filtered=config.has_game_filter
         )
         if unavailable:
             return Preview(
                 problem="A formula needs every stat it reads, and these have no "
-                "game-by-game source for the game filters: " + ", ".join(unavailable)
+                "game-by-game source for the game filters or recency: "
+                + ", ".join(unavailable)
             )
     result = score_formula_config(config, season)
     preview = to_preview(result, season, limit)

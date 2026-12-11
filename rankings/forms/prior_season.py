@@ -7,7 +7,14 @@ from django import forms
 
 from rankings.models import PriorMode, RankingConfig
 
-PRIOR_FIELDS = ("prior_mode", "prior_weight", "prior_decay_games")
+# The recency half-life rides with the prior-season fields: both change how a
+# ranking weights games over time, and the builders show them together.
+PRIOR_FIELDS = (
+    "prior_mode",
+    "prior_weight",
+    "prior_decay_games",
+    "recency_half_life_weeks",
+)
 
 
 class PriorSeasonFormMixin(forms.ModelForm[RankingConfig]):
@@ -19,13 +26,14 @@ class PriorSeasonFormMixin(forms.ModelForm[RankingConfig]):
     """
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:  # noqa: ANN401  # forwards Django's own signature
-        """Make the three fields optional so an older form post still saves."""
+        """Make the four fields optional so an older form post still saves."""
         super().__init__(*args, **kwargs)
         for name in PRIOR_FIELDS:
             self.fields[name].required = False
         self.fields["prior_mode"].label = "Prior-year stats"
         self.fields["prior_weight"].label = "Prior weight"
         self.fields["prior_decay_games"].label = "Fades out after (games)"
+        self.fields["recency_half_life_weeks"].label = "Recency half-life (weeks)"
 
     @override
     def clean(self) -> dict[str, Any]:

@@ -466,9 +466,9 @@ def build_results(
         result, as_of = _points_as_of(config, season, week)
     elif config.is_points:
         result = compute_points_ranking(config).result
-    elif (week is not None and is_past_week) or config.has_game_filter:
-        # A game filter (FBS-only, last N) needs box scores, so even the latest
-        # week is built from them (docs/game-filters.md).
+    elif (week is not None and is_past_week) or config.needs_game_level:
+        # A game filter (FBS-only, last N) or recency weighting needs box scores,
+        # so even the latest week is built from them (docs/game-filters.md).
         labels = (
             {key: stat.label for key, stat in stats.items()}
             if formula

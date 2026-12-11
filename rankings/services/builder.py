@@ -234,11 +234,12 @@ def build_preview(
     }
     season = resolve_season(config)
     left_out: list[str] = []
-    if config.has_game_filter:
-        # Stats with no game-by-game source cannot follow a game filter; they are
-        # left out and the other weights rescaled, as on the saved ranking.
+    if config.needs_game_level:
+        # Stats with no game-by-game source cannot follow a game filter or
+        # recency weighting; they are left out and the other weights rescaled,
+        # as on the saved ranking.
         usable, unavailable = split_availability(
-            [c.key for c in components], filtered=True
+            [c.key for c in components], filtered=config.has_game_filter
         )
         components = [c for c in components if c.key in usable]
         left_out = [info[key].label for key in unavailable]
