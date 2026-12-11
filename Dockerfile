@@ -6,7 +6,7 @@
 # those two results onto a slim Python base. Node, uv and their caches never
 # reach the final image.
 
-ARG PYTHON_VERSION=3.14
+ARG PYTHON_VERSION=3.15
 ARG NODE_VERSION=24
 ARG UV_VERSION=0.11.32
 

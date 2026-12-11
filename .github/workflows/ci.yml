@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
       - run: uv sync --frozen
       - run: uv run ruff check --output-format github .
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
       - run: uv sync --frozen
       - run: uv run ty check --output-format github
@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
       - run: uv sync --frozen
       - run: uv run python manage.py check --fail-level WARNING
@@ -109,7 +109,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
       - uses: actions/setup-node@v7
         with:
@@ -149,7 +149,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
       - run: uv sync --frozen
       - uses: actions/cache@v6
@@ -215,7 +215,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
         with:
-          python-version: '3.14'
+          python-version: '3.15'
           enable-cache: true
       - run: uv sync --frozen
       - name: Install the browser

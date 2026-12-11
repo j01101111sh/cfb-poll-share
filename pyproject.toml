@@ -227,7 +227,7 @@ ignore-files = [
 ]
 
 [tool.ty.environment]
-python-version = "3.14"
+python-version = "3.15"
 # Local stubs for APIs django-types does not cover yet (see typings/README.md).
 extra-paths = ["typings"]
 
