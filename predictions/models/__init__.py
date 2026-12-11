@@ -7,6 +7,8 @@ from predictions.models.graded_score import GradedScore
 from predictions.models.lock_sweep_run import LockSweepRun
 from predictions.models.missed_lock import MissedLock
 from predictions.models.model_audit_event import AuditEventKind, ModelAuditEvent
+from predictions.models.model_comment import MAX_COMMENT_LENGTH, ModelComment
+from predictions.models.model_comment_report import ModelCommentReport
 from predictions.models.model_season_summary import ModelSeasonSummary
 from predictions.models.model_week_summary import ModelWeekSummary
 from predictions.models.pick import NoPickReason, Pick, PickStatus, VoidReason
@@ -16,6 +18,7 @@ from predictions.models.result_counts import ResultCounts
 from predictions.models.team_score_snapshot import TeamScoreSnapshot
 
 __all__ = [
+    "MAX_COMMENT_LENGTH",
     "AuditEventKind",
     "Bracket",
     "BracketPick",
@@ -26,6 +29,8 @@ __all__ = [
     "LockSweepRun",
     "MissedLock",
     "ModelAuditEvent",
+    "ModelComment",
+    "ModelCommentReport",
     "ModelSeasonSummary",
     "ModelWeekSummary",
     "NoPickReason",

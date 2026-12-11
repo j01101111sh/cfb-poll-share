@@ -111,6 +111,10 @@ class PredictiveModel(models.Model):
         related_name="children",
         help_text="The version this one was forked from.",
     )
+    comments_enabled = models.BooleanField(
+        default=True,
+        help_text="Whether signed-in members can comment. Not a locked field.",
+    )
     retired_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
