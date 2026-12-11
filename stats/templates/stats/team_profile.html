@@ -34,6 +34,16 @@
                         {% endif %}
                     </div>
                 </div>
+                {% if show_pins %}
+                    <div class="flex flex-wrap gap-3">
+                        {% include "core/_favorite_button.html" with fav_kind="team" fav_id=team.pk fav_pinned=team_pinned fav_label="team" fav_next=request.path %}
+
+                        {% if profile.conference_id %}
+                            {% include "core/_favorite_button.html" with fav_kind="conference" fav_id=profile.conference_id fav_pinned=conference_pinned fav_label=profile.conference fav_next=request.path %}
+
+                        {% endif %}
+                    </div>
+                {% endif %}
                 {% if profile.season %}
                     <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
                         <div>

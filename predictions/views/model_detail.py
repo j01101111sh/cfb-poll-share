@@ -7,6 +7,7 @@ from django.http import Http404
 from django.views.generic import TemplateView
 
 from accounts.services.member_names import member_name
+from core.services.favorites import FavoriteKind, is_favorite
 from predictions.forms.fork import ForkForm
 from predictions.models import ModelAuditEvent, Pick, PredictiveModel
 from predictions.services.access import can_edit_model, require_model_view
@@ -60,6 +61,7 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             # shows the preview below instead, so the forecast is built once.
             upcoming=upcoming_picks(model) if model.is_locked else None,
             model=model,
+            model_pinned=is_favorite(self.request.user, FavoriteKind.MODEL, model.pk),
             owner_name=member_name(model.owner),
             is_owner=is_owner,
             versions=versions_of(model),

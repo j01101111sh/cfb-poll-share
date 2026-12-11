@@ -3,6 +3,7 @@
 from django.urls import path
 
 from core.views.favicon import FaviconView
+from core.views.favorite import FavoriteSetView
 from core.views.home import HomeView
 from core.views.ops_dashboard import OpsDashboardView, OpsPanelView
 from core.views.ops_sync_backfill import OpsBackfillView
@@ -16,6 +17,7 @@ app_name = "core"
 
 urlpatterns = [
     path("", HomeView.as_view(), name="home"),
+    path("favorites/", FavoriteSetView.as_view(), name="favorite-set"),
     path("ops/", OpsDashboardView.as_view(), name="ops-dashboard"),
     path("ops/panels/<slug:panel>/", OpsPanelView.as_view(), name="ops-panel"),
     path("ops/sync/", OpsSyncView.as_view(), name="ops-sync"),

@@ -12,6 +12,7 @@ from django.contrib.auth.models import AnonymousUser
 from django.urls import NoReverseMatch, reverse
 
 from accounts.services.registration import RegistrationMode, registration_mode
+from core.services.home_favorites import FavoritesHome, build_favorites_home
 from rankings.services.gallery import (
     GalleryEntry,
     GallerySort,
@@ -101,6 +102,7 @@ class HomeContent:
     top_teams_label: str
     can_sign_up: bool
     invite_only: bool
+    favorites: FavoritesHome | None = None
 
 
 def live_sections() -> tuple[Section, ...]:
@@ -149,4 +151,7 @@ def build_home(user: Viewer) -> HomeContent:
         top_teams_label=label,
         can_sign_up=mode is RegistrationMode.OPEN,
         invite_only=mode is RegistrationMode.INVITE_ONLY,
+        favorites=build_favorites_home(user)
+        if user is not None and user.is_authenticated
+        else None,
     )
