@@ -1,6 +1,6 @@
 # 0010. Documentation site with Sphinx and MyST
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Issue: #472
 - Deciders: `j01101111sh`
@@ -57,8 +57,10 @@ Build with `uv run --group docs sphinx-build -W --keep-going -b html docs docs/_
 CI runs this build as a `docs` job and uploads the HTML as an artifact. It is
 not a required check.
 
-Deployment is not decided here. The site is a static folder, so GitHub Pages,
-or any static host, can serve it later.
+The site deploys to GitHub Pages from `.github/workflows/docs-pages.yml`, which
+builds on every push to `main` that changes `docs/` and publishes the HTML.
+The repository's Pages source must be set to "GitHub Actions" (Settings →
+Pages) once.
 
 ## Consequences
 
