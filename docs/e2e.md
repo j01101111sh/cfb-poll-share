@@ -16,6 +16,9 @@ phone, with touch). It starts from an empty database.
 | 3 | `test_03_browse.py` | Home, team and player leaderboards, search, matchup, leaderboard CSV download. |
 | 4 | `test_04_ranking.py` | The friend builds a ranking from a template, another member opens its link, a stranger is sent to sign in, CSV export, Reddit export. |
 | 5 | `test_05_model.py` | The friend makes the ranking a predictive model, the replay harness runs, the model page (scorecard), game log, upcoming picks and the predictive leaderboard render. |
+| 6 | `test_06_brackets.py` | Staff enter a 12-team playoff field, a member cannot edit it, previews a bracket, and a stranger is sent to sign in. |
+| 7 | `test_07_builders.py` | The formula builder (live preview, stat picker, a refused formula), the hand-ordered builder (add, reorder, save) and the Excel download. |
+| 8 | `test_08_admin_and_accounts.py` | Ops pages for staff and 404 for everyone else, a revoked invite link, changing a password and back. |
 
 The second pass skips what only happens once (the admin is already claimed, so
 it checks that `/setup/` is gone and signs in).
