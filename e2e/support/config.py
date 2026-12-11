@@ -11,6 +11,26 @@ VIEWPORTS: dict[str, dict[str, int]] = {
 }
 
 
+def selected_viewports() -> dict[str, dict[str, int]]:
+    """Return the viewports to run: all of them, or those named in ``E2E_VIEWPORTS``.
+
+    ``E2E_VIEWPORTS`` is a comma-separated list of ``VIEWPORTS`` keys. CI runs
+    one pass per job this way (see docs/ci.md); an unknown name is an error, so a
+    typo cannot silently run nothing.
+    """
+    named = [
+        item.strip()
+        for item in os.environ.get("E2E_VIEWPORTS", "").split(",")
+        if item.strip()
+    ]
+    unknown = [name for name in named if name not in VIEWPORTS]
+    if unknown:
+        raise ValueError(
+            f"Unknown E2E_VIEWPORTS {unknown}; choose from {list(VIEWPORTS)}"
+        )
+    return {name: VIEWPORTS[name] for name in named} if named else dict(VIEWPORTS)
+
+
 def _exec_prefix() -> list[str]:
     """Return the command prefix that runs a command inside the web container."""
     return shlex.split(os.environ.get("E2E_EXEC", ""))

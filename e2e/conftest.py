@@ -15,7 +15,7 @@ import pytest
 from playwright.sync_api import Browser, BrowserContext, Page
 
 from e2e.support.checks import ConsoleGuard
-from e2e.support.config import CONFIG, VIEWPORTS
+from e2e.support.config import CONFIG, VIEWPORTS, selected_viewports
 from e2e.support.pages import sign_in
 from e2e.support.stack import manage
 
@@ -44,7 +44,9 @@ class World:
     notes: dict[str, Any] = field(default_factory=dict)
 
 
-@pytest.fixture(scope="session", params=list(VIEWPORTS), ids=list(VIEWPORTS))
+@pytest.fixture(
+    scope="session", params=list(selected_viewports()), ids=list(selected_viewports())
+)
 def viewport_name(request: pytest.FixtureRequest) -> str:
     """Name of the viewport this pass of the journey uses."""
     return str(request.param)

@@ -15,7 +15,8 @@ request and runs again on every push to `main`.
 | `security`       | `check --deploy` on the prod settings with every HTTPS option on, `pip-audit` on the exported lockfile and `npm audit --omit=dev` (see [security.md](security.md)) |
 | `image`          | builds the production image once per run, with a layer cache in the Actions cache, and shares it with `docker` and `e2e` as an artifact |
 | `docker`         | checks the image from `image`: it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
-| `e2e`            | loads the image from `image`, starts it with Compose and runs the browser tests in `e2e/` against it at 1280 and 390 px (see [e2e.md](e2e.md)) |
+| `e2e pass (desktop-1280)`, `e2e pass (phone-360)` | each loads the image from `image`, starts it with Compose and runs the browser tests in `e2e/` against it at one width, in parallel (see [e2e.md](e2e.md)) |
+| `e2e`            | gathers the two passes into one check: passes when both passed, or when they were skipped on a documentation-only change |
 | `backup`         | runs `.github/scripts/backup-restore-check.sh`: backs up a throwaway stack, deletes its volumes, restores onto a fresh one and compares (see [backup.md](backup.md)) |
 | `docs`            | builds the documentation site with `sphinx-build -W` and uploads the HTML as an artifact (see [ADR 0010](adr/0010-documentation-site-with-sphinx.md)); not a required check. On `main`, `docs-pages.yml` also publishes it to GitHub Pages |
 
