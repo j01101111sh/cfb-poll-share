@@ -3,7 +3,9 @@
         {% firstof comment.author.display_name comment.author.username "A deleted account" %}
         · {{ comment.created_at|date:"M j, Y H:i" }} UTC
         {% if comment.hidden_at %}· <strong>Hidden</strong>{% endif %}
-        {% if can_moderate and comment.report_count %}· {{ comment.report_count }} report{{ comment.report_count|pluralize }}{% endif %}
+        {% if can_moderate and comment.report_count %}
+            · {{ comment.report_count }} report{{ comment.report_count|pluralize }}
+        {% endif %}
     </p>
     <p class="whitespace-pre-line break-words">{{ comment.body }}</p>
     <div class="flex flex-wrap gap-2">

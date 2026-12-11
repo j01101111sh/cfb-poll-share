@@ -9,19 +9,27 @@
         <form method="post"
               action="{% url 'predictions:comments-toggle' model.slug %}">
             {% csrf_token %}
-            <input type="hidden" name="enabled" value="{% if model.comments_enabled %}0{% else %}1{% endif %}">
+            <input type="hidden"
+                   name="enabled"
+                   value="{% if model.comments_enabled %}0{% else %}1{% endif %}" />
             <button type="submit"
                     class="min-h-11 min-w-11 rounded-md border border-line px-4">
-                {% if model.comments_enabled %}Turn comments off{% else %}Turn comments on{% endif %}
+                {% if model.comments_enabled %}
+                    Turn comments off
+                {% else %}
+                    Turn comments on
+                {% endif %}
             </button>
         </form>
     {% endif %}
     {% for thread in comment_threads %}
         <article class="flex flex-col gap-2 rounded-md border border-line p-3">
             {% include "predictions/_comment.html" with comment=thread.comment %}
+
             {% for reply in thread.replies %}
                 <div class="ml-4 border-l border-line pl-3">
                     {% include "predictions/_comment.html" with comment=reply is_reply=True %}
+
                 </div>
             {% endfor %}
             {% if can_comment and not thread.comment.hidden_at %}
@@ -31,7 +39,7 @@
                           action="{% url 'predictions:comment-post' model.slug %}"
                           class="flex flex-col gap-2">
                         {% csrf_token %}
-                        <input type="hidden" name="parent" value="{{ thread.comment.pk }}">
+                        <input type="hidden" name="parent" value="{{ thread.comment.pk }}" />
                         <label for="reply-{{ thread.comment.pk }}" class="text-sm font-semibold">Your reply</label>
                         <textarea id="reply-{{ thread.comment.pk }}"
                                   name="body"
@@ -63,9 +71,7 @@
                       required
                       class="w-full rounded-md border border-line px-3 py-2"></textarea>
             <button type="submit"
-                    class="min-h-11 min-w-11 self-start rounded-md border border-line px-4">
-                Post comment
-            </button>
+                    class="min-h-11 min-w-11 self-start rounded-md border border-line px-4">Post comment</button>
         </form>
     {% else %}
         <p class="text-sm text-ink-muted">Comments are turned off for this model.</p>
