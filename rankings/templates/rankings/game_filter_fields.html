@@ -18,7 +18,8 @@ Context: form (has fbs_opponents_only, last_n_games, last_n_reach_back).
                         <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
                         {{ field }}
                     {% else %}
-                        <label for="{{ field.id_for_label }}" class="flex min-h-11 items-center gap-2 text-sm font-semibold">
+                        <label for="{{ field.id_for_label }}"
+                               class="flex min-h-11 items-center gap-2 text-sm font-semibold">
                             <span class="[&>input]:size-5">{{ field }}</span>
                             {{ field.label }}
                         </label>

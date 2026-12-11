@@ -235,7 +235,8 @@ def _window_totals(
     season: int,
     stored: set[str],
     cutoff: datetime | None,
-    setting: GameFilter,
+    last_n: int,
+    reach_back: bool,
 ) -> tuple[dict[int, dict[str, float]], int]:
     """Return each team's box scores summed over its last-N window, and the games used.
 
@@ -244,14 +245,13 @@ def _window_totals(
     after the cutoff never changes it. Last season's games are read for the
     teams in this season's cohort, whatever division they were in last year.
     """
-    assert setting.last_n is not None  # callers check; narrows the type
     current = _kickoffs(_team_games(config, season, cutoff))
     prior: dict[int, list[GameRef]] = {}
-    if setting.reach_back:
+    if reach_back:
         prior = _kickoffs(
             _team_games(config, season - 1, cutoff, cohort_team_ids(config, season))
         )
-    window = select_window(current, prior, setting.last_n, setting.reach_back)
+    window = select_window(current, prior, last_n, reach_back)
     picked = {(team_id, game_id) for team_id, ids in window.items() for game_id in ids}
     totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
     rows = TeamGameStat.objects.filter(
@@ -296,7 +296,9 @@ def build_as_of_matrix(
         stored |= stored_inputs(key)
     window = GameFilter.from_config(config)
     if window.last_n is not None:
-        totals, games_counted = _window_totals(config, season, stored, cutoff, window)
+        totals, games_counted = _window_totals(
+            config, season, stored, cutoff, window.last_n, window.reach_back
+        )
         return _matrix(totals, stat_keys), games_counted
     totals, games_counted = _box_totals(config, season, stored, stat_keys, cutoff)
     setting = PriorSetting.from_config(config)
