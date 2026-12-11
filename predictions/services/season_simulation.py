@@ -85,7 +85,7 @@ def simulate(
     """
     if runs < 1:
         raise ValueError("runs must be at least 1")
-    rng = random.Random(seed)  # reproducible simulation, not security
+    rng = random.Random(seed)  # nosec B311  # reproducible simulation, not security
     by_id = {team.team_id: team for team in teams}
     modeled: list[SimGame] = []
     remaining: dict[int, int] = defaultdict(int)

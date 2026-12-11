@@ -51,7 +51,8 @@
                                 <td class="px-3 py-2 text-right">{{ row.wins }}-{{ row.losses }}</td>
                                 <td class="px-3 py-2 text-right">{{ row.expected_wins|floatformat:1 }}</td>
                                 <td class="px-3 py-2 text-right">
-                                    {% widthratio row.bowl_probability 1 100 %}%{% if row.games_unmodeled %}+{% endif %}
+                                    {% widthratio row.bowl_probability 1 100 %}%
+                                    {% if row.games_unmodeled %}+{% endif %}
                                 </td>
                                 <td class="px-3 py-2 text-right">
                                     {% if row.undefeated_probability is None %}
@@ -77,6 +78,7 @@
             </p>
         {% else %}
             {% include "ui/empty_state.html#empty_state" with empty_title="No projection yet" empty_message="Nothing has been computed for this season. The owner can start a run below." %}
+
         {% endif %}
         {% if is_owner %}
             <form method="post"
