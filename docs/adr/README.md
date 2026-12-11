@@ -30,4 +30,4 @@ change a decision, write a new ADR, mark the old one
 | [0007](0007-lock-window-and-missed-locks.md) | Lock window, games with no kickoff time, and missed locks | Proposed | #173 |
 | [0008](0008-strength-of-schedule-and-record.md) | Strength of schedule and strength of record | Proposed | #366 |
 | [0009](0009-model-picked-playoff-brackets.md) | Model-picked playoff brackets | Accepted | #465 |
-| [0010](0010-documentation-site-with-sphinx.md) | Documentation site with Sphinx and MyST | Proposed | #472 |
+| [0010](0010-documentation-site-with-sphinx.md) | Documentation site with Sphinx and MyST | Accepted | #472 |
