@@ -13,10 +13,14 @@ request and runs again on every push to `main`.
 | `frontend`       | `npm ci`, `npm run typecheck` and `npm run build`                                                                                |
 | `pre-commit`     | every other pre-commit hook on all files (ruff, ruff-format and ty are skipped because they have their own jobs)                 |
 | `security`       | `check --deploy` on the prod settings with every HTTPS option on, `pip-audit` on the exported lockfile and `npm audit --omit=dev` (see [security.md](security.md)) |
-| `docker`         | builds the production image, checks it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
-| `e2e`            | builds the production image, starts it with Compose and runs the browser tests in `e2e/` against it at 1280 and 390 px (see [e2e.md](e2e.md)) |
+| `image`          | builds the production image once per run, with a layer cache in the Actions cache, and shares it with `docker` and `e2e` as an artifact |
+| `docker`         | checks the image from `image`: it has no Node, uv or compilers and runs as non-root, and reports its size in the job summary |
+| `e2e pass (desktop-1280)`, `e2e pass (phone-360)` | each loads the image from `image`, starts it with Compose and runs the browser tests in `e2e/` against it at one width, in parallel (see [e2e.md](e2e.md)) |
+| `e2e`            | gathers the two passes into one check: passes when both passed, or when they were skipped on a documentation-only change |
 | `backup`         | runs `.github/scripts/backup-restore-check.sh`: backs up a throwaway stack, deletes its volumes, restores onto a fresh one and compares (see [backup.md](backup.md)) |
 | `docs`            | builds the documentation site with `sphinx-build -W` and uploads the HTML as an artifact (see [ADR 0010](adr/0010-documentation-site-with-sphinx.md)); not a required check. On `main`, `docs-pages.yml` also publishes it to GitHub Pages |
+
+A `changes` job (`.github/scripts/changed-paths.sh`) checks which files a pull request touches. When it only changes Markdown, `docs/` or the issue templates, the `image`, `docker`, `e2e` and `backup` jobs are skipped at job level, so they report as skipped (which counts as passing) instead of leaving a required check pending. Pushes to `main` always run every job; `ruff`, `ty`, `pytest`, `frontend`, `pre-commit`, `security` and `docs` always run, because tests read `docs/`.
 
 The jobs run in parallel. Each has a timeout of 10 minutes (15 for
 `pytest`, `docker` and `e2e`), and a clean-cache run is expected to finish in under 10 minutes.
@@ -27,6 +31,8 @@ The jobs run in parallel. Each has a timeout of 10 minutes (15 for
   `uv.lock`. Every Python job installs with `uv sync --frozen`, so a stale
   lockfile fails instead of resolving again.
 - `actions/setup-node` caches npm downloads, keyed on `package-lock.json`.
+- The `image` job caches Docker layers (`type=gha`, scope `ci-image`), so a change to app code alone reuses the dependency layers.
+- The `e2e` job caches the Playwright browser (`~/.cache/ms-playwright`), keyed on `uv.lock`. System libraries are reinstalled on every run.
 - The `pre-commit` job caches hook environments, keyed on
   `.pre-commit-config.yaml`.
 - A newer push to a pull request cancels that pull request's older run. Runs

@@ -7,6 +7,7 @@ from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
 from rankings.services.formula import FormulaError, parse_formula
+from rankings.services.game_filter import GameFilter
 from rankings.services.prior_blend import canonical_prior
 
 logger = logging.getLogger(__name__)
@@ -118,6 +119,10 @@ def compute_config_hash(config: RankingConfig) -> str:
         # Only rankings that weight recent games carry this key, so every other
         # ranking keeps its hash.
         payload["recency"] = int(config.recency_half_life_weeks)
+    if (games := GameFilter.from_config(config).canonical()) is not None:
+        # Only rankings with a game filter carry this key, so every other
+        # ranking keeps its hash (docs/game-filters.md).
+        payload["games"] = games
     if config.is_algebraic:
         # Only formula rankings carry this key, so every weighted ranking keeps
         # its hash. The canonical form ignores spacing and short stat names.

@@ -22,6 +22,7 @@ from rankings.models import Aggregation, RankingConfig, StagePass
 from rankings.services.as_of import compute_ranking_as_of, cutoff_for_week
 from rankings.services.compute import compute_ranking, resolve_season
 from rankings.services.formula import Formula, parse_formula
+from rankings.services.game_filter import GameFilter
 from rankings.services.game_points import (
     RuleSpec,
     compute_points_ranking,
@@ -210,6 +211,9 @@ class AsOfNote:
     cutoff: datetime | None
     unavailable: tuple[str, ...]
     games_counted: int
+    # True for a ranking with a game filter shown season to date: it is built
+    # from box scores of every game played so far, with no cutoff.
+    to_date: bool = False
 
     @property
     def has_games(self) -> bool:
@@ -256,6 +260,8 @@ class RankingResults:
     inputs: tuple[ComponentInfo, ...] = ()
     # Multi-step rankings: each stage's best teams, in stage order.
     stages: tuple[StageTop, ...] = ()
+    # What the game filters (FBS-only, last N) do to this ranking, if any are on.
+    filter_note: str = ""
 
 
 def poll_weeks(season: int) -> tuple[PollWeek, ...]:
@@ -460,7 +466,9 @@ def build_results(
         result, as_of = _points_as_of(config, season, week)
     elif config.is_points:
         result = compute_points_ranking(config).result
-    elif week is not None and is_past_week:
+    elif (week is not None and is_past_week) or config.needs_game_level:
+        # A game filter (FBS-only, last N) or recency weighting needs box scores,
+        # so even the latest week is built from them (docs/game-filters.md).
         labels = (
             {key: stat.label for key, stat in stats.items()}
             if formula
@@ -468,7 +476,9 @@ def build_results(
             if stage_specs
             else {c.stat.key: c.stat.label for c in stored_components}
         )
-        result, as_of, available = _as_of_result(config, season, week, labels)
+        result, as_of, available = _as_of_result(
+            config, season, week if is_past_week else None, labels
+        )
         stored_components = [c for c in stored_components if c.stat.key in available]
     else:
         result = compute_ranking(config).result
@@ -551,6 +561,7 @@ def build_results(
         formula=formula.canonical if formula else "",
         inputs=inputs if not (as_of and as_of.unavailable and formula) else (),
         stages=_stage_tops(result.stages),
+        filter_note=GameFilter.from_config(config).describe(),
         basis=(
             _stages_basis(config, stage_specs)
             if stage_specs
@@ -647,24 +658,32 @@ def _formula_stats(formula: Formula | None) -> dict[str, StatDefinition]:
 
 
 def _as_of_result(
-    config: RankingConfig, season: int, week: PollWeek, labels: dict[str, str]
+    config: RankingConfig, season: int, week: PollWeek | None, labels: dict[str, str]
 ) -> tuple[ScoringResult | None, AsOfNote, set[str]]:
     """Score ``config`` as of ``week``; return the result, a note and the stat keys used.
+
+    A ``week`` of None means season to date: every game played so far, used for a
+    ranking with a game filter.
 
     ``labels`` names every stat the ranking reads. Stats with no game-level
     source are named in the note and left out of the keys returned. A week with
     no dated game has no cutoff, so nothing is ranked rather than falling back
     to season stats.
     """
-    cutoff = cutoff_for_week(season, week.season_type, week.week)
-    if cutoff is None:
+    cutoff = (
+        cutoff_for_week(season, week.season_type, week.week)
+        if week is not None
+        else None
+    )
+    if week is not None and cutoff is None:
         return None, AsOfNote(week.label, None, (), 0), set()
     computed = compute_ranking_as_of(config, cutoff)
     note = AsOfNote(
-        week_label=week.label,
+        week_label=week.label if week is not None else "season to date",
         cutoff=cutoff,
         unavailable=tuple(labels.get(key, key) for key in computed.unavailable),
         games_counted=computed.games_counted,
+        to_date=week is None,
     )
     return computed.result, note, set(computed.available)
 

@@ -23,6 +23,7 @@ from rankings.models.ranking_config import (
 from rankings.services.as_of import build_as_of_matrix, split_availability
 from rankings.services.formula import parse_formula
 from rankings.services.formula_scoring import score_formula
+from rankings.services.game_filter import GameFilter
 from rankings.services.game_points import (
     RuleSpec,
     load_team_games,
@@ -127,7 +128,7 @@ def _staged_scores_as_of(
     """
     specs = snapshot_specs(snapshot["stages"])
     keys = all_stat_keys(specs)
-    available, unavailable = split_availability(keys)
+    available, unavailable = split_availability(keys, filtered=cohort.has_game_filter)
     if unavailable:
         return TeamScores(cutoff, {}, (), tuple(unavailable))
     matrix, _games = build_as_of_matrix(cohort, season, available, cutoff)
@@ -154,7 +155,9 @@ def _formula_scores_as_of(
     Standardizing uses only the cohort's values as of the cutoff.
     """
     formula = parse_formula(snapshot["formula"])
-    available, unavailable = split_availability(list(formula.variables))
+    available, unavailable = split_availability(
+        list(formula.variables), filtered=cohort.has_game_filter
+    )
     if unavailable:
         return TeamScores(cutoff, {}, (), tuple(unavailable))
     matrix, _games = build_as_of_matrix(cohort, season, available, cutoff)
@@ -191,13 +194,16 @@ def score_teams_as_of(
         missing_policy=snapshot["missing_policy"],
         **prior_fields(snapshot.get("prior")),
         recency_half_life_weeks=snapshot.get("recency_half_life_weeks"),
+        **GameFilter.from_snapshot(snapshot.get("game_filter")).config_fields(),
     )
     if snapshot.get("mode") == Mode.STAGED:
         return _staged_scores_as_of(snapshot, cohort, season, cutoff)
     if snapshot.get("formula"):
         return _formula_scores_as_of(snapshot, cohort, season, cutoff)
     components = snapshot_components(snapshot)
-    available, unavailable = split_availability([c.key for c in components])
+    available, unavailable = split_availability(
+        [c.key for c in components], filtered=cohort.has_game_filter
+    )
     if not available:
         return TeamScores(cutoff, {}, (), tuple(unavailable))
     usable = [c for c in components if c.key in available]

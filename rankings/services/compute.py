@@ -16,12 +16,10 @@ import logging
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import timedelta
 from typing import cast
 
 from django.core.cache import cache
 from django.db.models import Max, Q
-from django.utils import timezone
 
 from rankings.models.ranking_config import (
     Cohort,
@@ -42,7 +40,7 @@ from rankings.services.scoring import (
 from rankings.services.stage_config import config_specs
 from rankings.services.stages import StageSpec, all_stat_keys, score_stages
 from rankings.services.stat_checks import StatInfo
-from stats.models import Classification, Game, SyncRun, TeamSeason, TeamSeasonStat
+from stats.models import Classification, SyncRun, TeamSeason, TeamSeasonStat
 from stats.services.conference_strength import (
     CONFERENCE_STRENGTH_KEY,
     team_conference_strength,
@@ -244,6 +242,13 @@ def build_matrix(
     blended totals. That costs the prior season's reads, one more cohort query,
     and, for a fading weight, the current season's game totals.
     """
+    if config.needs_game_level:
+        # Game filters and recency weighting are read from box scores
+        # (docs/game-filters.md, docs/recency-weighting.md).
+        # Imported here because ``as_of`` imports this module.
+        from rankings.services.as_of import build_as_of_matrix  # circular import
+
+        return build_as_of_matrix(config, season, stat_keys, None)[0]
     stored = stored_values(config, season, stat_keys)
     setting = PriorSetting.from_config(config)
     if setting.enabled:
@@ -346,38 +351,8 @@ def score_stage_specs(
     return score_stages(matrix, specs, options, config.stage_pass)
 
 
-def score_recency_config(config: RankingConfig, season: int) -> ScoringResult:
-    """Score a recency-weighted ranking on all games played so far.
-
-    Stored season totals cannot be weighted per game, so the ranking is built
-    from box scores as of one second after the latest kickoff
-    (``rankings.services.as_of``). Raises ``InvalidScoringInputError`` when no
-    game has been played or no stat has game-level data.
-    """
-    # Imported here: ``as_of`` imports this module.
-    from rankings.services.as_of import compute_ranking_as_of
-    from rankings.services.scoring import InvalidScoringInputError
-
-    latest = Game.objects.filter(
-        season_id=season, start_date__lte=timezone.now()
-    ).aggregate(latest=Max("start_date"))["latest"]
-    if latest is None:
-        raise InvalidScoringInputError("No games have been played this season yet.")
-    ranked = compute_ranking_as_of(
-        config, latest + timedelta(seconds=1), use_cache=False, season=season
-    )
-    if ranked.result is None:
-        raise InvalidScoringInputError(
-            "No stat in this ranking has game-level data, so recent games "
-            "cannot be weighted."
-        )
-    return ranked.result
-
-
 def score_config(config: RankingConfig, season: int) -> ScoringResult:
     """Score ``config`` against the warehouse for ``season``, with no caching."""
-    if config.has_recency:
-        return score_recency_config(config, season)
     if config.is_staged:
         return score_staged_config(config, season)
     if config.is_algebraic:

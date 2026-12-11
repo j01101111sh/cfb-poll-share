@@ -16,6 +16,9 @@ phone, with touch). It starts from an empty database.
 | 3 | `test_03_browse.py` | Home, team and player leaderboards, search, matchup, leaderboard CSV download. |
 | 4 | `test_04_ranking.py` | The friend builds a ranking from a template, another member opens its link, a stranger is sent to sign in, CSV export, Reddit export. |
 | 5 | `test_05_model.py` | The friend makes the ranking a predictive model, the replay harness runs, the model page (scorecard), game log, upcoming picks and the predictive leaderboard render. |
+| 6 | `test_06_brackets.py` | Staff enter a 12-team playoff field, a member cannot edit it, previews a bracket, and a stranger is sent to sign in. |
+| 7 | `test_07_builders.py` | The formula builder (live preview, stat picker, a refused formula), the hand-ordered builder (add, reorder, save) and the Excel download. |
+| 8 | `test_08_admin_and_accounts.py` | Ops pages for staff and 404 for everyone else, a revoked invite link, changing a password and back. |
 
 The second pass skips what only happens once (the admin is already claimed, so
 it checks that `/setup/` is gone and signs in).
@@ -53,6 +56,8 @@ renders in its empty state. Once a larger snapshot is committed or hosted, add a
 check that a graded model shows its accuracy.
 
 ## Running it in CI
+
+CI runs the two viewport passes as two parallel jobs, `e2e pass (desktop-1280)` and `e2e pass (phone-360)`, each with its own stack, by setting `E2E_VIEWPORTS` to one name from `e2e/support/config.py` (a comma-separated list works too; unset runs both, as locally). A small `e2e` job gathers them so the check name stays stable. The replay harness runs on the desktop job only.
 
 `.github/scripts/e2e-test-image.sh <image>` starts `compose.yaml` with
 `.github/e2e/compose.override.yaml` (the image under test, no

@@ -82,6 +82,7 @@ consensus-rankings
 adjusted-rankings
 prior-season-blend
 recency-weighting
+game-filters
 conference-strength
 bcs-comparison
 search

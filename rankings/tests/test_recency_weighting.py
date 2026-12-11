@@ -9,6 +9,7 @@ from django.core.exceptions import ValidationError
 from accounts.tests.factories import UserFactory
 from rankings.models import PriorMode
 from rankings.services.as_of import build_as_of_matrix
+from rankings.services.compute import compute_ranking
 from rankings.services.config_hash import compute_config_hash
 from rankings.services.forking import fork_ranking
 from rankings.tests.factories import RankingComponentFactory, RankingConfigFactory
@@ -177,15 +178,46 @@ def test_half_life_is_validated() -> None:
             world.config.full_clean()
 
 
+def test_season_to_date_counts_from_the_latest_kickoff() -> None:
+    """With no cutoff the newest game has full weight, so the page matches an as-of run."""
+    world = World(recency_half_life_weeks=4)
+    world.play(0, 100)
+    kickoff = world.play(4, 300)
+    matrix, _games = build_as_of_matrix(world.config, SEASON, [PER_GAME], None)
+    assert matrix[world.team_id][PER_GAME] == pytest.approx(
+        (0.5 * 100 + 1.0 * 300) / 1.5
+    )
+    assert kickoff > START
+
+
 def test_season_to_date_ranking_uses_game_weights() -> None:
-    """The season-to-date page weights games too, not the stored season totals."""
-    from django.utils import timezone
-
-    from rankings.services.compute import compute_ranking
-
+    """The season-to-date ranking reads box scores, not the stored season totals."""
     world = World(recency_half_life_weeks=1)
-    now = timezone.now()
-    world.play(1, 100, now - timedelta(weeks=30))  # long ago: almost no weight
-    world.play(2, 300, now - timedelta(weeks=29))
+    world.play(0, 100)
+    world.play(2, 300)
     scores = compute_ranking(world.config, use_cache=False).result.scores
     assert [s.team_id for s in scores] == [world.team_id]
+
+
+def test_recency_weights_the_last_n_window() -> None:
+    """Recency applies inside a last-N window: older games in it count less."""
+    world = World(recency_half_life_weeks=4, last_n_games=2)
+    world.play(0, 9999)  # outside the window of two
+    world.play(1, 100)
+    kickoff = world.play(5, 300)
+    cutoff = kickoff + timedelta(seconds=1)
+    assert world.per_game_yards(cutoff) == pytest.approx(
+        (0.5 * 100 + 1.0 * 300) / 1.5, rel=1e-3
+    )
+
+
+def test_no_lookahead_with_last_n_and_recency() -> None:
+    """Later games change neither the window nor the weights."""
+    world = World(recency_half_life_weeks=2, last_n_games=2)
+    world.play(0, 100)
+    world.play(1, 200)
+    cutoff = START + timedelta(weeks=3)
+    before = world.per_game_yards(cutoff)
+    world.play(3, 9999)
+    world.play(6, 9999)
+    assert world.per_game_yards(cutoff) == before

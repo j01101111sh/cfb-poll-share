@@ -142,11 +142,25 @@ def test_pre_commit_job_skips_hooks_with_own_job() -> None:
     assert set(HOOKS_WITH_OWN_JOB) <= skipped
 
 
-def test_docker_job_builds_image_and_reports_size() -> None:
-    """The docker job builds the image, checks its contents and reports its size."""
-    job = _jobs()["docker"]
-    commands = _run_commands(job)
-    assert any(cmd.startswith("docker build") for cmd in commands)
+def test_image_job_builds_once_with_a_layer_cache() -> None:
+    """The image is built in one job, cached in the Actions cache and shared."""
+    job = _jobs()["image"]
+    build = next(s for s in _uses(job) if s["uses"].startswith("docker/build-push"))
+    assert build["with"]["cache-from"].startswith("type=gha")
+    assert build["with"]["cache-to"].startswith("type=gha")
+    assert any(s["uses"].startswith("actions/upload-artifact") for s in _uses(job))
+    for consumer in ("docker", "e2e-pass"):
+        consumer_job = _jobs()[consumer]
+        assert "image" in consumer_job["needs"]
+        assert not any(
+            cmd.startswith("docker build") for cmd in _run_commands(consumer_job)
+        )
+        assert any("docker load" in cmd for cmd in _run_commands(consumer_job))
+
+
+def test_docker_job_checks_image_and_reports_size() -> None:
+    """The docker job checks the image's contents and reports its size."""
+    commands = _run_commands(_jobs()["docker"])
     report = next(cmd for cmd in commands if "docker export" in cmd)
     assert "$GITHUB_STEP_SUMMARY" in report
     check = next(cmd for cmd in commands if "command -v" in cmd)
@@ -208,10 +222,9 @@ def test_codeql_workflow_scans_every_language_on_a_schedule() -> None:
 
 
 def test_e2e_job_runs_the_browser_tests_against_the_built_image() -> None:
-    """The ``e2e`` job builds the image and runs the script that drives the suite."""
-    job = _jobs()["e2e"]
+    """The ``e2e-pass`` jobs run the script that drives the suite on the shared image."""
+    job = _jobs()["e2e-pass"]
     commands = _run_commands(job)
-    assert any(command.startswith("docker build") for command in commands)
     assert ".github/scripts/e2e-test-image.sh" in "\n".join(commands)
     script = BASE_DIR / ".github" / "scripts" / "e2e-test-image.sh"
     assert script.is_file()
@@ -219,7 +232,109 @@ def test_e2e_job_runs_the_browser_tests_against_the_built_image() -> None:
     assert "e2e/pytest.ini" in script.read_text()
 
 
+def test_e2e_runs_one_job_per_viewport_and_a_stable_gathering_check() -> None:
+    """The passes run in parallel; ``e2e`` gathers them under the old check name."""
+    jobs = _jobs()
+    matrix = jobs["e2e-pass"]["strategy"]["matrix"]["viewport"]
+    assert matrix == ["desktop-1280", "phone-360"]
+    run = next(
+        s for s in jobs["e2e-pass"]["steps"] if s.get("name") == "Run the browser tests"
+    )
+    assert run["env"]["E2E_VIEWPORTS"] == "${{ matrix.viewport }}"
+    gather = jobs["e2e"]
+    assert gather["name"] == "e2e"
+    assert gather["if"] == "always()"
+    assert set(gather["needs"]) == {"changes", "e2e-pass"}
+
+
 def test_unit_test_run_leaves_the_browser_tests_alone() -> None:
     """``uv run pytest`` ignores ``e2e/``, which needs a running stack and a browser."""
     pyproject = (BASE_DIR / "pyproject.toml").read_text()
     assert "--ignore=e2e" in pyproject
+
+
+def test_e2e_job_caches_the_playwright_browser() -> None:
+    """The browser download is cached on the lockfile, so only libraries reinstall."""
+    job = _jobs()["e2e-pass"]
+    cache = next(s for s in _uses(job) if s["uses"].startswith("actions/cache"))
+    assert cache["with"]["path"] == "~/.cache/ms-playwright"
+    assert "uv.lock" in cache["with"]["key"]
+    assert any("playwright install-deps" in cmd for cmd in _run_commands(job))
+
+
+def test_heavy_jobs_skip_documentation_only_changes_at_job_level() -> None:
+    """Image, docker, e2e and backup skip via ``if``; required checks never do."""
+    jobs = _jobs()
+    # A workflow-level paths filter would leave required checks pending.
+    assert "paths" not in (_triggers()["pull_request"] or {})
+    for job_id in ("image", "docker", "e2e-pass", "backup"):
+        assert jobs[job_id]["if"] == "needs.changes.outputs.app == 'true'", job_id
+    for check in REQUIRED_CHECKS:
+        assert "if" not in jobs[check], check
+    assert "if" not in jobs["security"]
+
+
+def _changed(*files: str, event: str = "pull_request") -> str:
+    """Run ``changed-paths.sh`` on a throwaway repository and return its output."""
+    import subprocess  # nosec B404  # runs git and a repo script in a temp repo
+    import tempfile
+
+    script = BASE_DIR / ".github" / "scripts" / "changed-paths.sh"
+
+    def git(cwd: str, *args: str) -> str:
+        """Run git in ``cwd`` and return stdout."""
+        return subprocess.run(  # nosec B603 B607  # fixed git arguments
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=cwd,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    with tempfile.TemporaryDirectory() as repo:
+        git(repo, "init", "-q")
+        (Path(repo) / "seed.txt").write_text("x")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "base")
+        base = git(repo, "rev-parse", "HEAD")
+        for name in files:
+            target = Path(repo) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("y")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "change")
+        head = git(repo, "rev-parse", "HEAD")
+        return subprocess.run(  # nosec B603  # the repo's own script
+            [str(script), event, base, head],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        ("README.md",),
+        ("docs/a/b.rst", "CHANGELOG.md"),
+        (".github/ISSUE_TEMPLATE/x.yml",),
+    ],
+)
+def test_changed_paths_skips_documentation_only(files: tuple[str, ...]) -> None:
+    """Markdown, docs/ and issue templates alone leave the heavy jobs off."""
+    assert _changed(*files) == "app=false"
+
+
+@pytest.mark.parametrize(
+    "files",
+    [("README.md", "stats/x.py"), ("Dockerfile",), (".github/workflows/ci.yml",)],
+)
+def test_changed_paths_runs_for_anything_else(files: tuple[str, ...]) -> None:
+    """Any non-documentation file turns the heavy jobs on."""
+    assert _changed(*files) == "app=true"
+
+
+def test_changed_paths_always_runs_on_push() -> None:
+    """Pushes to main run every job, whatever changed."""
+    assert _changed("README.md", event="push") == "app=true"

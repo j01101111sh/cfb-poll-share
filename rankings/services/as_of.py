@@ -34,6 +34,7 @@ from django.db.models import (
     ExpressionWrapper,
     F,
     FloatField,
+    Max,
     Min,
     QuerySet,
     Sum,
@@ -53,6 +54,12 @@ from rankings.services.compute import (
 )
 from rankings.services.formula import parse_formula
 from rankings.services.formula_scoring import score_formula
+from rankings.services.game_filter import (
+    GameFilter,
+    GameRef,
+    fbs_opponent_q,
+    select_window,
+)
 from rankings.services.prior_blend import PriorSetting, blend_inputs
 from rankings.services.scoring import (
     ScoringComponent,
@@ -87,7 +94,7 @@ class AsOfRanking:
     """
 
     season: int
-    cutoff: datetime
+    cutoff: datetime | None
     result: ScoringResult | None
     available: tuple[str, ...]
     unavailable: tuple[str, ...]
@@ -109,20 +116,23 @@ def stored_inputs(key: str) -> set[str]:
     return input_keys(expression) if expression else {key}
 
 
-def is_available(key: str) -> bool:
+def is_available(key: str, *, filtered: bool = False) -> bool:
     """Return True if ``key`` can be built from box scores or game results.
 
     Conference strength is read from game results with the cutoff applied, so
-    unlike the other game-result stats it can be rewound.
+    unlike the other game-result stats it can be rewound. It cannot follow a
+    game filter (FBS-only or last N), so with ``filtered`` it is unavailable.
     """
     if key == CONFERENCE_STRENGTH_KEY:
-        return True
+        return not filtered
     return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
 
 
-def split_availability(keys: list[str]) -> tuple[list[str], list[str]]:
+def split_availability(
+    keys: list[str], *, filtered: bool = False
+) -> tuple[list[str], list[str]]:
     """Split ``keys`` into ``(available, unavailable)``, keeping their order."""
-    available = [key for key in keys if is_available(key)]
+    available = [key for key in keys if is_available(key, filtered=filtered)]
     return available, [key for key in keys if key not in available]
 
 
@@ -137,10 +147,36 @@ def cutoff_for_week(season: int, season_type: str, week: int) -> datetime | None
     return cast("datetime | None", first)
 
 
-def recency_weight(cutoff: datetime, half_life_weeks: int) -> Power:
-    """Return the SQL weight of a game: 0.5 ** (weeks before ``cutoff`` / half-life)."""
+def recency_reference(
+    config: RankingConfig, season: int, cutoff: datetime | None
+) -> datetime | None:
+    """Return the moment game ages are counted from, or None without recency.
+
+    An as-of ranking counts from its cutoff. A season-to-date ranking (no
+    cutoff) counts from its latest kickoff, so the newest game has full weight.
+    None also when no game has been played.
+    """
+    if config.recency_half_life_weeks is None:
+        return None
+    if cutoff is not None:
+        return cutoff
+    latest = _team_games(config, season, None).aggregate(
+        latest=Max("game__start_date")
+    )["latest"]
+    return cast("datetime | None", latest)
+
+
+def recency_factor(
+    reference: datetime, kickoff: datetime, half_life_weeks: int
+) -> float:
+    """Return the weight of a game: 0.5 ** (weeks before ``reference`` / half-life)."""
+    return float(0.5 ** ((reference - kickoff) / timedelta(weeks=half_life_weeks)))
+
+
+def recency_weight(reference: datetime, half_life_weeks: int) -> Power:
+    """Return ``recency_factor`` as a SQL expression over ``game__start_date``."""
     age = ExpressionWrapper(
-        Value(cutoff, output_field=DateTimeField()) - F("game__start_date"),
+        Value(reference, output_field=DateTimeField()) - F("game__start_date"),
         output_field=DurationField(),
     )
     weeks = Cast(Extract(age, "epoch"), FloatField()) / Value(
@@ -151,33 +187,74 @@ def recency_weight(cutoff: datetime, half_life_weeks: int) -> Power:
     )
 
 
-def games_played_by_team(
-    games: QuerySet[TeamGameStat],
-    cutoff: datetime | None,
-    half_life_weeks: int | None = None,
+def weighted_games(
+    games: QuerySet[TeamGameStat], reference: datetime, half_life_weeks: int
 ) -> dict[int, float]:
-    """Return ``{team id: games counted}``; with recency, the sum of game weights.
+    """Return ``{team id: sum of game weights}``.
 
     A game has one box-score row per stat, so each (team, game) pair is
-    collapsed first and the weight is summed once per game.
+    collapsed first and weighed once.
     """
-    if cutoff is None or half_life_weeks is None:
-        return {
-            row["team_season__team_id"]: float(row["n"])
-            for row in games.values("team_season__team_id").annotate(
-                n=Count("game", distinct=True)
-            )
-        }
-    half_life = timedelta(weeks=half_life_weeks)
-    seen: set[tuple[int, int]] = set()
     counted: defaultdict[int, float] = defaultdict(float)
-    for team_id, game_id, kickoff in games.values_list(
-        "team_season__team_id", "game_id", "game__start_date"
-    ).distinct():
-        if (team_id, game_id) not in seen:
-            seen.add((team_id, game_id))
-            counted[team_id] += 0.5 ** ((cutoff - kickoff) / half_life)
+    for team_id, _game_id, kickoff in (
+        games.filter(game__start_date__isnull=False)
+        .values_list("team_season__team_id", "game_id", "game__start_date")
+        .distinct()
+    ):
+        counted[team_id] += recency_factor(reference, kickoff, half_life_weeks)
     return dict(counted)
+
+
+def raw_games_played(games: QuerySet[TeamGameStat]) -> dict[int, float]:
+    """Return ``{team id: games counted}`` with every game weighing one."""
+    return {
+        row["team_season__team_id"]: float(row["n"])
+        for row in games.values("team_season__team_id").annotate(
+            n=Count("game", distinct=True)
+        )
+    }
+
+
+def _team_games(
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    team_ids: set[int] | None = None,
+) -> QuerySet[TeamGameStat]:
+    """Return the box-score rows that may count: one season, before ``cutoff``.
+
+    With a ``cutoff`` only games that kicked off strictly before it count;
+    without one the whole season does. ``team_ids`` replaces the config's cohort
+    when given. The FBS-only option is applied here, so every read honors it.
+    """
+    games = TeamGameStat.objects.filter(
+        team_scope(config, "team_season__", team_ids), game__season_id=season
+    )
+    if cutoff is not None:
+        games = games.filter(game__start_date__lt=cutoff)
+    if config.fbs_opponents_only:
+        games = games.filter(fbs_opponent_q())
+    return games
+
+
+def _conference_strengths(
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    totals: dict[int, dict[str, float]],
+    team_ids: set[int] | None,
+) -> None:
+    """Add each team's conference strength to ``totals``, using games before ``cutoff``."""
+    strengths = (
+        team_conference_strength(season, before=cutoff)
+        if cutoff is not None
+        else team_conference_strength(season)
+    )
+    cohort = TeamSeason.objects.filter(
+        team_scope(config, "", team_ids), season_id=season, pk__in=strengths.keys()
+    ).values_list("team_id", "pk")
+    for team_id, team_season_id in cohort:
+        totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
 
 
 def _box_totals(
@@ -187,27 +264,24 @@ def _box_totals(
     stat_keys: list[str],
     cutoff: datetime | None,
     team_ids: set[int] | None = None,
-    half_life_weeks: int | None = None,
-) -> tuple[dict[int, dict[str, float]], QuerySet[TeamGameStat]]:
-    """Return one season's summed box scores per team, and the games they came from.
+    reference: datetime | None = None,
+) -> tuple[dict[int, dict[str, float]], int]:
+    """Return one season's summed box scores per team, and the games counted.
 
     With a ``cutoff`` only games that kicked off strictly before it count;
     without one the whole season does (the prior season of a blended ranking).
     ``team_ids`` replaces the config's cohort when given.
 
-    With ``half_life_weeks`` (and a ``cutoff``) each game counts ``0.5 **
-    (weeks before the cutoff / half_life_weeks)``: box scores are summed with
-    that weight, and ``team.games`` is the sum of the weights, so per-game stats
-    become weighted averages (docs/recency-weighting.md).
+    With a ``reference`` (recency weighting) each game counts ``0.5 ** (weeks
+    before the reference / half-life)``: box scores are summed with that weight
+    and ``team.games`` is the sum of the weights, so per-game stats become
+    weighted averages (docs/recency-weighting.md).
     """
-    games = TeamGameStat.objects.filter(
-        team_scope(config, "team_season__", team_ids), game__season_id=season
-    )
-    if cutoff is not None:
-        games = games.filter(game__start_date__lt=cutoff)
+    games = _team_games(config, season, cutoff, team_ids)
     totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
-    if cutoff is not None and half_life_weeks is not None:
-        total_expr = Sum(F("value") * recency_weight(cutoff, half_life_weeks))
+    half_life = config.recency_half_life_weeks
+    if reference is not None and half_life is not None:
+        total_expr = Sum(F("value") * recency_weight(reference, half_life))
     else:
         total_expr = Sum("value")
     sums = (
@@ -217,32 +291,108 @@ def _box_totals(
     )
     for row in sums:
         totals[row["team_season__team_id"]][row["stat_definition__key"]] = row["total"]
-    played = games_played_by_team(games, cutoff, half_life_weeks)
+    if reference is not None and half_life is not None:
+        played = weighted_games(games, reference, half_life)
+    else:
+        played = raw_games_played(games)
     for team_id, values in totals.items():
         values[GAMES_KEY] = float(played[team_id])
     if CONFERENCE_STRENGTH_KEY in stat_keys:
         # Strictly before the cutoff, like the box scores above.
-        strengths = (
-            team_conference_strength(season, before=cutoff)
-            if cutoff is not None
-            else team_conference_strength(season)
+        _conference_strengths(config, season, cutoff, totals, team_ids)
+    return dict(totals), games.values("game_id").distinct().count()
+
+
+def _kickoffs(games: QuerySet[TeamGameStat]) -> dict[int, list[GameRef]]:
+    """Return ``{team id: [(kickoff, game id)]}`` for the games with a kickoff time.
+
+    A game with no kickoff cannot be placed in order, so a last-N window
+    leaves it out.
+    """
+    rows = (
+        games.filter(game__start_date__isnull=False)
+        .values_list("team_season__team_id", "game__start_date", "game_id")
+        .distinct()
+    )
+    found: defaultdict[int, list[GameRef]] = defaultdict(list)
+    for team_id, kickoff, game_id in rows:
+        found[team_id].append((kickoff, game_id))
+    return found
+
+
+def _window_totals(
+    config: RankingConfig,
+    season: int,
+    stored: set[str],
+    cutoff: datetime | None,
+    last_n: int,
+    reach_back: bool,
+    reference: datetime | None = None,
+) -> tuple[dict[int, dict[str, float]], int]:
+    """Return each team's box scores summed over its last-N window, and the games used.
+
+    The window is picked from games that kicked off before the cutoff (and, with
+    reach-back, the previous season's, which are older still), so a game at or
+    after the cutoff never changes it. Last season's games are read for the
+    teams in this season's cohort, whatever division they were in last year.
+
+    With a recency ``reference`` each picked game is weighed by its age, reach-back
+    games included, so a game from last season counts for little unless the
+    half-life is long (docs/recency-weighting.md).
+    """
+    current = _kickoffs(_team_games(config, season, cutoff))
+    prior: dict[int, list[GameRef]] = {}
+    if reach_back:
+        prior = _kickoffs(
+            _team_games(config, season - 1, cutoff, cohort_team_ids(config, season))
         )
-        cohort = TeamSeason.objects.filter(
-            team_scope(config, "", team_ids), season_id=season, pk__in=strengths.keys()
-        ).values_list("team_id", "pk")
-        for team_id, team_season_id in cohort:
-            totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
-    return dict(totals), games
+    window = select_window(current, prior, last_n, reach_back)
+    picked = {(team_id, game_id) for team_id, ids in window.items() for game_id in ids}
+    half_life = config.recency_half_life_weeks
+    weights: dict[int, float] = {}
+    if reference is not None and half_life is not None:
+        kickoffs = {
+            gid: when
+            for refs in (*current.values(), *prior.values())
+            for when, gid in refs
+        }
+        weights = {
+            gid: recency_factor(reference, kickoffs[gid], half_life)
+            for _team, gid in picked
+        }
+    totals: defaultdict[int, dict[str, float]] = defaultdict(dict)
+    rows = TeamGameStat.objects.filter(
+        team_season__team_id__in=window.keys(),
+        game_id__in={game_id for _team, game_id in picked},
+        stat_definition__key__in=stored - {GAMES_KEY},
+    ).values_list("team_season__team_id", "game_id", "stat_definition__key", "value")
+    for team_id, game_id, key, value in rows:
+        if (team_id, game_id) in picked:
+            weight = weights.get(game_id, 1.0)
+            totals[team_id][key] = totals[team_id].get(key, 0.0) + value * weight
+    for team_id, ids in window.items():
+        if team_id in totals:
+            totals[team_id][GAMES_KEY] = sum(weights.get(g, 1.0) for g in ids)
+    return dict(totals), len({game_id for _team, game_id in picked})
 
 
 def build_as_of_matrix(
-    config: RankingConfig, season: int, stat_keys: list[str], cutoff: datetime
+    config: RankingConfig,
+    season: int,
+    stat_keys: list[str],
+    cutoff: datetime | None,
 ) -> tuple[dict[int, dict[str, float | None]], int]:
     """Return ``({team id: {stat key: value}}, games counted)`` as of ``cutoff``.
 
     Only games with ``start_date`` strictly before ``cutoff`` are read, so
-    nothing that happened at or after it can reach the result. Every key in
-    ``stat_keys`` must be available (see ``split_availability``).
+    nothing that happened at or after it can reach the result. A ``cutoff`` of
+    None reads every game played so far (season to date, for a ranking with a
+    game filter). Every key in ``stat_keys`` must be available (see
+    ``split_availability``, with ``filtered`` when the config has a game filter).
+
+    The game filters (``docs/game-filters.md``) narrow which games are summed:
+    FBS-only drops games against other opponents, and last N keeps each team's
+    newest N games. Last N and the prior-season blend never combine.
 
     A config that blends in the previous season also reads that season's box
     scores in full. They all kicked off before this season began, so they sit
@@ -252,13 +402,15 @@ def build_as_of_matrix(
     stored: set[str] = set()
     for key in stat_keys:
         stored |= stored_inputs(key)
-    totals, games = _box_totals(
-        config,
-        season,
-        stored,
-        stat_keys,
-        cutoff,
-        half_life_weeks=config.recency_half_life_weeks,
+    window = GameFilter.from_config(config)
+    reference = recency_reference(config, season, cutoff)
+    if window.last_n is not None:
+        totals, games_counted = _window_totals(
+            config, season, stored, cutoff, window.last_n, window.reach_back, reference
+        )
+        return _matrix(totals, stat_keys), games_counted
+    totals, games_counted = _box_totals(
+        config, season, stored, stat_keys, cutoff, reference=reference
     )
     setting = PriorSetting.from_config(config)
     if setting.enabled:
@@ -267,20 +419,31 @@ def build_as_of_matrix(
             config, season - 1, stored, stat_keys, None, team_ids
         )
         # A fading prior weight follows real games played, not recency-weighted ones.
-        played = games_played_by_team(games, cutoff)
+        played = (
+            raw_games_played(_team_games(config, season, cutoff))
+            if reference is not None
+            else {t: v[GAMES_KEY] for t, v in totals.items() if GAMES_KEY in v}
+        )
         totals = blend_inputs(totals, prior, setting, played, stored | set(stat_keys))
+    return _matrix(totals, stat_keys), games_counted
+
+
+def _matrix(
+    totals: dict[int, dict[str, float]], stat_keys: list[str]
+) -> dict[int, dict[str, float | None]]:
+    """Work out derived stats from each team's summed inputs; keep ``stat_keys``."""
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in totals.items():
         combined: Mapping[str, float] = {**values, **derive_team_stats(values)}
         matrix[team_id] = {key: combined.get(key) for key in wanted}
-    return matrix, games.values("game_id").distinct().count()
+    return matrix
 
 
 def as_of_cache_key(
     config_hash: str,
     season: int,
-    cutoff: datetime,
+    cutoff: datetime | None,
     sync_run_id: int | None,
     prior_run_id: int | None = None,
 ) -> str:
@@ -292,13 +455,13 @@ def as_of_cache_key(
     run = sync_run_id if sync_run_id is not None else 0
     key = (
         f"ranking-asof:v{CACHE_KEY_VERSION}:{config_hash}:{season}"
-        f":{cutoff.isoformat()}:{run}"
+        f":{cutoff.isoformat() if cutoff is not None else 'to-date'}:{run}"
     )
     return key if prior_run_id is None else f"{key}:prior{prior_run_id}"
 
 
 def _formula_as_of(
-    config: RankingConfig, season: int, cutoff: datetime
+    config: RankingConfig, season: int, cutoff: datetime | None
 ) -> tuple[list[str], list[str], ScoringResult | None, int]:
     """Score a formula ranking as of ``cutoff``.
 
@@ -308,7 +471,9 @@ def _formula_as_of(
     stats are listed.
     """
     formula = parse_formula(config.formula)
-    available, unavailable = split_availability(list(formula.variables))
+    available, unavailable = split_availability(
+        list(formula.variables), filtered=config.has_game_filter
+    )
     if unavailable:
         return available, unavailable, None, 0
     matrix, games_counted = build_as_of_matrix(
@@ -319,7 +484,7 @@ def _formula_as_of(
 
 
 def _staged_as_of(
-    config: RankingConfig, season: int, cutoff: datetime
+    config: RankingConfig, season: int, cutoff: datetime | None
 ) -> tuple[list[str], list[str], ScoringResult | None, int]:
     """Score a multi-step ranking as of ``cutoff``.
 
@@ -329,7 +494,7 @@ def _staged_as_of(
     """
     specs = config_specs(config)
     keys = all_stat_keys(specs)
-    available, unavailable = split_availability(keys)
+    available, unavailable = split_availability(keys, filtered=config.has_game_filter)
     if unavailable:
         return available, unavailable, None, 0
     matrix, games_counted = build_as_of_matrix(config, season, keys, cutoff)
@@ -343,12 +508,16 @@ def _staged_as_of(
 
 def compute_ranking_as_of(
     config: RankingConfig,
-    cutoff: datetime,
+    cutoff: datetime | None,
     *,
     use_cache: bool = True,
     season: int | None = None,
 ) -> AsOfRanking:
     """Score ``config`` using only games that kicked off before ``cutoff``.
+
+    A ``cutoff`` of None uses every game played so far, which is how a ranking
+    with a game filter (FBS-only, last N) is scored season to date: those
+    options need box scores, so they never read season stats.
 
     ``season`` overrides the config's own season, so a backtest (E9-06) can
     apply one recipe to earlier seasons.
@@ -379,7 +548,9 @@ def compute_ranking_as_of(
         usable: list[ScoringComponent] = []
     else:
         components = config_components(config)
-        available_keys, unavailable = split_availability([c.key for c in components])
+        available_keys, unavailable = split_availability(
+            [c.key for c in components], filtered=config.has_game_filter
+        )
         usable = [c for c in components if c.key in available_keys]
     if usable:
         matrix, games_counted = build_as_of_matrix(

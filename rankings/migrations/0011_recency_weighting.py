@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("rankings", "0009_prior_season_blend"),
+        ("rankings", "0010_game_filters"),
     ]
 
     operations = [

@@ -1,0 +1,67 @@
+{% comment %}
+Against the spread, calibration and best/worst calls (#490).
+
+Include with:
+  spread  a predictions.services.spread_calibration.SpreadCalibration (required)
+{% endcomment %}
+{% load scorecard %}
+
+<section aria-labelledby="ats-title"
+         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+    <h3 id="ats-title" class="text-lg font-semibold">Against the spread</h3>
+    {% if spread.has_ats %}
+        <p class="text-sm text-ink-muted">
+            The model's side of the lock-time line, as wins and losses. Pushes are listed apart and left out of the rate.
+            The edge is how far the model's margin was from the line. Picks without a line are not counted.
+        </p>
+        <dl class="grid gap-4 sm:grid-cols-3">
+            {% for line in spread.ats %}
+                <div>
+                    <dt class="text-xs text-ink-muted">{{ line.label }}</dt>
+                    <dd class="text-2xl font-bold">
+                        {{ line.text }}
+                    </dd>
+                    <dd class="text-xs text-ink-muted">
+                        {% if line.record.n %}
+                            {{ line.rate|pct }} of {{ line.record.wins|add:line.record.losses }} decided
+                            {% if line.record.pushes %}, {{ line.record.pushes }} push{{ line.record.pushes|pluralize:"es" }}{% endif %}
+                        {% else %}
+                            No games yet
+                        {% endif %}
+                    </dd>
+                </div>
+            {% endfor %}
+        </dl>
+    {% else %}
+        <p class="text-ink-muted">No graded game has both a lock-time line and a predicted margin yet.</p>
+    {% endif %}
+</section>
+<section aria-labelledby="calibration-title"
+         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+    <h3 id="calibration-title" class="text-lg font-semibold">Calibration chart</h3>
+    {% if spread.has_calibration %}
+        <p class="text-sm text-ink-muted">
+            Picks are grouped by the model's chance that the home team wins. A well calibrated model's two lines match.
+            The number in brackets is how many games are in the group.
+        </p>
+        <div class="relative h-64">
+            <canvas data-chart="calibration-data"
+                    role="img"
+                    aria-label="Predicted home win chance against how often the home team won, in ten groups. The same numbers are in the table below."></canvas>
+        </div>
+        {{ spread.chart|json_script:"calibration-data" }}
+        {% include "ui/data_table.html#data_table" with table=spread.calibration_table %}
+
+    {% else %}
+        <p class="text-ink-muted">No graded pick has a win chance yet.</p>
+    {% endif %}
+</section>
+<section aria-labelledby="calls-title" class="flex flex-col gap-3">
+    <h3 id="calls-title" class="text-lg font-semibold">Best and worst calls</h3>
+    <h4 class="font-semibold">Best upset calls</h4>
+    {% include "ui/data_table.html#data_table" with table=spread.upsets %}
+
+    <h4 class="font-semibold">Biggest misses</h4>
+    {% include "ui/data_table.html#data_table" with table=spread.misses %}
+
+</section>

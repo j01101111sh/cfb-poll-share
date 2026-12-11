@@ -17,6 +17,7 @@ from predictions.services.margin import DEFAULT_HFA
 from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
 from rankings.services.formula import parse_formula
+from rankings.services.game_filter import GameFilter
 from rankings.services.game_points import config_rules
 from rankings.services.prior_blend import canonical_prior
 from rankings.services.stage_config import stages_snapshot
@@ -79,6 +80,10 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         # Frozen with the model like the prior-season setting, so it cannot
         # change after locking (docs/recency-weighting.md).
         snapshot["recency_half_life_weeks"] = int(config.recency_half_life_weeks)
+    if (games := GameFilter.from_config(config).canonical()) is not None:
+        # Only recipes with a game filter carry this key. It is frozen with the
+        # model and read back at every cutoff (docs/game-filters.md).
+        snapshot["game_filter"] = games
     if config.is_points:
         # Only game-points recipes carry these keys, so every other model keeps
         # the snapshot (and hash) it had before this mode existed. The rules are

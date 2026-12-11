@@ -162,10 +162,67 @@ jobs:
           # blocks local commits to main, and CI runs on main after merges.
           SKIP: ruff,ruff-format,ty,no-commit-to-branch
 
+  changes:
+    # Decides whether the heavy jobs have anything to test. A pull request that
+    # only touches Markdown, docs/ or the issue and PR templates skips them at
+    # job level, so a skipped job still reports success (a workflow-level
+    # `paths:` filter would leave required checks pending). Pushes to main
+    # always run everything. ruff, ty, pytest, frontend, pre-commit, security
+    # and docs always run: tests read docs/, and the docs job builds it.
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/changed-paths.sh "$EVENT" "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
+  image:
+    # Builds the production image once per run, with a layer cache shared by
+    # every run, and hands it to the jobs that need it (`docker`, `e2e`) as an
+    # artifact. Not a required check.
+    name: image
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the production image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: cfb-poll-share:ci
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          # Layer cache in the GitHub Actions cache. `mode=max` also keeps the
+          # intermediate frontend and python stages.
+          cache-from: type=gha,scope=ci-image
+          cache-to: type=gha,scope=ci-image,mode=max
+      - name: Compress the image
+        run: gzip --fast "$RUNNER_TEMP/image.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-image
+          path: ${{ runner.temp }}/image.tar.gz
+          # The tarball is already gzipped.
+          compression-level: 0
+          retention-days: 1
+
   docker:
-    # Builds the production image from the lockfiles, checks what it contains
-    # and reports its size. Publishing is a separate workflow (E2-05).
+    # Checks the production image built by the `image` job (from the lockfiles)
+    # for what it contains and reports its size. Publishing is a separate workflow (E2-05).
     name: docker
+    needs: [changes, image]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -174,7 +231,12 @@ jobs:
         run: |
           docker compose -f compose.yaml config --quiet
           docker compose -f compose.yaml -f compose.dev.yaml config --quiet
-      - run: docker build --tag cfb-poll-share:ci .
+      - uses: actions/download-artifact@v7
+        with:
+          name: ci-image
+          path: ${{ runner.temp }}
+      - name: Load the image
+        run: docker load --input "$RUNNER_TEMP/image.tar.gz"
       - name: Check the runtime image
         run: |
           docker run --rm --entrypoint sh cfb-poll-share:ci -c '
@@ -204,13 +266,20 @@ jobs:
             echo "| Compressed (gzip, roughly the pull size) | $((compressed / 1024 / 1024)) MiB |"
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-  e2e:
+  e2e-pass:
     # The whole product through a real browser against the built image: sign-up
-    # to scorecard, at 1280 and 390 px wide, with console, CSP and axe checks
-    # (docs/e2e.md). Slower than the other jobs, so not a required check yet.
-    name: e2e
+    # to scorecard, with console, CSP and axe checks (docs/e2e.md). One job per
+    # viewport (1280 px desktop, 360 px phone), in parallel, each with its own
+    # stack. Not a required check by itself: the `e2e` job below gathers them.
+    name: e2e pass (${{ matrix.viewport }})
+    needs: [changes, image]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [desktop-1280, phone-360]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -218,24 +287,67 @@ jobs:
           python-version: '3.14'
           enable-cache: true
       - run: uv sync --frozen
+      # The browser download is cached, keyed on the lockfile (which pins
+      # Playwright and so its Chromium build). The system libraries live
+      # outside the cache and are installed on every run.
+      - id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('uv.lock') }}
       - name: Install the browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: uv run playwright install --with-deps chromium
-      - name: Build the production image
-        run: docker build --tag cfb-poll-share:e2e .
+      - name: Install the browser's system libraries
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: uv run playwright install-deps chromium
+      - uses: actions/download-artifact@v7
+        with:
+          name: ci-image
+          path: ${{ runner.temp }}
+      - name: Load the image
+        run: docker load --input "$RUNNER_TEMP/image.tar.gz"
       - name: Run the browser tests
-        run: .github/scripts/e2e-test-image.sh cfb-poll-share:e2e
+        env:
+          E2E_VIEWPORTS: ${{ matrix.viewport }}
+        run: .github/scripts/e2e-test-image.sh cfb-poll-share:ci
       - name: Upload the logs and failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-logs
+          name: e2e-logs-${{ matrix.viewport }}
           path: e2e-logs/
           retention-days: 7
+
+  e2e:
+    # One check for the viewport passes, so the name `e2e` stays stable whether
+    # or not it is required. It passes when every pass passed, or when the passes
+    # were skipped (a documentation-only change) and fails otherwise.
+    name: e2e
+    needs: [changes, e2e-pass]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the viewport passes
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          APP_CHANGED: ${{ needs.changes.outputs.app }}
+          PASSES: ${{ needs.e2e-pass.result }}
+        run: |
+          echo "changes: $CHANGES, app changed: $APP_CHANGED, passes: $PASSES"
+          [ "$CHANGES" = "success" ]
+          if [ "$APP_CHANGED" != "true" ] && [ "$PASSES" = "skipped" ]; then
+            exit 0
+          fi
+          [ "$PASSES" = "success" ]
 
   backup:
     # Proves the documented backup and restore (docs/backup.md): needs only
     # Docker, PostgreSQL and the `backup` Compose profile, not the app image.
     name: backup
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
