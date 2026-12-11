@@ -137,4 +137,4 @@ def render_markdown(text: str) -> SafeString:
         # An unclosed fence still ends the text; show what was typed.
         blocks.append(f"<pre><code>{escape(chr(10).join(code))}</code></pre>")
     flush()
-    return mark_safe("".join(blocks))  # built from escaped text only
+    return mark_safe("".join(blocks))  # nosec B703 B308  # built from escaped text only
