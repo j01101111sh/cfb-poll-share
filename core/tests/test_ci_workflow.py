@@ -151,7 +151,7 @@ def test_image_job_builds_once_with_a_layer_cache() -> None:
     assert any(s["uses"].startswith("actions/upload-artifact") for s in _uses(job))
     for consumer in ("docker", "e2e"):
         consumer_job = _jobs()[consumer]
-        assert consumer_job["needs"] == "image"
+        assert "image" in consumer_job["needs"]
         assert not any(
             cmd.startswith("docker build") for cmd in _run_commands(consumer_job)
         )
@@ -245,3 +245,81 @@ def test_e2e_job_caches_the_playwright_browser() -> None:
     assert cache["with"]["path"] == "~/.cache/ms-playwright"
     assert "uv.lock" in cache["with"]["key"]
     assert any("playwright install-deps" in cmd for cmd in _run_commands(job))
+
+
+def test_heavy_jobs_skip_documentation_only_changes_at_job_level() -> None:
+    """Image, docker, e2e and backup skip via ``if``; required checks never do."""
+    jobs = _jobs()
+    # A workflow-level paths filter would leave required checks pending.
+    assert "paths" not in (_triggers()["pull_request"] or {})
+    for job_id in ("image", "docker", "e2e", "backup"):
+        assert jobs[job_id]["if"] == "needs.changes.outputs.app == 'true'", job_id
+    for check in REQUIRED_CHECKS:
+        assert "if" not in jobs[check], check
+    assert "if" not in jobs["security"]
+
+
+def _changed(*files: str, event: str = "pull_request") -> str:
+    """Run ``changed-paths.sh`` on a throwaway repository and return its output."""
+    import subprocess  # nosec B404  # runs git and a repo script in a temp repo
+    import tempfile
+
+    script = BASE_DIR / ".github" / "scripts" / "changed-paths.sh"
+
+    def git(cwd: str, *args: str) -> str:
+        """Run git in ``cwd`` and return stdout."""
+        return subprocess.run(  # nosec B603 B607  # fixed git arguments
+            ["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+            cwd=cwd,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+    with tempfile.TemporaryDirectory() as repo:
+        git(repo, "init", "-q")
+        (Path(repo) / "seed.txt").write_text("x")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "base")
+        base = git(repo, "rev-parse", "HEAD")
+        for name in files:
+            target = Path(repo) / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("y")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "change")
+        head = git(repo, "rev-parse", "HEAD")
+        return subprocess.run(  # nosec B603  # the repo's own script
+            [str(script), event, base, head],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+
+
+@pytest.mark.parametrize(
+    "files",
+    [
+        ("README.md",),
+        ("docs/a/b.rst", "CHANGELOG.md"),
+        (".github/ISSUE_TEMPLATE/x.yml",),
+    ],
+)
+def test_changed_paths_skips_documentation_only(files: tuple[str, ...]) -> None:
+    """Markdown, docs/ and issue templates alone leave the heavy jobs off."""
+    assert _changed(*files) == "app=false"
+
+
+@pytest.mark.parametrize(
+    "files",
+    [("README.md", "stats/x.py"), ("Dockerfile",), (".github/workflows/ci.yml",)],
+)
+def test_changed_paths_runs_for_anything_else(files: tuple[str, ...]) -> None:
+    """Any non-documentation file turns the heavy jobs on."""
+    assert _changed(*files) == "app=true"
+
+
+def test_changed_paths_always_runs_on_push() -> None:
+    """Pushes to main run every job, whatever changed."""
+    assert _changed("README.md", event="push") == "app=true"

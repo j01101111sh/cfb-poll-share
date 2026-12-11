@@ -162,11 +162,36 @@ jobs:
           # blocks local commits to main, and CI runs on main after merges.
           SKIP: ruff,ruff-format,ty,no-commit-to-branch
 
+  changes:
+    # Decides whether the heavy jobs have anything to test. A pull request that
+    # only touches Markdown, docs/ or the issue and PR templates skips them at
+    # job level, so a skipped job still reports success (a workflow-level
+    # `paths:` filter would leave required checks pending). Pushes to main
+    # always run everything. ruff, ty, pytest, frontend, pre-commit, security
+    # and docs always run: tests read docs/, and the docs job builds it.
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/changed-paths.sh "$EVENT" "$BASE_SHA" "$HEAD_SHA" >> "$GITHUB_OUTPUT"
+
   image:
     # Builds the production image once per run, with a layer cache shared by
     # every run, and hands it to the jobs that need it (`docker`, `e2e`) as an
     # artifact. Not a required check.
     name: image
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -196,7 +221,8 @@ jobs:
     # Checks the production image built by the `image` job (from the lockfiles)
     # for what it contains and reports its size. Publishing is a separate workflow (E2-05).
     name: docker
-    needs: image
+    needs: [changes, image]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -245,7 +271,8 @@ jobs:
     # to scorecard, at 1280 and 390 px wide, with console, CSP and axe checks
     # (docs/e2e.md). Slower than the other jobs, so not a required check yet.
     name: e2e
-    needs: image
+    needs: [changes, image]
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -289,6 +316,8 @@ jobs:
     # Proves the documented backup and restore (docs/backup.md): needs only
     # Docker, PostgreSQL and the `backup` Compose profile, not the app image.
     name: backup
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
