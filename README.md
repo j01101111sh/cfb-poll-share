@@ -3,6 +3,7 @@
 [![CI](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/codeql.yml)
 [![Publish image](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/publish.yml/badge.svg?branch=main)](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/publish.yml)
+[![Docs site](https://github.com/j01101111sh/cfb-poll-share/actions/workflows/docs-pages.yml/badge.svg?branch=main)](https://j01101111sh.github.io/cfb-poll-share/)
 [![License: MIT](https://img.shields.io/github/license/j01101111sh/cfb-poll-share)](LICENSE)
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml)
 [![Container image](https://img.shields.io/badge/ghcr.io-container%20image-2496ed?logo=docker&logoColor=white)](https://github.com/j01101111sh/cfb-poll-share/pkgs/container/cfb-poll-share)
