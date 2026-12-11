@@ -2,9 +2,12 @@
 
 import re
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
+from e2e.support.checks import assert_page_ok
+from e2e.support.config import VIEWPORTS
 from e2e.support.pages import visit
 from e2e.support.stack import manage
 
@@ -23,13 +26,16 @@ def test_make_a_predictive_model(member_page: Page, world: World) -> None:
     visit(page, f"/models/{world.model_slug}/")
 
 
-def test_replay_harness_passes(world: World) -> None:
+def test_replay_harness_passes(viewport_name: str) -> None:
     """The replay harness plays the sample season and its audit holds.
 
     The command fails if a pick came late, a locked model changed, a game was
     graded early, or a second run differs from the first. It rolls back, so the
-    stack's data is left as it was.
+    stack's data is left as it was. It is a command-line check, so it runs on
+    the first viewport pass only.
     """
+    if viewport_name != next(iter(VIEWPORTS)):
+        pytest.skip("command-line check, run once on the first viewport pass")
     output = manage("replay_season", "--single", timeout=600)
     assert re.search(r"Replayed 2025: \d+ final games", output), output
     assert re.search(r"Digest [0-9a-f]{12}", output), output
@@ -57,6 +63,7 @@ def test_predictive_leaderboard(member_page: Page) -> None:
     page.get_by_role("button", name="Apply").click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/predictions/"))
+    assert_page_ok(page)
     expect(
         page.get_by_role("heading", level=1, name="Predictive leaderboard")
     ).to_be_visible()
