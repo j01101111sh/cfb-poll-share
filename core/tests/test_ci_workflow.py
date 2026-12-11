@@ -142,11 +142,25 @@ def test_pre_commit_job_skips_hooks_with_own_job() -> None:
     assert set(HOOKS_WITH_OWN_JOB) <= skipped
 
 
-def test_docker_job_builds_image_and_reports_size() -> None:
-    """The docker job builds the image, checks its contents and reports its size."""
-    job = _jobs()["docker"]
-    commands = _run_commands(job)
-    assert any(cmd.startswith("docker build") for cmd in commands)
+def test_image_job_builds_once_with_a_layer_cache() -> None:
+    """The image is built in one job, cached in the Actions cache and shared."""
+    job = _jobs()["image"]
+    build = next(s for s in _uses(job) if s["uses"].startswith("docker/build-push"))
+    assert build["with"]["cache-from"].startswith("type=gha")
+    assert build["with"]["cache-to"].startswith("type=gha")
+    assert any(s["uses"].startswith("actions/upload-artifact") for s in _uses(job))
+    for consumer in ("docker", "e2e"):
+        consumer_job = _jobs()[consumer]
+        assert consumer_job["needs"] == "image"
+        assert not any(
+            cmd.startswith("docker build") for cmd in _run_commands(consumer_job)
+        )
+        assert any("docker load" in cmd for cmd in _run_commands(consumer_job))
+
+
+def test_docker_job_checks_image_and_reports_size() -> None:
+    """The docker job checks the image's contents and reports its size."""
+    commands = _run_commands(_jobs()["docker"])
     report = next(cmd for cmd in commands if "docker export" in cmd)
     assert "$GITHUB_STEP_SUMMARY" in report
     check = next(cmd for cmd in commands if "command -v" in cmd)
@@ -208,10 +222,9 @@ def test_codeql_workflow_scans_every_language_on_a_schedule() -> None:
 
 
 def test_e2e_job_runs_the_browser_tests_against_the_built_image() -> None:
-    """The ``e2e`` job builds the image and runs the script that drives the suite."""
+    """The ``e2e`` job runs the script that drives the suite on the shared image."""
     job = _jobs()["e2e"]
     commands = _run_commands(job)
-    assert any(command.startswith("docker build") for command in commands)
     assert ".github/scripts/e2e-test-image.sh" in "\n".join(commands)
     script = BASE_DIR / ".github" / "scripts" / "e2e-test-image.sh"
     assert script.is_file()
@@ -223,3 +236,12 @@ def test_unit_test_run_leaves_the_browser_tests_alone() -> None:
     """``uv run pytest`` ignores ``e2e/``, which needs a running stack and a browser."""
     pyproject = (BASE_DIR / "pyproject.toml").read_text()
     assert "--ignore=e2e" in pyproject
+
+
+def test_e2e_job_caches_the_playwright_browser() -> None:
+    """The browser download is cached on the lockfile, so only libraries reinstall."""
+    job = _jobs()["e2e"]
+    cache = next(s for s in _uses(job) if s["uses"].startswith("actions/cache"))
+    assert cache["with"]["path"] == "~/.cache/ms-playwright"
+    assert "uv.lock" in cache["with"]["key"]
+    assert any("playwright install-deps" in cmd for cmd in _run_commands(job))
