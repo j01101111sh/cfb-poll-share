@@ -15,6 +15,7 @@ from predictions.services.audit import all_picks_locked_before_kickoff
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
 from predictions.services.scorecard import build_scorecard
+from predictions.services.spread_calibration import build_spread_calibration
 from predictions.services.upcoming_picks import upcoming_picks
 from rankings.services.access import can_view
 
@@ -52,6 +53,9 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
         context.update(
             card=card,
             trend=build_accuracy_trend(model, card.season) if card.graded else None,
+            spread=build_spread_calibration(model, card.season)
+            if card.graded
+            else None,
             # A locked model shows its locked and upcoming picks; an unlocked one
             # shows the preview below instead, so the forecast is built once.
             upcoming=upcoming_picks(model) if model.is_locked else None,
