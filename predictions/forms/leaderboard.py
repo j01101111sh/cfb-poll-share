@@ -1,6 +1,7 @@
 """The season selector on the predictive leaderboard."""
 
 from collections.abc import Mapping
+from typing import cast
 
 from django import forms
 
@@ -23,4 +24,4 @@ class LeaderboardFilterForm(forms.Form):
     ) -> None:
         """Set the choices from the seasons that have results."""
         super().__init__(data)
-        self.fields["season"].choices = season_choices
+        cast(forms.ChoiceField, self.fields["season"]).choices = season_choices

@@ -8,7 +8,7 @@ from rankings.models import RankingConfig
 from stats.models import Season
 
 
-class PointsRankingForm(forms.ModelForm):
+class PointsRankingForm(forms.ModelForm[RankingConfig]):
     """Title, season, cohort, sum-or-average and visibility of a game-points ranking.
 
     The mode is not a field: it is set when the ranking is created and never
@@ -36,6 +36,9 @@ class PointsRankingForm(forms.ModelForm):
             season.queryset = Season.objects.order_by("-year")
             season.empty_label = "Current season"
         conference = self.fields["conference"]
-        if isinstance(conference, forms.ModelChoiceField):
+        if (
+            isinstance(conference, forms.ModelChoiceField)
+            and conference.queryset is not None
+        ):
             conference.empty_label = "Not used"
             conference.queryset = conference.queryset.order_by("name")

@@ -29,6 +29,6 @@ class DeleteAccountForm(forms.Form):
         return password
 
     @override
-    def __str__(self) -> str:
+    def __str__(self) -> str:  # ty: ignore[incompatible-method-override]  # stubs make RenderableMixin.__str__ return SafeString
         """Return a short label for logs and debugging."""
         return f"DeleteAccountForm(user_id={self.user.pk})"

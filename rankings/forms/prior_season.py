@@ -5,12 +5,12 @@ from typing import Any, override
 
 from django import forms
 
-from rankings.models import PriorMode
+from rankings.models import PriorMode, RankingConfig
 
 PRIOR_FIELDS = ("prior_mode", "prior_weight", "prior_decay_games")
 
 
-class PriorSeasonFormMixin(forms.ModelForm):
+class PriorSeasonFormMixin(forms.ModelForm[RankingConfig]):
     """Make the prior-season fields optional and check them against the mode.
 
     A form that leaves them out keeps the model defaults, so a ranking with no

@@ -51,7 +51,10 @@ class FormulaRankingForm(PriorSeasonFormMixin):
             season.queryset = Season.objects.order_by("-year")
             season.empty_label = "Current season"
         conference = self.fields["conference"]
-        if isinstance(conference, forms.ModelChoiceField):
+        if (
+            isinstance(conference, forms.ModelChoiceField)
+            and conference.queryset is not None
+        ):
             conference.empty_label = "Not used"
             conference.queryset = conference.queryset.order_by("name")
         self.fields["formula"].required = True

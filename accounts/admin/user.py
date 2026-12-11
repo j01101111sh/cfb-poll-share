@@ -28,7 +28,7 @@ class UserAdmin(DjangoUserAdmin):
         "is_active",
         "date_joined",
     )
-    actions = (create_reset_link, deactivate, reactivate)
+    actions = (create_reset_link, deactivate, reactivate)  # ty: ignore[invalid-assignment]  # stubs type admin actions with an unbound Self
     search_fields = ("username", "display_name", "email")
     # A raw id input instead of a dropdown, so the change form stays fast however
     # many members there are.

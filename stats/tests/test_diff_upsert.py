@@ -67,7 +67,7 @@ def test_unchanged_rows_keep_their_row_version(
         """Return the row's system transaction id."""
         with connection.cursor() as cursor:
             cursor.execute("select xmin::text from stats_conference where cfbd_id = 1")
-            return str(cursor.fetchone()[0])  # ty: ignore[not-subscriptable]  # row exists
+            return str(cursor.fetchone()[0])
 
     before = xmin()
     diff_upsert(

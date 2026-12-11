@@ -28,6 +28,7 @@ from django.db.models import (
     Avg,
     Case,
     Count,
+    Expression,
     ExpressionWrapper,
     F,
     FloatField,
@@ -106,7 +107,7 @@ def _credit(team: object) -> Case:
     )
 
 
-def _collapse(games: QuerySet[Game], total: object) -> Subquery:
+def _collapse(games: QuerySet[Game], total: Expression) -> Subquery:
     """Collapse ``games`` to a single aggregate row (none when empty)."""
     # Grouping by a constant collapses the games to one row.
     row = (
