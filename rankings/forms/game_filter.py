@@ -26,4 +26,4 @@ class GameFilterFormMixin(forms.ModelForm[RankingConfig]):
         self.fields["last_n_games"].label = "Each team's last N games"
         self.fields[
             "last_n_reach_back"
-        ].label = "Use last season's games if a team has fewer than N"
+        ].label = "Reach into last year's games if a team has fewer than N"
