@@ -1,0 +1,70 @@
+"""Staff-only pages, invite revoking and changing a password."""
+
+import re
+from collections.abc import Callable
+
+from playwright.sync_api import Page, expect
+
+from e2e.conftest import World
+from e2e.support.config import CONFIG
+from e2e.support.pages import sign_in, visit
+
+NEW_PASSWORD = "friend-changed-Pw9-passphrase"  # nosec B105  # throwaway test account
+
+
+def test_staff_open_the_ops_pages(page: Page) -> None:
+    """The admin reaches the ops dashboard and the sync page."""
+    sign_in(page, CONFIG.admin_username, CONFIG.admin_password)
+    visit(page, "/ops/")
+    visit(page, "/ops/sync/")
+
+
+def test_ops_pages_are_hidden_from_everyone_else(
+    member_page: Page, new_visitor: Callable[[], Page]
+) -> None:
+    """A member and a stranger both get 404 (the pages are invisible, not denied)."""
+    for path in ("/ops/", "/ops/sync/"):
+        assert member_page.request.get(path).status == 404, path
+        assert new_visitor().request.get(path).status == 404, path
+
+
+def test_revoked_invite_stops_working(
+    page: Page, new_visitor: Callable[[], Page], world: World
+) -> None:
+    """The admin creates an invite, revokes it, and its link is refused."""
+    sign_in(page, CONFIG.admin_username, CONFIG.admin_password)
+    visit(page, "/accounts/invites/")
+    page.get_by_label("Note").fill(f"e2e revoke {world.label}")
+    page.get_by_role("button", name="Create invite").click()
+    link = page.locator("#invite-link").input_value()
+    page.get_by_role("listitem").filter(
+        has_text=f"e2e revoke {world.label}"
+    ).get_by_role("button", name="Revoke").click()
+    page.wait_for_load_state("networkidle")
+    expect(page.get_by_text("The invite was revoked.")).to_be_visible()
+
+    # A revoked token gets the same 404 page as one that never existed.
+    response = new_visitor().request.get(link.removeprefix(CONFIG.base_url))
+    assert response.status == 404
+
+
+def test_change_password_and_back(
+    new_visitor: Callable[[], Page], world: World
+) -> None:
+    """The friend changes their password, signs in with it, and changes it back."""
+    assert world.friend
+    page = new_visitor()
+    original = world.friend.password
+    sign_in(page, world.friend.username, original)
+    for old, new in ((original, NEW_PASSWORD), (NEW_PASSWORD, original)):
+        visit(page, "/accounts/password/change/")
+        page.get_by_label(re.compile(r"^Old password:?$")).fill(old)
+        page.get_by_label(re.compile(r"^New password:?$")).fill(new)
+        page.get_by_label(re.compile(r"^New password confirmation:?$")).fill(new)
+        page.get_by_role("button", name="Change password").click()
+        page.wait_for_load_state("networkidle")
+        expect(page.get_by_text("Your password was changed.")).to_be_visible()
+    # The original password still signs in, in a fresh browser.
+    other = new_visitor()
+    sign_in(other, world.friend.username, original)
+    expect(other).not_to_have_url(re.compile(r"/accounts/login/"))
