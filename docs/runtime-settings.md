@@ -22,6 +22,8 @@ every setting to the admin.
 | `REGISTRATION_MODE`                 | choice | `invite_only`                | `invite_only`, `open` or `disabled`. See docs/accounts.md.              |
 | `SIGNUP_MAX_PER_IP`                 | int    | `5`                          | Accounts one client IP may create through open signup per window. See docs/accounts.md. |
 | `SIGNUP_WINDOW_MINUTES`             | int    | `60`                         | Minutes in the open-signup counting window.                          |
+| `FORUM_MIN_ACCOUNT_AGE_MINUTES`     | int    | `10` public, `0` friends     | Minutes an account must exist before it can post in the forum. See docs/forum.md. |
+| `FORUM_MAX_POSTS_PER_HOUR`          | int    | `10`                         | Forum threads and replies one member may post per hour. See docs/forum.md. |
 | `EXPORT_MAX_PER_USER`               | int    | `20`                         | Exports one member may start per window. See docs/exports.md.        |
 | `EXPORT_WINDOW_MINUTES`             | int    | `10`                         | Minutes in the export counting window.                               |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |

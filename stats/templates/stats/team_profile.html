@@ -68,6 +68,10 @@
                                 <a href="{{ profile.matchup_href }}" class="btn btn-secondary">Compare with another team</a>
                             </li>
                         {% endif %}
+                        <li>
+                            <a href="{% url 'forum:new_thread' 'general' %}?team={{ profile.team.pk }}"
+                               class="btn btn-secondary">Discuss in the forum</a>
+                        </li>
                     </ul>
                 </nav>
                 {% if profile.seasons|length > 1 %}

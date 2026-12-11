@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Forum · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section class="flex flex-col items-start gap-2">
+            <h1 class="text-2xl font-bold">Forum</h1>
+            <p class="max-w-prose text-ink-muted">Talk college football, rankings and models with the other members.</p>
+            {% if user.is_staff %}
+                <a href="{% url 'forum:reports' %}" class="btn btn-secondary">Review reported posts</a>
+            {% endif %}
+        </section>
+        {% if categories %}
+            <ul class="flex flex-col gap-3">
+                {% for category in categories %}
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <a href="{% url 'forum:category' category.slug %}"
+                           class="inline-flex min-h-tap items-center text-lg font-semibold">{{ category.name }}</a>
+                        {% if category.description %}<p class="text-ink-muted">{{ category.description }}</p>{% endif %}
+                        <p class="text-sm text-ink-muted">{{ category.thread_count }} thread{{ category.thread_count|pluralize }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-ink-muted">No categories yet. Staff can add them in the admin.</p>
+        {% endif %}
+    </div>
+{% endblock content %}

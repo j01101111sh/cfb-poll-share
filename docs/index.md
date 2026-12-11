@@ -32,6 +32,7 @@ logging
 error-reporting
 site-icons
 markdown-text
+forum
 ```
 
 ```{toctree}
@@ -150,4 +151,5 @@ adr/0007-lock-window-and-missed-locks
 adr/0008-strength-of-schedule-and-record
 adr/0009-model-picked-playoff-brackets
 adr/0010-documentation-site-with-sphinx
+adr/0011-discussion-forum
 ```
