@@ -162,10 +162,41 @@ jobs:
           # blocks local commits to main, and CI runs on main after merges.
           SKIP: ruff,ruff-format,ty,no-commit-to-branch
 
+  image:
+    # Builds the production image once per run, with a layer cache shared by
+    # every run, and hands it to the jobs that need it (`docker`, `e2e`) as an
+    # artifact. Not a required check.
+    name: image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Build the production image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          tags: cfb-poll-share:ci
+          outputs: type=docker,dest=${{ runner.temp }}/image.tar
+          # Layer cache in the GitHub Actions cache. `mode=max` also keeps the
+          # intermediate frontend and python stages.
+          cache-from: type=gha,scope=ci-image
+          cache-to: type=gha,scope=ci-image,mode=max
+      - name: Compress the image
+        run: gzip --fast "$RUNNER_TEMP/image.tar"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ci-image
+          path: ${{ runner.temp }}/image.tar.gz
+          # The tarball is already gzipped.
+          compression-level: 0
+          retention-days: 1
+
   docker:
-    # Builds the production image from the lockfiles, checks what it contains
-    # and reports its size. Publishing is a separate workflow (E2-05).
+    # Checks the production image built by the `image` job (from the lockfiles)
+    # for what it contains and reports its size. Publishing is a separate workflow (E2-05).
     name: docker
+    needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -174,7 +205,12 @@ jobs:
         run: |
           docker compose -f compose.yaml config --quiet
           docker compose -f compose.yaml -f compose.dev.yaml config --quiet
-      - run: docker build --tag cfb-poll-share:ci .
+      - uses: actions/download-artifact@v7
+        with:
+          name: ci-image
+          path: ${{ runner.temp }}
+      - name: Load the image
+        run: docker load --input "$RUNNER_TEMP/image.tar.gz"
       - name: Check the runtime image
         run: |
           docker run --rm --entrypoint sh cfb-poll-share:ci -c '
@@ -209,6 +245,7 @@ jobs:
     # to scorecard, at 1280 and 390 px wide, with console, CSP and axe checks
     # (docs/e2e.md). Slower than the other jobs, so not a required check yet.
     name: e2e
+    needs: image
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -218,12 +255,28 @@ jobs:
           python-version: '3.14'
           enable-cache: true
       - run: uv sync --frozen
+      # The browser download is cached, keyed on the lockfile (which pins
+      # Playwright and so its Chromium build). The system libraries live
+      # outside the cache and are installed on every run.
+      - id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('uv.lock') }}
       - name: Install the browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: uv run playwright install --with-deps chromium
-      - name: Build the production image
-        run: docker build --tag cfb-poll-share:e2e .
+      - name: Install the browser's system libraries
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: uv run playwright install-deps chromium
+      - uses: actions/download-artifact@v7
+        with:
+          name: ci-image
+          path: ${{ runner.temp }}
+      - name: Load the image
+        run: docker load --input "$RUNNER_TEMP/image.tar.gz"
       - name: Run the browser tests
-        run: .github/scripts/e2e-test-image.sh cfb-poll-share:e2e
+        run: .github/scripts/e2e-test-image.sh cfb-poll-share:ci
       - name: Upload the logs and failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7
