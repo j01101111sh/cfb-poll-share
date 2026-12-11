@@ -1,6 +1,6 @@
 # CFBD Ranker
 
-> **Status: M0 to M5 are feature complete, and the docs, end-to-end tests and accessibility pass have landed.** Everything described under "Features" works on main today. A handful of backlog features (E14) are still in progress, and the v1.0 release is on hold for now. Work is tracked as GitHub issues (epics E1–E14).
+> **Status: M0 to M5 are feature complete, and the docs, end-to-end tests and accessibility pass have landed.** Everything described under "Features" works on main today. A handful of backlog features (E14) are still in progress, and the v1.0 release is being prepared ([release process](docs/releasing.md)). Work is tracked as GitHub issues (epics E1–E14).
 
 CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
 
@@ -105,9 +105,9 @@ These are built: models, locking, grading, baselines, the model scorecard and ac
 - A [Codespaces and dev container guide](docs/codespaces.md), plus `cfbseed` to fill a dev database from recorded CFBD data without using API calls
 
 ### Still in progress
-- More E14 backlog items: playoff brackets, a CSV seed for dev databases, and more ranking systems (see #354)
+- More E14 backlog items, such as grading the BCS comparison and the 24-team playoff format (see #354)
 - Hands-on accessibility checks on real phones and screen readers ([steps](docs/accessibility-hands-on.md))
-- The v1.0 release itself, which is on hold
+- The v1.0 release itself: the changelog and release process are ready, and the tag waits on the open M6 issues
 
 ## Setup
 
@@ -142,9 +142,9 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 | M3 Rankings | Ranking builder, poll comparisons, sharing | Done |
 | M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | Done |
 | M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Done |
-| M6 v1.0 | Docs, end-to-end and accessibility testing, release | Docs and tests done; release on hold |
+| M6 v1.0 | Docs, end-to-end and accessibility testing, release | Docs and tests done; release prepared, tag pending |
 
-Epic status: E1 to E13 are done apart from the release issue (#208), which is on hold. E14 is the backlog and never closes.
+Epic status: E1 to E13 are done apart from the release issue (#208), which is prepared and waits for the tag. E14 is the backlog and never closes.
 
 The full plan, with dependencies and issue order, is in [`docs/PLAN.md`](docs/PLAN.md). Acceptance criteria live in each issue.
 
