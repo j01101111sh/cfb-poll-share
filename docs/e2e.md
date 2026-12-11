@@ -19,6 +19,7 @@ phone, with touch). It starts from an empty database.
 | 6 | `test_06_brackets.py` | Staff enter a 12-team playoff field, a member cannot edit it, previews a bracket, and a stranger is sent to sign in. |
 | 7 | `test_07_builders.py` | The formula builder (live preview, stat picker, a refused formula), the hand-ordered builder (add, reorder, save) and the Excel download. |
 | 8 | `test_08_admin_and_accounts.py` | Ops pages for staff and 404 for everyone else, a revoked invite link, changing a password and back. |
+| 9 | `test_09_graded_model.py` | With three graded picks: the scorecard (2 of 3), the accuracy chart under the strict CSP, the game log and its CSV, and forking the locked model. |
 
 The second pass skips what only happens once (the admin is already claimed, so
 it checks that `/setup/` is gone and signs in).
@@ -51,9 +52,12 @@ seeds the committed, synthetic 2025 sample (`seed_dev_data`, see
 [dev-seed.md](dev-seed.md)) by running the command in the web container with
 `DJANGO_SETTINGS_MODULE=config.settings.dev`, because the seed and replay
 commands refuse to run under the production settings. The sample is tiny (three
-ranked teams), so the model makes no picks during the replay: the scorecard
-renders in its empty state. Once a larger snapshot is committed or hosted, add a
-check that a graded model shows its accuracy.
+ranked teams), so the model makes no picks during the replay. `test_09` therefore
+writes three picks itself (`e2e/support/seed_graded_picks_script.py`, run in the
+stack with `manage.py shell -c`): it locks the member's model, adds a pick one day
+before each of three games and grades them with the real grading service, two
+right and one wrong. That gives the scorecard, the accuracy chart, the graded game
+log, its CSV export and the fork something to show.
 
 ## Running it in CI
 
