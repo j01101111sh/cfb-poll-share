@@ -89,6 +89,7 @@ bcs-comparison
 ranking-compare
 search
 team-profile
+favorites
 player-profile
 profile-services
 matchup

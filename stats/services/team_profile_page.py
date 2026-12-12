@@ -162,6 +162,7 @@ class TeamProfile:
     season: int | None
     logo_url: str | None
     conference: str
+    conference_id: int | None
     classification: str
     record: str
     conference_record: str
@@ -430,6 +431,7 @@ def build_team_profile(
             matchup_href=matchup_href,
             season=None,
             conference="",
+            conference_id=None,
             classification="",
             record=MISSING,
             conference_record=MISSING,
@@ -479,6 +481,7 @@ def build_team_profile(
         matchup_href=matchup_href,
         season=year,
         conference=team_season.conference.name if team_season.conference else "",
+        conference_id=team_season.conference_id,
         classification=team_season.get_classification_display(),
         record=_record(log.lines) if log.lines else MISSING,
         conference_record=_record(conference_lines) if conference_lines else MISSING,

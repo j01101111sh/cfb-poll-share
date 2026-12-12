@@ -34,6 +34,101 @@
             </div>
         </section>
         <div class="mx-auto flex w-full max-w-page flex-col gap-10 px-gutter md:px-6">
+            {% if home.favorites %}
+                {% with fav=home.favorites %}
+                    <section aria-labelledby="mine-heading" class="flex flex-col gap-4">
+                        <h2 id="mine-heading" class="text-2xl font-bold">Your dashboard</h2>
+                        {% if fav.has_pins %}
+                            <ul class="flex flex-wrap gap-2" aria-label="Your pins">
+                                {% for pin in fav.teams %}
+                                    <li>
+                                        <a href="{{ pin.url }}" class="btn btn-secondary">{{ pin.label }}</a>
+                                    </li>
+                                {% endfor %}
+                                {% for pin in fav.conferences %}
+                                    <li>
+                                        <a href="{{ pin.url }}" class="btn btn-secondary">{{ pin.label }}</a>
+                                    </li>
+                                {% endfor %}
+                                {% for pin in fav.models %}
+                                    <li>
+                                        <a href="{{ pin.url }}" class="btn btn-secondary">{{ pin.label }}</a>
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% else %}
+                            {% include "ui/empty_state.html#empty_state" with empty_title="Nothing pinned yet" empty_message="Use the Pin button on a team page or a model page to follow it here." %}
+
+                        {% endif %}
+                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                            <div class="flex flex-col gap-3">
+                                <h3 class="text-lg font-semibold">Upcoming games</h3>
+                                {% if fav.games %}
+                                    <ul class="flex flex-col gap-3">
+                                        {% for game in fav.games %}
+                                            <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                                                <p class="font-medium">{{ game.matchup }}</p>
+                                                <p class="text-sm text-ink-muted">
+                                                    Week {{ game.week }}
+                                                    {% if game.kickoff %}· {{ game.kickoff|date:"M j, g:i A T" }}{% endif %}
+                                                </p>
+                                                {% for call in game.picks %}
+                                                    <p class="text-sm">
+                                                        <a href="{{ call.model_url }}" class="link">{{ call.model_name }}</a>
+                                                        picks {{ call.pick }}
+                                                        {% if call.margin is not None %}by {{ call.margin|floatformat:1 }}{% endif %}
+                                                    </p>
+                                                {% endfor %}
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% else %}
+                                    {% include "ui/empty_state.html#empty_state" with empty_title="No upcoming games" empty_message="Games for your pinned teams and conferences show up here." %}
+
+                                {% endif %}
+                            </div>
+                            <div class="flex flex-col gap-6">
+                                <div class="flex flex-col gap-3">
+                                    <h3 class="text-lg font-semibold">Your models, latest week</h3>
+                                    {% if fav.own_models %}
+                                        <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+                                            {% for row in fav.own_models %}
+                                                <li class="flex min-h-tap items-center justify-between gap-3 px-4 py-2">
+                                                    <a href="{{ row.url }}" class="link min-w-0 break-words">{{ row.name }}</a>
+                                                    <span class="text-sm text-ink-muted tabular-nums">
+                                                        {% if row.graded %}
+                                                            {{ row.correct }} of {{ row.graded }} correct · wk {{ row.week }}
+                                                        {% else %}
+                                                            Nothing graded yet
+                                                        {% endif %}
+                                                    </span>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <p class="text-sm text-ink-muted">You have no live models yet.</p>
+                                    {% endif %}
+                                </div>
+                                <div class="flex flex-col gap-3">
+                                    <h3 class="text-lg font-semibold">New from the group</h3>
+                                    {% if fav.group_updates %}
+                                        <ul class="flex flex-col gap-2">
+                                            {% for item in fav.group_updates %}
+                                                <li class="text-sm">
+                                                    <a href="{{ item.url }}" class="link">{{ item.name }}</a>
+                                                    <span class="text-ink-muted">by {{ item.owner_name }} · {{ item.created_at|date:"M j" }}</span>
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% else %}
+                                        <p class="text-sm text-ink-muted">No models shared by other members yet.</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                {% endwith %}
+            {% endif %}
             <section aria-labelledby="what-heading" class="flex flex-col gap-4">
                 <h2 id="what-heading" class="text-2xl font-bold">What you can do</h2>
                 {% if home.sections %}
