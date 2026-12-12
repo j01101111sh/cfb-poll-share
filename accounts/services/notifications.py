@@ -1,8 +1,9 @@
 """Send notifications and run a member's inbox.
 
 Emitters call :func:`notify` (or :func:`notify_staff`) and never touch delivery.
-Today the only channel is the in-app inbox; a later channel (webhooks, #499)
-plugs in here without changing any emitter.
+Today the only channel is the in-app inbox; staff-only kinds are also sent to
+the webhook endpoints staff configured (``webhooks.dispatch``), so no emitter
+changes for a new channel.
 """
 
 import logging
@@ -19,7 +20,9 @@ from accounts.models import (
     NotificationKind,
     NotificationPreference,
     User,
+    WebhookEvent,
 )
+from accounts.services.webhooks import dispatch
 
 logger = logging.getLogger(__name__)
 
@@ -91,7 +94,19 @@ def notify_staff(
     dedupe_key: str = "",
     exclude: User | None = None,
 ) -> int:
-    """Notify every active staff member (except ``exclude``); return how many."""
+    """Notify every active staff member (except ``exclude``); return how many.
+
+    The same message goes to the webhook endpoints subscribed to the kind, once,
+    whatever staff chose for their own inbox.
+    """
+    if kind.value in WebhookEvent.values:
+        dispatch(
+            WebhookEvent(kind.value),
+            title=title,
+            body=body,
+            link=link,
+            dedupe_key=dedupe_key,
+        )
     sent = 0
     staff = User.objects.filter(is_active=True, is_staff=True)
     if exclude is not None:

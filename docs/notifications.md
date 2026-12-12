@@ -1,6 +1,6 @@
 # Notifications
 
-Signed-in members get an in-app inbox at `/accounts/notifications/`. The bell in the header links to it and shows the unread count. Decisions are in [ADR 0014](adr/0014-notifications.md). There is no email: it works with no external service.
+Signed-in members get an in-app inbox at `/accounts/notifications/`. The bell in the header links to it and shows the unread count. Decisions are in [ADR 0014](adr/0014-notifications.md). There is no email: it works with no external service. Staff can also send alerts to chat or push services; see [Webhooks](webhooks.md).
 
 ## What you are told about
 
