@@ -19,6 +19,7 @@ from predictions.tests.factories.playoff_field import (
     PlayoffSeedFactory,
 )
 from predictions.tests.factories.predictive_model import PredictiveModelFactory
+from predictions.tests.factories.season_projection import SeasonProjectionFactory
 from predictions.tests.factories.team_score_snapshot import TeamScoreSnapshotFactory
 
 __all__ = [
@@ -38,5 +39,6 @@ __all__ = [
     "PlayoffFieldFactory",
     "PlayoffSeedFactory",
     "PredictiveModelFactory",
+    "SeasonProjectionFactory",
     "TeamScoreSnapshotFactory",
 ]
