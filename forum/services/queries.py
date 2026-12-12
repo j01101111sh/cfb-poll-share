@@ -35,6 +35,16 @@ def category_threads(user: Actor, category: Category) -> QuerySet[Thread]:
     )
 
 
+def game_threads(user: Actor, game_id: int) -> QuerySet[Thread]:
+    """Return the threads about one game that ``user`` may open, newest first."""
+    return (
+        visible_threads(user)
+        .filter(game_id=game_id)
+        .select_related("author")
+        .order_by("-last_post_at", "-id")
+    )
+
+
 MIN_SEARCH_LENGTH = 2
 MAX_SEARCH_LENGTH = 100
 
