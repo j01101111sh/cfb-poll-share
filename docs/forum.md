@@ -26,9 +26,13 @@ Staff (`is_staff`) can, on any thread: lock (no replies) or unlock, hide or rest
 
 Staff skip both guards. Reading is never limited. Both are runtime settings; see [runtime settings](runtime-settings.md).
 
+## Search
+
+`/forum/search/?q=` (the box on the forum home) finds threads whose title or any post contains every word typed (case-insensitive, at least two characters). It reuses the visibility rules: hidden threads and hidden post text only match for staff. It uses `icontains`, which is plenty at this scale; no index or migration.
+
 ## Not built yet
 
-Notifications (in-app or email), search inside the forum, and per-category permissions. See the ADR.
+Notifications (in-app or email) and per-category permissions. See the ADR.
 
 ## For developers
 
