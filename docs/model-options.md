@@ -152,6 +152,23 @@ do this. Use "Make predictive model" on the ranking's page. See
 - Results: [model-scorecard.md](model-scorecard.md),
   [predictive-leaderboard.md](predictive-leaderboard.md).
 
+### Rest-of-season projection (Monte Carlo)
+
+A model's page links to a projection that plays the rest of the season 5,000 times
+from the model's own ratings and reports expected wins, bowl eligibility, an
+undefeated season and the conference race for every FBS team. Use it to ask "where
+is this season heading?" rather than "who wins Saturday?". It is **not a pick**: it
+never locks the model, is never graded and does not enter any leaderboard, and
+ratings do not move during the simulated season. Only the owner recomputes it.
+See [season-projection.md](season-projection.md) and the decision in
+[ADR 0012](adr/0012-provisional-probabilities-in-season-projections.md).
+
+### Feedback on a model
+
+Signed-in members can comment on a model's page. Comments sit beside the model and
+never feed a pick, so they do not affect locking or the no-lookahead rule. See
+[model-comments.md](model-comments.md).
+
 ## Who can do what
 
 Anyone signed in can build rankings and open shared ones. Only the owner edits a
@@ -163,5 +180,7 @@ first. See [ranking-access.md](ranking-access.md) and
 
 - Compare against the polls and ratings on any ranking's results page, or merge
   them with a [consensus ranking](consensus-rankings.md).
+- Set two rankings side by side, with rank correlation, the biggest gaps and a
+  week-by-week trajectory: [ranking-compare.md](ranking-compare.md).
 - Share a result: [exports.md](exports.md).
 - Playoff brackets from a model: [playoff-brackets.md](playoff-brackets.md).
