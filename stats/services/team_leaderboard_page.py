@@ -17,9 +17,8 @@ from django.db.models import Exists, OuterRef
 from django.urls import reverse
 
 from core.services.tables import Column, SortDirection, Table, build_table
-from stats.forms.team_leaderboard_filters import ALL, TeamLeaderboardFilterForm
+from stats.forms.team_leaderboard_filters import TeamLeaderboardFilterForm
 from stats.models import (
-    Classification,
     Conference,
     Season,
     StatDefinition,
@@ -35,6 +34,10 @@ from stats.services.column_picker import (
     resolve_row_columns,
 )
 from stats.services.column_preferences import Viewer, save_panel, saved_columns
+from stats.services.filter_scope import (
+    ALL,
+    resolve_scope,
+)
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
@@ -56,12 +59,6 @@ from stats.services.stat_format import MISSING, format_stat_value
 logger = logging.getLogger(__name__)
 
 PAGE_SIZE = 25
-DIVISIONS: tuple[tuple[str, str], ...] = (
-    (Classification.FBS.value, "FBS"),
-    (Classification.FCS.value, "FCS"),
-    (ALL, "All divisions"),
-)
-DEFAULT_DIVISION = Classification.FBS.value
 TABLE_ID = "team-leaderboard"
 
 type Params = Mapping[str, str]
@@ -150,14 +147,6 @@ def choose_season(raw: str | None, seasons: list[int]) -> int | None:
         return requested
     current = current_season()
     return current if current in seasons else (seasons[0] if seasons else None)
-
-
-def conferences_for(season: int, division: str) -> list[Conference]:
-    """Return the conferences with teams in ``season`` and ``division``."""
-    teams = Conference.objects.filter(team_seasons__season_id=season)
-    if division != ALL:
-        teams = teams.filter(team_seasons__classification=division)
-    return list(teams.distinct().order_by("name"))
 
 
 def _definitions(tab: LeaderboardTab) -> dict[str, StatDefinition]:
@@ -272,6 +261,7 @@ def _build_form(
     season: int | None,
     conference: Conference | None,
     division: str,
+    divisions: tuple[tuple[str, str], ...],
     sort_key: str,
     sort_stat: StatDefinition | None,
     minimum: int | None,
@@ -295,7 +285,7 @@ def _build_form(
         "conference",
         [("", "All conferences"), *((str(c.pk), c.name) for c in conferences)],
     )
-    set_choices(form, "division", list(DIVISIONS))
+    set_choices(form, "division", list(divisions))
     set_choices(
         form,
         "stat",
@@ -319,13 +309,9 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
     definitions = _definitions(tab)
     seasons = _seasons()
     season = choose_season(params.get("season"), seasons)
-    division = params.get("division")
-    if division not in {value for value, _ in DIVISIONS}:
-        division = DEFAULT_DIVISION
-    conferences = conferences_for(season, division) if season is not None else []
-    conference = next(
-        (c for c in conferences if c.pk == parse_int(params.get("conference"))), None
-    )
+    scope = resolve_scope(season, params.get("division"), params.get("conference"))
+    division, conference = scope.division, scope.conference
+    conferences = list(scope.conferences)
     sort_key = params.get("stat") or ""
     if sort_key not in definitions:
         # Fall back to the tab's first headline stat that is defined.
@@ -347,6 +333,7 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
         season=season,
         conference=conference,
         division=division,
+        divisions=scope.divisions,
         sort_key=sort_key,
         sort_stat=definitions.get(sort_key),
         minimum=minimum,

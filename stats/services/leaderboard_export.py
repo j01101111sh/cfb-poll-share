@@ -18,6 +18,7 @@ from stats.forms.team_leaderboard_filters import ALL
 from stats.models import StatDefinition
 from stats.services import player_leaderboard_page as players
 from stats.services import team_leaderboard_page as teams
+from stats.services.filter_scope import resolve_scope
 from stats.services.leaderboard import (
     MAX_PAGE_SIZE,
     EntityName,
@@ -123,14 +124,8 @@ def _filters_and_definitions(
         sort_key = next((k for k in tab.stat_keys if k in definitions), "")
     if season is None or not sort_key:
         return None
-    division = params.get("division")
-    if division not in {value for value, _ in teams.DIVISIONS}:
-        division = teams.DEFAULT_DIVISION
-    conferences = teams.conferences_for(season, division)
-    conference = next(
-        (c for c in conferences if c.pk == teams.parse_int(params.get("conference"))),
-        None,
-    )
+    scope = resolve_scope(season, params.get("division"), params.get("conference"))
+    division, conference = scope.division, scope.conference
     filters = LeaderboardFilters(
         conference_id=conference.pk if conference else None,
         classification=None if division == ALL else division,
