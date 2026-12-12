@@ -24,10 +24,11 @@ from rankings.tests.support_results import (
     build_ranking,
     week_start,
 )
-from stats.models import TeamSeasonStat
+from stats.models import Team, TeamSeasonStat
 from stats.services import matchup_page
 from stats.services.matchup_page import build_matchup
 from stats.services.profile_links import matchup_url
+from stats.services.team_codes import team_path
 from stats.tests.factories import SeasonFactory, TeamSeasonFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
@@ -330,5 +331,5 @@ def test_profile_link_prefills_team_a(client: Client) -> None:
     assert href == f"{_url()}?team={team_id}"
     html = client.get(href).content.decode()
     assert f'<option value="{team_id}" selected>' in squash(html)
-    profile = client.get(reverse("stats:team-profile", kwargs={"pk": team_id}))
+    profile = client.get(team_path(Team.objects.get(pk=team_id)))
     assert href in profile.content.decode()

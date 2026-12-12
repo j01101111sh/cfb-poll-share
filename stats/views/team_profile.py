@@ -2,9 +2,18 @@
 
 from typing import Any, cast, override
 
+from django.http import (
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponsePermanentRedirect,
+)
+
 from core.services.export_links import export_links
 from core.services.favorites import FavoriteKind, is_favorite
 from core.views.htmx_partial import HtmxTemplateView
+from stats.models import Team
+from stats.services.team_codes import canonical_code, resolve_code, team_path
 from stats.services.team_profile_page import build_team_profile
 from stats.views.query_params import flatten_query
 
@@ -21,10 +30,38 @@ class TeamProfileView(HtmxTemplateView):
     partial_name = "trend"
 
     @override
+    def get(
+        self, request: HttpRequest, *args: object, **kwargs: object
+    ) -> HttpResponse:
+        """Resolve the team, redirecting to its canonical URL when this isn't it."""
+        code = kwargs.get("code")
+        if isinstance(code, str):
+            team = resolve_code(code)
+            if team is None:
+                raise Http404("No such team")
+            kwargs.pop("code")
+            kwargs["pk"] = team.pk
+            if code != canonical_code(team):
+                return self._redirect(team)
+        else:
+            team = Team.objects.filter(pk=kwargs["pk"]).first()
+            # An unknown pk falls through to the page's own 404.
+            if team is not None and canonical_code(team) is not None:
+                return self._redirect(team)
+        self.kwargs = kwargs
+        return super().get(request, *args, **kwargs)
+
+    def _redirect(self, team: Team) -> HttpResponsePermanentRedirect:
+        """Return a 301 to ``team``'s canonical URL, keeping the query string."""
+        target = team_path(team)
+        query = self.request.META.get("QUERY_STRING", "")
+        return HttpResponsePermanentRedirect(f"{target}?{query}" if query else target)
+
+    @override
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
         """Add the profile built from the team in the URL and the query string."""
         context = super().get_context_data(**kwargs)
-        # The <int:pk> URL converter guarantees an int.
+        # get() has replaced any code kwarg with the team pk.
         pk = cast("int", kwargs["pk"])
         profile = build_team_profile(pk, flatten_query(self.request.GET))
         context["profile"] = profile

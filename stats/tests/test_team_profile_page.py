@@ -10,9 +10,17 @@ from django.urls import reverse
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
-from stats.models import Game, PollType, SeasonType, StatDefinition, TeamSeason
+from stats.models import (
+    Game,
+    PollType,
+    SeasonType,
+    StatDefinition,
+    Team,
+    TeamSeason,
+)
 from stats.services import team_profile_page
 from stats.services.profile_links import matchup_url, player_url
+from stats.services.team_codes import team_path
 from stats.services.team_profile_page import build_team_profile
 from stats.tests.factories import (
     ConferenceFactory,
@@ -215,8 +223,11 @@ def test_roster_links_to_player_profiles() -> None:
 
 
 def _url(pk: int) -> str:
-    """Return the profile URL of team ``pk``."""
-    return reverse("stats:team-profile", kwargs={"pk": pk})
+    """Return the canonical profile URL of team ``pk``."""
+    team = Team.objects.filter(pk=pk).first()
+    if team is None:
+        return reverse("stats:team-profile", kwargs={"pk": pk})
+    return team_path(team)
 
 
 @pytest.mark.parametrize("who", ["anonymous", "user", "staff"])
