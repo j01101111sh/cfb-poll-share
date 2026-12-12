@@ -6,7 +6,7 @@ a derived value. Games are counted as of now, so only results that have
 happened appear (``game_totals.counted_games``).
 
 Query cost: the team, its seasons and the page header are a handful of queries;
-each percentile bar costs 4, and the splits, trend and game log cost 3 each.
+each percentile bar costs 4 plus 2 for its medians, and the splits, trend and game log cost 3 each.
 """
 
 import logging
@@ -36,7 +36,11 @@ from stats.services.profile_games import (
     load_team_log,
 )
 from stats.services.profile_links import matchup_url, player_url
-from stats.services.profile_percentile import Cohort, stat_percentile
+from stats.services.profile_percentile import (
+    Cohort,
+    stat_percentile,
+    team_cohort_median,
+)
 from stats.services.profile_splits import SplitGroup, team_splits
 from stats.services.profile_trends import team_trends
 from stats.services.stat_format import MISSING, format_stat_value
@@ -107,6 +111,10 @@ class PercentileBar:
     percentile: float
     rank: int
     cohort_size: int
+    # Formatted medians of the FBS and of the team's conference; MISSING when the
+    # cohort does not apply (an independent has no conference median).
+    fbs_median: str = MISSING
+    conference_median: str = MISSING
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -291,6 +299,14 @@ def load_stat_definitions(keys: Sequence[str]) -> dict[str, StatDefinition]:
     return {key: found[key] for key in keys if key in found}
 
 
+def _median_text(
+    definition: StatDefinition, team_season: TeamSeason, cohort: Cohort
+) -> str:
+    """Return the formatted cohort median, or MISSING when there is none."""
+    median = team_cohort_median(definition, team_season, cohort)
+    return MISSING if median is None else format_stat_value(definition, median)
+
+
 def _bars(team_season: TeamSeason) -> tuple[PercentileBar, ...]:
     """Return a percentile bar for each stat the team has a value for."""
     bars: list[PercentileBar] = []
@@ -310,6 +326,10 @@ def _bars(team_season: TeamSeason) -> tuple[PercentileBar, ...]:
                 percentile=standing.percentile,
                 rank=standing.rank,
                 cohort_size=standing.cohort_size,
+                fbs_median=_median_text(definition, team_season, Cohort.FBS),
+                conference_median=_median_text(
+                    definition, team_season, Cohort.CONFERENCE
+                ),
             )
         )
     return tuple(bars)

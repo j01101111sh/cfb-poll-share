@@ -124,6 +124,9 @@
                                         {{ bar.percentile }}th percentile
                                     </meter>
                                     <span class="text-xs text-ink-muted tabular-nums">{{ bar.percentile }}th percentile</span>
+                                    <span class="text-xs text-ink-muted tabular-nums">FBS median {{ bar.fbs_median }}
+                                        {% if profile.conference %}· {{ profile.conference }} median {{ bar.conference_median }}{% endif %}
+                                    </span>
                                 </li>
                             {% endfor %}
                         </ul>
