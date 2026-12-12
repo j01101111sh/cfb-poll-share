@@ -32,3 +32,4 @@ change a decision, write a new ADR, mark the old one
 | [0009](0009-model-picked-playoff-brackets.md) | Model-picked playoff brackets | Accepted | #465 |
 | [0010](0010-documentation-site-with-sphinx.md) | Documentation site with Sphinx and MyST | Accepted | #472 |
 | [0011](0011-discussion-forum.md) | Discussion forum | Proposed | #479 |
+| [0012](0012-provisional-probabilities-in-season-projections.md) | Provisional probabilities in season projections | Proposed | #502 |
