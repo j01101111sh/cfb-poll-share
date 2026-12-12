@@ -14,7 +14,6 @@ from dataclasses import replace
 from itertools import count
 
 from core.services.export_stream import Cell, ExportTable
-from stats.forms.team_leaderboard_filters import ALL
 from stats.models import StatDefinition
 from stats.services import player_leaderboard_page as players
 from stats.services import team_leaderboard_page as teams
@@ -125,12 +124,7 @@ def _filters_and_definitions(
     if season is None or not sort_key:
         return None
     scope = resolve_scope(season, params.get("division"), params.get("conference"))
-    division, conference = scope.division, scope.conference
-    filters = LeaderboardFilters(
-        conference_id=conference.pk if conference else None,
-        classification=None if division == ALL else division,
-        position=position or None,
-    )
+    filters = scope.leaderboard_filters(position or None)
     available = [k for k in tab.stat_keys if k in definitions]
     return season, sort_key, definitions, filters, available
 
