@@ -41,7 +41,12 @@ class ThreadDetailView(LoginRequiredMixin, View):
         """Return the thread, or 404 when it is missing or hidden from the member."""
         thread = get_object_or_404(
             Thread.objects.select_related(
-                "category", "author", "ranking", "team", "game"
+                "category",
+                "author",
+                "ranking",
+                "team",
+                "game__home_team_season__team",
+                "game__away_team_season__team",
             ),
             slug=slug,
         )

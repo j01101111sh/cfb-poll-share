@@ -16,5 +16,4 @@ game. It reads only the warehouse and never calls CFBD.
   visitors see the game but are told to sign in for threads; hidden threads
   are staff-only, as everywhere in the forum.
 
-The page is public. Nothing links to it yet except the forum thread page
-(#544); stats, picks and linking from schedules and logs are follow-ups.
+The page is public. Only the forum thread page links to it so far (#544); stats, picks and linking from schedules and logs are follow-ups.

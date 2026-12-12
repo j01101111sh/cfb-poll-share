@@ -32,7 +32,9 @@
                         <a href="{% url 'stats:team-profile' thread.team.pk %}"
                            class="underline">{{ thread.team.school }}</a>
                     {% endif %}
-                    {% if thread.game %}Game #{{ thread.game.pk }}{% endif %}
+                    {% if thread.game %}
+                        <a href="{% url 'stats:game-page' thread.game.pk %}" class="underline">{{ thread.game }}</a>
+                    {% endif %}
                 </p>
             {% endif %}
             {% if is_moderator %}
