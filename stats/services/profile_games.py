@@ -42,6 +42,7 @@ from stats.models import (
     TeamGameStat,
 )
 from stats.services.derived_team_stats import EXPRESSIONS, evaluate, input_keys
+from stats.services.game_inputs import game_values, source_keys
 from stats.services.game_totals import (
     GAME_KEYS,
     GAMES_KEY,
@@ -208,14 +209,26 @@ def load_team_log(
         )
         .order_by("start_date", "cfbd_id")
     )
-    values: dict[int, dict[str, float]] = {g.pk: {} for g in games}
+    wanted = _stored_keys(definitions)
+    sides = {g.pk: (g.home_team_season_id, g.away_team_season_id) for g in games}
+    team_seasons = {t for pair in sides.values() for t in pair}
+    # Both sides' rows, so allowed stats can read the opponent's number.
     rows = TeamGameStat.objects.filter(
-        team_season_id=team_season_id,
-        game_id__in=list(values),
-        stat_definition__key__in=_stored_keys(definitions),
-    ).values_list("game_id", "stat_definition__key", "value")
-    for game_id, key, value in rows:
-        values[game_id][key] = value
+        team_season_id__in=team_seasons,
+        game_id__in=list(sides),
+        stat_definition__key__in=source_keys(wanted),
+    ).values_list("game_id", "team_season_id", "stat_definition__key", "value")
+    stored: dict[tuple[int, int], dict[str, float]] = {}
+    for game_id, side_id, key, value in rows:
+        stored.setdefault((game_id, side_id), {})[key] = value
+    values: dict[int, dict[str, float]] = {}
+    for game_id, (home_id, away_id) in sides.items():
+        mine, theirs = (
+            (home_id, away_id) if home_id == team_season_id else (away_id, home_id)
+        )
+        values[game_id] = game_values(
+            wanted, stored.get((game_id, mine), {}), stored.get((game_id, theirs), {})
+        )
     lines = tuple(
         line
         for line in (
