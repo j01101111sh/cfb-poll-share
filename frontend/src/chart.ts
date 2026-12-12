@@ -49,6 +49,10 @@ export interface ChartSeries {
 export interface ChartPayload {
   labels: string[];
   series: ChartSeries[];
+  /** Draw the y axis upside down, so 1 is at the top (a rank chart). */
+  reverse?: boolean;
+  /** Title of the y axis. */
+  yTitle?: string;
 }
 
 /**
@@ -61,8 +65,10 @@ export function isChartPayload(value: unknown): value is ChartPayload {
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const { labels, series } = value as Record<string, unknown>;
+  const { labels, series, reverse, yTitle } = value as Record<string, unknown>;
   return (
+    (reverse === undefined || typeof reverse === "boolean") &&
+    (yTitle === undefined || typeof yTitle === "string") &&
     Array.isArray(labels) &&
     labels.every((label) => typeof label === "string") &&
     Array.isArray(series) &&
@@ -129,7 +135,16 @@ export function drawChart(canvas: HTMLCanvasElement, payload: ChartPayload): voi
       plugins: { legend: { position: "bottom", labels: { color: text } } },
       scales: {
         x: { ticks: { color: text }, grid: { color: grid } },
-        y: { ticks: { color: text }, grid: { color: grid } },
+        y: {
+          reverse: payload.reverse === true,
+          ticks: { color: text, precision: 0 },
+          grid: { color: grid },
+          title: {
+            display: payload.yTitle !== undefined,
+            text: payload.yTitle ?? "",
+            color: text,
+          },
+        },
       },
     },
   });

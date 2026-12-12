@@ -86,6 +86,7 @@ recency-weighting
 game-filters
 conference-strength
 bcs-comparison
+ranking-compare
 search
 team-profile
 player-profile
@@ -99,6 +100,7 @@ exports
 :maxdepth: 1
 
 predictive-models
+model-comments
 picks
 lock-sweep
 upcoming-picks
@@ -115,6 +117,7 @@ backtests
 season-replay
 audit-log
 playoff-brackets
+season-projection
 ```
 
 ```{toctree}
@@ -150,4 +153,5 @@ adr/0007-lock-window-and-missed-locks
 adr/0008-strength-of-schedule-and-record
 adr/0009-model-picked-playoff-brackets
 adr/0010-documentation-site-with-sphinx
+adr/0012-provisional-probabilities-in-season-projections
 ```

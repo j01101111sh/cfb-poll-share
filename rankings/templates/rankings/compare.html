@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% load frontend %}
+
+{% block title %}
+    Compare rankings · {{ site_name }}
+{% endblock title %}
+{% block head %}
+    {% frontend_entry "frontend/src/chart.ts" %}
+{% endblock head %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section class="flex flex-col gap-2">
+            <h1 class="text-2xl font-bold">Compare two rankings</h1>
+            <p class="max-w-prose text-ink-muted">
+                Set two rankings side by side: yours and a friend's, or one ranking at two different weeks. Enter each ranking's link name (the part after <code>/r/</code> in its link). You can only compare rankings you can already open, and both must be for the same season.
+            </p>
+        </section>
+        <form method="get" class="grid gap-3 sm:grid-cols-2">
+            <fieldset class="flex flex-col gap-2 rounded-lg border border-line p-3">
+                <legend class="px-1 text-sm font-semibold">First ranking</legend>
+                <label class="flex flex-col gap-1 text-sm">
+                    Link name
+                    <input type="text"
+                           name="a"
+                           value="{{ slug_a }}"
+                           class="min-h-tap rounded border border-line bg-surface px-2" />
+                </label>
+                <label class="flex flex-col gap-1 text-sm">
+                    Week
+                    <select name="week_a"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
+                        <option value="">Latest</option>
+                        {% for w in weeks %}
+                            <option value="{{ w.key }}" {% if w.key == week_a %}selected{% endif %}>{{ w.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </fieldset>
+            <fieldset class="flex flex-col gap-2 rounded-lg border border-line p-3">
+                <legend class="px-1 text-sm font-semibold">Second ranking</legend>
+                <label class="flex flex-col gap-1 text-sm">
+                    Link name
+                    <input type="text"
+                           name="b"
+                           value="{{ slug_b }}"
+                           class="min-h-tap rounded border border-line bg-surface px-2" />
+                </label>
+                <label class="flex flex-col gap-1 text-sm">
+                    Week
+                    <select name="week_b"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
+                        <option value="">Latest</option>
+                        {% for w in weeks %}
+                            <option value="{{ w.key }}" {% if w.key == week_b %}selected{% endif %}>{{ w.label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </fieldset>
+            <div class="sm:col-span-2">
+                <button type="submit" class="btn btn-primary">Compare</button>
+            </div>
+        </form>
+        {% for label in missing %}
+            <p class="text-danger">No ranking has the link name given for ranking {{ label }}.</p>
+        {% endfor %}
+        {% if error %}<p class="text-danger">{{ error }}</p>{% endif %}
+        {% if comparison %}
+            <section aria-labelledby="agreement" class="flex flex-col gap-2">
+                <h2 id="agreement" class="text-xl font-semibold">How much they agree</h2>
+                <p class="text-sm text-ink-muted">
+                    {{ comparison.a.label }} against {{ comparison.b.label }}, over the {{ comparison.correlation.overlap }} team{{ comparison.correlation.overlap|pluralize }} both rank. Teams only one side ranks are left out of the correlation. 1 means the same order, 0 no relationship and −1 the reverse order.
+                </p>
+                {% if comparison.correlation.spearman is None %}
+                    <p>Fewer than two teams are ranked in both, so there is nothing to correlate.</p>
+                {% else %}
+                    <dl class="grid grid-cols-2 gap-3 sm:max-w-md">
+                        <div class="rounded-lg border border-line bg-surface p-3">
+                            <dt class="text-sm text-ink-muted">Spearman</dt>
+                            <dd class="text-2xl font-bold tabular-nums">
+                                {{ comparison.correlation.spearman|floatformat:3 }}
+                            </dd>
+                        </div>
+                        <div class="rounded-lg border border-line bg-surface p-3">
+                            <dt class="text-sm text-ink-muted">Kendall</dt>
+                            <dd class="text-2xl font-bold tabular-nums">
+                                {{ comparison.correlation.kendall|floatformat:3 }}
+                            </dd>
+                        </div>
+                    </dl>
+                {% endif %}
+                <p class="text-sm text-ink-muted">
+                    Teams only in the first: {{ comparison.only_a|length }}. Teams only in the second: {{ comparison.only_b|length }}.
+                </p>
+            </section>
+            <section aria-labelledby="gaps-title" class="flex flex-col gap-2">
+                <h2 id="gaps-title" class="text-xl font-semibold">Biggest gaps</h2>
+                <p class="text-sm text-ink-muted">
+                    The gap is the first ranking's place minus the second's: ▲ means the second ranking has the team higher.
+                </p>
+                {% include "ui/data_table.html#data_table" with table=gaps %}
+
+            </section>
+            {% if comparison.team_season_id %}
+                <section aria-labelledby="trajectory-title"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                    <h2 id="trajectory-title" class="text-xl font-semibold">Rank by week</h2>
+                    <form method="get" class="flex flex-wrap items-end gap-3">
+                        <input type="hidden" name="a" value="{{ slug_a }}" />
+                        <input type="hidden" name="b" value="{{ slug_b }}" />
+                        <input type="hidden" name="week_a" value="{{ week_a }}" />
+                        <input type="hidden" name="week_b" value="{{ week_b }}" />
+                        <label class="flex flex-col gap-1 text-sm">
+                            Team
+                            <select name="team"
+                                    class="min-h-tap rounded border border-line bg-surface px-2">
+                                {% for pk, name in comparison.team_choices %}
+                                    <option value="{{ pk }}"
+                                            {% if pk == comparison.team_season_id %}selected{% endif %}>
+                                        {{ name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button type="submit" name="trajectory" value="1" class="btn btn-secondary">Show trajectory</button>
+                    </form>
+                    {% if not comparison.chart %}
+                        <p class="text-sm text-ink-muted">
+                            The chart works out both rankings at every poll week, so it only runs when you ask.
+                        </p>
+                    {% endif %}
+                    <p class="text-sm text-ink-muted">
+                        Each point is the team's place when that week's ranking is worked out from games played before the week. A gap means the team was not ranked. A hand-ordered ranking shows only its own week.
+                    </p>
+                    {% if comparison.chart %}
+                        <div class="relative h-64">
+                            <canvas data-chart="compare-trajectory-data"
+                                    role="img"
+                                    aria-label="The chosen team's rank in each of the two rankings, week by week. The same numbers are in the table below."></canvas>
+                        </div>
+                        {{ comparison.chart|json_script:"compare-trajectory-data" }}
+                        {% include "ui/data_table.html#data_table" with table=comparison.trajectory %}
+
+                    {% endif %}
+                </section>
+            {% endif %}
+        {% endif %}
+    </div>
+{% endblock content %}
