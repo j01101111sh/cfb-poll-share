@@ -1,9 +1,12 @@
-# Manual test checklist (epics E1 to E11)
+# Manual test checklist
 
 Work through this in a Codespace ([`codespaces.md`](codespaces.md)). Items
 marked 🔍 were not run in a real browser when they merged. Predictions
-(E8 to E10) and the profile pages (E11) are in sections 11 to 14. Not covered:
-the saved column default (#304) and profile links from rows (#303).
+(E8 to E10) and the profile pages (E11) are in sections 11 to 14. Later
+features (forum, comments, favorites, comparisons, simulations, slate, images,
+opponent-adjusted stats) are in sections 15 to 25. Not covered: the saved column
+default (#304) and profile links from rows (#303). The group poll and
+notifications are not on `main` yet, so they have no section.
 
 ## 0. Codespace setup
 
@@ -161,3 +164,143 @@ and scheduler running (or `lock_sweep` run by hand).
 - [ ] Exports from leaderboards, a ranking, a game log and a team log download.
       A ranking also offers Excel and a Reddit post.
 - [ ] `/` shows the home page.
+
+## 15. Forum (#479, #541, #542)
+
+Needs two accounts (use a private window for the second) and one staff account.
+
+- [ ] `/forum/` as anonymous goes to sign-in. As a member it lists the four
+      starter categories.
+- [ ] Start a thread and reply. Markdown renders (bold, list, link); raw HTML
+      and `<script>` show as text.
+- [ ] A brand-new account is refused with a wait message until
+      `FORUM_MIN_ACCOUNT_AGE_MINUTES` has passed. Staff are not refused.
+- [ ] **Edit** your own post: it shows "edited". After the edit window (or with
+      `FORUM_EDIT_WINDOW_MINUTES=1`) the button is gone. You cannot edit someone
+      else's post.
+- [ ] Staff open **history** on an edited post and see the earlier versions.
+      Members get 403 or 404 there.
+- [ ] Report a post (once only, not your own). Staff see it at `/forum/reports/`
+      and can hide it or dismiss the report.
+- [ ] Staff lock, hide and restore a thread. Members get 404 on a hidden
+      thread, and cannot reply to a locked one.
+- [ ] Search at `/forum/search/?q=`: a word in a title and a word in a reply both
+      match. One letter is refused. A hidden thread only matches for staff.
+- [ ] "Discuss in the forum" on a ranking, a team profile and a game page
+      prefills the new thread's link.
+- [ ] Check the forum home, a thread and the edit form at 360 px.
+
+## 16. Model comments (#480)
+
+- [ ] On another member's model page, post a comment and a reply. A reply to a
+      reply is not offered. HTML shows as text.
+- [ ] As the owner, turn comments off and on. Existing comments stay, and the
+      form disappears while off. This works on a locked model.
+- [ ] Owner hides a comment (marked Hidden to them, gone for others), shows it
+      again, then deletes one with a reply.
+- [ ] A second member reports a comment once. The owner sees the count.
+- [ ] The eleventh comment inside 10 minutes is refused.
+- [ ] Anonymous visitors see no comments.
+
+## 17. Favorites and the personal home page (#497)
+
+- [ ] **Pin team**, **Pin \<conference\>** (team page) and **Pin model**
+      (model page). Pinning twice does nothing wrong. Repeat with JS off.
+- [ ] `/` while signed in shows Pins, Upcoming games, Your models and New from
+      the group. A pinned model's *locked* pick shows under an upcoming game;
+      an unlocked one shows none.
+- [ ] A 26th pin of one kind is refused.
+- [ ] Another member and anonymous visitors never see your pins.
+- [ ] Unpin everything: the plain home page returns. Check at 360 px.
+
+## 18. Compare two rankings (#493)
+
+- [ ] On a ranking page, follow the compare link. `/rankings/compare/` opens
+      with `a` filled in.
+- [ ] Choose a second ranking (and the same ranking at a different week).
+      Spearman, Kendall and the overlap size show. Biggest gaps lists ten teams.
+- [ ] **Show trajectory** builds the chart and table (slow on a long season).
+      Pick another team.
+- [ ] Rankings from two different seasons say the seasons differ. A ranking you
+      cannot open gives 403.
+- [ ] Check at 360 px.
+
+## 19. Rest-of-season projection (#502, Monte Carlo)
+
+- [ ] On a model page, **See the rest-of-season projection** opens
+      `/models/<slug>/projection/`. Before a run, it says nothing is computed.
+- [ ] As the owner, **Recompute projection**. With the worker running it
+      finishes. Expected wins, bowl, undefeated and conference odds appear,
+      with the "provisional, not a pick" note and the as-of time.
+- [ ] Another member can read it but has no Recompute button.
+- [ ] No pick, grade or lock appears on the model afterwards.
+
+## 20. Simulate as of a past week and backtests (#521, #500)
+
+- [ ] Model owner: **Simulate as of a past week**. Week 1 is refused. A valid
+      week runs in the background and the page refreshes itself.
+- [ ] The result carries "Simulation, not a tracked pick", the chart and the
+      per-game table. The scorecard and leaderboard do not change.
+- [ ] A non-owner (and staff) gets 403 on a simulation. `simulate_model` works
+      from the command line.
+- [ ] On your ranking, **Backtest on a past season** runs and shows the
+      "Historical backtest, not on the leaderboard" badge. It is absent on a
+      hand-ordered ranking. A season with no finished games is refused.
+- [ ] Eleven starts in an hour are refused.
+
+## 21. Scorecard extras (#490)
+
+- [ ] On a model with graded picks, the scorecard shows an against-the-spread
+      record, the calibration chart (with its table) and best and worst calls.
+- [ ] Check the chart and table at 360 px.
+
+## 22. Game page and team profile additions (#557, #550, #552, #556)
+
+- [ ] `/games/<id>/` shows the header, both sides with links, the status, and
+      the forum threads you may open. Anonymous sees the game and a sign-in
+      note for threads. A cancelled game says Cancelled.
+- [ ] A forum thread attached to a game links to its game page.
+- [ ] Team page: under each percentile bar the FBS median and conference
+      median show. An FCS team has a dash for FBS median, an independent a dash
+      for conference median.
+- [ ] Add `?opponents=p4` and `?opponents=conference`: record, game log, splits
+      and trend change. Percentile bars do not. The choice survives a season or
+      trend-stat change. An independent team on `conference` shows the empty
+      state with a link back.
+- [ ] `/teams/NEB/` opens the profile. `/teams/neb/` redirects (301) to
+      `/teams/NEB/`, and `/teams/<id>/` redirects to the code URL. The game log
+      export works under the code URL too.
+
+## 23. Ranking game filters and recency weighting (#494, #495)
+
+- [ ] In the builder, turn on FBS opponents only, then last N games (with and
+      without reach back). The page says "Ranked season to date from game box
+      scores" and names the filters.
+- [ ] Last N plus a prior-year mode is refused.
+- [ ] Turn on in-season recency weighting: the ranking changes and an earlier
+      week still uses only earlier games.
+- [ ] Game-points, hand-ordered and consensus rankings do not offer these.
+
+## 24. Weekly slate (#491)
+
+- [ ] `/predictions/week/` redirects to the next week with a game to play.
+- [ ] `/predictions/week/<n>/` lists each game with the Vegas favorite,
+      home/away vote count, model consensus and each model's locked pick.
+      Provisional, voided and link-only models (other people's) never appear.
+- [ ] `season`, `part` and `view=disagreements` filter the list and keep the
+      recap totals for the whole week. Each game links to its game page.
+- [ ] After final scores sync, picks show right or wrong and the recap lists
+      the games that split the models. Check at 360 px.
+
+## 25. Share images and opponent-adjusted stats (#496, #501)
+
+- [ ] On a ranking, a scorecard and a bracket, **Share as an image** shows a
+      preview. **Download SVG** works with JS off; **Download PNG** is hidden
+      then and saves a 2x image with JS on.
+- [ ] `top=10` and `top=25` change the ranking card. A link-only ranking's card
+      carries no permalink.
+- [ ] Anonymous visitors are sent to sign-in. A hidden ranking's image gives 403
+      to everyone but its owner and staff.
+- [ ] Leaderboards show the eight `adj_` team stats and can rank by them.
+- [ ] A ranking using one of them works in the builder and for an earlier week,
+      and is unavailable when a game filter is on.
