@@ -1,0 +1,218 @@
+"""Tests for the ``FEATURE_*`` toggles: URL gate, template tag, nav and services."""
+
+from collections.abc import Generator
+from unittest import mock
+
+import pytest
+from django.core.cache import caches
+from django.template import Context, Template
+from django.template.loader import render_to_string
+from django.test import Client
+from django.urls import reverse
+
+from accounts.models import DeliveryStatus, Notification, NotificationKind, WebhookEvent
+from accounts.services import notifications, webhooks
+from accounts.tests.factories import UserFactory, WebhookDeliveryFactory
+from config.runtime_settings import RUNTIME_SETTINGS
+from core.services import features
+from core.services.features import UnknownFeatureError
+from core.services.navigation import PRIMARY_NAV, build_nav
+from core.tests.factories import SiteSettingFactory
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def layout_manifest(recorded_manifest: None) -> None:
+    """Let every page render without ``npm run build``."""
+
+
+@pytest.fixture(autouse=True)
+def clean_state(monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
+    """Start each test with no runtime environment variables and an empty cache."""
+    for setting in RUNTIME_SETTINGS:
+        monkeypatch.delenv(setting.key, raising=False)
+    caches["default"].clear()
+    yield
+    caches["default"].clear()
+
+
+def render_partial(name: str, **context: object) -> str:
+    """Render a template partial with ``context``."""
+    return render_to_string(name, context)
+
+
+def switch_off(name: str) -> None:
+    """Save a database value that turns the feature off."""
+    SiteSettingFactory.create(
+        key=features.FEATURES_BY_NAME[name].setting_key, value="false"
+    )
+    caches["default"].clear()
+
+
+def test_every_feature_has_a_bool_setting() -> None:
+    """Each feature points at a registered boolean setting that defaults on."""
+    by_key = {s.key: s for s in RUNTIME_SETTINGS}
+    for feature in features.FEATURES:
+        setting = by_key[feature.setting_key]
+        assert setting.kind == "bool"
+        assert setting.default is True
+
+
+def test_features_default_on_except_webhooks_for_public() -> None:
+    """Everything is on by default; webhooks are off on the public profile."""
+    assert all(features.is_enabled(f.name) for f in features.FEATURES)
+    SiteSettingFactory.create(key="INSTANCE_PROFILE", value="public")
+    caches["default"].clear()
+    assert not features.is_enabled("webhooks")
+    assert features.is_enabled("forum")
+
+
+def test_env_overrides_the_admin_value(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The environment variable wins over a saved value."""
+    switch_off("forum")
+    monkeypatch.setenv("FEATURE_FORUM", "true")
+    assert features.is_enabled("forum")
+
+
+def test_unknown_feature_raises() -> None:
+    """Asking about a name that is not a feature is an error, not 'off'."""
+    with pytest.raises(UnknownFeatureError):
+        features.is_enabled("nope")
+
+
+def test_forum_urls_return_404_when_off(client: Client) -> None:
+    """The whole forum namespace disappears, and comes back when switched on."""
+    url = reverse("forum:index")
+    assert client.get(url).status_code != 404
+    switch_off("forum")
+    assert client.get(url).status_code == 404
+    assert client.get(reverse("forum:search")).status_code == 404
+
+
+def test_other_pages_stay_up_when_a_feature_is_off(client: Client) -> None:
+    """Switching the forum off does not touch leaderboards."""
+    switch_off("forum")
+    assert client.get(reverse("stats:leaderboards")).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("name", "url_name"),
+    [
+        ("notifications", "accounts:notifications"),
+        ("notifications", "accounts:notification-settings"),
+        ("webhooks", "core:ops-webhooks"),
+        ("webhooks", "core:ops-webhook-new"),
+    ],
+)
+def test_staff_and_member_pages_404_when_off(
+    client: Client, name: str, url_name: str
+) -> None:
+    """Gated pages 404 even for a signed-in staff member."""
+    user = UserFactory.create(is_staff=True, is_superuser=True)
+    client.force_login(user)
+    assert client.get(reverse(url_name)).status_code != 404
+    switch_off(name)
+    assert client.get(reverse(url_name)).status_code == 404
+
+
+@pytest.mark.parametrize(
+    ("name", "url_name", "kwargs"),
+    [
+        ("exports", "rankings:export", {"slug": "x"}),
+        ("exports", "rankings:reddit", {"slug": "x"}),
+        ("exports", "stats:leaderboard-export", {}),
+        ("share_images", "rankings:image", {"slug": "x"}),
+        ("share_images", "predictions:model-image", {"slug": "x"}),
+        ("model_comments", "predictions:comment-post", {"slug": "x"}),
+    ],
+)
+def test_gated_urls_404_even_for_unknown_objects(
+    client: Client, name: str, url_name: str, kwargs: dict[str, str]
+) -> None:
+    """The gate runs before the view, so an off feature never looks up objects."""
+    client.force_login(UserFactory.create())
+    switch_off(name)
+    assert client.get(reverse(url_name, kwargs=kwargs)).status_code == 404
+    assert client.post(reverse(url_name, kwargs=kwargs)).status_code == 404
+
+
+def test_feature_tag_follows_the_setting() -> None:
+    """``{% feature %}`` renders on or off with the setting."""
+    template = Template('{% load features %}{% feature "forum" as on %}{{ on }}')
+    assert template.render(Context()) == "True"
+    switch_off("forum")
+    assert template.render(Context()) == "False"
+
+
+def test_nav_hides_the_forum_when_off() -> None:
+    """The Forum link leaves the primary navigation and returns when on."""
+    assert "Forum" in [i.label for i in build_nav("/", PRIMARY_NAV)]
+    switch_off("forum")
+    assert "Forum" not in [i.label for i in build_nav("/", PRIMARY_NAV)]
+
+
+def test_bell_and_drawer_link_hide_when_notifications_off(client: Client) -> None:
+    """A signed-in member sees no bell or inbox link while notifications are off."""
+    client.force_login(UserFactory.create())
+    on = client.get(reverse("stats:leaderboards")).content.decode()
+    assert 'aria-label="Notifications' in on
+    switch_off("notifications")
+    off = client.get(reverse("stats:leaderboards")).content.decode()
+    assert 'aria-label="Notifications' not in off
+    assert reverse("accounts:notifications") not in off
+
+
+def test_notify_stores_nothing_when_off() -> None:
+    """No notification is stored while the feature is off, and one is when on."""
+    user = UserFactory.create()
+    kind = NotificationKind.MODEL_GRADED
+    assert notifications.notify(user, kind, title="on") is not None
+    switch_off("notifications")
+    assert notifications.notify(user, kind, title="off") is None
+    assert Notification.objects.filter(recipient=user).count() == 1
+
+
+def test_dispatch_queues_nothing_when_webhooks_off() -> None:
+    """With webhooks off, nothing is queued and no request is sent."""
+    switch_off("webhooks")
+    with mock.patch.object(webhooks, "_enqueue") as enqueue:
+        assert webhooks.dispatch(WebhookEvent.SYNC_FAILED, title="t") == 0
+    enqueue.assert_not_called()
+    assert webhooks.retry_due() == 0
+
+
+def test_export_links_hide_when_exports_off() -> None:
+    """The download panel renders nothing while exports are off."""
+    link = mock.Mock(href="/x/", label="CSV")
+    request = mock.Mock()
+    request.user.is_authenticated = True
+    html = render_partial(
+        "ui/export_links.html#export_links", links=(link,), request=request
+    )
+    assert "Download" in html
+    switch_off("exports")
+    assert "Download" not in render_partial(
+        "ui/export_links.html#export_links", links=(link,), request=request
+    )
+
+
+def test_share_panel_hides_when_images_off() -> None:
+    """The share image panel renders nothing while share images are off."""
+    html = render_partial("ui/share_image.html#share_image", src="/i/", alt="a")
+    assert "Download SVG" in html
+    switch_off("share_images")
+    assert (
+        render_partial("ui/share_image.html#share_image", src="/i/", alt="a").strip()
+        == ""
+    )
+
+
+def test_pending_delivery_is_not_sent_while_webhooks_off() -> None:
+    """An already queued delivery stays untouched when webhooks are off."""
+    delivery = WebhookDeliveryFactory.create()
+    switch_off("webhooks")
+    assert webhooks.attempt(delivery) is False
+    delivery.refresh_from_db()
+    assert delivery.attempts == 0
+    assert delivery.status == DeliveryStatus.PENDING

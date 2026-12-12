@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 
+{% load features %}
 {% load frontend %}
 
 {% block title %}
@@ -289,8 +290,11 @@
                 {% endfor %}
             </ul>
         </section>
-        {% include "predictions/_comments.html" %}
+        {% feature "model_comments" as comments_on %}
+        {% if comments_on %}
+            {% include "predictions/_comments.html" %}
 
+        {% endif %}
         {% if preview %}
             {% include "predictions/_preview.html" %}
 

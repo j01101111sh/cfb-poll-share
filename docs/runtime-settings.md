@@ -28,6 +28,12 @@ every setting to the admin.
 | `NOTIFICATION_RETENTION_DAYS`       | int    | `90`                         | Days to keep a read notification; unread ones are kept. See docs/notifications.md. |
 | `EXPORT_MAX_PER_USER`               | int    | `20`                         | Exports one member may start per window. See docs/exports.md.        |
 | `EXPORT_WINDOW_MINUTES`             | int    | `10`                         | Minutes in the export counting window.                               |
+| `FEATURE_FORUM`                     | bool   | `true`                       | Turns the forum on or off. See [Feature toggles](#feature-toggles). |
+| `FEATURE_MODEL_COMMENTS`            | bool   | `true`                       | Turns comments on predictive models on or off. |
+| `FEATURE_WEBHOOKS`                  | bool   | `true` friends, `false` public | Turns outbound webhooks on or off. |
+| `FEATURE_SHARE_IMAGES`              | bool   | `true`                       | Turns share image cards on or off. |
+| `FEATURE_NOTIFICATIONS`             | bool   | `true`                       | Turns in-app notifications on or off. |
+| `FEATURE_EXPORTS`                   | bool   | `true`                       | Turns CSV, JSON, Excel and Reddit exports on or off. |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `LOCK_LEAD_MINUTES`                 | int    | `60`                         | Minutes before kickoff that picks are made and locked. See docs/lock-sweep.md. |
@@ -91,6 +97,27 @@ the CFBD API key* (`/admin/core/sitesetting/cfbd-key/`):
 
 A secret row written by hand must hold a Fernet token; `SiteSetting.clean`
 rejects plaintext.
+
+## Feature toggles
+
+Optional features have a `FEATURE_*` switch. An admin turns one off in the
+admin (*Core → Site settings*) or with the environment variable. Off means:
+
+- **Pages return 404**, through `core.middleware.feature_gate.FeatureGateMiddleware`,
+  as if the feature did not exist. The URLs each feature owns are listed in
+  `core/services/features.py`.
+- **Links and panels are hidden.** Templates ask with `{% load features %}` and
+  `{% feature "forum" as forum_on %}`.
+- **Writes and outbound work stop.** Webhooks send nothing (queued deliveries
+  wait and go out if the feature is switched back on) and no new notifications
+  are stored. Staff webhooks do not depend on in-app notifications.
+- **Saved data is kept.** Posts, comments, endpoints and notifications stay, so
+  switching the feature back on restores everything.
+
+Predictive models, picks, locking and grading are never switchable.
+
+To add a toggle, add a `FEATURE_*` setting, a `Feature` entry listing its URL
+names, and `{% feature %}` checks where templates link to it.
 
 ## Adding a setting
 

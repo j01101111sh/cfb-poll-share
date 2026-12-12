@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from django import forms
 from django.contrib.messages import constants
 from django.contrib.messages.storage.base import Message
@@ -15,6 +16,8 @@ from django.utils.html import format_html
 from core.forms.ui_kit_filters import UiKitFilterForm
 from core.services.tables import Column, Table, build_table
 from core.tests.support.layout import squash
+
+pytestmark = pytest.mark.django_db
 
 
 def render(source: str, context: dict[str, object]) -> str:

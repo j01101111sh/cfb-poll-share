@@ -12,7 +12,7 @@ from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
 
-pytestmark = pytest.mark.usefixtures("recorded_manifest")
+pytestmark = [pytest.mark.usefixtures("recorded_manifest"), pytest.mark.django_db]
 
 # Classes that give an element the 44x44 px minimum tap size.
 TAP_CLASSES = ("btn", "btn-icon", "min-h-tap")

@@ -290,6 +290,8 @@ MIDDLEWARE = [
     "accounts.middleware.user_time_zone.UserTimeZoneMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Returns 404 for the pages of a feature an admin switched off.
+    "core.middleware.feature_gate.FeatureGateMiddleware",
     # Last, so everything above (CSP, sessions) has run on the redirect too.
     "accounts.middleware.setup_redirect.SetupRedirectMiddleware",
 ]

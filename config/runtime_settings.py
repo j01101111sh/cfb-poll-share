@@ -169,6 +169,54 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "starts at the member's first export.",
     ),
     RuntimeSetting(
+        key="FEATURE_FORUM",
+        kind="bool",
+        default=True,
+        description="Whether the forum is available. When off, its pages return "
+        "404 and its links are hidden; existing posts are kept.",
+    ),
+    RuntimeSetting(
+        key="FEATURE_MODEL_COMMENTS",
+        kind="bool",
+        default=True,
+        description="Whether members can comment on predictive models. When off, "
+        "the comment section and its actions are hidden; existing comments are "
+        "kept.",
+    ),
+    RuntimeSetting(
+        key="FEATURE_WEBHOOKS",
+        kind="bool",
+        default=True,
+        profile_defaults={PROFILE_PUBLIC: False},
+        description="Whether outbound webhooks are available. When off, the "
+        "webhook pages return 404 and nothing is sent; endpoints are kept. "
+        "Defaults to off for the public profile, because a webhook makes the "
+        "server send requests to a URL staff choose.",
+    ),
+    RuntimeSetting(
+        key="FEATURE_SHARE_IMAGES",
+        kind="bool",
+        default=True,
+        description="Whether share image cards are available. When off, the "
+        "image endpoints return 404 and the share panels are hidden.",
+    ),
+    RuntimeSetting(
+        key="FEATURE_NOTIFICATIONS",
+        kind="bool",
+        default=True,
+        description="Whether in-app notifications are available. When off, the "
+        "bell and inbox are hidden and no new notifications are stored; staff "
+        "webhooks are not affected. Existing notifications are kept.",
+    ),
+    RuntimeSetting(
+        key="FEATURE_EXPORTS",
+        kind="bool",
+        default=True,
+        description="Whether data exports (CSV, JSON, Excel, Reddit Markdown) "
+        "are available. When off, the export endpoints return 404 and the "
+        "download links are hidden.",
+    ),
+    RuntimeSetting(
         key="CFBD_API_KEY",
         kind="str",
         default="",
