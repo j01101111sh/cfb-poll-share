@@ -15,7 +15,12 @@ team's season. It is public, reads only the warehouse and never calls CFBD.
 - **Percentile bars:** each stat in `PERCENTILE_STAT_KEYS` against the FBS
   cohort (`profile_percentile`). A longer bar is always better, because the
   percentile is already adjusted for `higher_is_better`. The bars are
-  `<meter>` elements, so there is no inline style.
+  `<meter>` elements, so there is no inline style. Under each bar are the FBS
+  median and the team's conference median for that season (`team_cohort_median`,
+  same cohorts as the percentile, derived stats through the same SQL
+  expressions). A dash means the cohort does not apply (an FCS team has no FBS
+  median, an independent no conference median). The cohort is not trimmed to a
+  minimum sample.
 - **Weekly trend:** Chart.js line chart of the chosen stat, in each game and
   season to date, with the same numbers in a table. The `#trend` region is
   swapped by htmx when the stat changes and works without JavaScript.
