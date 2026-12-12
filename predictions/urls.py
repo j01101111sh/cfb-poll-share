@@ -17,9 +17,9 @@ from predictions.views.leaderboard import LeaderboardView
 from predictions.views.model_detail import ModelDetailView
 from predictions.views.playoff_field import PlayoffFieldView
 from predictions.views.playoff_field_edit import PlayoffFieldEditView
+from predictions.views.projection import ProjectionView, RefreshProjectionView
 from predictions.views.simulation_result import SimulationResultView
 from predictions.views.simulation_start import StartSimulationView
-from predictions.views.projection import ProjectionView, RefreshProjectionView
 from predictions.views.upcoming_picks import UpcomingPicksView
 
 app_name = "predictions"
@@ -55,6 +55,8 @@ urlpatterns = [
         "models/<slug:slug>/simulations/<str:run_id>/",
         SimulationResultView.as_view(),
         name="simulation",
+    ),
+    path(
         "models/<slug:slug>/comments/", PostCommentView.as_view(), name="comment-post"
     ),
     path(
