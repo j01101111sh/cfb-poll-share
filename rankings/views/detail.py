@@ -10,6 +10,7 @@ from django.urls import reverse
 from accounts.services.member_names import member_name
 from core.services.export_links import ExportLink, export_links
 from core.views.htmx_partial import HtmxTemplateView
+from predictions.forms.backtest import BacktestForm
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
 from rankings.services.consensus import describe
@@ -66,6 +67,9 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             credit=fork_credit(self.request.user, config),
             fork_count=config.forks.count(),
             is_owner=can_edit(self.request.user, config),
+            backtest_form=BacktestForm(initial={"season": config.season_id})
+            if can_edit(self.request.user, config) and not config.is_manual
+            else None,
             results=results,
             poll_choices=poll_choices(),
             permalink=permalink_url(config, results),

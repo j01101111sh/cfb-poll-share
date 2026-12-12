@@ -9,6 +9,22 @@ uv run python manage.py backtest_model --ranking=<slug> --season 2024 \
     [--history 2019-2023] [--hfa 2.5]
 ```
 
+## From the web (#500)
+
+A ranking's owner can run the same backtest from the ranking page ("Backtest on
+a past season", not shown for hand-ordered rankings). It runs as a background
+task (`predictions/tasks/run_backtest.py`) and the result page refreshes itself
+until it finishes. It is badged "Historical backtest, not on the leaderboard" and
+calls `backtest.run_backtest`, so the no-lookahead rules below apply unchanged.
+
+- Owner only: staff and other users get 403.
+- One run at a time per user, and at most 10 starts an hour
+  (`predictions/services/backtest_runs.py`). This is separate from the
+  simulation cap.
+- The report is kept in the cache for 24 hours, not the database, so there is no
+  migration. Nothing is written to picks, graded scores or the leaderboard.
+- A season with no finished games is refused. No CFBD calls.
+
 ## How it avoids lookahead
 
 - Each week is ranked with `rankings.services.as_of` from box scores of games
