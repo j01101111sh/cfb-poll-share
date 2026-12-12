@@ -84,6 +84,36 @@
                         </li>
                     </ul>
                 </nav>
+                {% if profile.season %}
+                    <form method="get"
+                          action="{% url 'stats:team-profile' pk=profile.team.pk %}"
+                          class="flex flex-wrap items-end gap-2"
+                          aria-label="Opponent filter">
+                        <input type="hidden" name="season" value="{{ profile.season }}" />
+                        <input type="hidden" name="stat" value="{{ profile.trend_key }}" />
+                        <label class="flex flex-col gap-1 text-sm">
+                            Games against
+                            <select name="opponents"
+                                    class="min-h-tap rounded-md border border-line bg-surface px-2">
+                                {% for choice in profile.scope_choices %}
+                                    <option value="{{ choice.value }}"
+                                            {% if choice.selected %}selected{% endif %}>{{ choice.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                        <button type="submit" class="btn btn-secondary">Apply</button>
+                    </form>
+                    {% if profile.scope_summary %}
+                        <p class="text-sm text-ink-muted" role="status">
+                            {{ profile.scope_summary }}. Percentile bars and medians always use every game.
+                            {% if not profile.games %}
+                                No games match.
+                                <a class="underline"
+                                   href="{% url 'stats:team-profile' pk=profile.team.pk %}?season={{ profile.season }}">Show all opponents</a>
+                            {% endif %}
+                        </p>
+                    {% endif %}
+                {% endif %}
                 {% if profile.seasons|length > 1 %}
                     <nav aria-label="Seasons">
                         <ul class="flex flex-wrap gap-2">
@@ -149,6 +179,7 @@
                               action="{% url 'stats:team-profile' pk=profile.team.pk %}"
                               class="flex flex-wrap items-end gap-2">
                             <input type="hidden" name="season" value="{{ profile.season }}" />
+                            <input type="hidden" name="opponents" value="{{ profile.scope }}" />
                             <label class="flex flex-col gap-1 text-sm">
                                 Stat
                                 <select name="stat"

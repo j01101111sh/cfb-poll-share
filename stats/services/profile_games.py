@@ -49,6 +49,7 @@ from stats.services.game_totals import (
     POINTS_FOR_KEY,
     counted_games,
 )
+from stats.services.opponent_filter import OpponentFilter
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,9 @@ class GameLine:
     opponent: str
     venue: Venue
     conference_game: bool
+    opponent_cfbd_id: int
+    opponent_conference_cfbd_id: int | None
+    opponent_conference: str
     points_for: int
     points_against: int
     values: Mapping[str, float]
@@ -167,6 +171,11 @@ def _line(game: Game, *, home: bool, values: Mapping[str, float]) -> GameLine:
         opponent=other.team.school,
         venue=venue,
         conference_game=game.conference_game,
+        opponent_cfbd_id=other.team.cfbd_id,
+        opponent_conference_cfbd_id=(
+            other.conference.cfbd_id if other.conference else None
+        ),
+        opponent_conference=other.conference.name if other.conference else "",
         points_for=home_points if home else away_points,
         points_against=away_points if home else home_points,
         values=values,
@@ -178,8 +187,12 @@ def load_team_log(
     stat_keys: Collection[str],
     *,
     as_of: datetime | None = None,
+    opponents: OpponentFilter | None = None,
 ) -> GameLog:
-    """Return a team season's counted games with the requested stats."""
+    """Return a team season's counted games with the requested stats.
+
+    ``opponents`` keeps only the games against the opponents it accepts.
+    """
     definitions = load_definitions(StatEntity.TEAM, stat_keys)
     games = list(
         counted_games(as_of)
@@ -187,7 +200,12 @@ def load_team_log(
             Q(home_team_season_id=team_season_id)
             | Q(away_team_season_id=team_season_id)
         )
-        .select_related("home_team_season__team", "away_team_season__team")
+        .select_related(
+            "home_team_season__team",
+            "away_team_season__team",
+            "home_team_season__conference",
+            "away_team_season__conference",
+        )
         .order_by("start_date", "cfbd_id")
     )
     values: dict[int, dict[str, float]] = {g.pk: {} for g in games}
@@ -199,8 +217,12 @@ def load_team_log(
     for game_id, key, value in rows:
         values[game_id][key] = value
     lines = tuple(
-        _line(g, home=g.home_team_season_id == team_season_id, values=values[g.pk])
-        for g in games
+        line
+        for line in (
+            _line(g, home=g.home_team_season_id == team_season_id, values=values[g.pk])
+            for g in games
+        )
+        if opponents is None or opponents.accepts(line)
     )
     logger.debug("Team log %d: %d games", team_season_id, len(lines))
     return GameLog(entity=StatEntity.TEAM, definitions=definitions, lines=lines)
@@ -237,7 +259,12 @@ def load_player_log(
             bucket[key] = value
     games = (
         Game.objects.filter(pk__in=list(values))
-        .select_related("home_team_season__team", "away_team_season__team")
+        .select_related(
+            "home_team_season__team",
+            "away_team_season__team",
+            "home_team_season__conference",
+            "away_team_season__conference",
+        )
         .order_by("start_date", "cfbd_id")
     )
     lines = tuple(
