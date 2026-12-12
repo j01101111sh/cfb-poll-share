@@ -10,6 +10,8 @@
 
 > **Status: M0 to M5 are feature complete, and the docs, end-to-end tests and accessibility pass have landed.** Everything described under "Features" works on main today. A handful of backlog features (E14) are still in progress, and the v1.0 release is being prepared ([release process](docs/releasing.md)). Work is tracked as GitHub issues (epics E1–E14).
 
+**Documentation:** <https://j01101111sh.github.io/cfb-poll-share/>
+
 CFBD Ranker is a self-hosted web app for college football stats. You run it with Docker on your own machine, invite your friends, and then:
 
 - browse team and player stat leaderboards

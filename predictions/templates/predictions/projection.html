@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Season projection · {{ model.name }} v{{ model.version }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="projection-title" class="flex flex-col gap-2">
+            <h1 id="projection-title" class="text-2xl font-bold">Rest-of-season projection</h1>
+            <p class="text-ink-muted">
+                <a href="{% url 'predictions:model' model.slug %}" class="link-tap">{{ model.name }} v{{ model.version }}</a>
+                · {{ season }} season
+            </p>
+            <p class="text-sm text-ink-muted" role="note">
+                This is a projection, not a pick. It uses the model's provisional win probabilities for games that have not locked. It is never graded and never counts toward the leaderboard.
+            </p>
+        </section>
+        {% if view %}
+            <p class="text-sm text-ink-muted">
+                {{ view.projection.runs }} simulated seasons (seed {{ view.projection.seed }}), computed
+                <time datetime="{{ view.projection.computed_at|date:'c' }}">{{ view.projection.computed_at|date:"M j, H:i T" }}</time>
+                from games before
+                <time datetime="{{ view.projection.as_of|date:'c' }}">{{ view.projection.as_of|date:"M j, H:i T" }}</time>.
+                {% if view.projection.games_unmodeled %}
+                    {{ view.projection.games_unmodeled }} games were left out because a team had no rating. A team with such games has no undefeated odds, and its bowl odds are a lower bound.
+                {% endif %}
+            </p>
+            <div role="region"
+                 aria-label="Projected season for {{ model.name }}"
+                 tabindex="0"
+                 class="overflow-x-auto rounded-lg border border-line bg-surface">
+                <table class="w-full border-collapse text-sm">
+                    <caption class="sr-only">Projected season for {{ model.name }}</caption>
+                    <thead>
+                        <tr class="bg-surface-muted">
+                            <th scope="col" class="px-3 py-2 text-left font-semibold">Team</th>
+                            <th scope="col" class="px-3 py-2 text-right font-semibold">Record</th>
+                            <th scope="col" class="px-3 py-2 text-right font-semibold">Expected wins</th>
+                            <th scope="col" class="px-3 py-2 text-right font-semibold">Bowl eligible</th>
+                            <th scope="col" class="px-3 py-2 text-right font-semibold">Undefeated</th>
+                            <th scope="col" class="px-3 py-2 text-right font-semibold">Conference race</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in view.rows %}
+                            <tr class="border-t border-line">
+                                <th scope="row" class="px-3 py-2 text-left font-normal">
+                                    {{ row.school }}
+                                    <div class="text-xs text-ink-muted">{{ row.conference }}</div>
+                                </th>
+                                <td class="px-3 py-2 text-right">{{ row.wins }}-{{ row.losses }}</td>
+                                <td class="px-3 py-2 text-right">{{ row.expected_wins|floatformat:1 }}</td>
+                                <td class="px-3 py-2 text-right">
+                                    {% widthratio row.bowl_probability 1 100 %}%
+                                    {% if row.games_unmodeled %}+{% endif %}
+                                </td>
+                                <td class="px-3 py-2 text-right">
+                                    {% if row.undefeated_probability is None %}
+                                        n/a
+                                    {% else %}
+                                        {% widthratio row.undefeated_probability 1 100 %}%
+                                    {% endif %}
+                                </td>
+                                <td class="px-3 py-2 text-right">
+                                    {% if row.conference_title_probability is None %}
+                                        n/a
+                                    {% else %}
+                                        {% widthratio row.conference_title_probability 1 100 %}%
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-ink-muted">
+                Conference race is the chance of the best conference record. Ties share the odds. Divisions and title games are not modeled.
+            </p>
+        {% else %}
+            {% include "ui/empty_state.html#empty_state" with empty_title="No projection yet" empty_message="Nothing has been computed for this season. The owner can start a run below." %}
+
+        {% endif %}
+        {% if is_owner %}
+            <form method="post"
+                  action="{% url 'predictions:projection-refresh' model.slug %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary">Recompute projection</button>
+            </form>
+        {% endif %}
+    </div>
+{% endblock content %}

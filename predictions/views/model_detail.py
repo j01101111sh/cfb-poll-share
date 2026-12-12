@@ -9,10 +9,12 @@ from django.views.generic import TemplateView
 from accounts.services.member_names import member_name
 from core.services.favorites import FavoriteKind, is_favorite
 from predictions.forms.fork import ForkForm
+from predictions.forms.simulation import SimulationForm
 from predictions.models import ModelAuditEvent, Pick, PredictiveModel
 from predictions.services.access import can_edit_model, require_model_view
 from predictions.services.accuracy_trend import build_accuracy_trend
 from predictions.services.audit import all_picks_locked_before_kickoff
+from predictions.services.comments import can_comment, can_moderate, visible_comments
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
 from predictions.services.scorecard import build_scorecard
@@ -69,6 +71,11 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             fork_form=ForkForm(initial={"hfa_points": model.hfa_points})
             if is_owner and model.is_locked
             else None,
+            simulate_form=SimulationForm(
+                initial={"season": source.season_id if source else None}
+            )
+            if is_owner
+            else None,
             source=source
             if source is not None and can_view(self.request.user, source)
             else None,
@@ -78,6 +85,9 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             formula=model.config_snapshot.get("formula", ""),
             pick_count=Pick.objects.filter(model=model, voided_at__isnull=True).count(),
             preview=preview,
+            comment_threads=visible_comments(self.request.user, model),
+            can_comment=can_comment(self.request.user, model),
+            can_moderate=can_moderate(self.request.user, model),
             locked_before_kickoff=all_picks_locked_before_kickoff(model),
             audit_events=ModelAuditEvent.objects.filter(model=model).select_related(
                 "game"

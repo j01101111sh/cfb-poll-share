@@ -304,6 +304,11 @@
                     </div>
                 </div>
                 {% include "ui/export_links.html#export_links" with links=export_links %}
+
+                <p class="text-sm">
+                    <a href="{% url 'rankings:compare' %}?a={{ config.slug }}"
+                       class="underline">Compare this ranking with another</a>
+                </p>
                 {% include "ui/data_table.html#data_table" %}
 
                 {% if results.stages %}
