@@ -85,3 +85,26 @@ def seed_graded_picks(model_slug: str) -> int:
     marker = "seeded "
     line = next(item for item in output.splitlines() if item.startswith(marker))
     return int(line.removeprefix(marker))
+
+
+SEED_PLAYERS_SCRIPT = Path(__file__).with_name("seed_players_script.py")
+
+
+def seed_sample_players() -> int:
+    """Add the synthetic sample players and return how many there are.
+
+    The recorded sample season has none, so this runs ``seed_players_script.py``
+    in the stack (see that file). Safe to run twice.
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_PLAYERS_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))

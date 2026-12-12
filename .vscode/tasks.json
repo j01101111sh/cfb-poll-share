@@ -4,12 +4,13 @@
     {
       "label": "Start app (web, worker, scheduler, frontend)",
       "type": "shell",
-      "command": "scripts/cfbup.sh",
+      "command": "scripts/cfbup.sh --auto",
       "isBackground": true,
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
-        "panel": "dedicated"
+        "panel": "dedicated",
+        "close": true
       },
       "runOptions": {
         "runOn": "folderOpen"

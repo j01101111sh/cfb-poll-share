@@ -31,6 +31,8 @@ health
 logging
 error-reporting
 site-icons
+markdown-text
+forum
 ```
 
 ```{toctree}
@@ -65,6 +67,7 @@ operations-dashboard
 :caption: Rankings and leaderboards
 :maxdepth: 1
 
+model-options
 leaderboards
 scoring
 ranking-builder
@@ -85,8 +88,10 @@ recency-weighting
 game-filters
 conference-strength
 bcs-comparison
+ranking-compare
 search
 team-profile
+favorites
 player-profile
 profile-services
 matchup
@@ -98,6 +103,7 @@ exports
 :maxdepth: 1
 
 predictive-models
+model-comments
 picks
 lock-sweep
 upcoming-picks
@@ -111,9 +117,11 @@ accuracy-chart
 game-log
 result-summaries
 backtests
+simulation
 season-replay
 audit-log
 playoff-brackets
+season-projection
 ```
 
 ```{toctree}
@@ -149,4 +157,6 @@ adr/0007-lock-window-and-missed-locks
 adr/0008-strength-of-schedule-and-record
 adr/0009-model-picked-playoff-brackets
 adr/0010-documentation-site-with-sphinx
+adr/0011-discussion-forum
+adr/0012-provisional-probabilities-in-season-projections
 ```

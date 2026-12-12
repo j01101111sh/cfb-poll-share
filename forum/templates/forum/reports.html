@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% load markdown_text %}
+
+{% block title %}
+    Reported posts · Forum · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <h1 class="text-2xl font-bold">Reported posts</h1>
+        {% if page_obj %}
+            <ul class="flex flex-col gap-3">
+                {% for report in page_obj %}
+                    <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                        <p class="text-sm text-ink-muted">
+                            {{ report.get_reason_display }} · reported by {{ report.reporter|default:"Former member" }} · {{ report.created_at|date:"M j, H:i" }}
+                        </p>
+                        {% if report.details %}<p>{{ report.details }}</p>{% endif %}
+                        <blockquote class="rounded-md border border-line p-3 text-sm">
+                            {{ report.post.body|truncatechars:400|markdown_body }}
+                        </blockquote>
+                        <p class="text-sm text-ink-muted">
+                            By {{ report.post.author|default:"Former member" }} in
+                            <a href="{% url 'forum:thread' report.post.thread.slug %}#post-{{ report.post_id }}"
+                               class="underline">{{ report.post.thread.title }}</a>
+                        </p>
+                        <div class="flex flex-wrap gap-2">
+                            <form method="post"
+                                  action="{% url 'forum:post_moderate' report.post_id 'hide' %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary">Hide post</button>
+                            </form>
+                            <form method="post" action="{% url 'forum:report_dismiss' report.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-secondary">Dismiss report</button>
+                            </form>
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% include "ui/pagination.html#pagination" %}
+
+        {% else %}
+            <p class="text-ink-muted">Nothing to review.</p>
+        {% endif %}
+    </div>
+{% endblock content %}

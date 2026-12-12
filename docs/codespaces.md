@@ -60,7 +60,7 @@ opens: VS Code asks once to allow automatic tasks, then runs `cfbup` in a
 dedicated terminal. To run it by hand, or if you declined, use one terminal:
 
 ```sh
-cfbup   # one at a time; a second run exits with "already running"
+cfbup   # one at a time; a second manual run exits with "already running"
 # web on :8000, worker, scheduler and the Vite watcher; Ctrl-C stops all
 ```
 

@@ -37,6 +37,10 @@ def test_team_leaderboard(page: Page) -> None:
     ).first.click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/teams/\d+/"))
+    # The whole profile loads, not a fragment swapped into the board.
+    expect(page.get_by_role("heading", level=1)).to_contain_text(
+        re.compile(r"Birkdale|Dremfield|Iverbury")
+    )
     visit(page, page.url.removeprefix(CONFIG.base_url))
 
 

@@ -77,10 +77,15 @@ def player_season_links(player_season_ids: list[int]) -> dict[int, RowLinks]:
 
 
 def name_cell(name: str, url: str | None) -> str | SafeString:
-    """Return ``name``, as a link when the profile page exists."""
+    """Return ``name``, as a link when the profile page exists.
+
+    ``hx-boost="false"`` keeps the link a plain navigation: the leaderboard
+    region boosts its links as swaps, and a swap request to a profile would get
+    only the profile's trend fragment back, put inside the leaderboard.
+    """
     if url is None:
         return name
-    return format_html('<a href="{}" class="link">{}</a>', url, name)
+    return format_html('<a href="{}" class="link" hx-boost="false">{}</a>', url, name)
 
 
 def team_season_urls(team_season_ids: list[int]) -> dict[int, str]:

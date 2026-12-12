@@ -18,6 +18,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from stats.models import StatDefinition
+from stats.services.opponent_filter import OpponentFilter
 from stats.services.profile_games import (
     GameLine,
     GameLog,
@@ -123,10 +124,16 @@ def _build(log: GameLog) -> SplitTable:
 
 
 def team_splits(
-    team_season_id: int, stat_keys: Collection[str], *, as_of: datetime | None = None
+    team_season_id: int,
+    stat_keys: Collection[str],
+    *,
+    as_of: datetime | None = None,
+    opponents: OpponentFilter | None = None,
 ) -> SplitTable:
     """Return the splits of a team season for ``stat_keys``."""
-    return _build(load_team_log(team_season_id, stat_keys, as_of=as_of))
+    return _build(
+        load_team_log(team_season_id, stat_keys, as_of=as_of, opponents=opponents)
+    )
 
 
 def player_splits(

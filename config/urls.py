@@ -15,6 +15,7 @@ urlpatterns = [
     path(settings.ADMIN_URL_PATH, admin.site.urls),
     path("setup/", SetupView.as_view(), name="setup"),
     path("accounts/", include("accounts.urls")),
+    path("forum/", include("forum.urls")),
     path("", include("rankings.urls")),
     path("", include("predictions.urls")),
     path("", include("stats.urls")),

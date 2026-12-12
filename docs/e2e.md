@@ -20,9 +20,10 @@ phone, with touch). It starts from an empty database.
 | 7 | `test_07_builders.py` | The formula builder (live preview, stat picker, a refused formula), the hand-ordered builder (add, reorder, save) and the Excel download. |
 | 8 | `test_08_admin_and_accounts.py` | Ops pages for staff and 404 for everyone else, a revoked invite link, changing a password and back. |
 | 9 | `test_09_graded_model.py` | With three graded picks: the scorecard (2 of 3), the accuracy chart under the strict CSP, the game log and its CSV, and forking the locked model. |
-| 10 | `test_10_browse_deeper.py` | Matchup with two teams, the player board filter, conferences, the table drawer and the phone menu drawer, saving column defaults as a member, and live search. |
+| 10 | `test_10_browse_deeper.py` | Matchup with two teams, the player board with four sample players (rows, a position filter, the profile click-through) and its CSV download, conferences, the table drawer and the phone menu drawer, saving column defaults as a member, and live search. |
 | 11 | `test_11_dark_and_taps.py` | Sampled pages (five public ones, plus the ranking builder signed in) pass the page checks with a dark colour scheme. On the phone pass, every control on five sampled pages is at least 44 by 44 px (inline text links, tick boxes whose label is the target, and clipped skip links are exempt). |
 | 12 | `test_12_phone_pages.py` | The conferences page, BCS comparison, stage, game-points, formula, consensus and hand-ordered builders and the brackets list open cleanly, and on the phone pass every control is at least 44 by 44 px. |
+| 13 | `test_13_ranking_types.py` | The game-points builder (rule, preview, save, reopen, refused with no rule), the multi-step builder (formula stage into a combining stage, refused when the last stage does not combine), the consensus builder (poll plus the member's ranking, recompute, refused with one source), adjusting a ranking by hand (move, pin, save, and the failure page for a ranking with no teams) and the BCS-style comparison page. The sample has no computer ratings, so rating sources and rating columns are not exercised. |
 
 The second pass skips what only happens once (the admin is already claimed, so
 it checks that `/setup/` is gone and signs in).
@@ -54,7 +55,9 @@ The stack has no CollegeFootballData key and makes no CFBD calls. The suite
 seeds the committed, synthetic 2025 sample (`seed_dev_data`, see
 [dev-seed.md](dev-seed.md)) by running the command in the web container with
 `DJANGO_SETTINGS_MODULE=config.settings.dev`, because the seed and replay
-commands refuse to run under the production settings. The sample is tiny (three
+commands refuse to run under the production settings. The sample has no players, so the suite adds four synthetic ones
+(`e2e/support/seed_players_script.py`: two quarterbacks and two running backs
+with season totals, no game logs). The sample is tiny (three
 ranked teams), so the model makes no picks during the replay. `test_09` therefore
 writes three picks itself (`e2e/support/seed_graded_picks_script.py`, run in the
 stack with `manage.py shell -c`): it locks the member's model, adds a pick one day

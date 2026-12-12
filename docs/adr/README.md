@@ -31,3 +31,5 @@ change a decision, write a new ADR, mark the old one
 | [0008](0008-strength-of-schedule-and-record.md) | Strength of schedule and strength of record | Proposed | #366 |
 | [0009](0009-model-picked-playoff-brackets.md) | Model-picked playoff brackets | Accepted | #465 |
 | [0010](0010-documentation-site-with-sphinx.md) | Documentation site with Sphinx and MyST | Accepted | #472 |
+| [0011](0011-discussion-forum.md) | Discussion forum | Accepted | #479 |
+| [0012](0012-provisional-probabilities-in-season-projections.md) | Provisional probabilities in season projections | Proposed | #502 |

@@ -56,6 +56,24 @@ if [ -z "$token" ]; then
 fi
 export DEV_SEED_TOKEN="$token"
 
+# Games already present (the codespace seeds the synthetic sample on create).
+# Layering real data over it leaves the invented teams behind, so offer a reset.
+if [ "$reset" -eq 0 ] && [ "$force" -eq 0 ]; then
+    has_games="$(uv run python manage.py shell -c \
+        'from stats.models.game import Game; print("yes" if Game.objects.exists() else "no")' \
+        2> /dev/null | tail -n 1 || true)"
+    if [ "$has_games" = "yes" ]; then
+        echo "The database already has games (likely the synthetic sample)." >&2
+        if [ -t 0 ] || [ "${SEED_ASSUME_YES:-}" = "1" ]; then
+            echo "Seeding real data over it leaves the sample's invented teams in place." >&2
+            reset=1
+        else
+            echo "Re-run with --reset (drop and reseed) or --force (seed over it)." >&2
+            exit 1
+        fi
+    fi
+fi
+
 if [ "$reset" -eq 1 ]; then
     if [ "${SEED_ASSUME_YES:-}" != "1" ]; then
         read -r -p "Drop and recreate the dev database? [y/N] " answer

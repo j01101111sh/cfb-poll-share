@@ -20,6 +20,7 @@ A call costs 4 queries (definition, subject, own value, cohort counts).
 """
 
 import logging
+import statistics
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any
@@ -223,3 +224,31 @@ def stat_percentile(
         cohort_size=size,
         percentile=percentile,
     )
+
+
+def team_cohort_median(
+    definition: StatDefinition, team_season: TeamSeason, cohort: Cohort
+) -> float | None:
+    """Return the median of a team stat across ``cohort``, in the stat's own unit.
+
+    The cohort is the one ``stat_percentile`` uses, so a median and a percentile
+    bar always describe the same group of teams. Derived stats come from the same
+    SQL expressions as the leaderboard. Returns None when the team is not in the
+    cohort (an FCS team has no FBS median, an independent no conference median)
+    or the cohort has no values. Raises ``InvalidProfileQueryError`` for a stat
+    that is not a team stat or a derived stat that cannot be ranked.
+
+    Costs one query (the cohort values); the median is taken in Python because a
+    cohort is at most a few hundred teams.
+    """
+    if definition.entity != StatEntity.TEAM:
+        raise InvalidProfileQueryError(f"{definition.key} is not a team stat.")
+    if definition.is_derived and not is_rankable(definition.key):
+        raise InvalidProfileQueryError(f"{definition.key} cannot be ranked.")
+    rows = _team_cohort(definition, team_season, cohort)
+    if rows is None:
+        return None
+    values = [float(v) for v in rows.values_list("value", flat=True) if v is not None]
+    if not values:
+        return None
+    return statistics.median(values)

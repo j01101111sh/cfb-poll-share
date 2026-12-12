@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% load markdown_text %}
+
+{% block title %}
+    {{ thread.title }} · Forum · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex max-w-prose flex-col gap-4">
+        <nav aria-label="Breadcrumb" class="text-sm text-ink-muted">
+            <a href="{% url 'forum:index' %}"
+               class="inline-flex min-h-tap items-center underline">Forum</a>
+            /
+            <a href="{% url 'forum:category' thread.category.slug %}"
+               class="inline-flex min-h-tap items-center underline">{{ thread.category.name }}</a>
+        </nav>
+        <section class="flex flex-col gap-2">
+            <h1 class="text-2xl font-bold">{{ thread.title }}</h1>
+            <p class="text-sm text-ink-muted">
+                {% if thread.is_locked %}Locked ·{% endif %}
+                {% if thread.is_hidden %}Hidden from members ·{% endif %}
+                Started by {{ thread.author|default:"Former member" }}
+            </p>
+            {% if linked_ranking or thread.team or thread.game %}
+                <p class="text-sm">
+                    About:
+                    {% if linked_ranking %}
+                        <a href="{% url 'rankings:detail' linked_ranking.slug %}"
+                           class="underline">{{ linked_ranking.title }}</a>
+                    {% endif %}
+                    {% if thread.team %}
+                        <a href="{% url 'stats:team-profile' thread.team.pk %}"
+                           class="underline">{{ thread.team.school }}</a>
+                    {% endif %}
+                    {% if thread.game %}Game #{{ thread.game.pk }}{% endif %}
+                </p>
+            {% endif %}
+            {% if is_moderator %}
+                <div class="flex flex-wrap gap-2">
+                    {% for action, label in thread_actions %}
+                        <form method="post"
+                              action="{% url 'forum:thread_moderate' thread.slug action %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary">{{ label }}</button>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+        <ol class="flex flex-col gap-3">
+            {% for post in page_obj %}
+                <li id="post-{{ post.pk }}"
+                    class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                    <p class="text-sm text-ink-muted">
+                        <span class="font-semibold">{{ post.author|default:"Former member" }}</span> · {{ post.created_at|date:"M j, Y H:i" }}
+                    </p>
+                    {% if post.is_hidden and not is_moderator %}
+                        <p class="text-ink-muted italic">This post was removed by staff.</p>
+                    {% else %}
+                        {% if post.is_hidden %}<p class="text-sm font-semibold text-danger">Hidden from members</p>{% endif %}
+                        <div class="flex flex-col gap-2 break-words">{{ post.body|markdown_body }}</div>
+                        <div class="flex flex-wrap gap-2">
+                            {% if post.author_id != user.pk %}
+                                <a href="{% url 'forum:report_post' post.pk %}"
+                                   class="btn btn-secondary">Report</a>
+                            {% endif %}
+                            {% if is_moderator %}
+                                <form method="post"
+                                      action="{% url 'forum:post_moderate' post.pk post.is_hidden|yesno:'unhide,hide' %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-secondary">
+                                        {% if post.is_hidden %}
+                                            Restore
+                                        {% else %}
+                                            Hide
+                                        {% endif %}
+                                    </button>
+                                </form>
+                                {% if post.pk != first_post_id %}
+                                    <form method="post"
+                                          action="{% url 'forum:post_moderate' post.pk 'delete' %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-secondary text-danger">Delete</button>
+                                    </form>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+        {% include "ui/pagination.html#pagination" %}
+
+        <section aria-labelledby="reply-title" class="flex flex-col gap-2">
+            <h2 id="reply-title" class="text-xl font-semibold">Reply</h2>
+            {% if block_reason %}
+                <p class="rounded-md border border-line px-4 py-3 text-ink-muted"
+                   role="status">{{ block_reason }}</p>
+            {% else %}
+                <form method="post" class="flex flex-col gap-3">
+                    {% csrf_token %}
+                    {% if form.non_field_errors %}
+                        <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                            role="alert">
+                            {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+                        </ul>
+                    {% endif %}
+                    {% for field in form %}
+                        <div class="flex flex-col gap-1">
+                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <div>
+                        <button type="submit" class="btn btn-primary">Post reply</button>
+                    </div>
+                </form>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}

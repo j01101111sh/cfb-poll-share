@@ -281,3 +281,14 @@ def test_name_cell_is_plain_text_without_a_url() -> None:
     from stats.services.profile_links import name_cell
 
     assert name_cell("Plain U", None) == "Plain U"
+
+
+def test_name_cell_link_is_not_boosted() -> None:
+    """A profile link opts out of the board's htmx boost (regression for #526).
+
+    Boosted, the click asks the profile for a partial and the board swaps in
+    the profile's trend fragment instead of navigating to the page.
+    """
+    from stats.services.profile_links import name_cell
+
+    assert 'hx-boost="false"' in str(name_cell("Alpha", "/teams/1/"))

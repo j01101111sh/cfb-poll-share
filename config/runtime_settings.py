@@ -120,6 +120,23 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "It starts at the first signup from an address.",
     ),
     RuntimeSetting(
+        key="FORUM_MIN_ACCOUNT_AGE_MINUTES",
+        kind="int",
+        min_value=0,
+        default=10,
+        profile_defaults={"friends": 0},
+        description="Minutes an account must exist before its owner can post "
+        "in the forum. 0 turns the guard off. Staff are exempt.",
+    ),
+    RuntimeSetting(
+        key="FORUM_MAX_POSTS_PER_HOUR",
+        kind="int",
+        min_value=1,
+        default=10,
+        description="Forum threads and replies one member may post per hour. "
+        "Staff are exempt.",
+    ),
+    RuntimeSetting(
         key="EXPORT_MAX_PER_USER",
         kind="int",
         min_value=1,
