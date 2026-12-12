@@ -8,6 +8,23 @@ team's season. It is public, reads only the warehouse and never calls CFBD.
 | `season` | Season year; the team's latest season when missing or unknown |
 | `stat` | Stat for the weekly trend and the game log's last column; the first stat in `TREND_STAT_KEYS` when missing or unknown |
 
+## URLs (#551)
+
+A team is reached by its standard abbreviation: `/teams/NEB/`
+(`stats:team-profile-code`). The code is CFBD's `abbreviation` in upper case and
+is matched case-insensitively; `/teams/neb/` answers 301 to `/teams/NEB/`.
+
+- A team gets a code only if its abbreviation is non-blank, not all digits and
+  not shared with another team (ignoring case). Otherwise it stays on
+  `/teams/<pk>/`, which is also served for every team and never removed.
+- `/teams/<pk>/` answers 301 to the code URL when the team has one, keeping the
+  query string. An unknown code is a 404.
+- `/teams/<code>/games/export/` works like the pk export.
+- Build links with `stats.services.team_codes.team_path(team)`, or
+  `team_paths(teams)` for a list (one query). Links built from a pk still work
+  through the redirect.
+- Duplicate abbreviations are logged as a warning when a link is built.
+
 ## Sections
 
 - **Header:** locally served logo (`stats:team-logo`), conference, record,

@@ -13,6 +13,7 @@ from core.tests.support.layout import squash
 from stats.models import PlayerSeason, Season, StatDefinition, StatEntity
 from stats.services.player_profile_page import build_player_profile
 from stats.services.profile_links import player_url
+from stats.services.team_codes import team_path
 from stats.tests.factories import (
     GameFactory,
     PlayerFactory,
@@ -127,9 +128,7 @@ def test_header_names_position_team_class_and_jersey(
     profile = build_player_profile(player_season.player_id, {})
     assert profile.position == "QB"
     assert profile.team_name == "Alpha"
-    assert profile.team_href == reverse(
-        "stats:team-profile", kwargs={"pk": team_season.team_id}
-    )
+    assert profile.team_href == team_path(team_season.team)
     assert profile.jersey == "#12"
     assert profile.class_year == "Junior"
     assert profile.cohort_label == "Against FBS QB players"

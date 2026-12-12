@@ -28,6 +28,7 @@ from predictions.tests.factories import (
     PickFactory,
     PredictiveModelFactory,
 )
+from stats.services.team_codes import team_path
 from stats.tests.factories import (
     ConferenceFactory,
     GameFactory,
@@ -128,7 +129,7 @@ def test_toggle_view_needs_login_and_post(client: Client) -> None:
 def test_team_profile_shows_pin_buttons_to_members_only(client: Client) -> None:
     """Members see Pin on a team page; anonymous visitors do not."""
     team_season = TeamSeasonFactory.create()
-    url = f"/teams/{team_season.team.pk}/"
+    url = team_path(team_season.team)
     assert "Pin team" not in squash(client.get(url).content.decode())
     _login(client)
     html = squash(client.get(url).content.decode())
