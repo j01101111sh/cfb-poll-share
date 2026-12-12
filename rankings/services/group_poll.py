@@ -113,7 +113,8 @@ def _casts(season_id: int, week: PollWeek) -> list[_Cast]:
     for ballot in ballots.select_related("voter", "ranking").order_by(
         "voter__username"
     ):
-        assert ballot.ranking is not None  # filtered above
+        if ballot.ranking is None:  # the query excludes these; keeps the type narrow
+            continue
         ranks = ballot_ranks(ballot.ranking, week)
         if ranks is not None:
             casts.append(_Cast(ballot.voter, ballot.ranking, ranks))

@@ -49,19 +49,13 @@
             {% if page.receiving %}
                 <section aria-labelledby="receiving" class="flex flex-col gap-1">
                     <h2 id="receiving" class="text-lg font-semibold">Also receiving votes</h2>
-                    <p class="text-sm">
-                        {% for row in page.receiving %}
-                            {{ row.team }} {{ row.points }}{% if not forloop.last %},{% endif %}
-                        {% endfor %}
-                    </p>
+                    <p class="text-sm">{{ page.receiving_text }}</p>
                 </section>
             {% endif %}
             <section aria-labelledby="voters" class="flex flex-col gap-1">
                 <h2 id="voters" class="text-lg font-semibold">Voters</h2>
                 <ul class="text-sm">
-                    {% for ballot in page.ballots %}
-                        <li>{{ ballot.voter }}: {{ ballot.ranking }}</li>
-                    {% endfor %}
+                    {% for ballot in page.ballots %}<li>{{ ballot.voter }}: {{ ballot.ranking }}</li>{% endfor %}
                 </ul>
             </section>
         {% endif %}

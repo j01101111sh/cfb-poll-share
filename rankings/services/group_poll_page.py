@@ -61,6 +61,11 @@ class GroupPollPage:
     seasons: tuple[int, ...]
     weeks: tuple[tuple[str, str], ...]
 
+    @property
+    def receiving_text(self) -> str:
+        """Return the teams that got votes below 25th, such as ``Texas 12, Utah 3``."""
+        return ", ".join(f"{r.team} {r.points}" for r in self.receiving)
+
 
 def week_label(season_type: str, week: int) -> str:
     """Return ``Week 5`` or ``Postseason 1``."""
@@ -148,8 +153,7 @@ def _receiving_line(page: GroupPollPage) -> str:
     """Return the "also receiving votes" sentence, or an empty string."""
     if not page.receiving:
         return ""
-    teams = ", ".join(f"{r.team} {r.points}" for r in page.receiving)
-    return f"Also receiving votes: {teams}"
+    return f"Also receiving votes: {page.receiving_text}"
 
 
 def reddit_table(page: GroupPollPage, title: str) -> str:
