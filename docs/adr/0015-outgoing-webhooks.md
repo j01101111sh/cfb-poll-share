@@ -1,6 +1,6 @@
 # 0015. Outgoing webhooks
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Issue: #499
 - Deciders: `j01101111sh`
