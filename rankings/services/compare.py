@@ -93,7 +93,7 @@ class Comparison:
     # Teams offered for the trajectory chart, and the one chosen.
     team_choices: tuple[tuple[int, str], ...]
     team_season_id: int | None
-    # Chart payload (see frontend/src/chart.ts) and its table; None without a team.
+    # Chart payload (see frontend/src/chart.ts) and its table; None until asked for.
     chart: dict[str, Any] | None
     trajectory: Table | None
 
@@ -204,11 +204,13 @@ def build_comparison(
     week_a: str = "",
     week_b: str = "",
     team_season_id: int | None = None,
+    trajectory: bool = False,
 ) -> Comparison:
     """Compare ``config_a`` at ``week_a`` with ``config_b`` at ``week_b``.
 
     ``team_season_id`` picks the team drawn in the trajectory chart; the default
-    is the team the two sides disagree on most.
+    is the team the two sides disagree on most. The chart builds each side once
+    per poll week, which is slow, so it is only built when ``trajectory`` is True.
 
     Raises:
         PermissionDenied: If ``user`` may not open either ranking.
@@ -232,7 +234,7 @@ def build_comparison(
     if chosen is None and gaps:
         chosen = gaps[0].team_season_id
     chart = table = None
-    if chosen is not None:
+    if chosen is not None and trajectory:
         chart, table = _chart(user, a, b, season, chosen, names[chosen])
     return Comparison(
         season=season,

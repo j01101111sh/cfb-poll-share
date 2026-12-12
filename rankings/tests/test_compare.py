@@ -125,7 +125,7 @@ def test_build_comparison(world: World) -> None:
     """Two hand-ordered rankings compare, and the chart defaults to the top gap."""
     first = _manual(world, "First", ("Alpha", "Bravo", "Charlie"))
     second = _manual(world, "Second", ("Charlie", "Bravo", "Delta"))
-    result = build_comparison(world.owner, first, second)
+    result = build_comparison(world.owner, first, second, trajectory=True)
     assert result.correlation.overlap == 2
     assert [g.team for g in result.gaps] == ["Charlie", "Bravo"]
     assert result.only_a == ((1, "Alpha"),)
@@ -137,10 +137,19 @@ def test_build_comparison(world: World) -> None:
     assert result.chart["series"][0]["data"] == [None, 3]
 
 
+def test_chart_waits_for_the_button(world: World) -> None:
+    """Without the trajectory flag no chart is built, but the team choices are."""
+    first = _manual(world, "First", ("Alpha", "Bravo"))
+    result = build_comparison(world.owner, first, first)
+    assert result.chart is None
+    assert result.trajectory is None
+    assert result.team_season_id is not None
+
+
 def test_same_ranking_at_two_weeks(world: World) -> None:
     """A ranking can be compared with itself; the chart tells the two lines apart."""
     config = _manual(world, "Mine", ("Alpha", "Bravo"))
-    result = build_comparison(world.owner, config, config)
+    result = build_comparison(world.owner, config, config, trajectory=True)
     assert result.correlation.spearman == 1.0
     assert result.chart is not None
     assert [s["label"] for s in result.chart["series"]] == ["Mine (A)", "Mine (B)"]
@@ -181,7 +190,11 @@ def test_page_permissions(client: Client, world: World) -> None:
     assert page.status_code == 200
     content = page.content.decode()
     assert "Spearman" in content
-    assert "compare-trajectory-data" in content
+    # The chart is slow, so it waits for the button.
+    assert "compare-trajectory-data" not in content
+    assert "Show trajectory" in content
+    shown = client.get(url, {**query, "trajectory": "1"}).content.decode()
+    assert "compare-trajectory-data" in shown
     RankingConfig.objects.filter(pk=second.pk).update(hidden_by_staff=True)
     assert client.get(url, query).status_code == 403
     assert (

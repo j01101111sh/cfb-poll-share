@@ -101,7 +101,7 @@
                 {% include "ui/data_table.html#data_table" with table=gaps %}
 
             </section>
-            {% if comparison.chart %}
+            {% if comparison.team_season_id %}
                 <section aria-labelledby="trajectory-title"
                          class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
                     <h2 id="trajectory-title" class="text-xl font-semibold">Rank by week</h2>
@@ -122,19 +122,26 @@
                                 {% endfor %}
                             </select>
                         </label>
-                        <button type="submit" class="btn btn-secondary">Show</button>
+                        <button type="submit" name="trajectory" value="1" class="btn btn-secondary">Show trajectory</button>
                     </form>
+                    {% if not comparison.chart %}
+                        <p class="text-sm text-ink-muted">
+                            The chart works out both rankings at every poll week, so it only runs when you ask.
+                        </p>
+                    {% endif %}
                     <p class="text-sm text-ink-muted">
                         Each point is the team's place when that week's ranking is worked out from games played before the week. A gap means the team was not ranked. A hand-ordered ranking shows only its own week.
                     </p>
-                    <div class="relative h-64">
-                        <canvas data-chart="compare-trajectory-data"
-                                role="img"
-                                aria-label="The chosen team's rank in each of the two rankings, week by week. The same numbers are in the table below."></canvas>
-                    </div>
-                    {{ comparison.chart|json_script:"compare-trajectory-data" }}
-                    {% include "ui/data_table.html#data_table" with table=comparison.trajectory %}
+                    {% if comparison.chart %}
+                        <div class="relative h-64">
+                            <canvas data-chart="compare-trajectory-data"
+                                    role="img"
+                                    aria-label="The chosen team's rank in each of the two rankings, week by week. The same numbers are in the table below."></canvas>
+                        </div>
+                        {{ comparison.chart|json_script:"compare-trajectory-data" }}
+                        {% include "ui/data_table.html#data_table" with table=comparison.trajectory %}
 
+                    {% endif %}
                 </section>
             {% endif %}
         {% endif %}

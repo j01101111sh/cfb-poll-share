@@ -21,7 +21,7 @@ class RankingCompareView(LoginRequiredMixin, TemplateView):
 
     Parameters: ``a`` and ``b`` (permalink slugs), ``week_a`` and ``week_b`` (a
     poll week, default the latest) and ``team`` (a team season id for the
-    trajectory chart). A ranking the member may not open is a 403; a slug that
+    trajectory chart) and ``trajectory=1`` (build the chart, which is slow). A ranking the member may not open is a 403; a slug that
     names nothing, or rankings of different seasons, show a message instead.
     Anonymous visitors are sent to sign in.
     """
@@ -70,6 +70,7 @@ class RankingCompareView(LoginRequiredMixin, TemplateView):
                 context["week_a"],
                 context["week_b"],
                 int(team) if team.isdigit() else None,
+                trajectory=get.get("trajectory") == "1",
             )
         except ValidationError as error:
             context["error"] = " ".join(error.messages)

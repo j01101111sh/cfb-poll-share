@@ -11,6 +11,7 @@ and nothing calls CFBD.
 | `a`, `b` | Permalink slugs (the part after `/r/`). They may be the same ranking. |
 | `week_a`, `week_b` | A poll week such as `regular-5`. Default: the latest. |
 | `team` | A team season id for the trajectory chart. Default: the biggest gap. |
+| `trajectory` | `1` builds the chart. Without it the page shows only the team picker and a button. |
 
 Each ranking's detail page links here with `a` filled in. Both rankings must be
 for the same season, and you must be allowed to open both (the rules in
@@ -31,7 +32,8 @@ picker.
   team's rank in both rankings at every poll week, with the same numbers in a
   table. Each week is worked out as of that week
   (`docs/ranking-as-of.md`), so there is no lookahead. This computes the ranking
-  once per poll week and side, so the first load of a long season can be slow;
-  results are cached like any ranking result.
+  once per poll week and side, so it is slow on a long season and sits behind a
+  "Show trajectory" button instead of loading with the page. Results are
+  cached like any ranking result.
 
 Code: `rankings/services/compare.py`, `rankings/views/compare.py`.
