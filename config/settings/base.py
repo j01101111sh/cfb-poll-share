@@ -315,6 +315,8 @@ TEMPLATES: list[dict[str, Any]] = [
                 "core.context_processors.layout.layout",
                 # Running version and commit for the footer and admin.
                 "core.context_processors.build.build",
+                # The signed-in member's saved leaderboard views for the menu.
+                "stats.context_processors.saved_views.saved_view_links",
             ],
         },
     },
