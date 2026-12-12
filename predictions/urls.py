@@ -5,8 +5,12 @@ from django.urls import path
 from predictions.views.backtest_result import BacktestResultView
 from predictions.views.backtest_start import StartBacktestView
 from predictions.views.bracket_detail import BracketDetailView
+from predictions.views.bracket_entry_detail import BracketEntryDetailView
+from predictions.views.bracket_entry_edit import BracketEntryEditView
+from predictions.views.bracket_entry_settings import BracketEntrySettingsView
 from predictions.views.bracket_image import BracketImageView
 from predictions.views.bracket_new import NewBracketView
+from predictions.views.bracket_pool import BracketPoolView
 from predictions.views.bracket_settings import BracketSettingsView
 from predictions.views.brackets_index import BracketsIndexView
 from predictions.views.classify import ClassifyRankingView
@@ -102,6 +106,26 @@ urlpatterns = [
         "brackets/field/<int:season>/<slug:format_slug>/new/",
         NewBracketView.as_view(),
         name="bracket-new",
+    ),
+    path(
+        "brackets/field/<int:season>/<slug:format_slug>/enter/",
+        BracketEntryEditView.as_view(),
+        name="bracket-enter",
+    ),
+    path(
+        "brackets/field/<int:season>/<slug:format_slug>/pool/",
+        BracketPoolView.as_view(),
+        name="bracket-pool",
+    ),
+    path(
+        "brackets/entries/<slug:slug>/",
+        BracketEntryDetailView.as_view(),
+        name="entry",
+    ),
+    path(
+        "brackets/entries/<slug:slug>/settings/",
+        BracketEntrySettingsView.as_view(),
+        name="entry-settings",
     ),
     path("brackets/<slug:slug>/", BracketDetailView.as_view(), name="bracket"),
     path(

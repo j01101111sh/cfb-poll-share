@@ -1,6 +1,6 @@
 # 0009. Model-picked playoff brackets
 
-- Status: Accepted
+- Status: Accepted (extended by [0015](0015-human-bracket-entries-and-pool.md))
 - Date: 2026-12-09
 - Issue: #465 (E13-21), for #438 (E14-20)
 - Deciders: `j01101111sh`

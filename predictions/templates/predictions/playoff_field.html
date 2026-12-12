@@ -17,6 +17,9 @@
             </p>
             <p>
                 <a href="{% url 'predictions:brackets' %}" class="underline">All playoff brackets</a>
+                ·
+                <a href="{% url 'predictions:bracket-pool' field.season_id field.format_slug %}"
+                   class="underline">Pool standings</a>
                 {% if can_edit_field and is_open %}
                     ·
                     <a href="{% url 'predictions:bracket-field-edit' %}?season={{ field.season_id }}&format={{ field.format_slug }}"
@@ -61,6 +64,25 @@
                 {% else %}
                     <p class="text-ink-muted">You need a predictive model first. Make one from a ranking, then come back.</p>
                 {% endif %}
+            </section>
+        {% endif %}
+        {% if is_open and complete %}
+            <section aria-labelledby="enter-title" class="flex flex-col gap-2">
+                <h2 id="enter-title" class="text-xl font-semibold">Enter your own bracket</h2>
+                <p class="text-sm text-ink-muted">
+                    Pick every game yourself and join the pool against the models. You can change your picks until the first kickoff.
+                </p>
+                <p>
+                    {% if my_entry %}
+                        <a href="{% url 'predictions:entry' my_entry.slug %}" class="underline">See your bracket</a>
+                        ·
+                        <a href="{% url 'predictions:bracket-enter' field.season_id field.format_slug %}"
+                           class="underline">Change your picks</a>
+                    {% else %}
+                        <a href="{% url 'predictions:bracket-enter' field.season_id field.format_slug %}"
+                           class="btn btn-secondary">Enter your bracket</a>
+                    {% endif %}
+                </p>
             </section>
         {% endif %}
         <section aria-labelledby="real-title" class="flex flex-col gap-2">

@@ -4,6 +4,7 @@ from predictions.models.bracket import Bracket, BracketPick
 from predictions.models.grade_audit_event import GradeAuditEvent
 from predictions.models.grade_result import ExclusionReason, GradeResult
 from predictions.models.graded_score import GradedScore
+from predictions.models.human_bracket import HumanBracket, HumanBracketPick
 from predictions.models.lock_sweep_run import LockSweepRun
 from predictions.models.missed_lock import MissedLock
 from predictions.models.model_audit_event import AuditEventKind, ModelAuditEvent
@@ -27,6 +28,8 @@ __all__ = [
     "GradeAuditEvent",
     "GradeResult",
     "GradedScore",
+    "HumanBracket",
+    "HumanBracketPick",
     "LockSweepRun",
     "MissedLock",
     "ModelAuditEvent",

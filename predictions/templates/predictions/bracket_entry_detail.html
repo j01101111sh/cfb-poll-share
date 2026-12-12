@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ entry.name }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-8">
+        <section aria-labelledby="entry-title" class="flex flex-col gap-2">
+            <h1 id="entry-title" class="text-2xl font-bold">{{ entry.name }}</h1>
+            <p class="text-ink-muted">
+                By {{ owner_name }} ·
+                <a href="{% url 'predictions:bracket-field' field.season_id field.format_slug %}"
+                   class="underline">{{ field.season_id }} {{ fmt.name }}</a> ·
+                <a href="{% url 'predictions:bracket-pool' field.season_id field.format_slug %}"
+                   class="underline">Pool standings</a>
+            </p>
+            <p class="text-sm text-ink-muted">
+                A hand-made bracket, not a model. {{ picks_made }} of {{ game_count }} games picked.
+                {% if is_open %}
+                    Picks can change until {{ field.lock_at|date:"M j, Y H:i" }} UTC, then they are locked.
+                {% else %}
+                    Locked at {{ field.lock_at|date:"M j, Y H:i" }} UTC. Its picks can never change.
+                {% endif %}
+                {% if entry.visibility == "instance_public" %}
+                    Shared with everyone on this instance.
+                {% else %}
+                    Only people with the link.
+                {% endif %}
+            </p>
+            {% if is_owner and is_open %}
+                <p>
+                    <a href="{% url 'predictions:bracket-enter' field.season_id field.format_slug %}"
+                       class="btn btn-secondary">Change my picks</a>
+                </p>
+            {% endif %}
+        </section>
+        {% if not picks_visible %}
+            <p class="rounded-md border border-line px-3 py-2" role="note">
+                Picks are hidden until the first kickoff, {{ field.lock_at|date:"M j, Y H:i" }} UTC.
+            </p>
+        {% else %}
+            <section aria-labelledby="score-title" class="flex flex-col gap-2">
+                <h2 id="score-title" class="text-xl font-semibold">Score</h2>
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
+                    <div>
+                        <dt class="text-xs text-ink-muted">Points</dt>
+                        <dd class="text-2xl font-bold">
+                            {{ grade.earned }}<span class="text-sm font-normal text-ink-muted">of {{ grade.total_possible }}</span>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Best case</dt>
+                        <dd>
+                            {{ grade.best_case }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Right / wrong / pending</dt>
+                        <dd>
+                            {{ grade.correct }} / {{ grade.wrong }} / {{ grade.pending }}
+                        </dd>
+                    </div>
+                    {% if champion %}
+                        <div>
+                            <dt class="text-xs text-ink-muted">Picked champion</dt>
+                            <dd>
+                                {{ champion }}
+                            </dd>
+                        </div>
+                    {% endif %}
+                </dl>
+                <div role="region"
+                     aria-label="Baseline"
+                     tabindex="0"
+                     class="overflow-x-auto rounded-lg border border-line bg-surface">
+                    <table class="w-full border-collapse text-sm">
+                        <caption class="sr-only">This bracket next to the baseline</caption>
+                        <thead>
+                            <tr class="bg-surface-muted">
+                                <th scope="col" class="px-3 py-2 text-left">Bracket</th>
+                                <th scope="col" class="px-3 py-2 text-right">Points</th>
+                                <th scope="col" class="px-3 py-2 text-right">Best case</th>
+                                <th scope="col" class="px-3 py-2 text-right">Right</th>
+                                <th scope="col" class="px-3 py-2 text-right">Wrong</th>
+                                <th scope="col" class="px-3 py-2 text-right">Pending</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% include "predictions/_bracket_score.html" with label="This bracket" grade=grade %}
+                            {% include "predictions/_bracket_score.html" with label="Committee seeds" grade=chalk %}
+
+                        </tbody>
+                    </table>
+                </div>
+                <p class="text-xs text-ink-muted">
+                    A pick scores only if that team really wins that game. A game with no pick earns nothing.
+                </p>
+            </section>
+            <section aria-labelledby="picked-title" class="flex flex-col gap-2">
+                <h2 id="picked-title" class="text-xl font-semibold">The picked bracket</h2>
+                {% include "predictions/_bracket_columns.html" with columns=picked_columns label="Picked bracket" %}
+
+                <details>
+                    <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
+                    {% include "predictions/_bracket_rounds.html" with columns=picked_columns %}
+
+                </details>
+            </section>
+        {% endif %}
+        <section aria-labelledby="real-title" class="flex flex-col gap-2">
+            <h2 id="real-title" class="text-xl font-semibold">What really happened</h2>
+            {% include "predictions/_bracket_columns.html" with columns=real_columns label="Real bracket" %}
+
+            <details>
+                <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
+                {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
+
+            </details>
+        </section>
+        {% if settings_form %}
+            <section aria-labelledby="settings-title" class="flex flex-col gap-2">
+                <h2 id="settings-title" class="text-xl font-semibold">Name and sharing</h2>
+                <form method="post"
+                      action="{% url 'predictions:entry-settings' entry.slug %}"
+                      class="flex flex-wrap items-end gap-3">
+                    {% csrf_token %}
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ settings_form.name.id_for_label }}"
+                               class="text-sm font-semibold">Name</label>
+                        {{ settings_form.name }}
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ settings_form.visibility.id_for_label }}"
+                               class="text-sm font-semibold">Who can see it</label>
+                        {{ settings_form.visibility }}
+                    </div>
+                    <button type="submit" class="btn btn-secondary">Save</button>
+                </form>
+            </section>
+        {% endif %}
+    </div>
+{% endblock content %}

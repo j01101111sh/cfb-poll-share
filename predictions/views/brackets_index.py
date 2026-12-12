@@ -5,7 +5,7 @@ from typing import Any, override
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import TemplateView
 
-from predictions.models import Bracket, PlayoffField
+from predictions.models import Bracket, HumanBracket, PlayoffField
 from predictions.services.bracket_access import can_edit_field
 from predictions.services.bracket_formats import shipped_formats
 from rankings.services.access import Actor
@@ -33,6 +33,9 @@ class BracketsIndexView(LoginRequiredMixin, TemplateView):
             my_brackets=Bracket.objects.filter(owner_id=getattr(user, "pk", None))
             .select_related("model", "field")
             .order_by("-locked_at"),
+            my_entries=HumanBracket.objects.filter(owner_id=getattr(user, "pk", None))
+            .select_related("field")
+            .order_by("-created_at"),
             can_edit_field=can_edit_field(user),
             formats=shipped_formats(),
         )

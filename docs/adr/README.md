@@ -34,3 +34,4 @@ change a decision, write a new ADR, mark the old one
 | [0011](0011-discussion-forum.md) | Discussion forum | Accepted | #479 |
 | [0012](0012-provisional-probabilities-in-season-projections.md) | Provisional probabilities in season projections | Proposed | #502 |
 | [0013](0013-opponent-adjusted-stats.md) | Opponent-adjusted stats | Proposed | #501 |
+| [0015](0015-human-bracket-entries-and-pool.md) | Human bracket entries and a bracket pool | Proposed | #503 |

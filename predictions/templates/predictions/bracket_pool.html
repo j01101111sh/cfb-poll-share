@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Pool · {{ field.season_id }} {{ fmt.name }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-8">
+        <section aria-labelledby="pool-title" class="flex flex-col gap-2">
+            <h1 id="pool-title" class="text-2xl font-bold">Bracket pool</h1>
+            <p class="text-ink-muted">
+                {{ field.season_id }} {{ fmt.name }}. Members' hand-made brackets and models' brackets, scored by the same rules.
+                <a href="{% url 'predictions:bracket-field' field.season_id field.format_slug %}"
+                   class="underline">The field</a>
+                ·
+                <a href="{% url 'predictions:bracket-enter' field.season_id field.format_slug %}"
+                   class="underline">Enter your own bracket</a>
+            </p>
+        </section>
+        <section aria-labelledby="standings-title" class="flex flex-col gap-2">
+            <h2 id="standings-title" class="text-xl font-semibold">Standings</h2>
+            <div role="region"
+                 aria-label="Pool standings"
+                 tabindex="0"
+                 class="overflow-x-auto rounded-lg border border-line bg-surface">
+                <table class="w-full border-collapse text-sm">
+                    <caption class="sr-only">Pool standings for the {{ field.season_id }} playoff</caption>
+                    <thead>
+                        <tr class="bg-surface-muted">
+                            <th scope="col" class="px-3 py-2 text-right">Rank</th>
+                            <th scope="col" class="px-3 py-2 text-left">Bracket</th>
+                            <th scope="col" class="px-3 py-2 text-left">Made by</th>
+                            <th scope="col" class="px-3 py-2 text-right">Points</th>
+                            <th scope="col" class="px-3 py-2 text-right">Best case</th>
+                            <th scope="col" class="px-3 py-2 text-right">Right</th>
+                            <th scope="col" class="px-3 py-2 text-right">Wrong</th>
+                            <th scope="col" class="px-3 py-2 text-right">Pending</th>
+                            {% if pool.scenarios %}<th scope="col" class="px-3 py-2 text-left">Race for first</th>{% endif %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in pool.rows %}
+                            <tr>
+                                <td class="px-3 py-2 text-right">{{ row.rank }}</td>
+                                <th scope="row" class="px-3 py-2 text-left font-semibold">
+                                    <a href="{% url row.url_name row.slug %}"
+                                       class="inline-flex min-h-tap items-center underline">{{ row.label }}</a>
+                                    <span class="block text-xs font-normal text-ink-muted">
+                                        {% if row.kind == "model" %}
+                                            Model
+                                        {% else %}
+                                            Member
+                                        {% endif %}
+                                    </span>
+                                </th>
+                                <td class="px-3 py-2">{{ row.owner }}</td>
+                                <td class="px-3 py-2 text-right">{{ row.grade.earned }}</td>
+                                <td class="px-3 py-2 text-right">{{ row.grade.best_case }}</td>
+                                <td class="px-3 py-2 text-right">{{ row.grade.correct }}</td>
+                                <td class="px-3 py-2 text-right">{{ row.grade.wrong }}</td>
+                                <td class="px-3 py-2 text-right">{{ row.grade.pending }}</td>
+                                {% if pool.scenarios %}
+                                    <td class="px-3 py-2">
+                                        {% if row.fate.fate == "clinched" %}
+                                            Clinched
+                                        {% elif row.fate.fate == "eliminated" %}
+                                            Eliminated
+                                        {% else %}
+                                            Alive in {{ row.fate.winning_outcomes|length }} of {{ pool.scenarios.outcomes|length }}
+                                        {% endif %}
+                                    </td>
+                                {% endif %}
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="9" class="px-3 py-3 text-ink-muted">No brackets to show yet.</td>
+                            </tr>
+                        {% endfor %}
+                        <tr>
+                            <td class="px-3 py-2"></td>
+                            <th scope="row" class="px-3 py-2 text-left font-semibold">Committee seeds (baseline)</th>
+                            <td class="px-3 py-2"></td>
+                            <td class="px-3 py-2 text-right">{{ pool.chalk.earned }}</td>
+                            <td class="px-3 py-2 text-right">{{ pool.chalk.best_case }}</td>
+                            <td class="px-3 py-2 text-right">{{ pool.chalk.correct }}</td>
+                            <td class="px-3 py-2 text-right">{{ pool.chalk.wrong }}</td>
+                            <td class="px-3 py-2 text-right">{{ pool.chalk.pending }}</td>
+                            {% if pool.scenarios %}<td></td>{% endif %}
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="text-xs text-ink-muted">
+                Equal points share a rank. You see the entries shared with everyone on this instance and your own. Hand-made brackets
+                are not models and are never on the predictive leaderboard.
+            </p>
+        </section>
+        {% if pool.scenarios %}
+            <section aria-labelledby="paths-title" class="flex flex-col gap-2">
+                <h2 id="paths-title" class="text-xl font-semibold">Paths to win</h2>
+                <p class="text-sm text-ink-muted">
+                    The semifinals are set, so every way the rest of the playoff can end is listed below. An entry wins its pool
+                    in an outcome when it has the most points, and a tie for the most counts as a share of first.
+                </p>
+                <h3 class="font-semibold">Outcomes</h3>
+                <ol class="list-decimal pl-6 text-sm">
+                    {% for outcome in pool.scenarios.outcomes %}<li>{{ outcome }}</li>{% endfor %}
+                </ol>
+                <h3 class="font-semibold">Who needs what</h3>
+                <ul class="flex flex-col gap-2 text-sm">
+                    {% for row in pool.rows %}
+                        <li>
+                            <span class="font-semibold">{{ row.label }}</span>:
+                            {% if row.fate.fate == "clinched" %}
+                                clinched first place in every outcome.
+                            {% elif row.fate.fate == "eliminated" %}
+                                eliminated: it finishes first in no outcome.
+                            {% else %}
+                                first in outcome{{ row.fate.winning_outcomes|length|pluralize }}
+                                {% for index in row.fate.winning_outcomes %}
+                                    {{ index|add:1 }}
+                                    {% if not forloop.last %},{% endif %}
+                                {% endfor %}
+                                .
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+{% endblock content %}
