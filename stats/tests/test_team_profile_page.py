@@ -16,11 +16,13 @@ from stats.models import (
     PollType,
     SeasonType,
     StatDefinition,
+    Team,
     TeamSeason,
 )
 from stats.services import team_profile_page
 from stats.services.profile_links import matchup_url, player_url
 from stats.services.profile_percentile import Cohort, team_cohort_median
+from stats.services.team_codes import team_path
 from stats.services.team_profile_page import build_team_profile
 from stats.tests.factories import (
     ConferenceFactory,
@@ -223,8 +225,11 @@ def test_roster_links_to_player_profiles() -> None:
 
 
 def _url(pk: int) -> str:
-    """Return the profile URL of team ``pk``."""
-    return reverse("stats:team-profile", kwargs={"pk": pk})
+    """Return the canonical profile URL of team ``pk``."""
+    team = Team.objects.filter(pk=pk).first()
+    if team is None:
+        return reverse("stats:team-profile", kwargs={"pk": pk})
+    return team_path(team)
 
 
 @pytest.mark.parametrize("who", ["anonymous", "user", "staff"])
@@ -360,8 +365,6 @@ def test_median_rejects_a_player_stat() -> None:
 def test_page_shows_the_medians(client: Client) -> None:
     """The rendered page labels both medians."""
     team = _team_with_season()
-    html = squash(
-        client.get(reverse("stats:team-profile", args=[team.team_id])).content.decode()
-    )
+    html = squash(client.get(team_path(team.team)).content.decode())
     assert "FBS median 900" in html
     assert "Big Test median 900" in html

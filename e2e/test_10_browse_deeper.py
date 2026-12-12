@@ -156,5 +156,5 @@ def test_live_search_as_you_type(page: Page, viewport_name: str) -> None:
     expect(option).to_be_visible()
     option.click()
     page.wait_for_load_state("networkidle")
-    expect(page).to_have_url(re.compile(r"/teams/\d+/"))
+    expect(page).to_have_url(re.compile(r"/teams/[A-Za-z0-9]+/"))
     assert_page_ok(page)

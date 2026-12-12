@@ -6,7 +6,6 @@ import pytest
 from django.db import connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
-from django.urls import reverse
 
 from stats.models import Conference, Game, TeamSeason
 from stats.services import team_profile_page
@@ -15,6 +14,7 @@ from stats.services.opponent_filter import (
     is_power_4,
     parse_scope,
 )
+from stats.services.team_codes import team_path
 from stats.services.team_profile_page import build_team_profile
 from stats.tests.factories import (
     ConferenceFactory,
@@ -172,7 +172,7 @@ def test_page_shows_the_filter_and_an_empty_state(client: Client) -> None:
     """The page renders the control, the summary and a way back when empty."""
     team = _team(_conference(SEC, "SEC"))
     _play(team, _opponent(MAC, "MAC"), 1)
-    url = reverse("stats:team-profile", kwargs={"pk": team.team_id})
+    url = team_path(team.team)
     page = client.get(url, {"opponents": "p4"}).content.decode()
     assert 'name="opponents"' in page
     assert "Showing games against Power 4 opponents, 0 games" in page

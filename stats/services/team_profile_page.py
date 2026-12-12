@@ -49,6 +49,7 @@ from stats.services.profile_percentile import (
 from stats.services.profile_splits import SplitGroup, team_splits
 from stats.services.profile_trends import team_trends
 from stats.services.stat_format import MISSING, format_stat_value
+from stats.services.team_codes import team_path
 from stats.services.team_logos import logo_file
 
 logger = logging.getLogger(__name__)
@@ -455,7 +456,7 @@ def _season_links(
     scope: OpponentScope = OpponentScope.ALL,
 ) -> tuple[SeasonLink, ...]:
     """Return a link per season the team has, newest first."""
-    base = reverse("stats:team-profile", kwargs={"pk": team.pk})
+    base = team_path(team)
     return tuple(
         SeasonLink(
             year=year,

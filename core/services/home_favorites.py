@@ -25,6 +25,7 @@ from predictions.models import (
 )
 from rankings.models import Visibility
 from stats.models import Conference, Game, Team
+from stats.services.team_codes import team_paths
 
 logger = logging.getLogger(__name__)
 
@@ -219,13 +220,9 @@ def build_favorites_home(user: AbstractBaseUser) -> FavoritesHome:
                 correct=week.su_correct if week else 0,
             )
         )
+    paths = team_paths(teams)
     return FavoritesHome(
-        teams=tuple(
-            PinLink(
-                label=t.school, url=reverse("stats:team-profile", kwargs={"pk": t.pk})
-            )
-            for t in teams
-        ),
+        teams=tuple(PinLink(label=t.school, url=paths[t.pk]) for t in teams),
         conferences=tuple(
             PinLink(label=c.name, url=reverse("stats:conferences")) for c in conferences
         ),

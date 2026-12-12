@@ -10,6 +10,7 @@ from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.services.export_links import export_links
 from predictions.tests.factories import PredictiveModelFactory
+from stats.services.team_codes import team_path
 from stats.tests.factories import TeamSeasonFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
@@ -51,8 +52,9 @@ def test_team_profile_links_the_chosen_season() -> None:
     user = UserFactory.create()
     client = Client()
     client.login(username=user.username, password=DEFAULT_PASSWORD)
-    html = client.get(f"/teams/{team.team_id}/").content.decode()
-    assert f"/teams/{team.team_id}/games/export/?season={team.season_id}" in html
+    html = client.get(team_path(team.team)).content.decode()
+    export = f"/teams/{team.team_id}/games/export/?season={team.season_id}"
+    assert export in html
 
 
 def test_game_log_page_links_to_its_export() -> None:
