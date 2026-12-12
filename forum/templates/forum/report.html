@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% load markdown_text %}
+
+{% block title %}
+    Report a post · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex max-w-prose flex-col gap-4">
+        <h1 class="text-2xl font-bold">Report a post</h1>
+        <blockquote class="rounded-md border border-line bg-surface p-3 text-sm">
+            {{ post.body|truncatechars:400|markdown_body }}
+        </blockquote>
+        <form method="post" class="flex flex-col gap-4">
+            {% csrf_token %}
+            {% if form.non_field_errors %}
+                <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                    role="alert">
+                    {% for message in form.non_field_errors %}<li>{{ message }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% for field in form %}
+                <div class="flex flex-col gap-1">
+                    <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary">Send report</button>
+                <a href="{% url 'forum:thread' post.thread.slug %}"
+                   class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock content %}

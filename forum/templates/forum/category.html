@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ category.name }} · Forum · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <nav aria-label="Breadcrumb" class="text-sm text-ink-muted">
+            <a href="{% url 'forum:index' %}"
+               class="inline-flex min-h-tap items-center underline">Forum</a>
+        </nav>
+        <section class="flex flex-col items-start gap-2">
+            <h1 class="text-2xl font-bold">{{ category.name }}</h1>
+            {% if category.description %}<p class="max-w-prose text-ink-muted">{{ category.description }}</p>{% endif %}
+            <a href="{% url 'forum:new_thread' category.slug %}"
+               class="btn btn-primary">New thread</a>
+        </section>
+        {% if page_obj %}
+            <ul class="flex flex-col gap-3">
+                {% for thread in page_obj %}
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <a href="{% url 'forum:thread' thread.slug %}"
+                           class="inline-flex min-h-tap items-center text-lg font-semibold">{{ thread.title }}</a>
+                        <p class="text-sm text-ink-muted">
+                            By {{ thread.author|default:"Former member" }} · {{ thread.reply_count }} repl{{ thread.reply_count|pluralize:"y,ies" }} · active {{ thread.last_post_at|timesince }} ago
+                            {% if thread.is_locked %}· Locked{% endif %}
+                            {% if thread.is_hidden %}· Hidden{% endif %}
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% include "ui/pagination.html#pagination" %}
+
+        {% else %}
+            <p class="text-ink-muted">No threads yet. Start the first one.</p>
+        {% endif %}
+    </div>
+{% endblock content %}

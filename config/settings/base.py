@@ -265,6 +265,7 @@ INSTALLED_APPS = [
     "stats",
     "rankings",
     "predictions",
+    "forum",
 ]
 
 # Set before the first migration, because Django cannot swap it afterwards.
@@ -367,6 +368,8 @@ STARTUP_HOOKS: list[str] = [
     # Creates the first admin from ADMIN_USERNAME/ADMIN_PASSWORD, or prints a
     # setup token to stderr.
     "accounts.services.bootstrap.bootstrap_admin",
+    # Creates the default forum categories that are missing; never edits any.
+    "forum.services.categories.seed_categories",
 ]
 
 

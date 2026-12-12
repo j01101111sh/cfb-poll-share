@@ -32,6 +32,7 @@ PRIMARY_NAV: tuple[NavEntry, ...] = (
     NavEntry(label="Leaderboards", url_name="stats:leaderboards"),
     NavEntry(label="Rankings", url_name="rankings:index"),
     NavEntry(label="Predictions", url_name="predictions:index"),
+    NavEntry(label="Forum", url_name="forum:index"),
 )
 
 
