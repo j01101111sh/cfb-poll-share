@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from stats.models import StatDefinition
+from stats.services.opponent_filter import OpponentFilter
 from stats.services.profile_games import (
     GameLine,
     GameLog,
@@ -87,10 +88,16 @@ def _build(log: GameLog) -> dict[str, StatTrend]:
 
 
 def team_trends(
-    team_season_id: int, stat_keys: Collection[str], *, as_of: datetime | None = None
+    team_season_id: int,
+    stat_keys: Collection[str],
+    *,
+    as_of: datetime | None = None,
+    opponents: OpponentFilter | None = None,
 ) -> dict[str, StatTrend]:
     """Return a weekly series of each stat for a team season, keyed by stat."""
-    return _build(load_team_log(team_season_id, stat_keys, as_of=as_of))
+    return _build(
+        load_team_log(team_season_id, stat_keys, as_of=as_of, opponents=opponents)
+    )
 
 
 def player_trends(

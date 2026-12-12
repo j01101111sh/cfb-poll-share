@@ -6,7 +6,7 @@ a derived value. Games are counted as of now, so only results that have
 happened appear (``game_totals.counted_games``).
 
 Query cost: the team, its seasons and the page header are a handful of queries;
-each percentile bar costs 4, and the splits, trend and game log cost 3 each.
+each percentile bar costs 4 plus 2 for its medians, and the splits, trend and game log cost 3 each.
 """
 
 import logging
@@ -28,6 +28,11 @@ from stats.models import (
     Team,
     TeamSeason,
 )
+from stats.services.opponent_filter import (
+    OpponentFilter,
+    OpponentScope,
+    parse_scope,
+)
 from stats.services.profile_games import (
     GameLine,
     InvalidProfileQueryError,
@@ -36,7 +41,11 @@ from stats.services.profile_games import (
     load_team_log,
 )
 from stats.services.profile_links import matchup_url, player_url
-from stats.services.profile_percentile import Cohort, stat_percentile
+from stats.services.profile_percentile import (
+    Cohort,
+    stat_percentile,
+    team_cohort_median,
+)
 from stats.services.profile_splits import SplitGroup, team_splits
 from stats.services.profile_trends import team_trends
 from stats.services.stat_format import MISSING, format_stat_value
@@ -108,6 +117,10 @@ class PercentileBar:
     percentile: float
     rank: int
     cohort_size: int
+    # Formatted medians of the FBS and of the team's conference; MISSING when the
+    # cohort does not apply (an independent has no conference median).
+    fbs_median: str = MISSING
+    conference_median: str = MISSING
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -117,6 +130,15 @@ class SeasonLink:
     year: int
     href: str
     current: bool
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class ScopeChoice:
+    """One opponent filter choice, as a form option."""
+
+    value: str
+    label: str
+    selected: bool
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -178,6 +200,32 @@ class TeamProfile:
     roster: tuple[RosterEntry, ...]
     roster_total: int
     matchup_href: str | None
+    # The opponent filter: the choices, the active one, and a sentence for it.
+    scope: str = OpponentScope.ALL.value
+    scope_choices: tuple[ScopeChoice, ...] = ()
+    scope_summary: str = ""
+    trend_key: str = ""
+
+
+def _scope_choices(active: OpponentScope) -> tuple[ScopeChoice, ...]:
+    """Return the opponent filter options, the active one selected."""
+    labels = {
+        OpponentScope.ALL: "All opponents",
+        OpponentScope.POWER_4: "Power 4 opponents",
+        OpponentScope.CONFERENCE: "Conference opponents",
+    }
+    return tuple(
+        ScopeChoice(value=s.value, label=label, selected=s == active)
+        for s, label in labels.items()
+    )
+
+
+def _scope_summary(scope: OpponentScope, games: int) -> str:
+    """Return the sentence naming the active filter, or "" when none applies."""
+    if scope == OpponentScope.ALL:
+        return ""
+    noun = "game" if games == 1 else "games"
+    return f"Showing games against {scope.description}, {games} {noun}"
 
 
 def _record(lines: Sequence[GameLine]) -> str:
@@ -292,6 +340,14 @@ def load_stat_definitions(keys: Sequence[str]) -> dict[str, StatDefinition]:
     return {key: found[key] for key in keys if key in found}
 
 
+def _median_text(
+    definition: StatDefinition, team_season: TeamSeason, cohort: Cohort
+) -> str:
+    """Return the formatted cohort median, or MISSING when there is none."""
+    median = team_cohort_median(definition, team_season, cohort)
+    return MISSING if median is None else format_stat_value(definition, median)
+
+
 def _bars(team_season: TeamSeason) -> tuple[PercentileBar, ...]:
     """Return a percentile bar for each stat the team has a value for."""
     bars: list[PercentileBar] = []
@@ -311,16 +367,25 @@ def _bars(team_season: TeamSeason) -> tuple[PercentileBar, ...]:
                 percentile=standing.percentile,
                 rank=standing.rank,
                 cohort_size=standing.cohort_size,
+                fbs_median=_median_text(definition, team_season, Cohort.FBS),
+                conference_median=_median_text(
+                    definition, team_season, Cohort.CONFERENCE
+                ),
             )
         )
     return tuple(bars)
 
 
 def _trend(
-    team_season: TeamSeason, definition: StatDefinition, as_of: datetime | None
+    team_season: TeamSeason,
+    definition: StatDefinition,
+    as_of: datetime | None,
+    opponents: OpponentFilter | None = None,
 ) -> tuple[TrendChart, dict[int, float | None]]:
     """Build the chart payload and table for ``definition``, plus each game's value."""
-    trend = team_trends(team_season.pk, [definition.key], as_of=as_of)[definition.key]
+    trend = team_trends(
+        team_season.pk, [definition.key], as_of=as_of, opponents=opponents
+    )[definition.key]
     labels = [f"Wk {p.week} {venue_prefix(p.venue)} {p.opponent}" for p in trend.points]
     name = definition.short_label or definition.key
     chart: dict[str, object] = {
@@ -376,15 +441,26 @@ def _roster(team_season: TeamSeason) -> tuple[tuple[RosterEntry, ...], int]:
     )
 
 
+def _link_params(year: int, scope: OpponentScope) -> dict[str, str | int]:
+    """Return the query of a season link, keeping an active opponent filter."""
+    params: dict[str, str | int] = {"season": year}
+    if scope != OpponentScope.ALL:
+        params["opponents"] = scope.value
+    return params
+
+
 def _season_links(
-    team: Team, years: Sequence[int], current: int | None
+    team: Team,
+    years: Sequence[int],
+    current: int | None,
+    scope: OpponentScope = OpponentScope.ALL,
 ) -> tuple[SeasonLink, ...]:
     """Return a link per season the team has, newest first."""
     base = team_path(team)
     return tuple(
         SeasonLink(
             year=year,
-            href=f"{base}?{urlencode({'season': year})}",
+            href=f"{base}?{urlencode(_link_params(year, scope))}",
             current=year == current,
         )
         for year in years
@@ -422,7 +498,8 @@ def build_team_profile(
     if year not in team_seasons:
         year = years[0] if years else None
     logo_url = _logo_url(team)
-    seasons = _season_links(team, years, year)
+    scope = parse_scope(params.get("opponents"))
+    seasons = _season_links(team, years, year, scope)
     matchup_href = matchup_url(team.pk)
     if year is None:
         return TeamProfile(
@@ -454,17 +531,30 @@ def build_team_profile(
         chosen_key = next(iter(choices), "")
     chosen = choices.get(chosen_key)
 
-    log = load_team_log(team_season.pk, [chosen_key] if chosen else [], as_of=as_of)
+    opponents = OpponentFilter(
+        scope=scope,
+        season=year,
+        conference_cfbd_id=(
+            team_season.conference.cfbd_id if team_season.conference else None
+        ),
+        conference_name=team_season.conference.name if team_season.conference else "",
+    )
+    log = load_team_log(
+        team_season.pk, [chosen_key] if chosen else [], as_of=as_of, opponents=opponents
+    )
     trend: TrendChart | None = None
     game_values: dict[int, float | None] = {}
     if chosen is not None:
-        trend, game_values = _trend(team_season, chosen, as_of)
+        trend, game_values = _trend(team_season, chosen, as_of, opponents)
 
     splitload_stat_definitions = load_stat_definitions(SPLIT_STAT_KEYS)
     splits: tuple[SplitSection, ...] = ()
     if splitload_stat_definitions and log.lines:
         table = team_splits(
-            team_season.pk, list(splitload_stat_definitions), as_of=as_of
+            team_season.pk,
+            list(splitload_stat_definitions),
+            as_of=as_of,
+            opponents=opponents,
         )
         splits = tuple(
             SplitSection(
@@ -498,4 +588,8 @@ def build_team_profile(
         trend=trend,
         roster=roster,
         roster_total=roster_total,
+        scope=scope.value,
+        scope_choices=_scope_choices(scope),
+        scope_summary=_scope_summary(scope, len(log.lines)),
+        trend_key=chosen_key,
     )

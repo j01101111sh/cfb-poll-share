@@ -11,6 +11,7 @@ from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
 from stats.models import (
+    Classification,
     Game,
     PollType,
     SeasonType,
@@ -20,6 +21,7 @@ from stats.models import (
 )
 from stats.services import team_profile_page
 from stats.services.profile_links import matchup_url, player_url
+from stats.services.profile_percentile import Cohort, team_cohort_median
 from stats.services.team_codes import team_path
 from stats.services.team_profile_page import build_team_profile
 from stats.tests.factories import (
@@ -271,3 +273,98 @@ def test_htmx_swap_renders_only_the_trend(client: Client) -> None:
     assert 'id="trend"' in html
     assert "Game log" not in html
     assert "HX-Request-Type" in response.headers["Vary"]
+
+
+def _stat_for(team: TeamSeason, value: float) -> None:
+    """Store a total yards value for ``team``."""
+    TeamSeasonStatFactory.create(
+        team_season=team,
+        stat_definition=StatDefinition.objects.get(key=YARDS),
+        value=value,
+    )
+
+
+def test_medians_for_fbs_and_conference() -> None:
+    """The bar carries the FBS median and the median of the team's conference."""
+    team = _team_with_season()  # 900 yards, in "Big Test"
+    mate = TeamSeasonFactory.create(season=team.season, conference=team.conference)
+    _stat_for(mate, 500)
+    outsider = TeamSeasonFactory.create(season=team.season)
+    _stat_for(outsider, 100)
+    (bar,) = build_team_profile(team.team_id, {}).bars
+    assert bar.fbs_median == "500"
+    assert bar.conference_median == "700"
+
+
+def test_median_of_an_odd_cohort_and_a_cohort_of_one() -> None:
+    """An odd cohort gives its middle value; a lone team is its own median."""
+    team = _team_with_season()
+    definition = StatDefinition.objects.get(key=YARDS)
+    assert team_cohort_median(definition, team, Cohort.FBS) == 900
+    for value in (100, 300):
+        _stat_for(TeamSeasonFactory.create(season=team.season), value)
+    assert team_cohort_median(definition, team, Cohort.FBS) == 300
+
+
+def test_median_uses_that_seasons_membership_and_skips_other_seasons() -> None:
+    """Conference medians use the season's members, not other years' teams."""
+    team = _team_with_season()
+    definition = StatDefinition.objects.get(key=YARDS)
+    old = TeamSeasonFactory.create(
+        season=SeasonFactory.create(year=team.season_id - 1),
+        conference=team.conference,
+    )
+    _stat_for(old, 10)
+    assert team_cohort_median(definition, team, Cohort.CONFERENCE) == 900
+
+
+def test_no_median_when_the_cohort_does_not_apply() -> None:
+    """An FCS team has no FBS median and an independent no conference median."""
+    stat = _yards()
+    fcs = TeamSeasonFactory.create(classification=Classification.FCS, conference=None)
+    _stat_for(fcs, 300)
+    assert team_cohort_median(stat, fcs, Cohort.FBS) is None
+    assert team_cohort_median(stat, fcs, Cohort.CONFERENCE) is None
+    bar = build_team_profile(fcs.team_id, {}).bars
+    assert all(b.fbs_median == "\u2014" for b in bar)
+
+
+def test_median_of_a_derived_stat_uses_its_sql_expression() -> None:
+    """A derived ratio stat has a median over the SQL expression."""
+    ypp = StatDefinitionFactory.create(
+        key="team.yards_per_play",
+        is_derived=True,
+        source_endpoint="",
+        source_field="",
+        decimals=2,
+    )
+    yards = _yards()
+    plays = StatDefinitionFactory.create(
+        key="team.off_plays", source_field="totalPlays", decimals=0
+    )
+    team = TeamSeasonFactory.create()
+    for total, count in ((600, 100), (700, 100), (1000, 100)):
+        member = TeamSeasonFactory.create(season=team.season)
+        _stat_for(member, total)
+        TeamSeasonStatFactory.create(
+            team_season=member, stat_definition=plays, value=count
+        )
+    del yards
+    assert team_cohort_median(ypp, team, Cohort.FBS) == 7.0
+
+
+def test_median_rejects_a_player_stat() -> None:
+    """A stat of the other entity is a profile query error."""
+    from stats.services.profile_games import InvalidProfileQueryError
+
+    definition = StatDefinitionFactory.create(key="player.x", entity="player")
+    with pytest.raises(InvalidProfileQueryError):
+        team_cohort_median(definition, TeamSeasonFactory.create(), Cohort.FBS)
+
+
+def test_page_shows_the_medians(client: Client) -> None:
+    """The rendered page labels both medians."""
+    team = _team_with_season()
+    html = squash(client.get(team_path(team.team)).content.decode())
+    assert "FBS median 900" in html
+    assert "Big Test median 900" in html
