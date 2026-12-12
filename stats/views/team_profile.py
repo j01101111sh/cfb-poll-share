@@ -8,6 +8,7 @@ from django.http import (
     HttpResponse,
     HttpResponsePermanentRedirect,
 )
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from core.services.export_links import export_links
 from core.services.favorites import FavoriteKind, is_favorite
@@ -54,8 +55,13 @@ class TeamProfileView(HtmxTemplateView):
     def _redirect(self, team: Team) -> HttpResponsePermanentRedirect:
         """Return a 301 to ``team``'s canonical URL, keeping the query string."""
         target = team_path(team)
-        query = self.request.META.get("QUERY_STRING", "")
-        return HttpResponsePermanentRedirect(f"{target}?{query}" if query else target)
+        query = self.request.GET.urlencode()
+        if query:
+            target = f"{target}?{query}"
+        # The path is built from our own routes; the guard keeps it a local URL.
+        if url_has_allowed_host_and_scheme(target, allowed_hosts=None):
+            return HttpResponsePermanentRedirect(target)
+        raise Http404("No such team")
 
     @override
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
