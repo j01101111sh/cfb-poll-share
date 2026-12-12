@@ -20,6 +20,7 @@ from stats.models.poll_entry import PollEntry
 from stats.models.quota_snapshot import QuotaSnapshot
 from stats.models.raw_body import RawBody
 from stats.models.raw_response import RawResponse
+from stats.models.saved_leaderboard_view import SavedLeaderboardView
 from stats.models.season import Season
 from stats.models.stat_definition import (
     SampleBasis,
@@ -58,6 +59,7 @@ __all__ = [
     "RawBody",
     "RawResponse",
     "SampleBasis",
+    "SavedLeaderboardView",
     "Season",
     "SeasonType",
     "StatCategory",

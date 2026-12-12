@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Your ballot · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section class="flex flex-col gap-2">
+            <h1 class="text-2xl font-bold">Your ballot for {{ season }}</h1>
+            <p class="max-w-prose text-ink-muted">
+                Choose one of your own rankings as your official ballot. Its top 25 is copied into the Group Poll each week, and the poll lists you and the ranking's title. A hand-ordered ranking is for one week, so it votes only in that week's poll.
+            </p>
+        </section>
+        <form method="get" class="flex flex-wrap items-end gap-3">
+            <label class="flex flex-col gap-1 text-sm">
+                Season
+                <select name="season"
+                        class="min-h-tap rounded border border-line bg-surface px-2">
+                    {% for year in seasons %}
+                        <option value="{{ year }}" {% if year == season %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button type="submit" class="btn btn-secondary min-h-11 min-w-11">Show</button>
+        </form>
+        <form method="post" class="flex flex-col gap-3">
+            {% csrf_token %}
+            <input type="hidden" name="season" value="{{ season }}" />
+            <fieldset class="flex flex-col gap-2">
+                <legend class="text-sm font-semibold">Ranking to vote with</legend>
+                <label class="flex min-h-11 items-center gap-2">
+                    <input type="radio"
+                           name="ranking"
+                           value=""
+                           {% if not ballot or not ballot.ranking %}checked{% endif %} />
+                    No ballot
+                </label>
+                {% for ranking in choices %}
+                    <label class="flex min-h-11 items-center gap-2">
+                        <input type="radio"
+                               name="ranking"
+                               value="{{ ranking.slug }}"
+                               {% if ballot and ballot.ranking_id == ranking.pk %}checked{% endif %} />
+                        {{ ranking.title }}
+                    </label>
+                {% empty %}
+                    <p class="text-sm text-ink-muted">
+                        You have no rankings for {{ season }} yet. <a href="{% url 'rankings:new' %}">Build one</a>.
+                    </p>
+                {% endfor %}
+            </fieldset>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary min-h-11 min-w-11">Save ballot</button>
+                <a href="{% url 'rankings:group_poll' %}"
+                   class="btn btn-secondary min-h-11 min-w-11">Back to the poll</a>
+            </div>
+        </form>
+    </div>
+{% endblock content %}

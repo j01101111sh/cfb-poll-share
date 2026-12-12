@@ -9,8 +9,11 @@ one that failed.
 import logging
 from collections.abc import Callable, Sequence
 
+from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import NotificationKind
+from accounts.services.notifications import notify_staff
 from stats.models import ApiCallLog, SyncRun
 from stats.services import quota_monitor
 from stats.services.cfbd_client import ResponseSource, build_client
@@ -163,9 +166,25 @@ def _execute(
     run.finished_at = timezone.now()
     _save(run)
     logger.info("Sync run %s finished: %s", run.pk, run)
+    if run.status == SyncRun.Status.FAILED and run.error != CANCELLED_ERROR:
+        _alert_failed(run)
     _check_quality(run)
     if run.kind != SyncRun.Kind.REDERIVE:
         _snapshot_quota(run, client_factory)
+
+
+def _alert_failed(run: SyncRun) -> None:
+    """Tell staff a run failed; a failure here never changes the run."""
+    try:
+        notify_staff(
+            NotificationKind.SYNC_FAILED,
+            title=f"Data sync failed at {run.failed_resource or 'startup'}",
+            body=run.error[:300],
+            link=reverse("core:ops-dashboard"),
+            dedupe_key=f"sync-failed:{run.pk}",
+        )
+    except Exception:
+        logger.warning("Failed-sync alert for run %s failed", run.pk, exc_info=True)
 
 
 def _notify(on_update: RunObserver | None, run: SyncRun) -> None:

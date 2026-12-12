@@ -7,7 +7,9 @@ from unittest import mock
 import pytest
 import time_machine
 from django.db import connection
+from django.urls import reverse
 
+from accounts.models import Notification, NotificationKind
 from core.tests.support.clock import frozen_clock
 from predictions.models import MissedLock, Pick, PredictiveModel
 from predictions.services import picks as picks_service
@@ -247,3 +249,15 @@ def test_one_failing_model_does_not_stop_the_others() -> None:
     assert summary.failed_models == 1
     assert _picked(second, game)
     assert not _picked(first, game)
+
+
+def test_a_missed_lock_notifies_the_model_owner_once() -> None:
+    """The owner hears about the misses of one sweep in a single notification."""
+    fixture, model = world()
+    upcoming(fixture)
+    with frozen_clock(KICKOFF):
+        run_lock_sweep()
+    note = Notification.objects.get()
+    assert note.recipient == model.owner
+    assert note.kind == NotificationKind.MISSED_LOCK
+    assert note.link == reverse("predictions:model", args=[model.slug])

@@ -313,8 +313,12 @@ TEMPLATES: list[dict[str, Any]] = [
                 "django.template.context_processors.csp",
                 # Site name and primary navigation for the base layout.
                 "core.context_processors.layout.layout",
+                # Unread notification count for the header bell.
+                "accounts.context_processors.notifications.notifications",
                 # Running version and commit for the footer and admin.
                 "core.context_processors.build.build",
+                # The signed-in member's saved leaderboard views for the menu.
+                "stats.context_processors.saved_views.saved_view_links",
             ],
         },
     },
