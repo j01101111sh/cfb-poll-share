@@ -46,6 +46,12 @@ urlpatterns = [
         name="team-game-log-export",
     ),
     path("games/<int:pk>/", GamePageView.as_view(), name="game-page"),
+    path("teams/<str:code>/", TeamProfileView.as_view(), name="team-profile-code"),
+    path(
+        "teams/<str:code>/games/export/",
+        TeamGameLogExportView.as_view(),
+        name="team-game-log-export-code",
+    ),
     path("players/<int:pk>/", PlayerProfileView.as_view(), name="player-profile"),
     path("team-logos/<int:cfbd_id>/", TeamLogoView.as_view(), name="team-logo"),
 ]

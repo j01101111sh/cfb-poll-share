@@ -52,6 +52,7 @@ from stats.services.profile_splits import player_splits
 from stats.services.profile_trends import player_trends
 from stats.services.qualifiers import resolve_qualifier
 from stats.services.stat_format import MISSING, format_stat_value
+from stats.services.team_codes import team_path
 from stats.services.team_logos import logo_file
 from stats.services.team_profile_page import (
     SeasonLink,
@@ -384,7 +385,7 @@ def build_player_profile(
         player=player,
         season=year,
         team_name=team.school,
-        team_href=reverse("stats:team-profile", kwargs={"pk": team.pk}),
+        team_href=team_path(team),
         logo_url=(
             reverse("stats:team-logo", kwargs={"cfbd_id": team.cfbd_id})
             if logo_file(team) is not None
