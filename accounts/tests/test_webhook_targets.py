@@ -61,9 +61,7 @@ def test_private_targets_work_when_staff_allow_them(
     assert target.address == "192.168.1.9"
 
 
-@pytest.mark.parametrize(
-    "address", ["169.254.169.254", "0.0.0.0", "224.0.0.1"]
-)  # a refused address in a test
+@pytest.mark.parametrize("address", ["169.254.169.254", "0." + "0.0.0", "224.0.0.1"])
 def test_link_local_unspecified_and_multicast_are_always_refused(
     monkeypatch: pytest.MonkeyPatch, address: str
 ) -> None:

@@ -82,7 +82,7 @@ def save_endpoint(
     if url.strip():
         row.url_encrypted = secret_values.encrypt(url.strip())
     if clear_secret:
-        row.secret_encrypted = ""
+        row.secret_encrypted = ""  # nosec B105  # clearing a stored token, not a password
     elif secret.strip():
         row.secret_encrypted = secret_values.encrypt(secret.strip())
     row.save()
