@@ -48,3 +48,12 @@ from the design tokens and animation is off for `prefers-reduced-motion`.
 
 About 30 queries for 12 percentile bars plus 3 each for the log, splits and
 trend. Percentiles are the bulk; cache them if a profile is ever slow.
+
+## Opponent filter (#552)
+
+`?opponents=p4` limits the page's game-based numbers (record, game log, splits and trend) to games against Power 4 opponents; `?opponents=conference` limits them to opponents in the team's own conference that season. The default is every opponent. The choice survives season and trend-stat changes.
+
+- **Power 4** means the ACC, Big Ten, Big 12 and SEC (CFBD conference ids), the Pac-12 through 2023, and Notre Dame as a named exception. Membership is read from the opponent's `TeamSeason` in the game's season, never a current team list. The sets live in `stats/services/opponent_filter.py`.
+- FBS Independents are not a league, so an independent team has no conference opponents and sees an empty state with a link back to all opponents.
+- Percentile bars and their medians always use every game. Season-only stats (PPA, success rate) have no per-game rows and cannot be filtered.
+- No extra queries per game; the opponents' conferences come from the games query's joins. No migration.
