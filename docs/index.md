@@ -85,6 +85,7 @@ recency-weighting
 game-filters
 conference-strength
 bcs-comparison
+ranking-compare
 search
 team-profile
 player-profile
