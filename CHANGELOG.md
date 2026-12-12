@@ -11,6 +11,8 @@ First release, planned as 1.0.0. The release PR renames this heading to
 `## [1.0.0] - YYYY-MM-DD`.
 
 ### Added
+- Shareable images of a ranking's top 10 or 25, a model scorecard and a
+  playoff bracket, as SVG with a PNG download made in the browser.
 - Team and player stat leaderboards with filters, per-stat sort direction,
   minimum sample sizes and shareable URLs, built for 360 px screens.
 - Custom weighted ranking builder with Z-score and percentile normalization,

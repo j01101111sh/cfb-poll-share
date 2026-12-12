@@ -98,6 +98,7 @@ player-profile
 profile-services
 matchup
 exports
+share-images
 ```
 
 ```{toctree}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {{ width }} {{ height }}" width="{{ width }}" height="{{ height }}" role="img" aria-labelledby="card-title card-desc" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<title id="card-title">{{ title }}</title>
+<desc id="card-desc">{{ alt }}</desc>
+<rect width="{{ width }}" height="{{ height }}" rx="24" fill="#ffffff"/>
+<rect width="{{ width }}" height="96" rx="24" fill="#14304f"/>
+<rect y="60" width="{{ width }}" height="36" fill="#14304f"/>
+<text x="32" y="48" font-size="30" font-weight="700" fill="#ffffff">{{ title }}</text>
+<text x="32" y="80" font-size="18" fill="#cfdcec">{{ subtitle }}</text>
+{% for row in rows %}{% if row.stripe %}<rect y="{{ row.y }}" width="{{ width }}" height="{{ row_height }}" fill="#f1f4f8"/>{% endif %}
+<text x="32" y="{{ row.y|add:29 }}" font-size="20" font-weight="700" fill="#14304f">{{ row.marker }}</text>
+<text x="104" y="{{ row.y|add:29 }}" font-size="22" fill="#111827">{{ row.label }}</text>
+<text x="688" y="{{ row.y|add:29 }}" font-size="20" font-weight="700" text-anchor="end" fill="{% if row.tone == 'good' %}#0f6b2e{% elif row.tone == 'bad' %}#a11b1b{% else %}#374151{% endif %}">{{ row.value }}</text>
+{% endfor %}<text x="32" y="{{ footer_y }}" font-size="16" fill="#4b5563">{{ footer }}</text>
+</svg>

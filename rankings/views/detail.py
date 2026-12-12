@@ -17,8 +17,13 @@ from rankings.services.consensus import describe
 from rankings.services.gallery import fork_credit
 from rankings.services.game_points import config_rules
 from rankings.services.permalinks import permalink_url
-from rankings.services.ranking_results import build_results, poll_choices
+from rankings.services.ranking_results import (
+    RankingResults,
+    build_results,
+    poll_choices,
+)
 from rankings.services.results_table import build_results_table
+from rankings.services.share_card import TOP_CHOICES, parse_top, ranking_card
 
 
 class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
@@ -75,8 +80,28 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             permalink=permalink_url(config, results),
             table=build_results_table(results),
             export_links=self._export_links(config),
+            **self._share(config, results),
         )
         return context
+
+    def _share(self, config: RankingConfig, results: RankingResults) -> dict[str, Any]:
+        """Return the picture's alt text, URL and the top 10 / top 25 choices."""
+        top = parse_top(self.request.GET.get("top", ""))
+        kept = {k: v for k in ("week", "poll") if (v := self.request.GET.get(k, ""))}
+        image = reverse("rankings:image", args=[config.slug])
+
+        def link(size: int) -> str:
+            """Return the image URL for a card of ``size`` teams."""
+            return f"{image}?{urlencode({**kept, 'top': size})}"
+
+        return {
+            "share_src": link(top),
+            "share_alt": ranking_card(config, results, top).alt_text,
+            "share_sizes": [
+                (f"Top {size}", f"?{urlencode({**kept, 'top': size})}", size == top)
+                for size in TOP_CHOICES
+            ],
+        }
 
     def _export_links(self, config: RankingConfig) -> tuple[ExportLink, ...]:
         """Return the CSV, Excel, JSON and Reddit post links for this view."""
