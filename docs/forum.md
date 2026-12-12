@@ -7,6 +7,7 @@ A discussion forum at `/forum/` for signed-in members. Decisions are in [ADR 001
 - Browse categories (General, Rankings, Predictive models and Site feedback are created at startup; staff add, rename and reorder them in the admin).
 - Start a thread and reply. Posts are Markdown, rendered by the safe subset described in [member-written Markdown](markdown-text.md).
 - Attach a thread to a ranking (paste its link), a team, or a game. The ranking page and team profile have a "Discuss in the forum" button that prefills this. A ranking the reader cannot open is never shown as a link.
+- Edit your own post with the Edit button, for `FORUM_EDIT_WINDOW_MINUTES` (30) after sending it. An edited post shows "edited". Staff can open its history and see every earlier version. Staff cannot edit other people's posts, and nobody can edit a hidden post or one in a locked thread.
 - Report a post (once per post, not your own). Staff see open reports at `/forum/reports/` and can hide the post or dismiss the report.
 
 Anonymous visitors are sent to the sign-in page, as on the rankings pages. A deleted account's threads and posts stay and show "Former member".
@@ -21,12 +22,13 @@ Staff (`is_staff`) can, on any thread: lock (no replies) or unlock, hide or rest
 | --- | --- | --- |
 | `FORUM_MIN_ACCOUNT_AGE_MINUTES` | `10` (`0` on the `friends` profile) | How old an account must be to post. `0` turns it off. |
 | `FORUM_MAX_POSTS_PER_HOUR` | `10` | Threads plus replies per member per hour (cache-backed counter). |
+| `FORUM_EDIT_WINDOW_MINUTES` | `30` | How long after posting the author may edit. `0` means no limit. |
 
 Staff skip both guards. Reading is never limited. Both are runtime settings; see [runtime settings](runtime-settings.md).
 
 ## Not built yet
 
-Notifications (in-app or email), editing a post after it is sent, search inside the forum, and per-category permissions. See the ADR.
+Notifications (in-app or email), search inside the forum, and per-category permissions. See the ADR.
 
 ## For developers
 
