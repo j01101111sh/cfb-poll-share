@@ -151,6 +151,17 @@ scripts/seed_private.sh --reset <you>/cfb-snapshots@snapshot  # drop, migrate, t
 scripts/seed_private.sh --force                               # seed over existing games
 ```
 
+A new codespace already holds the synthetic sample, so the script notices
+existing games. At a terminal it offers to reset the database first (seeding
+over the sample would leave its invented teams behind); without a terminal it
+stops and asks for `--reset` or `--force`.
+
+`DEV_SEED_RELEASE` and `DEV_SEED_TOKEN` are not something you look up: you
+create both in section 4 (a private snapshots repository with a release, and a
+fine-grained token that can read only that repository). If you have not done
+section 4 yet, start there; `gh auth login` replaces the token on your own
+machine.
+
 The release can come from `DEV_SEED_RELEASE` instead of the argument. The token
 is `DEV_SEED_TOKEN` when set, otherwise `gh auth token` (with `GITHUB_TOKEN`
 ignored, since the Codespaces one cannot see the private repository). It

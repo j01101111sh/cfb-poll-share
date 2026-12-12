@@ -103,3 +103,34 @@ def test_signed_out_gh_fails_clearly(stub_bin: Path) -> None:
     result = _run(stub_bin, "a/b@c")
     assert result.returncode == 1
     assert "gh auth login" in result.stderr
+
+
+def _uv_with_games(stub_bin: Path, tmp_path: Path) -> None:
+    """Replace the uv stub with one whose games probe answers yes."""
+    log = tmp_path / "calls.log"
+    _stub(
+        stub_bin / "uv",
+        f'echo "uv $*" >> "{log}"; echo "tok=$DEV_SEED_TOKEN" >> "{log}"; '
+        'case "$*" in *shell*) echo yes ;; esac',
+    )
+
+
+def test_existing_games_offer_a_reset(stub_bin: Path, tmp_path: Path) -> None:
+    """With games present and a confirmed prompt, the script resets then seeds."""
+    _uv_with_games(stub_bin, tmp_path)
+    result = _run(stub_bin, "a/b@c")
+    assert result.returncode == 0
+    assert "already has games" in result.stderr
+    log = (tmp_path / "calls.log").read_text()
+    assert "psql" in log
+    assert "seed_dev_data --release a/b@c" in log
+
+
+def test_existing_games_with_force_skip_probe(stub_bin: Path, tmp_path: Path) -> None:
+    """--force seeds over existing games without resetting."""
+    _uv_with_games(stub_bin, tmp_path)
+    result = _run(stub_bin, "--force", "a/b@c")
+    assert result.returncode == 0
+    log = (tmp_path / "calls.log").read_text()
+    assert "psql" not in log
+    assert "--force" in log
