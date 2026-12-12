@@ -1,0 +1,20 @@
+{# Pin or unpin button. Context: fav_kind, fav_id, fav_pinned, fav_label, fav_next. #}
+<form method="post" action="{% url 'core:favorite-set' %}">
+    {% csrf_token %}
+    <input type="hidden" name="kind" value="{{ fav_kind }}" />
+    <input type="hidden" name="id" value="{{ fav_id }}" />
+    <input type="hidden"
+           name="pinned"
+           value="{% if fav_pinned %}0{% else %}1{% endif %}" />
+    <input type="hidden" name="next" value="{{ fav_next }}" />
+    <button type="submit"
+            class="btn btn-secondary"
+            aria-pressed="{% if fav_pinned %}true{% else %}false{% endif %}">
+        {% if fav_pinned %}
+            Unpin
+        {% else %}
+            Pin
+        {% endif %}
+        {{ fav_label }}
+    </button>
+</form>

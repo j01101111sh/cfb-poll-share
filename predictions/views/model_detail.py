@@ -7,7 +7,9 @@ from django.http import Http404
 from django.views.generic import TemplateView
 
 from accounts.services.member_names import member_name
+from core.services.favorites import FavoriteKind, is_favorite
 from predictions.forms.fork import ForkForm
+from predictions.forms.simulation import SimulationForm
 from predictions.models import ModelAuditEvent, Pick, PredictiveModel
 from predictions.services.access import can_edit_model, require_model_view
 from predictions.services.accuracy_trend import build_accuracy_trend
@@ -61,12 +63,18 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             # shows the preview below instead, so the forecast is built once.
             upcoming=upcoming_picks(model) if model.is_locked else None,
             model=model,
+            model_pinned=is_favorite(self.request.user, FavoriteKind.MODEL, model.pk),
             owner_name=member_name(model.owner),
             is_owner=is_owner,
             versions=versions_of(model),
             next_version=next_version_number(model),
             fork_form=ForkForm(initial={"hfa_points": model.hfa_points})
             if is_owner and model.is_locked
+            else None,
+            simulate_form=SimulationForm(
+                initial={"season": source.season_id if source else None}
+            )
+            if is_owner
             else None,
             source=source
             if source is not None and can_view(self.request.user, source)

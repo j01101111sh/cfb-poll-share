@@ -17,6 +17,10 @@
                 {{ model.name }} <span class="text-ink-muted">v{{ model.version }}</span>
             </h1>
             <p class="text-ink-muted">By {{ owner_name }}</p>
+            <div>
+                {% include "core/_favorite_button.html" with fav_kind="model" fav_id=model.pk fav_pinned=model_pinned fav_label="model" fav_next=request.path %}
+
+            </div>
             <p class="text-sm text-ink-muted">
                 {% if model.visibility == "instance_public" %}
                     Shared with everyone on this instance
@@ -192,6 +196,32 @@
                 </form>
             {% endif %}
         </section>
+        {% if simulate_form %}
+            <section aria-labelledby="simulate-title" class="flex flex-col gap-3">
+                <h2 id="simulate-title" class="text-xl font-semibold">Simulate as of a past week</h2>
+                <p class="text-sm text-ink-muted">
+                    Freeze this model at a past week, estimate every game from then on, and compare with how they finished.
+                    A simulation is not a tracked pick: it never counts toward this model's record, the scorecard or the leaderboard.
+                </p>
+                <form method="post"
+                      action="{% url 'predictions:simulate' model.slug %}"
+                      class="flex flex-col gap-3">
+                    {% csrf_token %}
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        {% for field in simulate_form %}
+                            <div class="flex flex-col gap-1">
+                                <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-secondary">Run simulation</button>
+                    </div>
+                </form>
+            </section>
+        {% endif %}
         <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
             <h2 id="recipe-title" class="text-xl font-semibold">Recipe</h2>
             {% if source %}

@@ -67,6 +67,7 @@ operations-dashboard
 :caption: Rankings and leaderboards
 :maxdepth: 1
 
+model-options
 leaderboards
 scoring
 ranking-builder
@@ -90,6 +91,7 @@ bcs-comparison
 ranking-compare
 search
 team-profile
+favorites
 player-profile
 profile-services
 matchup
@@ -115,6 +117,7 @@ accuracy-chart
 game-log
 result-summaries
 backtests
+simulation
 season-replay
 audit-log
 playoff-brackets

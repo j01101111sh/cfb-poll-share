@@ -78,6 +78,28 @@ def build_fit_samples(
             )
 
 
+def compute_parameters(
+    model: PredictiveModel, target_season: int, *, min_games: int = MIN_FIT_GAMES
+) -> MarginParameters:
+    """Return fitted (or default) parameters from seasons before ``target_season``.
+
+    Stores nothing and ignores the model's own stored ``k`` and ``sigma``, which
+    may have been fitted on seasons later than ``target_season``. A simulation
+    of a past week (``simulation_estimates``) uses this so it never borrows a fit
+    that saw the season it is simulating.
+    """
+    normalization = normalization_of(model)
+    if _finished_games(target_season).count() < min_games:
+        return default_parameters(normalization, model.hfa_points)
+    return fit_parameters(
+        build_fit_samples(model, target_season),
+        target_season=target_season,
+        normalization=normalization,
+        hfa=model.hfa_points,
+        min_games=min_games,
+    )
+
+
 def parameters_for(
     model: PredictiveModel, target_season: int, *, min_games: int = MIN_FIT_GAMES
 ) -> MarginParameters:
@@ -94,17 +116,7 @@ def parameters_for(
             sigma=model.sigma,
             fitted=bool(model.params_fitted),
         )
-    normalization = normalization_of(model)
-    if _finished_games(target_season).count() < min_games:
-        params = default_parameters(normalization, model.hfa_points)
-    else:
-        params = fit_parameters(
-            build_fit_samples(model, target_season),
-            target_season=target_season,
-            normalization=normalization,
-            hfa=model.hfa_points,
-            min_games=min_games,
-        )
+    params = compute_parameters(model, target_season, min_games=min_games)
     with transaction.atomic():
         # Only the first writer wins, so two runs cannot store different values.
         PredictiveModel.objects.filter(pk=model.pk, k__isnull=True).update(
