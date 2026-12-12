@@ -1,7 +1,5 @@
 """Tests for a ranking's shareable image (#496)."""
 
-from xml.etree import ElementTree
-
 import pytest
 from django.core.cache import cache
 from django.test import Client
@@ -10,6 +8,7 @@ from django.urls import reverse
 from accounts.models import User
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
+from core.tests.support.svg import svg_texts
 from rankings.models import RankingConfig, Visibility
 from rankings.services.ranking_results import build_results
 from rankings.services.share_card import parse_top, ranking_card
@@ -37,12 +36,6 @@ def _login(user: User | None) -> Client:
     return client
 
 
-def _texts(content: bytes) -> list[str]:
-    """Return every text string drawn in an SVG."""
-    root = ElementTree.fromstring(content)
-    return [t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text")]
-
-
 def test_the_card_lists_the_ranked_teams_in_order() -> None:
     """The owner fetches an SVG with every team, best first."""
     fixture = build_ranking(visibility=Visibility.INSTANCE_PUBLIC)
@@ -50,7 +43,7 @@ def test_the_card_lists_the_ranked_teams_in_order() -> None:
     response = _login(owner).get(_url(fixture.config))
     assert response.status_code == 200
     assert response["Content-Type"] == "image/svg+xml"
-    texts = _texts(response.content)
+    texts = svg_texts(response.content)
     assert [t for t in texts if t in {"Alpha", "Bravo", "Charlie"}] == [
         "Alpha",
         "Bravo",

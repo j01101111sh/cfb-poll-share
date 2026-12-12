@@ -2,15 +2,13 @@
 
 from dataclasses import replace
 from typing import Any
-from xml.etree import ElementTree
 
 import pytest
 
 from core.services.share_card import CardRow, ShareCard, clip, render_svg, svg_response
+from core.tests.support.svg import SVG_NS, parse_svg
 
 pytestmark = pytest.mark.usefixtures("recorded_manifest")
-
-SVG_NS = "{http://www.w3.org/2000/svg}"
 
 
 def _card(**changes: Any) -> ShareCard:  # noqa: ANN401  # forwarded to dataclasses.replace for any field
@@ -30,7 +28,7 @@ def _card(**changes: Any) -> ShareCard:  # noqa: ANN401  # forwarded to dataclas
 
 def test_the_svg_is_well_formed_and_has_one_line_per_row() -> None:
     """The output parses as XML, is labelled, and draws every row's text."""
-    root = ElementTree.fromstring(render_svg(_card()))
+    root = parse_svg(render_svg(_card()))
     texts = [t.text for t in root.iter(f"{SVG_NS}text")]
     assert root.get("role") == "img"
     assert "Alpha" in texts
@@ -45,7 +43,7 @@ def test_text_from_people_is_escaped() -> None:
     svg = render_svg(_card(title=evil, rows=(CardRow("#1", evil, evil),)))
     assert "<script" not in svg
     assert "<a " not in svg
-    ElementTree.fromstring(svg)  # still well formed
+    parse_svg(svg)  # still well formed
 
 
 def test_the_card_has_no_style_script_or_external_reference() -> None:
@@ -71,8 +69,8 @@ def test_alt_text_reads_the_whole_card() -> None:
 
 def test_height_grows_with_the_rows() -> None:
     """More rows make a taller card on the same width."""
-    short = ElementTree.fromstring(render_svg(_card()))
-    tall = ElementTree.fromstring(
+    short = parse_svg(render_svg(_card()))
+    tall = parse_svg(
         render_svg(_card(rows=tuple(CardRow("#1", "A") for _ in range(10))))
     )
     assert short.get("width") == tall.get("width")

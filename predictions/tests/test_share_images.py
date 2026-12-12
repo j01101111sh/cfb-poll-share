@@ -1,7 +1,6 @@
 """Tests for the model scorecard and bracket share images (#496)."""
 
 from datetime import timedelta
-from xml.etree import ElementTree
 
 import pytest
 from django.test import Client
@@ -12,6 +11,7 @@ from accounts.models import User
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.clock import frozen_clock
+from core.tests.support.svg import svg_texts
 from predictions.models import PredictiveModel
 from predictions.services.bracket_build import create_bracket
 from predictions.tests.factories import (
@@ -31,12 +31,6 @@ def _login(user: User | None) -> Client:
         with frozen_clock(NOW):
             client.login(username=user.username, password=DEFAULT_PASSWORD)
     return client
-
-
-def _texts(content: bytes) -> list[str]:
-    """Return every text string drawn in an SVG."""
-    root = ElementTree.fromstring(content)
-    return [t.text or "" for t in root.iter("{http://www.w3.org/2000/svg}text")]
 
 
 def _graded_model() -> PredictiveModel:
@@ -63,7 +57,7 @@ def test_scorecard_card_shows_record_and_baseline_in_words() -> None:
         reverse("predictions:model-image", args=[model.slug])
     )
     assert response.status_code == 200
-    texts = _texts(response.content)
+    texts = svg_texts(response.content)
     assert "7-3 (70%)" in texts
     assert any(t.startswith("Vegas (8 games)") for t in texts)
     assert "Sharp <b>Model" in texts  # parsed back: it was escaped, not markup
@@ -114,7 +108,7 @@ def test_bracket_card_lists_every_pick_and_the_champion() -> None:
             reverse("predictions:bracket-image", args=[bracket.slug])
         )
     assert response.status_code == 200
-    texts = _texts(response.content)
+    texts = svg_texts(response.content)
     assert sum(" over " in t for t in texts) == 11  # a 12-team bracket has 11 games
     assert any("Champion:" in t for t in texts)
     assert "Final" in texts
