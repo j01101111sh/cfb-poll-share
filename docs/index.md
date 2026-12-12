@@ -114,6 +114,7 @@ baseline-grading
 evaluation-metrics
 model-scorecard
 predictive-leaderboard
+weekly-slate
 accuracy-chart
 game-log
 result-summaries
