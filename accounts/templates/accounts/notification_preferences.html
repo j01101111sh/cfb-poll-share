@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Notification settings · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <section class="mx-auto flex w-full max-w-md flex-col gap-4">
+        <h1 class="text-2xl font-bold">Notification settings</h1>
+        <p class="text-ink-muted">Choose what shows up in your inbox. Everything is on until you turn it off.</p>
+        <form method="post"
+              class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+            {% csrf_token %}
+            {% for value, label in form.fields.kinds.choices %}
+                <label class="flex min-h-tap items-center gap-3">
+                    <input type="checkbox"
+                           name="kinds"
+                           value="{{ value }}"
+                           class="size-5"
+                           {% if value in form.initial.kinds %}checked{% endif %} />
+                    <span>{{ label }}</span>
+                </label>
+            {% endfor %}
+            <button type="submit" class="btn btn-primary mt-2">Save settings</button>
+        </form>
+        <p class="text-sm">
+            <a href="{% url 'accounts:notifications' %}"
+               class="inline-flex min-h-tap items-center">Back to notifications</a>
+        </p>
+    </section>
+{% endblock content %}
