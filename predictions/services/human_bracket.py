@@ -1,4 +1,4 @@
-"""Make, change and share a hand-made bracket (#503, ADR 0015).
+"""Make, change and share a hand-made bracket (#503, ADR 0016).
 
 A member fills in a bracket for a playoff field and may change it until the
 field's first kickoff, the same moment model brackets lock. After that its picks

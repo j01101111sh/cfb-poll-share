@@ -6,7 +6,7 @@ round's points and a pick scores only if that team wins that game. The committee
 seed baseline is shown beside the entries but never ranked.
 
 A hand-made bracket is not a predictive model and is never part of the
-predictive leaderboard (ADR 0015); this table is the only place the two meet.
+predictive leaderboard (ADR 0016); this table is the only place the two meet.
 """
 
 import logging

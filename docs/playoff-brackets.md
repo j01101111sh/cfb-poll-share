@@ -88,7 +88,7 @@ beside the real field. It only reads the ranking and stores nothing. The format'
 own selection rules (such as automatic bids for conference champions) are not
 applied, because the champions are not in the warehouse.
 
-## Your own bracket and the pool (#503, ADR 0015)
+## Your own bracket and the pool (#503, ADR 0016)
 
 Members can fill in a bracket by hand and compete against the models.
 

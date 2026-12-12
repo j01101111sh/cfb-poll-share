@@ -1,4 +1,4 @@
-# 0015. Human bracket entries and a bracket pool
+# 0016. Human bracket entries and a bracket pool
 
 - Status: Proposed
 - Date: 2026-12-12

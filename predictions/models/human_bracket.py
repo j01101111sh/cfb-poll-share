@@ -17,7 +17,7 @@ class HumanBracket(models.Model):
     """One member's hand-made bracket for one playoff field.
 
     This is deliberately not a ``PredictiveModel`` and has no model behind it
-    (ADR 0015): it never reaches the predictive leaderboard. Its picks can
+    (ADR 0016): it never reaches the predictive leaderboard. Its picks can
     change until the field's ``lock_at``, the same moment model brackets lock,
     and are never written after it. Only the owner edits it.
     """
