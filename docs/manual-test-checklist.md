@@ -4,9 +4,9 @@ Work through this in a Codespace ([`codespaces.md`](codespaces.md)). Items
 marked 🔍 were not run in a real browser when they merged. Predictions
 (E8 to E10) and the profile pages (E11) are in sections 11 to 14. Later
 features (forum, comments, favorites, comparisons, simulations, slate, images,
-opponent-adjusted stats) are in sections 15 to 25. Not covered: the saved column
-default (#304) and profile links from rows (#303). The group poll and
-notifications are not on `main` yet, so they have no section.
+opponent-adjusted stats, notifications, group poll, webhooks, saved views,
+bracket pool, small leaderboard and team page changes) are in sections 15 to 31.
+Not covered: the saved column default (#304) and profile links from rows (#303).
 
 ## 0. Codespace setup
 
@@ -304,3 +304,97 @@ Needs two accounts (use a private window for the second) and one staff account.
 - [ ] Leaderboards show the eight `adj_` team stats and can rank by them.
 - [ ] A ranking using one of them works in the builder and for an earlier week,
       and is unavailable when a game filter is on.
+
+## 26. Notifications (#568)
+
+Needs two accounts and one staff account.
+
+- [ ] The header bell links to `/accounts/notifications/` and shows the unread
+      count. Anonymous visitors see no bell.
+- [ ] Reply to someone else's forum thread: the thread author gets a
+      notification. Replying to your own thread tells nobody.
+- [ ] Comment on someone else's model: the owner is told. Report a comment: the
+      owner is told.
+- [ ] After a grading run (or a lock sweep that misses a game) the model owner
+      gets one message per model.
+- [ ] Report a forum post: staff are told, the reporter is not.
+- [ ] **Open** marks one read and goes to its page. **Mark all read** and
+      **Delete** work. Another member's notification answers 404, even for
+      staff.
+- [ ] In settings, switch a kind off and repeat its trigger: nothing arrives.
+      Staff-only kinds show for staff only.
+- [ ] Check the inbox and settings at 360 px.
+
+## 27. Webhooks (#577)
+
+Staff only. Use a throwaway Discord, Slack or ntfy URL.
+
+- [ ] `/ops/webhooks/` is linked from `/ops/`. Non-staff and anonymous visitors
+      get 404.
+- [ ] Add an endpoint and use **Send test**. The message arrives and the page
+      shows the host only, never the URL or secret.
+- [ ] A Generic JSON endpoint with a secret carries a valid
+      `X-Signature-256` header.
+- [ ] An `http://` URL and a private or loopback address are refused unless
+      **Allow a private or loopback address** is ticked. A URL with a password
+      is refused.
+- [ ] A failing endpoint (a 500) retries after 1, 5 and 30 minutes and then
+      stops. A 404 is not retried. Deliveries show on its edit page.
+- [ ] An endpoint with no events ticked gets every event.
+
+## 28. Group Poll (#567)
+
+- [ ] **Group Poll** on the rankings gallery opens `/group-poll/`.
+- [ ] `/group-poll/ballot/`: choose one of your own rankings as your ballot.
+      Another member's ranking is not offered. Choose **No ballot** to withdraw.
+- [ ] With two ballots and a stored poll week, the hourly job (or wait for it)
+      builds the newest week once. First place is 25 points, and ties break by
+      first-place votes. Movement shows `+n`, `-n`, `=` or `NEW`.
+- [ ] Teams past 25th appear under "Also receiving votes". The row drawer shows
+      first-place votes, ballots and the high-low spread.
+- [ ] Edit or delete a ranking, or switch your ballot: the past poll does not
+      change.
+- [ ] `/group-poll/post/` shows the Reddit Markdown table and the Discord
+      block. Copy and the `.md` download work. A team name with Markdown
+      characters cannot break the table.
+- [ ] Check the poll at 360 px.
+
+## 29. Saved leaderboard views (#575)
+
+- [ ] On a team or player leaderboard, open **Columns**, set filters and
+      columns, and use **Save this view**.
+- [ ] The account menu lists it. Opening it restores the tab, filters and
+      columns.
+- [ ] `/leaderboards/views/` renames and deletes. A duplicate name
+      (any case) and a 51st view are refused.
+- [ ] Another member cannot see or open your view (404). Anonymous visitors
+      are sent to sign-in.
+
+## 30. Human brackets and the pool (#503)
+
+Needs a playoff field with picks open (before the first kickoff) and a second
+account.
+
+- [ ] `/brackets/field/<season>/<format>/enter/`: a game opens once its feeder
+      games have picks. Save one round, then the next opens.
+- [ ] Change an early pick: later picks that depended on it clear.
+- [ ] Another member cannot see your picks before the first kickoff. After the
+      lock, picks cannot change, but name and sharing can. Staff cannot edit
+      your entry.
+- [ ] Your entry is on the pool table only when shared with everyone (the
+      default is link-only). It never appears on `/predictions/`.
+- [ ] The pool ranks members and models together, with the committee-seed
+      baseline unranked beside them. After the semifinals are set it lists
+      paths to win, with clinched, eliminated or alive for each entry.
+- [ ] Check the entry form and pool at 360 px.
+
+## 31. Smaller leaderboard and team page changes (#579, #580, #581, #582, #583)
+
+- [ ] Leaderboard conference and division filters constrain each other: picking
+      a division limits the conferences, and the reverse.
+- [ ] The conference filter has a **Power 4** option on team and player boards
+      and in their exports.
+- [ ] The team page reads yards allowed and plays per game.
+- [ ] Yards per kick return and per punt return appear on team leaderboards.
+- [ ] In the ranking builder, prior weight and fade-out show only for the prior
+      season modes that use them.
