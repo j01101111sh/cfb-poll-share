@@ -54,6 +54,7 @@ from stats.services.derived_team_stats import (
     input_keys,
 )
 from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
+from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
 from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
 logger = logging.getLogger(__name__)
@@ -382,6 +383,11 @@ def _page_values(
         if query.entity == "team" and CONFERENCE_STRENGTH_KEY in wanted
         else {}
     )
+    adjusted = (
+        adjusted_team_stats(query.season, sorted(wanted & ADJUSTED_KEYS))
+        if query.entity == "team" and wanted & ADJUSTED_KEYS
+        else {}
+    )
     for owner, values in stored.items():
         inputs = {**values, **games.get(owner, {})}
         combined = {**values, **derive_team_stats(inputs)} if derived else values
@@ -389,6 +395,7 @@ def _page_values(
             combined[SOR_KEY] = records[owner]
         if owner in strengths:
             combined[CONFERENCE_STRENGTH_KEY] = strengths[owner]
+        combined.update(adjusted.get(owner, {}))
         result[owner] = {key: combined.get(key) for key in wanted}
     return result
 

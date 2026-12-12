@@ -120,6 +120,9 @@
 
             </details>
         </section>
+        {% url 'predictions:bracket-image' bracket.slug as image_url %}
+        {% include "ui/share_image.html#share_image" with src=image_url alt=share_card.alt_text title="Share the bracket as an image" %}
+
         {% if settings_form %}
             <section aria-labelledby="settings-title" class="flex flex-col gap-2">
                 <h2 id="settings-title" class="text-xl font-semibold">Name and sharing</h2>

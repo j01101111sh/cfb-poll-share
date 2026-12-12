@@ -5,6 +5,7 @@ from django.urls import path
 from predictions.views.backtest_result import BacktestResultView
 from predictions.views.backtest_start import StartBacktestView
 from predictions.views.bracket_detail import BracketDetailView
+from predictions.views.bracket_image import BracketImageView
 from predictions.views.bracket_new import NewBracketView
 from predictions.views.bracket_settings import BracketSettingsView
 from predictions.views.brackets_index import BracketsIndexView
@@ -17,17 +18,21 @@ from predictions.views.game_log import GameLogView
 from predictions.views.game_log_export import GameLogExportView
 from predictions.views.leaderboard import LeaderboardView
 from predictions.views.model_detail import ModelDetailView
+from predictions.views.model_image import ModelImageView
 from predictions.views.playoff_field import PlayoffFieldView
 from predictions.views.playoff_field_edit import PlayoffFieldEditView
 from predictions.views.projection import ProjectionView, RefreshProjectionView
 from predictions.views.simulation_result import SimulationResultView
 from predictions.views.simulation_start import StartSimulationView
 from predictions.views.upcoming_picks import UpcomingPicksView
+from predictions.views.weekly_slate import WeeklySlateRedirectView, WeeklySlateView
 
 app_name = "predictions"
 
 urlpatterns = [
     path("predictions/", LeaderboardView.as_view(), name="index"),
+    path("predictions/week/", WeeklySlateRedirectView.as_view(), name="week-now"),
+    path("predictions/week/<int:week>/", WeeklySlateView.as_view(), name="week"),
     path(
         "rankings/<slug:slug>/make-predictive/",
         ClassifyRankingView.as_view(),
@@ -44,6 +49,7 @@ urlpatterns = [
         name="backtest",
     ),
     path("models/<slug:slug>/", ModelDetailView.as_view(), name="model"),
+    path("models/<slug:slug>/image/", ModelImageView.as_view(), name="model-image"),
     path("models/<slug:slug>/games/", GameLogView.as_view(), name="game-log"),
     path(
         "models/<slug:slug>/games/export/",
@@ -98,6 +104,11 @@ urlpatterns = [
         name="bracket-new",
     ),
     path("brackets/<slug:slug>/", BracketDetailView.as_view(), name="bracket"),
+    path(
+        "brackets/<slug:slug>/image/",
+        BracketImageView.as_view(),
+        name="bracket-image",
+    ),
     path(
         "brackets/<slug:slug>/settings/",
         BracketSettingsView.as_view(),
