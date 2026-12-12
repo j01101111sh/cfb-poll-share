@@ -22,7 +22,7 @@ from e2e.support.checks import ConsoleGuard
 from e2e.support.config import CONFIG, VIEWPORTS, selected_viewports
 from e2e.support.journey import build_ranking, make_model
 from e2e.support.pages import sign_in
-from e2e.support.stack import manage
+from e2e.support.stack import manage, seed_sample_players
 
 logger = logging.getLogger(__name__)
 
@@ -90,9 +90,10 @@ def world(viewport_name: str) -> World:
 
 @pytest.fixture(scope="session", autouse=True)
 def seeded_stack() -> None:
-    """Load the recorded sample season once, so pages have data to show."""
+    """Load the recorded sample season and its sample players once."""
     logger.info("Seeding the stack from recorded responses")
     manage("seed_dev_data", "--if-empty")
+    seed_sample_players()
 
 
 @pytest.fixture(autouse=True)
