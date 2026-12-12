@@ -17,6 +17,10 @@
                 {{ model.name }} <span class="text-ink-muted">v{{ model.version }}</span>
             </h1>
             <p class="text-ink-muted">By {{ owner_name }}</p>
+            <div>
+                {% include "core/_favorite_button.html" with fav_kind="model" fav_id=model.pk fav_pinned=model_pinned fav_label="model" fav_next=request.path %}
+
+            </div>
             <p class="text-sm text-ink-muted">
                 {% if model.visibility == "instance_public" %}
                     Shared with everyone on this instance
