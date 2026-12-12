@@ -99,6 +99,7 @@ exports
 :maxdepth: 1
 
 predictive-models
+model-comments
 picks
 lock-sweep
 upcoming-picks
