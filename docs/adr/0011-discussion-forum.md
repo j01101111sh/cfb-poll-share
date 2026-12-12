@@ -1,6 +1,6 @@
 # 0011. Discussion forum
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Issue: #479
 - Deciders: `j01101111sh`
