@@ -14,7 +14,7 @@ from forum.tests.factories import (
     ThreadFactory,
 )
 from rankings.tests.factories import RankingConfigFactory
-from stats.tests.factories import TeamFactory
+from stats.tests.factories import GameFactory, TeamFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -246,3 +246,13 @@ def test_unknown_actions_404(client: Client) -> None:
         client.post(reverse("forum:post_moderate", args=[post.pk, "x"])).status_code
         == 404
     )
+
+
+def test_game_thread_links_to_the_game_page(client: Client) -> None:
+    """A thread about a game shows the matchup as a link to the game page."""
+    game = GameFactory.create()
+    thread = _thread_with_post(game=game)
+    client.force_login(UserFactory.create())
+    html = client.get(reverse("forum:thread", args=[thread.slug])).content.decode()
+    assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in html
+    assert str(game) in html
