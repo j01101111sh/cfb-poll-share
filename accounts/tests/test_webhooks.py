@@ -55,14 +55,20 @@ def sender(monkeypatch: pytest.MonkeyPatch) -> Sender:
     monkeypatch.setattr(
         webhooks, "http_transport", lambda: httpx.MockTransport(recorder)
     )
-    monkeypatch.setattr(webhook_targets, "resolve", lambda host, port: ["93.184.216.34"])
+    monkeypatch.setattr(
+        webhook_targets, "resolve", lambda host, port: ["93.184.216.34"]
+    )
     return recorder
 
 
 def _dispatch(**kwargs: str) -> int:
     """Dispatch a sync-failed event with defaults."""
     return webhooks.dispatch(
-        WebhookEvent.SYNC_FAILED, title="Sync failed", body="Look", link="/ops/", **kwargs
+        WebhookEvent.SYNC_FAILED,
+        title="Sync failed",
+        body="Look",
+        link="/ops/",
+        **kwargs,
     )
 
 
@@ -70,7 +76,7 @@ def test_a_dispatch_sends_to_the_checked_address(sender: Sender) -> None:
     """The request goes to the resolved IP, with the host name in the headers."""
     endpoint = WebhookEndpointFactory.create()
     assert _dispatch() == 1
-    delivery = endpoint.deliveries.get()
+    delivery = WebhookDelivery.objects.get(endpoint=endpoint)
     assert delivery.status == DeliveryStatus.SENT
     assert delivery.attempts == 1
     assert delivery.response_status == 204
@@ -243,7 +249,9 @@ def test_retry_due_sends_what_is_waiting_and_forgotten(sender: Sender) -> None:
 
 def test_the_retry_task_runs_the_sweep(sender: Sender) -> None:
     """The scheduled task returns how many deliveries it attempted."""
-    from accounts.tasks.retry_webhooks import retry_webhooks  # noqa: PLC0415  # keep the task import local
+    from accounts.tasks.retry_webhooks import (
+        retry_webhooks,  # keep the task import local
+    )
 
     WebhookDeliveryFactory.create(next_attempt_at=timezone.now() - timedelta(minutes=1))
     assert retry_webhooks.enqueue().return_value == 1
@@ -251,7 +259,9 @@ def test_the_retry_task_runs_the_sweep(sender: Sender) -> None:
 
 def test_the_delivery_task_ignores_a_vanished_delivery(sender: Sender) -> None:
     """A deleted endpoint cascades its deliveries away; the task does not crash."""
-    from accounts.tasks.deliver_webhook import deliver_webhook  # noqa: PLC0415  # keep the task import local
+    from accounts.tasks.deliver_webhook import (
+        deliver_webhook,  # keep the task import local
+    )
 
     assert deliver_webhook.enqueue(delivery_id=999_999).return_value is False
 
@@ -332,6 +342,7 @@ def test_a_broken_queue_does_not_break_the_event(
     sender: Sender, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """If enqueueing fails the delivery stays pending for the sweep."""
+
     def broken(self: Task[..., object], *args: object, **kwargs: object) -> None:
         """Fail like a queue that is down."""
         raise RuntimeError("queue down")

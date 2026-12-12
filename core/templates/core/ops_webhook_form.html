@@ -1,11 +1,22 @@
 {% extends "base.html" %}
 
 {% block title %}
-    {% if endpoint %}Edit{% else %}Add{% endif %} webhook · {{ site_name }}
+    {% if endpoint %}
+        Edit
+    {% else %}
+        Add
+    {% endif %}
+    webhook · {{ site_name }}
 {% endblock title %}
 {% block content %}
     <section class="mx-auto flex w-full max-w-xl flex-col gap-4">
-        <h1 class="text-2xl font-bold">{% if endpoint %}Edit {{ endpoint.name }}{% else %}Add a webhook endpoint{% endif %}</h1>
+        <h1 class="text-2xl font-bold">
+            {% if endpoint %}
+                Edit {{ endpoint.name }}
+            {% else %}
+                Add a webhook endpoint
+            {% endif %}
+        </h1>
         {% if endpoint %}
             <p class="text-sm text-ink-muted">The saved URL and secret are hidden. Leave them blank to keep them.</p>
         {% endif %}

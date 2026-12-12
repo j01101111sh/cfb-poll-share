@@ -86,9 +86,7 @@ def grading_recap(now: datetime | None = None) -> int:
         .first()
     )
     if best is not None:
-        body += (
-            f" Best: {best['model__name']}, {best['correct']} of {best['graded']}."
-        )
+        body += f" Best: {best['model__name']}, {best['correct']} of {best['graded']}."
     return dispatch(
         WebhookEvent.GRADING_RECAP,
         title="Sunday grading recap",

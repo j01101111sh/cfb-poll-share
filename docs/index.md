@@ -34,6 +34,7 @@ site-icons
 markdown-text
 forum
 notifications
+webhooks
 ```
 
 ```{toctree}
@@ -166,4 +167,5 @@ adr/0011-discussion-forum
 adr/0012-provisional-probabilities-in-season-projections
 adr/0013-opponent-adjusted-stats
 adr/0014-notifications
+adr/0015-outgoing-webhooks
 ```

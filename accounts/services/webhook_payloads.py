@@ -84,7 +84,9 @@ def build(provider: str, message: Message, secret: str) -> Prepared:
         return Prepared(_json(payload), json_headers)
     if provider == WebhookProvider.SLACK:
         link = f"<{message.url}|Open>" if message.url else ""
-        text = f"*{_slack_escape(message.title)}*\n{_slack_escape(message.body)}\n{link}"
+        text = (
+            f"*{_slack_escape(message.title)}*\n{_slack_escape(message.body)}\n{link}"
+        )
         return Prepared(_json({"text": _clip(text.strip())}), json_headers)
     if provider == WebhookProvider.NTFY:
         headers = {"Title": _header_safe(message.title[:200]), "Priority": "default"}
@@ -94,7 +96,7 @@ def build(provider: str, message: Message, secret: str) -> Prepared:
             headers["Authorization"] = f"Bearer {secret}"
         text = _clip(message.body or message.title)
         return Prepared(text.encode(), headers)
-    payload = {
+    generic: dict[str, object] = {
         "event": message.event,
         "title": message.title,
         "body": message.body,
@@ -102,7 +104,7 @@ def build(provider: str, message: Message, secret: str) -> Prepared:
         "site": message.site_name,
         "sent_at": message.sent_at.isoformat(),
     }
-    content_bytes = _json(payload)
+    content_bytes = _json(generic)
     headers = dict(json_headers)
     if secret:
         digest = hmac.new(secret.encode(), content_bytes, hashlib.sha256).hexdigest()

@@ -8,9 +8,7 @@ from accounts.services.webhook_targets import UnsafeTargetError, check_target
 
 def _resolves_to(monkeypatch: pytest.MonkeyPatch, *addresses: str) -> None:
     """Make every host name resolve to ``addresses``."""
-    monkeypatch.setattr(
-        webhook_targets, "resolve", lambda host, port: list(addresses)
-    )
+    monkeypatch.setattr(webhook_targets, "resolve", lambda host, port: list(addresses))
 
 
 def test_a_public_https_url_is_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,7 +61,9 @@ def test_private_targets_work_when_staff_allow_them(
     assert target.address == "192.168.1.9"
 
 
-@pytest.mark.parametrize("address", ["169.254.169.254", "0.0.0.0", "224.0.0.1"])  # noqa: S104  # a refused address in a test
+@pytest.mark.parametrize(
+    "address", ["169.254.169.254", "0.0.0.0", "224.0.0.1"]
+)  # a refused address in a test
 def test_link_local_unspecified_and_multicast_are_always_refused(
     monkeypatch: pytest.MonkeyPatch, address: str
 ) -> None:
@@ -120,9 +120,7 @@ def test_resolve_returns_distinct_addresses(monkeypatch: pytest.MonkeyPatch) -> 
         (2, 1, 6, "", ("93.184.216.34", 443)),
         (2, 2, 17, "", ("93.184.216.34", 443)),
     ]
-    monkeypatch.setattr(
-        webhook_targets.socket, "getaddrinfo", lambda *a, **k: answers
-    )
+    monkeypatch.setattr(webhook_targets.socket, "getaddrinfo", lambda *a, **k: answers)
     assert webhook_targets.resolve("x.example.com", 443) == ["93.184.216.34"]
 
     def fail(*args: object, **kwargs: object) -> None:

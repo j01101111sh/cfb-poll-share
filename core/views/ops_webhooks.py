@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
-from accounts.models import DeliveryStatus, User, WebhookEndpoint
+from accounts.models import DeliveryStatus, User, WebhookDelivery, WebhookEndpoint
 from accounts.services import webhook_endpoints, webhooks
 from accounts.services.webhook_targets import UnsafeTargetError
 from core.forms.webhook_endpoint import WebhookEndpointForm
@@ -34,7 +34,7 @@ class OpsWebhooksView(StaffOnlyMixin, TemplateView):
                     "endpoint": endpoint,
                     "host": webhook_endpoints.display_host(endpoint),
                     "has_secret": bool(endpoint.secret_encrypted),
-                    "last": endpoint.deliveries.first(),
+                    "last": WebhookDelivery.objects.filter(endpoint=endpoint).first(),
                 }
             )
         context["rows"] = rows
@@ -66,7 +66,9 @@ class OpsWebhookFormView(StaffOnlyMixin, FormView[WebhookEndpointForm]):
         endpoint = self._endpoint()
         context["endpoint"] = endpoint
         context["deliveries"] = (
-            endpoint.deliveries.all()[:RECENT_DELIVERIES] if endpoint else []
+            WebhookDelivery.objects.filter(endpoint=endpoint)[:RECENT_DELIVERIES]
+            if endpoint
+            else []
         )
         return context
 
@@ -121,4 +123,3 @@ class OpsWebhookTestView(StaffOnlyMixin, View):
                 f"Test to {endpoint.name} failed: {delivery.last_error or 'unknown'}.",
             )
         return redirect("core:ops-webhooks")
-

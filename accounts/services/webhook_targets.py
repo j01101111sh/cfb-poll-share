@@ -78,17 +78,18 @@ def check_target(url: str, *, allow_private: bool) -> Target:
             address.
     """
     parts = urlsplit(url.strip())
-    if parts.scheme not in {"http", "https"} or not parts.hostname:
+    hostname = parts.hostname
+    if parts.scheme not in {"http", "https"} or hostname is None or hostname == "":
         raise UnsafeTargetError("Enter a full http or https URL.")
     if parts.scheme == "http" and not allow_private:
         raise UnsafeTargetError("Use an https URL, or allow private targets.")
-    if parts.username or parts.password:
+    if parts.username is not None or parts.password is not None:
         raise UnsafeTargetError("Do not put a password in the URL; use the secret.")
     try:
         port = parts.port or (443 if parts.scheme == "https" else 80)
     except ValueError:
         raise UnsafeTargetError("The port in the URL is not valid.") from None
-    addresses = resolve(parts.hostname, port)
+    addresses = resolve(hostname, port)
     if not addresses:
         raise UnsafeTargetError("The host name could not be resolved.")
     for address in addresses:
@@ -100,7 +101,7 @@ def check_target(url: str, *, allow_private: bool) -> Target:
         path = f"{path}?{parts.query}"
     return Target(
         scheme=parts.scheme,
-        host=parts.hostname,
+        host=hostname,
         port=port,
         path_and_query=path,
         address=addresses[0],

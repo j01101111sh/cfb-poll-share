@@ -1,9 +1,9 @@
 """Tests for the Saturday lock and Sunday grading webhook recaps."""
 
+import json
 from datetime import timedelta
 
 import httpx
-import json
 import pytest
 from django.utils import timezone
 
@@ -28,7 +28,9 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def _endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     """Create an endpoint that takes everything and answer every send with 204."""
-    monkeypatch.setattr(webhook_targets, "resolve", lambda host, port: ["93.184.216.34"])
+    monkeypatch.setattr(
+        webhook_targets, "resolve", lambda host, port: ["93.184.216.34"]
+    )
     monkeypatch.setattr(
         webhooks,
         "http_transport",

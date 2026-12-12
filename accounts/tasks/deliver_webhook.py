@@ -14,7 +14,9 @@ logger = logging.getLogger(__name__)
 def deliver_webhook(delivery_id: int) -> bool:
     """Send the delivery with this id; return whether it was sent."""
     delivery = (
-        WebhookDelivery.objects.filter(pk=delivery_id).select_related("endpoint").first()
+        WebhookDelivery.objects.filter(pk=delivery_id)
+        .select_related("endpoint")
+        .first()
     )
     if delivery is None:
         logger.info("Webhook delivery %s no longer exists", delivery_id)

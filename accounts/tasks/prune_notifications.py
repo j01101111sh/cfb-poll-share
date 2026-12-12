@@ -17,5 +17,7 @@ def prune_notifications() -> int:
     days = runtime_settings.get_int("NOTIFICATION_RETENTION_DAYS")
     deleted = prune_old(days)
     deliveries = prune_deliveries(days)
-    logger.info("Pruned %s old notifications, %s webhook deliveries", deleted, deliveries)
+    logger.info(
+        "Pruned %s old notifications, %s webhook deliveries", deleted, deliveries
+    )
     return deleted

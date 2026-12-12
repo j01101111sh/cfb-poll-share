@@ -14,8 +14,8 @@ from accounts.models.webhook_event import WebhookEvent
 from accounts.models.webhook_provider import WebhookProvider
 
 __all__ = [
-    "DeliveryStatus",
     "STAFF_ONLY_KINDS",
+    "DeliveryStatus",
     "Invite",
     "InviteRedemption",
     "Notification",

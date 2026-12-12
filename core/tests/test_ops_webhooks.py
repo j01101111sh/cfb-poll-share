@@ -23,7 +23,9 @@ URL = "https://discord.com/api/webhooks/123/very-secret-token"
 @pytest.fixture(autouse=True)
 def _public_dns(monkeypatch: pytest.MonkeyPatch) -> None:
     """Resolve every host to a public address and answer every send with 204."""
-    monkeypatch.setattr(webhook_targets, "resolve", lambda host, port: ["93.184.216.34"])
+    monkeypatch.setattr(
+        webhook_targets, "resolve", lambda host, port: ["93.184.216.34"]
+    )
     monkeypatch.setattr(
         webhooks,
         "http_transport",
@@ -168,7 +170,7 @@ def test_the_test_button_sends_and_reports() -> None:
         reverse("core:ops-webhook-test", args=[endpoint.pk]), follow=True
     )
     assert "Test message sent" in response.content.decode()
-    assert endpoint.deliveries.get().status == DeliveryStatus.SENT
+    assert WebhookDelivery.objects.get(endpoint=endpoint).status == DeliveryStatus.SENT
 
 
 def test_the_test_button_reports_a_failure(monkeypatch: pytest.MonkeyPatch) -> None:

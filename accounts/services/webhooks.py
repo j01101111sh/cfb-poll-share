@@ -76,7 +76,9 @@ def _absolute(link: str) -> str:
 
 def _enqueue(delivery_id: int) -> None:
     """Hand a delivery to the task queue; a queue failure is logged, not raised."""
-    from accounts.tasks.deliver_webhook import deliver_webhook  # noqa: PLC0415  # the task imports this module
+    from accounts.tasks.deliver_webhook import (
+        deliver_webhook,  # the task imports this module
+    )
 
     try:
         deliver_webhook.enqueue(delivery_id=delivery_id)
@@ -99,7 +101,7 @@ def dispatch(
     """
     queued = 0
     try:
-        endpoints = [e for e in WebhookEndpoint.objects.filter(enabled=True)]
+        endpoints = list(WebhookEndpoint.objects.filter(enabled=True))
     except DatabaseError:
         logger.exception("Could not read webhook endpoints")
         return 0
