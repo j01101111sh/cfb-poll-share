@@ -77,12 +77,20 @@ def _try_game_lock(game_id: int) -> bool:
 def grade_games(game_ids: Iterable[int]) -> int:
     """Grade each game that still needs it; return how many were graded.
 
+    See :func:`grade_game_ids` for which ones.
+    """
+    return len(grade_game_ids(game_ids))
+
+
+def grade_game_ids(game_ids: Iterable[int]) -> list[int]:
+    """Grade each game that still needs it; return the ids that were graded.
+
     Each game is graded in its own transaction under an advisory lock, so two
     tasks never grade the same game at once: the second skips it. The hash is
     rechecked under the lock, so a game the first task already graded is not
     graded again.
     """
-    graded = 0
+    graded: list[int] = []
     for game_id in game_ids:
         with transaction.atomic():
             if not _try_game_lock(game_id):
@@ -100,5 +108,5 @@ def grade_games(game_ids: Iterable[int]) -> int:
             if existing is not None and existing.score_hash == current:
                 continue
             grade_game(game, current)
-            graded += 1
+            graded.append(game_id)
     return graded

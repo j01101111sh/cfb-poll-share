@@ -3,6 +3,7 @@
 import pytest
 from django.core.exceptions import PermissionDenied
 
+from accounts.models import Notification, NotificationKind
 from accounts.tests.factories import UserFactory
 from forum.models import Post, PostReport, ReportReason, Thread
 from forum.services import moderation
@@ -135,3 +136,27 @@ def test_deleting_an_author_keeps_their_posts() -> None:
     post.refresh_from_db()
     assert post.author is None
     assert post.thread.author is None
+
+
+def test_a_reply_notifies_the_thread_author_but_not_themselves() -> None:
+    """The author hears about a reply from someone else, not about their own."""
+    thread = ThreadFactory.create()
+    assert thread.author is not None
+    create_reply(thread.author, thread, body="Self reply")
+    assert Notification.objects.count() == 0
+    replier = UserFactory.create()
+    post = create_reply(replier, thread, body="Good point")
+    note = Notification.objects.get()
+    assert note.recipient == thread.author
+    assert note.kind == NotificationKind.FORUM_REPLY
+    assert note.link.endswith(f"#post-{post.pk}")
+
+
+def test_a_report_notifies_staff_but_not_the_reporter() -> None:
+    """Every other staff member is told; the reporter is not."""
+    staff = UserFactory.create(staff=True)
+    reporter = UserFactory.create(staff=True)
+    post = PostFactory.create()
+    report_post(reporter, post, reason=ReportReason.SPAM)
+    note = Notification.objects.get()
+    assert (note.recipient, note.kind) == (staff, NotificationKind.FORUM_REPORT)

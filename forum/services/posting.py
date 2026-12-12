@@ -4,9 +4,11 @@ import logging
 from dataclasses import dataclass
 
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import NotificationKind, User
+from accounts.services.notifications import notify
 from forum.models import Category, Post, Thread
 from forum.services import access
 
@@ -75,4 +77,18 @@ def create_reply(user: User, thread: Thread, *, body: str) -> Post:
         Thread.objects.filter(pk=thread.pk).update(last_post_at=post.created_at)
     access.record_post(user)
     logger.info("Forum reply created: post=%s user=%s", post.pk, user.pk)
+    _notify_thread_author(user, thread, post)
     return post
+
+
+def _notify_thread_author(user: User, thread: Thread, post: Post) -> None:
+    """Tell the thread's author about a reply from someone else."""
+    if thread.author is None or thread.author.pk == user.pk:
+        return
+    notify(
+        thread.author,
+        NotificationKind.FORUM_REPLY,
+        title=f'{user.public_name} replied to "{thread.title}"',
+        body=post.body[:200],
+        link=f"{reverse('forum:thread', args=[thread.slug])}#post-{post.pk}",
+    )
