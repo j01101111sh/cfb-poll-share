@@ -12,6 +12,7 @@ from predictions.models import ModelAuditEvent, Pick, PredictiveModel
 from predictions.services.access import can_edit_model, require_model_view
 from predictions.services.accuracy_trend import build_accuracy_trend
 from predictions.services.audit import all_picks_locked_before_kickoff
+from predictions.services.comments import can_comment, can_moderate, visible_comments
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
 from predictions.services.scorecard import build_scorecard
@@ -76,6 +77,9 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             formula=model.config_snapshot.get("formula", ""),
             pick_count=Pick.objects.filter(model=model, voided_at__isnull=True).count(),
             preview=preview,
+            comment_threads=visible_comments(self.request.user, model),
+            can_comment=can_comment(self.request.user, model),
+            can_moderate=can_moderate(self.request.user, model),
             locked_before_kickoff=all_picks_locked_before_kickoff(model),
             audit_events=ModelAuditEvent.objects.filter(model=model).select_related(
                 "game"
