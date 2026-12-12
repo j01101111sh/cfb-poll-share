@@ -34,12 +34,14 @@ from stats.services.derived_team_stats import (
     Sum,
 )
 from stats.services.game_totals import GAME_KEYS, game_total_subquery
+from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_stat_for
 from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
 # Derived stats worked out in Python per season, then passed to SQL as constants.
 _PER_SEASON: dict[str, Callable[[int], Mapping[int, float]]] = {
     SOR_KEY: strength_of_record,
     CONFERENCE_STRENGTH_KEY: team_conference_strength,
+    **{key: adjusted_stat_for(key) for key in sorted(ADJUSTED_KEYS)},
 }
 
 

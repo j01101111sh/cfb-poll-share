@@ -52,6 +52,7 @@ from stats.services.game_totals import (
     OPP_WIN_PCT_KEY,
     game_totals,
 )
+from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
 from stats.services.season import current_season
 from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
@@ -207,6 +208,15 @@ def stored_values(
         ).values_list("team_id", "pk")
         for team_id, team_season_id in cohort:
             stored[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
+    wanted_adjusted = ADJUSTED_KEYS & set(stat_keys)
+    if wanted_adjusted:
+        # Solved per season from every game, then matched to the cohort.
+        adjusted = adjusted_team_stats(season, sorted(wanted_adjusted))
+        cohort = TeamSeason.objects.filter(
+            team_scope(config, "", team_ids), season_id=season, pk__in=adjusted.keys()
+        ).values_list("team_id", "pk")
+        for team_id, team_season_id in cohort:
+            stored[team_id].update(adjusted[team_season_id])
     return dict(stored)
 
 

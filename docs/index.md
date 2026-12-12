@@ -87,6 +87,7 @@ prior-season-blend
 recency-weighting
 game-filters
 conference-strength
+opponent-adjusted
 bcs-comparison
 ranking-compare
 search

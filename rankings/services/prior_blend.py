@@ -20,12 +20,15 @@ from decimal import Decimal
 from rankings.models.ranking_config import PriorMode, RankingConfig
 from stats.services.conference_strength import CONFERENCE_STRENGTH_KEY
 from stats.services.game_totals import OPP_WIN_PCT_KEY
+from stats.services.opponent_adjusted import ADJUSTED_KEYS
 from stats.services.strength_of_record import SOR_KEY
 
 logger = logging.getLogger(__name__)
 
 # Inputs that are not totals: they are mixed by weighted mean, not summed.
-MEAN_KEYS = frozenset({OPP_WIN_PCT_KEY, SOR_KEY, CONFERENCE_STRENGTH_KEY})
+MEAN_KEYS = frozenset(
+    {OPP_WIN_PCT_KEY, SOR_KEY, CONFERENCE_STRENGTH_KEY, *ADJUSTED_KEYS}
+)
 
 type Inputs = dict[int, dict[str, float]]
 
