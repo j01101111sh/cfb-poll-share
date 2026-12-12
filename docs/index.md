@@ -83,6 +83,7 @@ multi-step-rankings
 formula-rankings
 game-points-rankings
 consensus-rankings
+group-poll
 adjusted-rankings
 prior-season-blend
 recency-weighting
