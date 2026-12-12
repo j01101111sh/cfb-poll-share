@@ -34,6 +34,16 @@ every setting to the admin.
 | `FEATURE_SHARE_IMAGES`              | bool   | `true`                       | Turns share image cards on or off. |
 | `FEATURE_NOTIFICATIONS`             | bool   | `true`                       | Turns in-app notifications on or off. |
 | `FEATURE_EXPORTS`                   | bool   | `true`                       | Turns CSV, JSON, Excel and Reddit exports on or off. |
+| `FEATURE_BACKTEST` | bool | `true friends, `false` public` | Turns web backtests on or off. |
+| `FEATURE_SIMULATION` | bool | `true friends, `false` public` | Turns as-of-week simulation on or off. |
+| `FEATURE_GROUP_POLL` | bool | true | Turns the Group Poll on or off. |
+| `FEATURE_BRACKETS` | bool | true | Turns playoff brackets and the pool on or off. |
+| `FEATURE_RANKING_MANUAL` | bool | true | Allows new hand-ordered rankings. |
+| `FEATURE_RANKING_POINTS` | bool | true | Allows new game-points rankings. |
+| `FEATURE_RANKING_FORMULA` | bool | true | Allows new formula rankings. |
+| `FEATURE_RANKING_STAGES` | bool | true | Allows new multi-step rankings. |
+| `FEATURE_RANKING_CONSENSUS` | bool | true | Allows new consensus rankings. |
+| `FEATURE_RANKING_ADJUSTED` | bool | true | Allows starting a hand adjustment of a ranking. |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `LOCK_LEAD_MINUTES`                 | int    | `60`                         | Minutes before kickoff that picks are made and locked. See docs/lock-sweep.md. |
@@ -113,6 +123,12 @@ admin (*Core → Site settings*) or with the environment variable. Off means:
   are stored. Staff webhooks do not depend on in-app notifications.
 - **Saved data is kept.** Posts, comments, endpoints and notifications stay, so
   switching the feature back on restores everything.
+
+**Ranking types.** The `FEATURE_RANKING_*` switches stop new rankings of a type
+(hand-ordered, game-points, formula, multi-step, consensus) and hand adjustments.
+Their create and preview pages return 404 and their buttons are hidden. Existing
+rankings of the type stay viewable and editable, and forking one still works. The
+default weighted ranking builder is always on.
 
 Predictive models, picks, locking and grading are never switchable.
 

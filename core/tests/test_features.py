@@ -216,3 +216,84 @@ def test_pending_delivery_is_not_sent_while_webhooks_off() -> None:
     delivery.refresh_from_db()
     assert delivery.attempts == 0
     assert delivery.status == DeliveryStatus.PENDING
+
+
+@pytest.mark.parametrize(
+    ("name", "url_name", "kwargs"),
+    [
+        ("backtest", "predictions:backtest-start", {"slug": "x"}),
+        ("backtest", "predictions:backtest", {"slug": "x", "run_id": "r"}),
+        ("simulation", "predictions:simulate", {"slug": "x"}),
+        ("group_poll", "rankings:group_poll", {}),
+        ("group_poll", "rankings:group_poll_post", {}),
+        ("brackets", "predictions:brackets", {}),
+        ("brackets", "predictions:bracket", {"slug": "x"}),
+        ("ranking_manual", "rankings:new_manual", {}),
+        ("ranking_points", "rankings:new_points", {}),
+        ("ranking_formula", "rankings:new_formula", {}),
+        ("ranking_stages", "rankings:new_stages", {}),
+        ("ranking_consensus", "rankings:new_consensus", {}),
+        ("ranking_adjusted", "rankings:adjust_start", {"slug": "x"}),
+    ],
+)
+def test_batch_two_urls_404_when_off(
+    client: Client, name: str, url_name: str, kwargs: dict[str, str]
+) -> None:
+    """Each remaining feature and ranking type hides its URLs when off."""
+    client.force_login(UserFactory.create())
+    switch_off(name)
+    url = reverse(url_name, kwargs=kwargs)
+    assert client.get(url).status_code == 404
+    assert client.post(url).status_code == 404
+
+
+def test_new_ranking_types_open_by_default(client: Client) -> None:
+    """With nothing switched off, the create pages are reachable."""
+    client.force_login(UserFactory.create())
+    for url_name in (
+        "rankings:new_manual",
+        "rankings:new_points",
+        "rankings:new_formula",
+    ):
+        assert client.get(reverse(url_name)).status_code == 200
+
+
+def test_gallery_links_follow_the_ranking_type_toggles(client: Client) -> None:
+    """The gallery drops the link for a type that is off and keeps the others."""
+    client.force_login(UserFactory.create())
+    manual, points = reverse("rankings:new_manual"), reverse("rankings:new_points")
+    html = client.get(reverse("rankings:index")).content.decode()
+    assert manual in html
+    assert points in html
+    switch_off("ranking_manual")
+    html = client.get(reverse("rankings:index")).content.decode()
+    assert manual not in html
+    assert points in html
+
+
+def test_gallery_hides_group_poll_when_off(client: Client) -> None:
+    """The Group Poll link leaves the gallery with the feature."""
+    client.force_login(UserFactory.create())
+    link = reverse("rankings:group_poll")
+    assert link in client.get(reverse("rankings:index")).content.decode()
+    switch_off("group_poll")
+    assert link not in client.get(reverse("rankings:index")).content.decode()
+
+
+def test_predictive_leaderboard_hides_brackets_link_when_off(client: Client) -> None:
+    """The brackets link leaves the predictive leaderboard when brackets are off."""
+    client.force_login(UserFactory.create())
+    link = reverse("predictions:brackets")
+    assert link in client.get(reverse("predictions:index")).content.decode()
+    switch_off("brackets")
+    assert link not in client.get(reverse("predictions:index")).content.decode()
+
+
+def test_backtest_and_simulation_default_off_for_public() -> None:
+    """Heavy on-request work is off by default on the public profile only."""
+    assert features.is_enabled("backtest")
+    SiteSettingFactory.create(key="INSTANCE_PROFILE", value="public")
+    caches["default"].clear()
+    assert not features.is_enabled("backtest")
+    assert not features.is_enabled("simulation")
+    assert features.is_enabled("brackets")

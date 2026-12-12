@@ -200,7 +200,8 @@
                 </form>
             {% endif %}
         </section>
-        {% if simulate_form %}
+        {% feature "simulation" as simulation_on %}
+        {% if simulation_on and simulate_form %}
             <section aria-labelledby="simulate-title" class="flex flex-col gap-3">
                 <h2 id="simulate-title" class="text-xl font-semibold">Simulate as of a past week</h2>
                 <p class="text-sm text-ink-muted">
