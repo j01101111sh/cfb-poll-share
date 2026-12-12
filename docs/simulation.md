@@ -13,7 +13,7 @@ Only the model's owner can start or open a run; staff cannot. There is one run a
 
 ## What it shows
 
-One row per game: the estimate (team and margin), win probability, final score, win or loss, and the spread error (final margin minus estimated margin). The Vegas line at kickoff and the higher-ranked AP team are in the row drawer. The summary has straight-up accuracy, Brier score, log loss and margin MAE, plus straight-up accuracy for the Vegas favorite and the AP higher-ranked team on the games where they made a call. Games that are not final yet, or that have a team the model could not rate, are counted and left out of the numbers.
+A chart of the average estimated margin against the average actual margin by week sits above the table, with the same numbers in a small table. Below that, one row per game: the estimate (team and margin), win probability, final score, win or loss, and the spread error (final margin minus estimated margin). The Vegas line at kickoff and the higher-ranked AP team are in the row drawer. The summary has straight-up accuracy, Brier score, log loss and margin MAE, plus straight-up accuracy for the Vegas favorite and the AP higher-ranked team on the games where they made a call. Games that are not final yet, or that have a team the model could not rate, are counted and left out of the numbers.
 
 ## No lookahead
 

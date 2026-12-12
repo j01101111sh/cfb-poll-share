@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 
+{% load frontend %}
+
 {% block title %}
     Simulation · {{ model.name }} · {{ site_name }}
 {% endblock title %}
+{% block head %}
+    {% frontend_entry "frontend/src/chart.ts" %}
+{% endblock head %}
 {% block content %}
     <div class="flex flex-col gap-6">
         <section aria-labelledby="sim-title" class="flex flex-col gap-2">
@@ -109,6 +114,22 @@
                 <p class="text-xs text-ink-muted">
                     {{ report.pending }} games are not final yet and {{ report.unrated }} had a team the model could not rate. Neither is in the numbers above.
                 </p>
+                {% if chart %}
+                    <section aria-labelledby="sim-chart-title" class="flex flex-col gap-3">
+                        <h2 id="sim-chart-title" class="text-lg font-semibold">Estimated vs actual margin by week</h2>
+                        <p class="text-sm text-ink-muted">
+                            Average margin (home minus away) the model estimated against how the games finished, for final games it could rate.
+                        </p>
+                        <div class="relative h-64">
+                            <canvas data-chart="simulation-chart-data"
+                                    role="img"
+                                    aria-label="Average estimated margin and average actual margin by week. The same numbers are in the table below."></canvas>
+                        </div>
+                        {{ chart.chart|json_script:"simulation-chart-data" }}
+                        {% include "ui/data_table.html#data_table" with table=chart.table %}
+
+                    </section>
+                {% endif %}
                 {% include "ui/data_table.html#data_table" with table=table %}
 
             {% endif %}

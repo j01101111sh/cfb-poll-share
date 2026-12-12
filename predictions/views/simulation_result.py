@@ -8,6 +8,7 @@ from django.http import Http404
 from core.views.htmx_partial import HtmxTemplateView
 from predictions.models import PredictiveModel
 from predictions.services.access import require_model_edit
+from predictions.services.simulation_chart import build_simulation_chart
 from predictions.services.simulation_runs import RunStatus, get_run
 from predictions.services.simulation_table import build_simulation_table
 
@@ -41,5 +42,6 @@ class SimulationResultView(LoginRequiredMixin, HtmxTemplateView):
             waiting=run.status is RunStatus.QUEUED,
             report=report,
             table=build_simulation_table(report) if report else None,
+            chart=build_simulation_chart(report) if report else None,
         )
         return context

@@ -14,6 +14,7 @@ from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.clock import frozen_clock
 from predictions.models import GradedScore, Pick, PredictiveModel
 from predictions.services.classify import hash_snapshot, snapshot_config
+from predictions.services.simulation_chart import build_simulation_chart
 from predictions.services.simulation_estimates import (
     SimulationError,
     estimate_from_week,
@@ -276,3 +277,36 @@ def test_command_prints_a_labelled_summary() -> None:
             )
     assert "Simulation, not a tracked pick" in out.getvalue()
     assert "Straight up" in out.getvalue()
+
+
+def test_chart_has_weekly_means_and_a_matching_table() -> None:
+    """Each week with a final, rated game gets one estimated and one actual point."""
+    _fixture, model, games = _world()
+    report = grade_simulation(estimate_from_week(model, SEASON, 3, now=NOW))
+    chart = build_simulation_chart(report)
+    assert chart is not None
+    # Week 5's game is not final, so it has no point.
+    assert chart.labels == ("Wk 3", "Wk 4")
+    assert chart.actual == (-10.0, 20.0)
+    assert all(e > 0 for e in chart.estimated)
+    assert chart.chart["labels"] == ["Wk 3", "Wk 4"]
+    assert len(chart.table.rows) == 2
+    Game.objects.filter(pk__in=[g.pk for g in games.values()]).update(
+        completed=False, home_points=None, away_points=None
+    )
+    empty = grade_simulation(estimate_from_week(model, SEASON, 3, now=NOW))
+    assert build_simulation_chart(empty) is None
+
+
+def test_result_page_draws_the_chart(client: Client) -> None:
+    """The finished page carries the chart canvas and its data block."""
+    _fixture, model, _games = _world()
+    with frozen_clock(NOW):
+        _login(client, model.owner)
+        response = client.post(
+            reverse("predictions:simulate", args=[model.slug]),
+            {"season": SEASON, "week": 3},
+        )
+        body = client.get(response["Location"]).content.decode()
+    assert 'data-chart="simulation-chart-data"' in body
+    assert 'id="simulation-chart-data"' in body
