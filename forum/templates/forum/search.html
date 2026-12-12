@@ -11,6 +11,7 @@
         </nav>
         <h1 class="text-2xl font-bold">Search the forum</h1>
         {% include "forum/_search_form.html" %}
+
         {% if not searched %}
             <p class="text-ink-muted">Type at least two characters to search thread titles and posts.</p>
         {% elif page_obj %}
