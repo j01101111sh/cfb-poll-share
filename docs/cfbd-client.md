@@ -57,13 +57,18 @@ describes, so a stat can be re-derived without spending quota.
 ### Size
 
 `uv run python manage.py raw_archive_size [--season 2025]` prints the stored
-(gzip) and uncompressed size of each season's distinct bodies. **No real season
-has been measured yet:** no CFBD key was available when this was built. The
-recorded fixtures compress 3x to 12x (about 5x for game payloads, 8x or more
-for stat tables). Using that ratio against rough payload sizes, a full season
-is estimated at 30 to 60 MB of JSON, so **about 5 to 15 MB compressed**, mostly
-from the per-game player stats. Re-syncs add only bodies that changed. Record
-the real figure here after the first full sync. If a season turns out far
+(gzip) and uncompressed size of each season's distinct bodies.
+
+**Measured figure: about 4 to 7 MB compressed per season.** This is the size of
+real per-season snapshots (`export_cfbd_snapshot`), which hold the newest
+archived body for each endpoint and params. It was not read from
+`raw_archive_size` on a live sync, because a database seeded from a snapshot
+has no archive rows (seeding replays recorded responses and never calls the
+client). The earlier estimate was 5 to 15 MB. The recorded fixtures compress 3x
+to 12x (about 5x for game payloads, 8x or more for stat tables).
+
+Re-syncs add only bodies that changed. The current season keeps every response,
+so it can grow past one snapshot's size. If a season turns out far
 larger (hundreds of MB), the fallback in ADR 0005 applies: move `body_gz` to
 media storage behind `raw_archive.read_body` and `record`, which callers do not
 see.
