@@ -23,7 +23,7 @@ PLAYERS: tuple[tuple[str, str, str, str, int, int, dict[str, float]], ...] = (
     (
         "e2e-qb-1",
         "Avery Quill",
-        "Birkdale",
+        "Birkdale College",
         "QB",
         7,
         3,
@@ -38,7 +38,7 @@ PLAYERS: tuple[tuple[str, str, str, str, int, int, dict[str, float]], ...] = (
     (
         "e2e-qb-2",
         "Rory Bench",
-        "Dremfield",
+        "Dremfield Christian",
         "QB",
         12,
         2,
@@ -53,7 +53,7 @@ PLAYERS: tuple[tuple[str, str, str, str, int, int, dict[str, float]], ...] = (
     (
         "e2e-rb-1",
         "Marcus Dunmore",
-        "Iverbury",
+        "Iverbury State",
         "RB",
         22,
         4,
@@ -67,7 +67,7 @@ PLAYERS: tuple[tuple[str, str, str, str, int, int, dict[str, float]], ...] = (
     (
         "e2e-rb-2",
         "Tobin Hale",
-        "Birkdale",
+        "Birkdale College",
         "RB",
         28,
         1,
