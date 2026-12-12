@@ -10,10 +10,12 @@ Context: form (has prior_mode, prior_weight, prior_decay_games, recency_half_lif
         Totals of both seasons are mixed before rates are worked out, so a team's rates are weighted by games, not averaged.
         A team with no stats from last season is treated as missing a value.
     </p>
-    <div class="grid gap-3 sm:grid-cols-2">
+    {# data-prior-* lets frontend/src/prior-fields.ts show an option only when the mode reads it; without JavaScript every option stays visible. #}
+    <div class="grid gap-3 sm:grid-cols-2" data-prior-fields>
         {% for field in form %}
             {% if field.name == "prior_mode" or field.name == "prior_weight" or field.name == "prior_decay_games" %}
-                <div class="flex flex-col gap-1">
+                <div class="flex flex-col gap-1"
+                     {% if field.name == "prior_weight" %}data-prior-modes="fixed decaying"{% elif field.name == "prior_decay_games" %}data-prior-modes="decaying"{% endif %}>
                     <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
                     {{ field }}
                     {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
