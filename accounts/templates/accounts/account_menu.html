@@ -28,7 +28,13 @@ link; signed-in users get a button that opens the account drawer.
             <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
         </svg>
         {% if unread_notifications %}
-            <span class="absolute top-1 right-1 min-w-4 rounded-full bg-brand px-1 text-center text-xs font-bold leading-4 text-brand-ink">{% if unread_notifications > 99 %}99+{% else %}{{ unread_notifications }}{% endif %}</span>
+            <span class="absolute top-1 right-1 min-w-4 rounded-full bg-brand px-1 text-center text-xs font-bold leading-4 text-brand-ink">
+                {% if unread_notifications > 99 %}
+                    99+
+                {% else %}
+                    {{ unread_notifications }}
+                {% endif %}
+            </span>
         {% endif %}
     </a>
 {% endif %}
@@ -46,7 +52,9 @@ link; signed-in users get a button that opens the account drawer.
     </li>
     <li>
         <a href="{% url 'accounts:notifications' %}"
-           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Notifications{% if unread_notifications %} ({{ unread_notifications }}){% endif %}</a>
+           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Notifications
+            {% if unread_notifications %}({{ unread_notifications }}){% endif %}
+        </a>
     </li>
     {% if perms.accounts.manage_invites %}
         <li>

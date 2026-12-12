@@ -113,8 +113,8 @@ def test_settings_save_and_hide_staff_kinds(client: Client) -> None:
     _sign_in(client)
     url = reverse("accounts:notification-settings")
     page = client.get(url).content.decode()
-    assert NotificationKind.FORUM_REPLY.label in page
-    assert NotificationKind.SYNC_FAILED.label not in page
+    assert str(NotificationKind.FORUM_REPLY.label) in page
+    assert str(NotificationKind.SYNC_FAILED.label) not in page
     client.post(url, {"kinds": [NotificationKind.MODEL_COMMENT]})
     off = NotificationPreference.objects.filter(enabled=False)
     assert NotificationKind.FORUM_REPLY in {p.kind for p in off}
