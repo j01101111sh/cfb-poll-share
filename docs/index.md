@@ -96,6 +96,7 @@ search
 team-profile
 game-page
 favorites
+saved-views
 player-profile
 profile-services
 matchup

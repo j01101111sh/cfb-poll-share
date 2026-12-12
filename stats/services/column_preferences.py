@@ -41,7 +41,7 @@ def _member(viewer: Viewer) -> User | None:
     return viewer if isinstance(viewer, User) else None
 
 
-def _tab_keys(board: str, category: str) -> tuple[str, ...]:
+def tab_keys(board: str, category: str) -> tuple[str, ...]:
     """Return the stat keys of ``category`` on ``board``, or raise if unknown."""
     if board not in LeaderboardBoard.values:
         raise InvalidColumnPreferenceError(f"Unknown board: {board}.")
@@ -75,7 +75,7 @@ def save_columns(viewer: Viewer, board: str, category: str, raw: str) -> list[st
     member = _member(viewer)
     if member is None:
         raise PermissionDenied("Sign in to save your columns.")
-    allowed = set(_tab_keys(board, category))
+    allowed = set(tab_keys(board, category))
     keys = [k for k in parse_columns(raw) if k in allowed][:MAX_COLUMNS]
     if not keys:
         raise InvalidColumnPreferenceError("Choose at least one valid stat to save.")
