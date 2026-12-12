@@ -9,6 +9,10 @@ from accounts.tests.factories.notification import (
 from accounts.tests.factories.password_reset_link import PasswordResetLinkFactory
 from accounts.tests.factories.setup_token import SetupTokenFactory
 from accounts.tests.factories.user import UserFactory
+from accounts.tests.factories.webhook import (
+    WebhookDeliveryFactory,
+    WebhookEndpointFactory,
+)
 
 __all__ = [
     "InviteFactory",
@@ -18,4 +22,6 @@ __all__ = [
     "PasswordResetLinkFactory",
     "SetupTokenFactory",
     "UserFactory",
+    "WebhookDeliveryFactory",
+    "WebhookEndpointFactory",
 ]

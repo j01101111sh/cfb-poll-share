@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Webhooks · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section aria-labelledby="webhooks-title" class="flex flex-col gap-2">
+            <h1 id="webhooks-title" class="text-2xl font-bold">Webhooks</h1>
+            <p class="max-w-prose text-ink-muted">
+                Post ops alerts and weekend recaps to Discord, Slack, ntfy or any URL that takes JSON. Each URL is stored encrypted and is never shown again.
+                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>.
+            </p>
+            <div>
+                <a href="{% url 'core:ops-webhook-new' %}" class="btn btn-primary">Add an endpoint</a>
+            </div>
+        </section>
+        {% for row in rows %}
+            <section class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                <h2 class="text-lg font-semibold">
+                    {{ row.endpoint.name }}
+                    {% if not row.endpoint.enabled %}<span class="text-sm font-normal text-ink-muted">(disabled)</span>{% endif %}
+                </h2>
+                <p class="text-sm text-ink-muted">
+                    {{ row.endpoint.get_provider_display }} · {{ row.host }}
+                    {% if row.has_secret %}· secret saved{% endif %}
+                    {% if row.endpoint.allow_private %}· private targets allowed{% endif %}
+                </p>
+                <p class="text-sm">
+                    {% if row.last %}
+                        Last delivery: {{ row.last.get_status_display }}
+                        {% if row.last.last_error %}({{ row.last.last_error }}){% endif %}
+                        at {{ row.last.created_at|date:"Y-m-d H:i" }} UTC.
+                    {% else %}
+                        Nothing sent yet.
+                    {% endif %}
+                </p>
+                <div class="flex flex-wrap gap-3">
+                    <a href="{% url 'core:ops-webhook-edit' row.endpoint.pk %}"
+                       class="btn btn-secondary">Edit</a>
+                    <form method="post"
+                          action="{% url 'core:ops-webhook-test' row.endpoint.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary">Send test</button>
+                    </form>
+                    <form method="post"
+                          action="{% url 'core:ops-webhook-delete' row.endpoint.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary">Delete</button>
+                    </form>
+                </div>
+            </section>
+        {% empty %}
+            <p class="text-ink-muted">No endpoints yet.</p>
+        {% endfor %}
+    </div>
+{% endblock content %}

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if endpoint %}Edit{% else %}Add{% endif %} webhook · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <section class="mx-auto flex w-full max-w-xl flex-col gap-4">
+        <h1 class="text-2xl font-bold">{% if endpoint %}Edit {{ endpoint.name }}{% else %}Add a webhook endpoint{% endif %}</h1>
+        {% if endpoint %}
+            <p class="text-sm text-ink-muted">The saved URL and secret are hidden. Leave them blank to keep them.</p>
+        {% endif %}
+        <form method="post"
+              class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {% for field in form %}
+                <div class="flex flex-col gap-1">
+                    {% if field.field.widget.input_type == "checkbox" and field.name != "events" %}
+                        <label class="flex min-h-tap items-center gap-3">
+                            {{ field }}
+                            <span>{{ field.label }}</span>
+                        </label>
+                    {% else %}
+                        <label for="{{ field.id_for_label }}" class="font-semibold">{{ field.label }}</label>
+                        {{ field }}
+                    {% endif %}
+                    {% if field.help_text %}<p class="text-sm text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                    {% for error in field.errors %}<p role="alert" class="text-sm font-semibold text-danger">{{ error }}</p>{% endfor %}
+                </div>
+            {% endfor %}
+            <div class="flex flex-wrap gap-3">
+                <button type="submit" class="btn btn-primary">Save</button>
+                <a href="{% url 'core:ops-webhooks' %}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+        {% if deliveries %}
+            <section aria-labelledby="recent-title" class="flex flex-col gap-2">
+                <h2 id="recent-title" class="text-lg font-semibold">Recent deliveries</h2>
+                <ul class="flex flex-col gap-1 text-sm">
+                    {% for delivery in deliveries %}
+                        <li>
+                            {{ delivery.created_at|date:"Y-m-d H:i" }} UTC · {{ delivery.get_event_display }} · {{ delivery.get_status_display }}
+                            {% if delivery.last_error %}({{ delivery.last_error }}){% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </section>
+{% endblock content %}
