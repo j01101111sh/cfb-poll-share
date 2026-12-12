@@ -170,4 +170,5 @@ adr/0012-provisional-probabilities-in-season-projections
 adr/0013-opponent-adjusted-stats
 adr/0014-notifications
 adr/0015-outgoing-webhooks
+adr/0016-human-bracket-entries-and-pool
 ```

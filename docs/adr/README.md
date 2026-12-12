@@ -36,3 +36,4 @@ change a decision, write a new ADR, mark the old one
 | [0013](0013-opponent-adjusted-stats.md) | Opponent-adjusted stats | Proposed | #501 |
 | [0014](0014-notifications.md) | In-app notifications | Accepted | #545 |
 | [0015](0015-outgoing-webhooks.md) | Outgoing webhooks | Accepted | #499 |
+| [0016](0016-human-bracket-entries-and-pool.md) | Human bracket entries and a bracket pool | Proposed | #503 |

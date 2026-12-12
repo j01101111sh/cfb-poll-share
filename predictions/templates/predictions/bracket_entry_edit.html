@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Enter your bracket · {{ field.season_id }} {{ fmt.name }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="enter-title" class="flex flex-col gap-2">
+            <h1 id="enter-title" class="text-2xl font-bold">Enter your bracket</h1>
+            <p class="text-ink-muted">
+                {{ field.season_id }} {{ fmt.name }}. Pick the winner of every game. It joins the
+                <a href="{% url 'predictions:bracket-pool' field.season_id field.format_slug %}"
+                   class="underline">pool</a>, where it is scored like the models' brackets. It is not a model and never appears on the predictive leaderboard.
+            </p>
+            <p class="text-sm text-ink-muted">
+                You can change your picks until the first kickoff ({{ field.lock_at|date:"M j, Y H:i" }} UTC). Other members cannot see your picks until then.
+                {% if entry %}
+                    <a href="{% url 'predictions:entry' entry.slug %}" class="underline">See your bracket</a>.
+                {% endif %}
+            </p>
+            {% if problem %}<p class="text-danger" role="alert">{{ problem }}</p>{% endif %}
+        </section>
+        {% if not complete %}
+            <p class="text-ink-muted">The field is not complete yet, so brackets cannot be entered.</p>
+        {% elif not is_open %}
+            <p class="text-ink-muted">The playoff has started, so brackets are locked.</p>
+        {% else %}
+            <form method="post" class="flex flex-col gap-6">
+                {% csrf_token %}
+                <p class="text-sm" aria-live="polite">{{ picks_made }} of {{ game_count }} games picked.</p>
+                {% for rnd, games in rounds %}
+                    <section aria-labelledby="round-{{ rnd.number }}" class="flex flex-col gap-3">
+                        <h2 id="round-{{ rnd.number }}" class="text-xl font-semibold">
+                            {{ rnd.name }} <span class="text-sm font-normal text-ink-muted">{{ rnd.points }} points each</span>
+                        </h2>
+                        {% for slot, options, picked in games %}
+                            <fieldset class="flex flex-col gap-1 rounded-md border border-line px-3 py-2">
+                                <legend class="px-1 text-sm font-semibold">Game {{ forloop.counter }}</legend>
+                                {% if options %}
+                                    {% for team, seed, school in options %}
+                                        <label class="flex min-h-tap items-center gap-2">
+                                            <input type="radio"
+                                                   name="pick-{{ slot }}"
+                                                   value="{{ team }}"
+                                                   {% if picked == team %}checked{% endif %} />
+                                            <span class="w-6 text-xs text-ink-muted">{{ seed }}</span>
+                                            {{ school }}
+                                        </label>
+                                    {% endfor %}
+                                {% else %}
+                                    <p class="text-sm text-ink-muted">Waiting on your earlier picks. Save, and this game opens.</p>
+                                {% endif %}
+                            </fieldset>
+                        {% endfor %}
+                    </section>
+                {% endfor %}
+                <section aria-labelledby="entry-settings-title"
+                         class="flex flex-wrap items-end gap-3">
+                    <h2 id="entry-settings-title" class="sr-only">Name and sharing</h2>
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ form.name.id_for_label }}" class="text-sm font-semibold">Name</label>
+                        {{ form.name }}
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ form.visibility.id_for_label }}"
+                               class="text-sm font-semibold">Who can see it</label>
+                        {{ form.visibility }}
+                    </div>
+                </section>
+                <p class="text-xs text-ink-muted">
+                    Only entries shared with everyone on this instance appear in other members' pool table.
+                </p>
+                <div>
+                    <button type="submit" class="btn btn-primary">Save picks</button>
+                </div>
+            </form>
+        {% endif %}
+    </div>
+{% endblock content %}

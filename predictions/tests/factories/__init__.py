@@ -4,6 +4,10 @@ from predictions.tests.factories.bracket import BracketFactory, BracketPickFacto
 from predictions.tests.factories.grade_audit_event import GradeAuditEventFactory
 from predictions.tests.factories.grade_result import GradeResultFactory
 from predictions.tests.factories.graded_score import GradedScoreFactory
+from predictions.tests.factories.human_bracket import (
+    HumanBracketFactory,
+    HumanBracketPickFactory,
+)
 from predictions.tests.factories.lock_sweep_run import LockSweepRunFactory
 from predictions.tests.factories.missed_lock import MissedLockFactory
 from predictions.tests.factories.model_audit_event import ModelAuditEventFactory
@@ -28,6 +32,8 @@ __all__ = [
     "GradeAuditEventFactory",
     "GradeResultFactory",
     "GradedScoreFactory",
+    "HumanBracketFactory",
+    "HumanBracketPickFactory",
     "LockSweepRunFactory",
     "MissedLockFactory",
     "ModelAuditEventFactory",
