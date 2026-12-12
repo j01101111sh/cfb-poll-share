@@ -1,0 +1,15 @@
+<form method="get"
+      action="{% url 'forum:search' %}"
+      role="search"
+      class="flex w-full max-w-prose flex-wrap items-end gap-2">
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <label for="forum-search-q" class="text-sm font-medium">Search threads and posts</label>
+        <input id="forum-search-q"
+               type="search"
+               name="q"
+               value="{{ query|default:'' }}"
+               maxlength="100"
+               class="min-h-tap w-full rounded-md border border-line bg-surface px-3" />
+    </div>
+    <button type="submit" class="btn btn-primary">Search</button>
+</form>

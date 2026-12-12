@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Search · Forum · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <nav aria-label="Breadcrumb" class="text-sm text-ink-muted">
+            <a href="{% url 'forum:index' %}"
+               class="inline-flex min-h-tap items-center underline">Forum</a>
+        </nav>
+        <h1 class="text-2xl font-bold">Search the forum</h1>
+        {% include "forum/_search_form.html" %}
+
+        {% if not searched %}
+            <p class="text-ink-muted">Type at least two characters to search thread titles and posts.</p>
+        {% elif page_obj %}
+            <ul class="flex flex-col gap-3">
+                {% for thread in page_obj %}
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
+                        <a href="{% url 'forum:thread' thread.slug %}"
+                           class="inline-flex min-h-tap items-center text-lg font-semibold">{{ thread.title }}</a>
+                        <p class="text-sm text-ink-muted">
+                            {{ thread.category.name }} · By {{ thread.author|default:"Former member" }} · active {{ thread.last_post_at|timesince }} ago
+                            {% if thread.is_hidden %}· Hidden{% endif %}
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+            {% include "ui/pagination.html#pagination" %}
+
+        {% else %}
+            <p class="text-ink-muted">No threads match “{{ query }}”.</p>
+        {% endif %}
+    </div>
+{% endblock content %}

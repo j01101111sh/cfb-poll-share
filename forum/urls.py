@@ -7,6 +7,7 @@ from forum.views.edit import PostEditView, PostHistoryView
 from forum.views.index import ForumIndexView
 from forum.views.moderate import PostModerateView, ThreadModerateView
 from forum.views.report import PostReportView, ReportDismissView, ReportQueueView
+from forum.views.search import ForumSearchView
 from forum.views.thread_detail import ThreadDetailView
 from forum.views.thread_new import ThreadCreateView
 
@@ -14,6 +15,7 @@ app_name = "forum"
 
 urlpatterns = [
     path("", ForumIndexView.as_view(), name="index"),
+    path("search/", ForumSearchView.as_view(), name="search"),
     path("reports/", ReportQueueView.as_view(), name="reports"),
     path(
         "reports/<int:pk>/dismiss/", ReportDismissView.as_view(), name="report_dismiss"
