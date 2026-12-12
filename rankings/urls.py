@@ -13,6 +13,9 @@ from rankings.views.export import RankingExportView
 from rankings.views.fork import RankingForkView
 from rankings.views.formula import FormulaPreviewView, FormulaRankingView
 from rankings.views.gallery import RankingGalleryView
+from rankings.views.group_poll import GroupPollView
+from rankings.views.group_poll_ballot import GroupPollBallotView
+from rankings.views.group_poll_post import GroupPollPostView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
 from rankings.views.manual import ManualRankingView
 from rankings.views.points import PointsPreviewView, PointsRankingView
@@ -55,6 +58,13 @@ urlpatterns = [
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
+    path("group-poll/", GroupPollView.as_view(), name="group_poll"),
+    path(
+        "group-poll/ballot/",
+        GroupPollBallotView.as_view(),
+        name="group_poll_ballot",
+    ),
+    path("group-poll/post/", GroupPollPostView.as_view(), name="group_poll_post"),
     path("rankings/<slug:slug>/", RankingLegacyRedirectView.as_view(), name="legacy"),
     path("rankings/<slug:slug>/edit/", RankingBuilderView.as_view(), name="edit"),
     path(

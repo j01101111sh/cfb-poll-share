@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section class="flex flex-col gap-2">
+            <h1 class="text-2xl font-bold">{{ title }}</h1>
+            <p class="max-w-prose text-ink-muted">
+                A weekly poll built from members' official ballots. Each ballot is a member's top 25, worth 25 points for first down to 1 for 25th. A ballot is copied when the week's poll is built, so editing a ranking later never changes a past poll.
+            </p>
+            <div class="flex flex-wrap gap-2">
+                <a href="{% url 'rankings:group_poll_ballot' %}"
+                   class="btn btn-primary min-h-11 min-w-11">Your ballot</a>
+                {% if page %}
+                    <a href="{% url 'rankings:group_poll_post' %}?season={{ page.season }}&amp;week={{ page.key }}"
+                       class="btn btn-secondary min-h-11 min-w-11">Reddit and Discord post</a>
+                {% endif %}
+            </div>
+        </section>
+        {% if not page %}
+            {% include "ui/empty_state.html#empty_state" with empty_title="No Group Poll yet" empty_message="It is built automatically once members have chosen ballots and a poll week is stored." only %}
+
+        {% else %}
+            <form method="get" class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-1 text-sm">
+                    Season
+                    <select name="season"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
+                        {% for year in page.seasons %}
+                            <option value="{{ year }}" {% if year == page.season %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <label class="flex flex-col gap-1 text-sm">
+                    Week
+                    <select name="week"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
+                        {% for key, label in page.weeks %}
+                            <option value="{{ key }}" {% if key == page.key %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-secondary min-h-11 min-w-11">Show</button>
+            </form>
+            {% include "ui/data_table.html#data_table" with table=table %}
+
+            {% if page.receiving %}
+                <section aria-labelledby="receiving" class="flex flex-col gap-1">
+                    <h2 id="receiving" class="text-lg font-semibold">Also receiving votes</h2>
+                    <p class="text-sm">
+                        {% for row in page.receiving %}
+                            {{ row.team }} {{ row.points }}{% if not forloop.last %},{% endif %}
+                        {% endfor %}
+                    </p>
+                </section>
+            {% endif %}
+            <section aria-labelledby="voters" class="flex flex-col gap-1">
+                <h2 id="voters" class="text-lg font-semibold">Voters</h2>
+                <ul class="text-sm">
+                    {% for ballot in page.ballots %}
+                        <li>{{ ballot.voter }}: {{ ballot.ranking }}</li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
+    </div>
+{% endblock content %}
