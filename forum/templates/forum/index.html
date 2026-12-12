@@ -8,6 +8,7 @@
         <section class="flex flex-col items-start gap-2">
             <h1 class="text-2xl font-bold">Forum</h1>
             <p class="max-w-prose text-ink-muted">Talk college football, rankings and models with the other members.</p>
+            {% include "forum/_search_form.html" %}
             {% if user.is_staff %}
                 <a href="{% url 'forum:reports' %}" class="btn btn-secondary">Review reported posts</a>
             {% endif %}
