@@ -14,6 +14,7 @@ import { initFormulaBuilder } from "./formula-builder.ts";
 import { initRankingBuilder } from "./ranking-builder.ts";
 import { initReorderLists } from "./reorder-list.ts";
 import { initSearchBoxes } from "./search.ts";
+import { initShareImages } from "./share-image.ts";
 import { initTableDrawers } from "./table-drawers.ts";
 import { initToasts } from "./toasts.ts";
 
@@ -37,3 +38,4 @@ initSearchBoxes();
 initRankingBuilder();
 initFormulaBuilder();
 initReorderLists();
+initShareImages();

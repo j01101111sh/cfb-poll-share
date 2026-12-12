@@ -304,6 +304,7 @@
                     </div>
                 </div>
                 {% include "ui/export_links.html#export_links" with links=export_links %}
+                {% include "ui/share_image.html#share_image" with src=share_src alt=share_alt sizes=share_sizes %}
 
                 <p class="text-sm">
                     <a href="{% url 'rankings:compare' %}?a={{ config.slug }}"
