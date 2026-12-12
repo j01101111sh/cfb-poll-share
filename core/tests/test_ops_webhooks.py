@@ -1,5 +1,7 @@
 """Tests for the staff pages that manage webhook endpoints."""
 
+from urllib.parse import urlsplit
+
 import httpx
 import pytest
 from django.test import Client
@@ -73,7 +75,7 @@ def test_staff_see_the_list_without_the_url() -> None:
     html = page.content.decode()
     assert page.status_code == 200
     assert "Ops channel" in html
-    assert "hooks.example.com" in html
+    assert urlsplit(EXAMPLE_URL).hostname in html.split()
     assert "token-0123456789" not in html
 
 
