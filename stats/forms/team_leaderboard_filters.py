@@ -15,8 +15,17 @@ class TeamLeaderboardFilterForm(forms.Form):
     category = forms.CharField(widget=forms.HiddenInput, required=False)
     cols = forms.CharField(widget=forms.HiddenInput, required=False)
     season = forms.ChoiceField(label="Season", required=False)
-    conference = forms.ChoiceField(label="Conference", required=False)
-    division = forms.ChoiceField(label="Division", required=False)
+    # Changing either re-applies the bar, so the other's options follow (#569).
+    conference = forms.ChoiceField(
+        label="Conference",
+        required=False,
+        widget=forms.Select(attrs={"data-resubmit": ""}),
+    )
+    division = forms.ChoiceField(
+        label="Division",
+        required=False,
+        widget=forms.Select(attrs={"data-resubmit": ""}),
+    )
     stat = forms.ChoiceField(label="Rank by", required=False)
     minimum = forms.IntegerField(
         label="Minimum sample", required=False, min_value=0, max_value=100_000

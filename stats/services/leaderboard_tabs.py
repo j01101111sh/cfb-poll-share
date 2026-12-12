@@ -72,8 +72,10 @@ TABS: tuple[LeaderboardTab, ...] = (
         label="Special teams",
         headline=(
             "team.kick_return_yards",
+            "team.kick_return_average",
             "team.kick_returns",
             "team.punt_return_yards",
+            "team.punt_return_average",
             "team.punt_returns",
         ),
         more=("team.kick_return_tds", "team.punt_return_tds"),

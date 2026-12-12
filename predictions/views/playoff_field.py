@@ -10,7 +10,7 @@ from django.views.generic import TemplateView
 
 from accounts.services.member_names import member_name
 from predictions.forms.bracket import WhatIfForm
-from predictions.models import PlayoffField, PredictiveModel
+from predictions.models import HumanBracket, PlayoffField, PredictiveModel
 from predictions.services.bracket_access import can_edit_field, listed_brackets
 from predictions.services.bracket_build import field_format
 from predictions.services.bracket_grading import grade_bracket
@@ -89,6 +89,9 @@ class PlayoffFieldView(LoginRequiredMixin, TemplateView):
             is_open=now < field.lock_at,
             can_edit_field=can_edit_field(user),
             my_models=my_models,
+            my_entry=HumanBracket.objects.filter(
+                owner_id=getattr(user, "pk", None), field=field
+            ).first(),
             whatif=whatif,
             whatif_error=whatif_error,
             whatif_form=form,

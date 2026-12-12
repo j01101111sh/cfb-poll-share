@@ -8,6 +8,13 @@ from accounts.views.invite_manage import InviteManageView
 from accounts.views.invite_revoke import InviteRevokeView
 from accounts.views.login import LoginView
 from accounts.views.logout import LogoutView
+from accounts.views.notification_preferences import NotificationPreferencesView
+from accounts.views.notifications import (
+    InboxView,
+    NotificationDeleteView,
+    NotificationOpenView,
+    NotificationReadAllView,
+)
 from accounts.views.password_change import PasswordChangeView
 from accounts.views.password_reset_request import PasswordResetRequestView
 from accounts.views.password_reset_sent import PasswordResetSentView
@@ -26,6 +33,27 @@ urlpatterns = [
         "invites/<int:pk>/revoke/",
         InviteRevokeView.as_view(),
         name="invite-revoke",
+    ),
+    path("notifications/", InboxView.as_view(), name="notifications"),
+    path(
+        "notifications/settings/",
+        NotificationPreferencesView.as_view(),
+        name="notification-settings",
+    ),
+    path(
+        "notifications/read-all/",
+        NotificationReadAllView.as_view(),
+        name="notifications-read-all",
+    ),
+    path(
+        "notifications/<int:pk>/open/",
+        NotificationOpenView.as_view(),
+        name="notification-open",
+    ),
+    path(
+        "notifications/<int:pk>/delete/",
+        NotificationDeleteView.as_view(),
+        name="notification-delete",
     ),
     path("logout/", LogoutView.as_view(), name="logout"),
     path("profile/", ProfileView.as_view(), name="profile"),

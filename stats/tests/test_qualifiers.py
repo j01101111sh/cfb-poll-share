@@ -54,6 +54,8 @@ def _games_played(games: float) -> None:
         ("team.yards_per_play", "team.off_plays"),
         ("team.yards_per_play_allowed", "team.def_plays"),
         ("team.total_yards_per_game", "team.games"),
+        ("team.kick_return_average", "team.kick_returns"),
+        ("team.punt_return_average", "team.punt_returns"),
         ("player.passing_completion_pct", "player.passing_attempts"),
         ("player.rushing_yards_per_carry", "player.rushing_carries"),
         ("player.receiving_yards_per_reception", "player.receiving_receptions"),
@@ -250,4 +252,42 @@ def test_resolved_qualifier_drives_a_derived_team_leaderboard() -> None:
     assert [(r.name, r.rank, r.qualified) for r in page.rows] == [
         ("Full", 1, True),
         ("Short", None, False),
+    ]
+
+
+def test_team_return_averages_rank_with_a_minimum_of_returns() -> None:
+    """Yards per punt return sorts in SQL and drops teams below the minimum (#572)."""
+    seed_stat_definitions()
+    average = StatDefinition.objects.get(key="team.punt_return_average")
+    season = SeasonFactory.create(year=YEAR)
+    # (school, return yards, returns): the 3-return team averages 30, but is too small.
+    for school, total, count in (("Big", 120, 12), ("Better", 180, 12), ("Few", 90, 3)):
+        team_season = TeamSeasonFactory.create(
+            season=season, team=TeamFactory.create(school=school)
+        )
+        for key, value in (
+            ("team.punt_return_yards", total),
+            ("team.punt_returns", count),
+        ):
+            TeamSeasonStatFactory.create(
+                team_season=team_season,
+                stat_definition=StatDefinition.objects.get(key=key),
+                value=value,
+            )
+    resolved = resolve_qualifier(average, YEAR)
+    assert resolved is not None
+    assert resolved.basis == "returns"
+    page = run_leaderboard(
+        LeaderboardQuery(
+            entity="team",
+            season=YEAR,
+            sort_key=average.key,
+            qualifier=resolved.qualifier,
+            include_unqualified=True,
+        )
+    )
+    assert [(r.name, r.rank, r.sort_value) for r in page.rows] == [
+        ("Better", 1, 15.0),
+        ("Big", 2, 10.0),
+        ("Few", None, 30.0),
     ]

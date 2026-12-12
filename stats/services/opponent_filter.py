@@ -16,6 +16,8 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
+from django.db.models import Q
+
 if TYPE_CHECKING:
     from stats.services.profile_games import GameLine
 
@@ -60,6 +62,24 @@ def is_power_4(conference_cfbd_id: int | None, team_cfbd_id: int, season: int) -
     if conference_cfbd_id in POWER_4_CONFERENCES:
         return True
     return conference_cfbd_id == PAC_12 and season <= PAC_12_LAST_POWER_SEASON
+
+
+def power_4_conference_ids(season: int) -> frozenset[int]:
+    """Return the CFBD ids of the conferences that count as Power 4 in ``season``."""
+    if season <= PAC_12_LAST_POWER_SEASON:
+        return POWER_4_CONFERENCES | {PAC_12}
+    return POWER_4_CONFERENCES
+
+
+def power_4_condition(season: int, prefix: str = "") -> Q:
+    """Return the ORM condition matching ``is_power_4`` for ``season``.
+
+    ``prefix`` is the path to a ``TeamSeason`` (for example ``team_season__``),
+    so the leaderboard filters by the same rule as the opponent filter.
+    """
+    return Q(
+        **{f"{prefix}conference__cfbd_id__in": power_4_conference_ids(season)}
+    ) | Q(**{f"{prefix}team__cfbd_id__in": POWER_4_INDEPENDENTS})
 
 
 def is_independent(conference_name: str) -> bool:

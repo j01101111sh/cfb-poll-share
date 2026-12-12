@@ -33,6 +33,8 @@ error-reporting
 site-icons
 markdown-text
 forum
+notifications
+webhooks
 ```
 
 ```{toctree}
@@ -82,6 +84,7 @@ multi-step-rankings
 formula-rankings
 game-points-rankings
 consensus-rankings
+group-poll
 adjusted-rankings
 prior-season-blend
 recency-weighting
@@ -94,6 +97,7 @@ search
 team-profile
 game-page
 favorites
+saved-views
 player-profile
 profile-services
 matchup
@@ -164,4 +168,7 @@ adr/0010-documentation-site-with-sphinx
 adr/0011-discussion-forum
 adr/0012-provisional-probabilities-in-season-projections
 adr/0013-opponent-adjusted-stats
+adr/0014-notifications
+adr/0015-outgoing-webhooks
+adr/0016-human-bracket-entries-and-pool
 ```

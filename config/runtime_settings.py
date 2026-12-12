@@ -145,6 +145,14 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "forum post. 0 means no time limit. Staff see every earlier version.",
     ),
     RuntimeSetting(
+        key="NOTIFICATION_RETENTION_DAYS",
+        kind="int",
+        min_value=1,
+        default=90,
+        description="Days to keep a notification after it has been read. "
+        "Unread notifications are never deleted.",
+    ),
+    RuntimeSetting(
         key="EXPORT_MAX_PER_USER",
         kind="int",
         min_value=1,

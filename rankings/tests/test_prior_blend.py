@@ -551,12 +551,49 @@ def test_form_rejects_a_weight_outside_range_when_it_is_read(weight: str) -> Non
 
 
 def test_form_ignores_the_weight_when_full() -> None:
-    """Full does not read the weight, so it is not validated."""
+    """Full does not read the weight, so a value sent for it is dropped (#571)."""
     SeasonFactory.create(year=SEASON)
     form = RankingBuilderForm(_options(prior_mode="full", prior_weight="0"))
-    # ``0`` is still outside the field's own range, so it is rejected by the field.
-    assert not form.is_valid()
+    assert form.is_valid(), form.errors
     assert RankingBuilderForm(_options(prior_mode="full")).is_valid()
+
+
+@pytest.mark.parametrize("mode", ["off", "full"])
+def test_hidden_options_are_neither_validated_nor_saved(mode: str) -> None:
+    """A weight or fade-out sent with a mode that ignores it never fails or sticks."""
+    SeasonFactory.create(year=SEASON)
+    form = RankingBuilderForm(
+        _options(prior_mode=mode, prior_weight="nonsense", prior_decay_games="x")
+    )
+    assert form.is_valid(), form.errors
+    assert form.cleaned_data["prior_weight"] == Decimal("0.50")
+    assert form.cleaned_data["prior_decay_games"] == 6
+
+
+def test_fade_out_is_only_read_by_the_decaying_mode() -> None:
+    """Fixed reads the weight but not the fade-out; decaying reads both."""
+    SeasonFactory.create(year=SEASON)
+    fixed = RankingBuilderForm(
+        _options(prior_mode="fixed", prior_weight="0.3", prior_decay_games="x")
+    )
+    assert fixed.is_valid(), fixed.errors
+    assert fixed.cleaned_data["prior_weight"] == Decimal("0.3")
+    decaying = RankingBuilderForm(
+        _options(prior_mode="decaying", prior_weight="0.3", prior_decay_games="x")
+    )
+    assert not decaying.is_valid()
+    assert "prior_decay_games" in decaying.errors
+
+
+def test_builder_marks_the_options_for_the_script(client: Client) -> None:
+    """The page tags the weight and fade-out with the modes that read them."""
+    user = UserFactory.create()
+    client.login(username=user.username, password=DEFAULT_PASSWORD)
+    SeasonFactory.create(year=SEASON)
+    html = client.get(reverse("rankings:new")).content.decode()
+    assert 'data-prior-modes="fixed decaying"' in html
+    assert 'data-prior-modes="decaying"' in html
+    assert "data-prior-mode" in html
 
 
 def _login(user: object) -> Client:

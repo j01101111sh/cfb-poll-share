@@ -86,3 +86,23 @@ def test_excel_export(member_page: Page, world: World) -> None:
     assert download.suggested_filename.endswith(".xlsx")
     with open(download.path(), "rb") as handle:  # noqa: PTH123  # tiny file
         assert handle.read(2) == b"PK", "an .xlsx file is a zip archive"
+
+
+def test_prior_options_show_only_when_they_apply(member_page: Page) -> None:
+    """The prior weight and fade-out appear only for the modes that read them."""
+    page = member_page
+    visit(page, "/rankings/new/")
+    mode = page.get_by_label("Prior-year stats")
+    weight = page.get_by_label("Prior weight")
+    fade = page.get_by_label("Fades out after (games)")
+    # The default, current season only, reads neither.
+    expect(weight).to_be_hidden()
+    expect(fade).to_be_hidden()
+    mode.select_option("fixed")
+    expect(weight).to_be_visible()
+    expect(fade).to_be_hidden()
+    mode.select_option("decaying")
+    expect(weight).to_be_visible()
+    expect(fade).to_be_visible()
+    mode.select_option("off")
+    expect(weight).to_be_hidden()

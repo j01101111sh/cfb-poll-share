@@ -9,7 +9,8 @@
             <h1 id="brackets-title" class="text-2xl font-bold">Playoff brackets</h1>
             <p class="text-ink-muted">
                 A model picks every game of the playoff up front, before the first kickoff. The picks are
-                locked, then graded against what really happens.
+                locked, then graded against what really happens. You can also fill in a bracket yourself and
+                compete against the models in a pool.
             </p>
         </section>
         <section aria-labelledby="fields-title" class="flex flex-col gap-2">
@@ -63,7 +64,18 @@
                     {% endfor %}
                 </ul>
             {% else %}
-                <p class="text-ink-muted">You have no brackets yet. Open a playoff field to make one with one of your models.</p>
+                <p class="text-ink-muted">You have no model brackets yet. Open a playoff field to make one with one of your models.</p>
+            {% endif %}
+            {% if my_entries %}
+                <ul class="flex flex-col gap-2">
+                    {% for entry in my_entries %}
+                        <li>
+                            <a href="{% url 'predictions:entry' entry.slug %}"
+                               class="inline-flex min-h-tap items-center underline">{{ entry.name }}</a>
+                            <span class="text-sm text-ink-muted">hand-made, {{ entry.field.season_id }}</span>
+                        </li>
+                    {% endfor %}
+                </ul>
             {% endif %}
         </section>
     </div>

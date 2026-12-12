@@ -17,9 +17,7 @@ from django.urls import reverse
 
 from core.services.tables import Column, Table, build_table
 from stats.forms.player_leaderboard_filters import PlayerLeaderboardFilterForm
-from stats.forms.team_leaderboard_filters import ALL
 from stats.models import (
-    Conference,
     PlayerSeason,
     PlayerSeasonStat,
     Season,
@@ -29,6 +27,7 @@ from stats.models import (
 from stats.services.column_picker import PARAM as COLUMNS_PARAM
 from stats.services.column_picker import build_picker, resolve_row_columns
 from stats.services.column_preferences import Viewer, save_panel, saved_columns
+from stats.services.filter_scope import FilterScope, resolve_scope
 from stats.services.leaderboard import (
     LeaderboardFilters,
     LeaderboardPage,
@@ -41,15 +40,12 @@ from stats.services.qualifiers import ResolvedQualifier, resolve_qualifier
 from stats.services.qualifiers import sample_stat_key as sample_key
 from stats.services.stat_format import MISSING, format_stat_value
 from stats.services.team_leaderboard_page import (
-    DEFAULT_DIVISION,
-    DIVISIONS,
     PAGE_SIZE,
     Params,
     TabLink,
     TeamLeaderboardView,
     build_href,
     choose_season,
-    conferences_for,
     describe_qualifier,
     parse_direction,
     parse_int,
@@ -171,11 +167,9 @@ def _build_form(
     definitions: dict[str, StatDefinition],
     seasons: list[int],
     positions: list[str],
-    conferences: list[Conference],
+    scope: FilterScope,
     season: int | None,
     position: str,
-    conference: Conference | None,
-    division: str,
     sort_key: str,
     minimum: int | None,
     show_all: bool,
@@ -187,8 +181,8 @@ def _build_form(
             "category": params.get("category") or "",
             "season": str(season) if season is not None else "",
             "position": position,
-            "conference": str(conference.pk) if conference else "",
-            "division": division,
+            "conference": scope.conference_value,
+            "division": scope.division,
             "stat": sort_key,
             "minimum": minimum,
             "show_all": show_all,
@@ -200,12 +194,8 @@ def _build_form(
         "position",
         [(ALL_POSITIONS, "All positions"), *((p, p) for p in positions)],
     )
-    set_choices(
-        form,
-        "conference",
-        [("", "All conferences"), *((str(c.pk), c.name) for c in conferences)],
-    )
-    set_choices(form, "division", list(DIVISIONS))
+    set_choices(form, "conference", scope.conference_choices())
+    set_choices(form, "division", list(scope.divisions))
     set_choices(
         form,
         "stat",
@@ -278,13 +268,7 @@ def build_player_leaderboard(
         position = ALL_POSITIONS
     tab = get_player_tab(params.get("category"), position)
     definitions = _definitions(tab)
-    division = params.get("division")
-    if division not in {value for value, _ in DIVISIONS}:
-        division = DEFAULT_DIVISION
-    conferences = conferences_for(season, division) if season is not None else []
-    conference = next(
-        (c for c in conferences if c.pk == parse_int(params.get("conference"))), None
-    )
+    scope = resolve_scope(season, params.get("division"), params.get("conference"))
     sort_key = params.get("stat") or ""
     if sort_key not in definitions:
         # Fall back to the tab's first headline stat that is defined.
@@ -304,11 +288,9 @@ def build_player_leaderboard(
         definitions=definitions,
         seasons=seasons,
         positions=positions,
-        conferences=conferences,
+        scope=scope,
         season=season,
         position=position,
-        conference=conference,
-        division=division,
         sort_key=sort_key,
         minimum=minimum,
         show_all=show_all,
@@ -339,11 +321,7 @@ def build_player_leaderboard(
     if season is None or not sort_key:
         return base
 
-    filters = LeaderboardFilters(
-        conference_id=conference.pk if conference else None,
-        classification=None if division == ALL else division,
-        position=position or None,
-    )
+    filters = scope.leaderboard_filters(position or None)
     page = _run(params, definitions, season, sort_key, filters, qualifier, show_all)
     links = player_season_links([row.entity_id for row in page.rows])
     paginator = Paginator(range(page.total), PAGE_SIZE)

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Group Poll post · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section aria-labelledby="post-title" class="flex flex-col gap-2">
+            <h1 id="post-title" class="text-2xl font-bold">Group Poll post</h1>
+            <p class="text-ink-muted">
+                {{ page.season }} {{ page.label }}. Copy it into a Reddit post or a Discord message, or download it as a file. Discord draws no tables, so its version is a fixed-width block.
+            </p>
+            <nav aria-label="Post format" class="flex flex-wrap gap-2">
+                <a href="?{{ reddit_query }}"
+                   {% if kind == "reddit" %}aria-current="true"{% endif %}
+                   class="btn {% if kind == 'reddit' %}btn-primary{% else %}btn-secondary{% endif %} min-h-11 min-w-11">Reddit</a>
+                <a href="?{{ discord_query }}"
+                   {% if kind == "discord" %}aria-current="true"{% endif %}
+                   class="btn {% if kind == 'discord' %}btn-primary{% else %}btn-secondary{% endif %} min-h-11 min-w-11">Discord</a>
+            </nav>
+        </section>
+        <div class="flex flex-col gap-1">
+            <label for="group-poll-post" class="text-sm font-semibold">Post text</label>
+            <textarea id="group-poll-post"
+                      readonly
+                      rows="14"
+                      class="w-full font-mono text-sm"
+                      autocomplete="off">{{ post }}</textarea>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <button type="button"
+                    class="btn btn-primary min-h-11 min-w-11 hidden in-[.js]:inline-flex"
+                    data-copy-target="group-poll-post"
+                    data-copied-label="Copied">Copy post</button>
+            <a href="?{{ download_query }}"
+               download
+               class="btn btn-secondary min-h-11 min-w-11">Download .md</a>
+            <a href="{% url 'rankings:group_poll' %}?{{ poll_query }}"
+               class="btn btn-secondary min-h-11 min-w-11">Back to the poll</a>
+        </div>
+    </div>
+{% endblock content %}

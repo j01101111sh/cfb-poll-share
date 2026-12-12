@@ -3,9 +3,11 @@
 import logging
 
 from django.db.models import QuerySet
+from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import NotificationKind, User
+from accounts.services.notifications import notify_staff
 from forum.models import Post, PostReport
 from forum.services import access
 
@@ -39,6 +41,13 @@ def report_post(
         },
     )
     logger.info("Forum post reported: post=%s by=%s", post.pk, user.pk)
+    notify_staff(
+        NotificationKind.FORUM_REPORT,
+        title=f"{user.public_name} reported a forum post",
+        body=f'In "{post.thread.title}": {report.get_reason_display()}',
+        link=reverse("forum:reports"),
+        exclude=user,
+    )
     return report
 
 

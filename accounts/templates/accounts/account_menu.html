@@ -11,6 +11,34 @@ link; signed-in users get a button that opens the account drawer.
     <a href="{% url 'accounts:login' %}" class="btn btn-secondary">Sign in</a>
 {% endif %}
 {% endpartialdef %}
+{% partialdef notification_bell %}
+{% if user.is_authenticated %}
+    <a href="{% url 'accounts:notifications' %}"
+       class="btn-icon relative"
+       aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
+        <svg aria-hidden="true"
+             class="size-6"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+            <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+            <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </svg>
+        {% if unread_notifications %}
+            <span class="absolute top-1 right-1 min-w-4 rounded-full bg-brand px-1 text-center text-xs font-bold leading-4 text-brand-ink">
+                {% if unread_notifications > 99 %}
+                    99+
+                {% else %}
+                    {{ unread_notifications }}
+                {% endif %}
+            </span>
+        {% endif %}
+    </a>
+{% endif %}
+{% endpartialdef %}
 {% partialdef account_drawer_body %}
 <p class="mb-4 text-sm text-ink-muted">Signed in as {{ user.public_name }}</p>
 <ul class="flex flex-col gap-1">
@@ -21,6 +49,22 @@ link; signed-in users get a button that opens the account drawer.
     <li>
         <a href="{% url 'accounts:password-change' %}"
            class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Change password</a>
+    </li>
+    {% for saved in saved_view_links %}
+        <li>
+            <a href="{{ saved.url }}"
+               class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">{{ saved.name|truncatechars:28 }}</a>
+        </li>
+    {% endfor %}
+    <li>
+        <a href="{% url 'stats:saved-views' %}"
+           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Saved leaderboard views</a>
+    </li>
+    <li>
+        <a href="{% url 'accounts:notifications' %}"
+           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Notifications
+            {% if unread_notifications %}({{ unread_notifications }}){% endif %}
+        </a>
     </li>
     {% if perms.accounts.manage_invites %}
         <li>

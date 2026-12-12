@@ -132,6 +132,12 @@ EXPRESSIONS: dict[str, Expr] = {
     "team.yards_per_play_allowed": Ratio(
         Stored("team.total_yards_allowed"), Stored("team.def_plays")
     ),
+    "team.kick_return_average": Ratio(
+        Stored("team.kick_return_yards"), Stored("team.kick_returns")
+    ),
+    "team.punt_return_average": Ratio(
+        Stored("team.punt_return_yards"), Stored("team.punt_returns")
+    ),
     "team.takeaways": _TAKEAWAYS,
     "team.turnover_margin": _TURNOVER_MARGIN,
     "team.turnover_margin_per_game": Ratio(_TURNOVER_MARGIN, Stored("team.games")),

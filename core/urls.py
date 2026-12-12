@@ -10,6 +10,12 @@ from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
 from core.views.ops_sync_manual import OpsManualSyncView
 from core.views.ops_sync_page import OpsSyncRunningView, OpsSyncView
+from core.views.ops_webhooks import (
+    OpsWebhookDeleteView,
+    OpsWebhookFormView,
+    OpsWebhooksView,
+    OpsWebhookTestView,
+)
 from core.views.ui_kit import UiKitView
 from core.views.web_manifest import WebManifestView
 
@@ -20,6 +26,23 @@ urlpatterns = [
     path("favorites/", FavoriteSetView.as_view(), name="favorite-set"),
     path("ops/", OpsDashboardView.as_view(), name="ops-dashboard"),
     path("ops/panels/<slug:panel>/", OpsPanelView.as_view(), name="ops-panel"),
+    path("ops/webhooks/", OpsWebhooksView.as_view(), name="ops-webhooks"),
+    path("ops/webhooks/new/", OpsWebhookFormView.as_view(), name="ops-webhook-new"),
+    path(
+        "ops/webhooks/<int:pk>/",
+        OpsWebhookFormView.as_view(),
+        name="ops-webhook-edit",
+    ),
+    path(
+        "ops/webhooks/<int:pk>/delete/",
+        OpsWebhookDeleteView.as_view(),
+        name="ops-webhook-delete",
+    ),
+    path(
+        "ops/webhooks/<int:pk>/test/",
+        OpsWebhookTestView.as_view(),
+        name="ops-webhook-test",
+    ),
     path("ops/sync/", OpsSyncView.as_view(), name="ops-sync"),
     path("ops/sync/running/", OpsSyncRunningView.as_view(), name="ops-sync-running"),
     path("ops/sync/manual/", OpsManualSyncView.as_view(), name="ops-sync-manual"),

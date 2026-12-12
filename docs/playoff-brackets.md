@@ -88,7 +88,38 @@ beside the real field. It only reads the ranking and stores nothing. The format'
 own selection rules (such as automatic bids for conference champions) are not
 applied, because the champions are not in the warehouse.
 
+## Your own bracket and the pool (#503, ADR 0016)
+
+Members can fill in a bracket by hand and compete against the models.
+
+- **Enter** at `/brackets/field/<season>/<format>/enter/`. Pick the winner of
+  each game. A game opens once the games that feed it have a pick, so pick a
+  round, save, and the next round opens. A member has one entry per field.
+- **Changing picks.** Until the first kickoff (the same moment model brackets
+  lock) the picks can change. Changing an early pick clears later picks that
+  depended on it. After the lock the picks are never written again. Name and
+  sharing can change at any time. Only the owner edits an entry, staff included.
+- **Hidden until the lock.** Other members cannot see your picks before the first
+  kickoff. Your entry is on the pool table only if you share it with everyone on
+  this instance (the default is link-only).
+- **Not a model.** A hand-made bracket has no model behind it and never appears on
+  the predictive leaderboard (`/predictions/`).
+- **Grading** is the model bracket's: a pick scores only if that team wins that
+  game, 10, 20, 40 and 80 points. A game you did not pick earns nothing.
+- **The pool** (`/brackets/field/<season>/<format>/pool/`) ranks members and models
+  together by points, then best case. Equal points share a rank. The committee-seed
+  baseline sits beside them, unranked.
+- **Paths to win.** Once the semifinals are set, the pool lists every way the rest
+  of the playoff can end (up to 8 outcomes) and says, for each entry, whether it has
+  clinched first place (a tie for first counts), is eliminated, or is alive and in
+  which outcomes. It makes no claim about how likely an outcome is, and it reflects
+  the entries the viewer can see.
+
+Pages: `/brackets/entries/<slug>/` (an entry) and its `settings/`. No CFBD calls.
+
 ## Migration
 
 `predictions/0011_playoff_brackets` adds `PlayoffField`, `PlayoffSeed`,
 `Bracket` and `BracketPick`, plus the immutability triggers.
+
+`predictions/0014_human_brackets` adds `HumanBracket` and `HumanBracketPick`.

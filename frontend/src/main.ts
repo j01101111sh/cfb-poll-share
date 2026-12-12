@@ -10,7 +10,9 @@
 import "htmx.org";
 
 import { initCopyButtons } from "./copy.ts";
+import { initFilterSync } from "./filter-sync.ts";
 import { initFormulaBuilder } from "./formula-builder.ts";
+import { initPriorFields } from "./prior-fields.ts";
 import { initRankingBuilder } from "./ranking-builder.ts";
 import { initReorderLists } from "./reorder-list.ts";
 import { initSearchBoxes } from "./search.ts";
@@ -37,5 +39,7 @@ initTableDrawers();
 initSearchBoxes();
 initRankingBuilder();
 initFormulaBuilder();
+initFilterSync();
+initPriorFields();
 initReorderLists();
 initShareImages();
