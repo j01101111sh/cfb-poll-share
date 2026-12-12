@@ -37,6 +37,7 @@ _TEAM_GAMES_KEY = "team.games"
 _TEAM_SAMPLE_KEYS: dict[str, str] = {
     SampleBasis.GAMES: _TEAM_GAMES_KEY,
     SampleBasis.PLAYS: "team.off_plays",
+    SampleBasis.RETURNS: "team.kick_returns",
 }
 _PLAYER_SAMPLE_KEYS: dict[str, str] = {
     SampleBasis.GAMES: PLAYER_GAMES_KEY,
@@ -53,6 +54,7 @@ _PLAYER_SAMPLE_KEYS: dict[str, str] = {
 _SAMPLE_OVERRIDES: dict[str, str] = {
     "team.yards_per_play_allowed": "team.def_plays",
     "player.punt_return_average": "player.punt_returns",
+    "team.punt_return_average": "team.punt_returns",
 }
 
 
