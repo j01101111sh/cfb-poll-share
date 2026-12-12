@@ -9,6 +9,12 @@ from stats.views.player_leaderboard import PlayerLeaderboardView
 from stats.views.player_leaderboard_export import PlayerLeaderboardExportView
 from stats.views.player_profile import PlayerProfileView
 from stats.views.save_columns import SaveColumnsView
+from stats.views.saved_views import (
+    DeleteSavedViewView,
+    RenameSavedViewView,
+    SavedViewsListView,
+    SaveViewView,
+)
 from stats.views.search import SearchView
 from stats.views.team_game_log_export import TeamGameLogExportView
 from stats.views.team_leaderboard import TeamLeaderboardView
@@ -36,6 +42,18 @@ urlpatterns = [
         name="player-leaderboard-export",
     ),
     path("leaderboards/columns/", SaveColumnsView.as_view(), name="save-columns"),
+    path("leaderboards/views/", SavedViewsListView.as_view(), name="saved-views"),
+    path("leaderboards/views/save/", SaveViewView.as_view(), name="save-view"),
+    path(
+        "leaderboards/views/<int:pk>/rename/",
+        RenameSavedViewView.as_view(),
+        name="rename-saved-view",
+    ),
+    path(
+        "leaderboards/views/<int:pk>/delete/",
+        DeleteSavedViewView.as_view(),
+        name="delete-saved-view",
+    ),
     path("conferences/", ConferenceStrengthView.as_view(), name="conferences"),
     path("search/", SearchView.as_view(), name="search"),
     path("matchup/", MatchupView.as_view(), name="matchup"),
