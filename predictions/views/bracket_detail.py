@@ -19,6 +19,7 @@ from predictions.services.bracket_view import (
     real_columns,
     school_names,
 )
+from predictions.services.share_card import bracket_card
 
 
 class BracketDetailView(LoginRequiredMixin, TemplateView):
@@ -58,6 +59,7 @@ class BracketDetailView(LoginRequiredMixin, TemplateView):
         columns = picked_columns(bracket, fmt, picks, grade, names)
         context.update(
             bracket=bracket,
+            share_card=bracket_card(bracket, fmt, columns, grade),
             fmt=fmt,
             owner_name=member_name(bracket.owner),
             is_owner=is_owner,

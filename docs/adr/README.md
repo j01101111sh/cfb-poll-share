@@ -33,4 +33,5 @@ change a decision, write a new ADR, mark the old one
 | [0010](0010-documentation-site-with-sphinx.md) | Documentation site with Sphinx and MyST | Accepted | #472 |
 | [0011](0011-discussion-forum.md) | Discussion forum | Accepted | #479 |
 | [0012](0012-provisional-probabilities-in-season-projections.md) | Provisional probabilities in season projections | Proposed | #502 |
-| [0014](0014-notifications.md) | In-app notifications | Proposed | #545 |
+| [0013](0013-opponent-adjusted-stats.md) | Opponent-adjusted stats | Proposed | #501 |
+| [0014](0014-notifications.md) | In-app notifications | Accepted | #545 |

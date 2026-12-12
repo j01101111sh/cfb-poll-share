@@ -88,6 +88,7 @@ prior-season-blend
 recency-weighting
 game-filters
 conference-strength
+opponent-adjusted
 bcs-comparison
 ranking-compare
 search
@@ -98,6 +99,7 @@ player-profile
 profile-services
 matchup
 exports
+share-images
 ```
 
 ```{toctree}
@@ -115,6 +117,7 @@ baseline-grading
 evaluation-metrics
 model-scorecard
 predictive-leaderboard
+weekly-slate
 accuracy-chart
 game-log
 result-summaries
@@ -161,5 +164,6 @@ adr/0009-model-picked-playoff-brackets
 adr/0010-documentation-site-with-sphinx
 adr/0011-discussion-forum
 adr/0012-provisional-probabilities-in-season-projections
+adr/0013-opponent-adjusted-stats
 adr/0014-notifications
 ```

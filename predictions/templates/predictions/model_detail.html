@@ -131,6 +131,9 @@
                 {% if card.graded %}
                     {% include "predictions/_scorecard.html" %}
 
+                    {% url 'predictions:model-image' model.slug as image_url %}
+                    {% include "ui/share_image.html#share_image" with src=image_url|add:"?season="|add:card.season alt=share_card.alt_text title="Share the scorecard as an image" %}
+
                     <section aria-labelledby="trend-title"
                              class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
                         <h3 id="trend-title" class="text-lg font-semibold">Accuracy by week</h3>

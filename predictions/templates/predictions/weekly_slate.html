@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Week {{ slate.week }} slate · {{ slate.season }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="slate-title" class="flex flex-col gap-2">
+            <h1 id="slate-title" class="text-2xl font-bold">Week {{ slate.week }} slate</h1>
+            <p class="text-ink-muted">
+                {{ slate.season }} · {{ part_label }} · locked picks from every model you can see,
+                with the model consensus and the Vegas line.
+                Picks that have not locked yet are never shown.
+            </p>
+            <p class="text-sm text-ink-muted">
+                {{ slate.total_games }} game{{ slate.total_games|pluralize }}, {{ slate.final_games }} final.
+                A game is a disagreement when the models split or at least half pick against the Vegas favorite.
+            </p>
+            <nav aria-label="Weeks" class="flex flex-wrap gap-3">
+                {% if prev_url %}
+                    <a href="{{ prev_url }}"
+                       class="inline-flex min-h-tap min-w-tap items-center underline">Previous week</a>
+                {% endif %}
+                {% if next_url %}
+                    <a href="{{ next_url }}"
+                       class="inline-flex min-h-tap min-w-tap items-center underline">Next week</a>
+                {% endif %}
+            </nav>
+        </section>
+        {% include "ui/filter_bar.html#filter_bar" with filter_form=form %}
+
+        {% if slate.games %}
+            <ul class="flex flex-col gap-4">
+                {% for row in slate.games %}
+                    <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-3">
+                        <div class="flex flex-wrap items-baseline justify-between gap-2">
+                            <h2 class="text-lg font-semibold">
+                                <a href="{% url 'stats:game-page' row.game.pk %}" class="link-tap">
+                                    {{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}
+                                </a>
+                            </h2>
+                            {% if row.game.completed %}
+                                <p class="font-semibold">Final: {{ row.game.away_points }}–{{ row.game.home_points }}</p>
+                            {% elif row.game.start_date %}
+                                <p class="text-sm text-ink-muted">
+                                    <time datetime="{{ row.game.start_date|date:'c' }}">{{ row.game.start_date|date:"M j, H:i T" }}</time>
+                                </p>
+                            {% endif %}
+                        </div>
+                        <p class="text-sm">
+                            <strong>Vegas:</strong>
+                            {% if row.vegas_favorite %}
+                                {% if row.vegas_favorite.value == "home" %}
+                                    {{ row.game.home_team_season.team }}
+                                {% else %}
+                                    {{ row.game.away_team_season.team }}
+                                {% endif %}
+                                favored ({{ row.spread }} home spread)
+                            {% elif row.spread is not None %}
+                                pick'em
+                            {% else %}
+                                no line
+                            {% endif %}
+                            · <strong>Models:</strong>
+                            {% if row.picks %}
+                                {{ row.home_votes }} home, {{ row.away_votes }} away
+                                {% if row.consensus_home is True %}
+                                    (consensus {{ row.game.home_team_season.team }})
+                                {% elif row.consensus_home is False %}
+                                    (consensus {{ row.game.away_team_season.team }})
+                                {% else %}
+                                    (tied)
+                                {% endif %}
+                            {% else %}
+                                no locked picks yet
+                            {% endif %}
+                        </p>
+                        {% if row.disagreement %}
+                            <p class="text-sm font-semibold">
+                                Disagreement:
+                                {% if row.split %}models split{% endif %}
+                                {% if row.split and row.against_vegas %}and{% endif %}
+                                {% if row.against_vegas %}picks go against Vegas{% endif %}
+                            </p>
+                        {% endif %}
+                        {% if row.picks %}
+                            <ul class="flex flex-col gap-1 text-sm">
+                                {% for pick in row.picks %}
+                                    <li>
+                                        <a href="{% url 'predictions:model' pick.model.slug %}" class="link-tap">{{ pick.model.name }} v{{ pick.model.version }}</a>
+                                        picks
+                                        {% if pick.pick_home %}
+                                            {{ row.game.home_team_season.team }}
+                                        {% else %}
+                                            {{ row.game.away_team_season.team }}
+                                        {% endif %}
+                                        {% if pick.margin is not None %}(home margin {{ pick.margin|floatformat:1 }}){% endif %}
+                                        {% if pick.correct is True %}
+                                            · <strong>Right</strong>
+                                        {% elif pick.correct is False %}
+                                            · <strong>Wrong</strong>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="text-ink-muted">
+                {% if slate.view == "disagreements" %}
+                    No game this week has a disagreement among the locked picks.
+                {% else %}
+                    No games for this week.
+                {% endif %}
+            </p>
+        {% endif %}
+        {% if slate.records %}
+            <section aria-labelledby="recap-title" class="flex flex-col gap-2">
+                <h2 id="recap-title" class="text-xl font-semibold">Recap</h2>
+                <p class="text-sm text-ink-muted">Each model's record on this week's final games.</p>
+                <ul class="flex flex-col gap-1">
+                    {% for record in slate.records %}
+                        <li>
+                            <a href="{% url 'predictions:model' record.model.slug %}"
+                               class="link-tap">{{ record.model.name }} v{{ record.model.version }}</a>
+                            : {{ record.correct }}–{{ record.wrong }}
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if slate.swing_games %}
+                    <h3 class="text-lg font-semibold">Results that swung the standings</h3>
+                    <ul class="list-disc pl-5 text-sm">
+                        {% for row in slate.swing_games %}
+                            <li>
+                                <a href="{% url 'stats:game-page' row.game.pk %}" class="link-tap">{{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}</a>:
+                                some models were right and some were wrong.
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock content %}

@@ -1,6 +1,6 @@
 # 0014. In-app notifications
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Issue: #545
 - Deciders: `j01101111sh`

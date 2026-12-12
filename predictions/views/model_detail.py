@@ -18,6 +18,7 @@ from predictions.services.comments import can_comment, can_moderate, visible_com
 from predictions.services.lineage import next_version_number, versions_of
 from predictions.services.preview import preview_picks
 from predictions.services.scorecard import build_scorecard
+from predictions.services.share_card import scorecard_card
 from predictions.services.spread_calibration import build_spread_calibration
 from predictions.services.upcoming_picks import upcoming_picks
 from rankings.services.access import can_view
@@ -62,6 +63,7 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
             # A locked model shows its locked and upcoming picks; an unlocked one
             # shows the preview below instead, so the forecast is built once.
             upcoming=upcoming_picks(model) if model.is_locked else None,
+            share_card=scorecard_card(model, card) if card.graded else None,
             model=model,
             model_pinned=is_favorite(self.request.user, FavoriteKind.MODEL, model.pk),
             owner_name=member_name(model.owner),

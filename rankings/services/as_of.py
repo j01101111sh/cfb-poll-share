@@ -76,6 +76,7 @@ from stats.services.conference_strength import (
 )
 from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
 from stats.services.game_stat_sources import TEAM_GAME_STATS
+from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
 
 logger = logging.getLogger(__name__)
 
@@ -119,11 +120,12 @@ def stored_inputs(key: str) -> set[str]:
 def is_available(key: str, *, filtered: bool = False) -> bool:
     """Return True if ``key`` can be built from box scores or game results.
 
-    Conference strength is read from game results with the cutoff applied, so
-    unlike the other game-result stats it can be rewound. It cannot follow a
-    game filter (FBS-only or last N), so with ``filtered`` it is unavailable.
+    Conference strength and the opponent-adjusted stats are read from game
+    results with the cutoff applied, so unlike the other game-result stats they
+    can be rewound. They cannot follow a game filter (FBS-only or last N), so
+    with ``filtered`` they are unavailable.
     """
-    if key == CONFERENCE_STRENGTH_KEY:
+    if key == CONFERENCE_STRENGTH_KEY or key in ADJUSTED_KEYS:
         return not filtered
     return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
 
@@ -257,6 +259,25 @@ def _conference_strengths(
         totals[team_id][CONFERENCE_STRENGTH_KEY] = strengths[team_season_id]
 
 
+def _adjusted_stats(
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    stat_keys: list[str],
+    totals: dict[int, dict[str, float]],
+    team_ids: set[int] | None,
+) -> None:
+    """Add each team's opponent-adjusted stats to ``totals``, from games before ``cutoff``."""
+    adjusted = adjusted_team_stats(
+        season, sorted(set(stat_keys) & ADJUSTED_KEYS), before=cutoff
+    )
+    cohort = TeamSeason.objects.filter(
+        team_scope(config, "", team_ids), season_id=season, pk__in=adjusted.keys()
+    ).values_list("team_id", "pk")
+    for team_id, team_season_id in cohort:
+        totals[team_id].update(adjusted[team_season_id])
+
+
 def _box_totals(
     config: RankingConfig,
     season: int,
@@ -300,6 +321,9 @@ def _box_totals(
     if CONFERENCE_STRENGTH_KEY in stat_keys:
         # Strictly before the cutoff, like the box scores above.
         _conference_strengths(config, season, cutoff, totals, team_ids)
+    if ADJUSTED_KEYS & set(stat_keys):
+        # Also strictly before the cutoff: the solve only sees earlier games.
+        _adjusted_stats(config, season, cutoff, stat_keys, totals, team_ids)
     return dict(totals), games.values("game_id").distinct().count()
 
 

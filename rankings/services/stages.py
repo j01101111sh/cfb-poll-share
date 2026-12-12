@@ -70,6 +70,16 @@ OPPONENT_ADJUSTED_KEYS: Final = frozenset(
         "team.strength_of_record",
         "team.sp_rating",
         "team.conference_strength",
+        # Opponent-adjusted stats (stats.services.opponent_adjusted); a test keeps
+        # this list in step, since this module stays free of the ORM.
+        "team.adj_points_for",
+        "team.adj_points_against",
+        "team.adj_yards_for",
+        "team.adj_yards_against",
+        "team.adj_passing_yards_for",
+        "team.adj_passing_yards_against",
+        "team.adj_rushing_yards_for",
+        "team.adj_rushing_yards_against",
     }
 )
 
