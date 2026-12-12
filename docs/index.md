@@ -91,6 +91,7 @@ bcs-comparison
 ranking-compare
 search
 team-profile
+game-page
 favorites
 player-profile
 profile-services

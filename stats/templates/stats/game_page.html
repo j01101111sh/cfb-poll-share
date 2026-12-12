@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ page.away.school }} at {{ page.home.school }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <header class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
+            <div>
+                <h1 class="text-2xl font-bold break-words">{{ page.away.school }} at {{ page.home.school }}</h1>
+                <p class="text-sm text-ink-muted">
+                    {{ page.week_label }}
+                    {% if page.kickoff %}
+                        · {{ page.kickoff|date:"D, M j, Y" }}
+                        {% if page.kickoff_time_tbd %}
+                            (time to be decided)
+                        {% else %}
+                            {{ page.kickoff|date:"H:i" }} UTC
+                        {% endif %}
+                    {% endif %}
+                    {% for note in page.venue_notes %}· {{ note }}{% endfor %}
+                </p>
+            </div>
+            <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {% for side in sides %}
+                    <li class="flex items-center gap-3 rounded-md border p-3 {% if side.is_winner %}border-brand bg-brand-soft{% else %}border-line{% endif %}">
+                        {% if side.logo_url %}
+                            <img src="{{ side.logo_url }}"
+                                 alt=""
+                                 width="48"
+                                 height="48"
+                                 class="size-12 shrink-0 object-contain" />
+                        {% endif %}
+                        <div class="min-w-0 grow">
+                            <a href="{{ side.team_href }}"
+                               class="link inline-flex min-h-11 items-center font-semibold break-words">{{ side.school }}</a>
+                            {% if side.conference %}<p class="text-xs text-ink-muted">{{ side.conference }}</p>{% endif %}
+                        </div>
+                        <span class="text-2xl font-bold tabular-nums">{{ side.points|default_if_none:"–" }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="text-sm">
+                <strong>{{ page.status.value }}</strong>
+            </p>
+        </header>
+        <section class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+                 aria-labelledby="game-threads">
+            <h2 id="game-threads" class="text-lg font-semibold">Forum threads</h2>
+            {% if can_read_forum %}
+                {% if threads %}
+                    <ul class="flex flex-col gap-2">
+                        {% for thread in threads %}
+                            <li>
+                                <a href="{% url 'forum:thread' thread.slug %}"
+                                   class="link inline-flex min-h-11 items-center break-words">{{ thread.title }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-sm text-ink-muted">No threads about this game yet.</p>
+                {% endif %}
+                <a href="{% url 'forum:new_thread' 'general' %}?game={{ page.game.pk }}"
+                   class="btn btn-secondary self-start">Discuss in the forum</a>
+            {% else %}
+                <p class="text-sm text-ink-muted">Sign in to read and start forum threads about this game.</p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}

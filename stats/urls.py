@@ -3,6 +3,7 @@
 from django.urls import path
 
 from stats.views.conferences import ConferenceStrengthView
+from stats.views.game_page import GamePageView
 from stats.views.matchup import MatchupView
 from stats.views.player_leaderboard import PlayerLeaderboardView
 from stats.views.player_leaderboard_export import PlayerLeaderboardExportView
@@ -44,6 +45,7 @@ urlpatterns = [
         TeamGameLogExportView.as_view(),
         name="team-game-log-export",
     ),
+    path("games/<int:pk>/", GamePageView.as_view(), name="game-page"),
     path("players/<int:pk>/", PlayerProfileView.as_view(), name="player-profile"),
     path("team-logos/<int:cfbd_id>/", TeamLogoView.as_view(), name="team-logo"),
 ]
