@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
     from forum.models.post_report import PostReport
+    from forum.models.post_revision import PostRevision
 
 MAX_BODY_LENGTH = 10_000
 
@@ -33,8 +34,16 @@ class Post(models.Model):
         help_text="A hidden post shows as removed to members; staff still see it.",
     )
 
-    # Reverse side of ``PostReport.post``, declared so the type checker knows it.
+    edited_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        help_text="When the author last changed the body; empty if never edited.",
+    )
+
+    # Reverse sides of ``PostReport.post`` and ``PostRevision.post``, declared so
+    # the type checker knows them.
     reports: RelatedManager[PostReport]
+    revisions: RelatedManager[PostRevision]
 
     class Meta:
         """Oldest first, so a thread reads top to bottom."""
