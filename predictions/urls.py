@@ -2,6 +2,8 @@
 
 from django.urls import path
 
+from predictions.views.backtest_result import BacktestResultView
+from predictions.views.backtest_start import StartBacktestView
 from predictions.views.bracket_detail import BracketDetailView
 from predictions.views.bracket_new import NewBracketView
 from predictions.views.bracket_settings import BracketSettingsView
@@ -30,6 +32,16 @@ urlpatterns = [
         "rankings/<slug:slug>/make-predictive/",
         ClassifyRankingView.as_view(),
         name="classify",
+    ),
+    path(
+        "rankings/<slug:slug>/backtest/",
+        StartBacktestView.as_view(),
+        name="backtest-start",
+    ),
+    path(
+        "rankings/<slug:slug>/backtests/<str:run_id>/",
+        BacktestResultView.as_view(),
+        name="backtest",
     ),
     path("models/<slug:slug>/", ModelDetailView.as_view(), name="model"),
     path("models/<slug:slug>/games/", GameLogView.as_view(), name="game-log"),

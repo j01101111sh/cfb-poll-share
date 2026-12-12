@@ -341,6 +341,30 @@
             {% endpartialdef %}
         </div>
     </section>
+    {% if backtest_form %}
+        <section aria-labelledby="backtest-form-title" class="flex flex-col gap-3">
+            <h2 id="backtest-form-title" class="text-xl font-semibold">Backtest on a past season</h2>
+            <p class="text-sm text-ink-muted">
+                See how this recipe would have forecast a finished season, using only games before each week.
+                A backtest is not on the leaderboard and never becomes a pick.
+            </p>
+            <form method="post"
+                  action="{% url 'predictions:backtest-start' config.slug %}"
+                  class="flex flex-col gap-3">
+                {% csrf_token %}
+                {% for field in backtest_form %}
+                    <div class="flex flex-col gap-1">
+                        <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                    </div>
+                {% endfor %}
+                <div>
+                    <button type="submit" class="btn btn-secondary">Run backtest</button>
+                </div>
+            </form>
+        </section>
+    {% endif %}
     <div class="flex flex-wrap gap-2">
         {% if is_owner %}
             <a href="{% url config.editor_route config.slug %}"

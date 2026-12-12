@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Backtest · {{ config.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="backtest-title" class="flex flex-col gap-2">
+            <h1 id="backtest-title" class="text-2xl font-bold">Backtest of the {{ run.season }} season</h1>
+            <p class="text-ink-muted">
+                <a href="{% url 'rankings:detail' config.slug %}" class="underline">{{ config.title }}</a>
+            </p>
+            <p class="inline-flex w-fit rounded-md border border-line px-3 py-1 text-sm font-semibold">
+                Historical backtest, not on the leaderboard
+            </p>
+        </section>
+        {% partialdef backtest_body inline %}
+        <div id="backtest-body"
+             {% if waiting %} hx-get="{% url 'predictions:backtest' config.slug run.run_id %}" hx-trigger="every 3s" hx-swap="outerHTML" {% endif %}
+             class="flex flex-col gap-6">
+            {% if waiting %}
+                <p role="status">Running. This page updates when the backtest finishes. It can take a few minutes.</p>
+            {% elif run.error %}
+                <p class="rounded-md border border-danger px-4 py-3 text-danger"
+                   role="alert">{{ run.error }}</p>
+            {% elif report %}
+                <p class="text-sm text-ink-muted">
+                    Each week was ranked only from games before that week's first kickoff.
+                    k is {{ report.params.k|floatformat:2 }} and sigma {{ report.params.sigma|floatformat:1 }}
+                    {% if report.params.fitted %}
+                        , both fitted on {{ report.training_games }} games from earlier seasons
+                        (
+                        {% for s in report.training_seasons %}
+                            {{ s }}
+                            {% if not forloop.last %},{% endif %}
+                        {% endfor %}
+                        ).
+                    {% else %}
+                        , the documented defaults (too little earlier history to fit them).
+                    {% endif %}
+                </p>
+                <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                    <div>
+                        <dt class="text-xs text-ink-muted">Straight up</dt>
+                        <dd class="text-xl font-semibold">
+                            {% if report.straight_up.value is not None %}
+                                {{ report.straight_up.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
+                        </dd>
+                        <dd class="text-xs text-ink-muted">
+                            {{ report.straight_up.n }} games
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Brier score</dt>
+                        <dd class="text-xl font-semibold">
+                            {% if report.brier.value is not None %}
+                                {{ report.brier.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
+                        </dd>
+                        <dd class="text-xs text-ink-muted">
+                            0.25 is a coin flip
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Log loss</dt>
+                        <dd class="text-xl font-semibold">
+                            {% if report.log_loss.value is not None %}
+                                {{ report.log_loss.value|floatformat:3 }}
+                            {% else %}
+                                –
+                            {% endif %}
+                        </dd>
+                        <dd class="text-xs text-ink-muted">
+                            0.693 is a coin flip
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Margin error (MAE, points)</dt>
+                        <dd class="text-xl font-semibold">
+                            {% if report.margin_mae.value is not None %}
+                                {{ report.margin_mae.value|floatformat:1 }}
+                            {% else %}
+                                –
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+                <p class="text-xs text-ink-muted">
+                    {{ report.games }} games forecast, {{ report.skipped_games }} skipped (week 1, ties, or a team with no rating yet).
+                    {% if report.unavailable %}Left out, no game-level data: {{ report.unavailable|join:", " }}.{% endif %}
+                </p>
+                <p class="text-xs text-ink-muted">
+                    This result is kept for a day and is never saved to picks, grading or the leaderboard.
+                </p>
+            {% endif %}
+        </div>
+    {% endpartialdef %}
+</div>
+{% endblock content %}
