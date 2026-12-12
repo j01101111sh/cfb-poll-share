@@ -148,9 +148,23 @@ do this. Use "Make predictive model" on the ranking's page. See
   That is why hand-ordered, adjusted and consensus rankings cannot be made
   predictive: their order cannot be shown to ignore later results.
 - To see how a recipe would have done in past seasons without making forward
-  claims, use [backtests.md](backtests.md) and [season-replay.md](season-replay.md).
+  claims, use [backtests.md](backtests.md), [season-replay.md](season-replay.md) or
+  the single-week simulation below.
 - Results: [model-scorecard.md](model-scorecard.md),
   [predictive-leaderboard.md](predictive-leaderboard.md).
+
+### Simulate as of a past week
+
+The model's owner can freeze a model at a past week (week 2 or later) and see
+every later regular-season game estimated from that one rating, beside how the
+games finished. Use it to ask "how good would this model have been from that
+point on?" without making a forward claim. It is **not a tracked pick**: it writes
+no pick or grade, never touches the scorecard, leaderboard or lock state, and is
+labelled "Simulation, not a tracked pick". Ratings use only games before the week,
+and `k` and sigma are fitted on earlier seasons only. The model's game filter and
+recency weighting apply. Start it from the model's page or with
+`manage.py simulate_model`. See [simulation.md](simulation.md); for a rolling
+week-by-week version see [backtests.md](backtests.md).
 
 ### Rest-of-season projection (Monte Carlo)
 
