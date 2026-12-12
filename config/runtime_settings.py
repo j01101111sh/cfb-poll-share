@@ -137,6 +137,14 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "Staff are exempt.",
     ),
     RuntimeSetting(
+        key="FORUM_EDIT_WINDOW_MINUTES",
+        kind="int",
+        min_value=0,
+        default=30,
+        description="Minutes after posting that an author may edit their own "
+        "forum post. 0 means no time limit. Staff see every earlier version.",
+    ),
+    RuntimeSetting(
         key="EXPORT_MAX_PER_USER",
         kind="int",
         min_value=1,

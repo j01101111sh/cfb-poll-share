@@ -13,7 +13,7 @@ from django.views import View
 from accounts.models import User
 from forum.forms.reply import ReplyForm
 from forum.models import Thread
-from forum.services import access
+from forum.services import access, editing
 from forum.services.posting import PostingNotAllowedError, create_reply
 from forum.services.queries import thread_posts
 from rankings.services import access as ranking_access
@@ -74,6 +74,11 @@ class ThreadDetailView(LoginRequiredMixin, View):
             .values_list("pk", flat=True)
             .first()
         )
+        editable = [
+            post.pk
+            for post in page
+            if editing.edit_block_reason(request.user, post) is None
+        ]
         return render(
             request,
             "forum/thread.html",
@@ -82,6 +87,7 @@ class ThreadDetailView(LoginRequiredMixin, View):
                 "page_obj": page,
                 "form": form,
                 "first_post_id": first_id,
+                "editable_post_ids": editable,
                 "linked_ranking": ranking,
                 "block_reason": access.posting_block_reason(request.user, thread),
                 "is_moderator": access.is_moderator(request.user),

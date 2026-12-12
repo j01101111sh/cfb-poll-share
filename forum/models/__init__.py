@@ -3,6 +3,7 @@
 from forum.models.category import Category
 from forum.models.post import MAX_BODY_LENGTH, Post
 from forum.models.post_report import MAX_DETAILS_LENGTH, PostReport, ReportReason
+from forum.models.post_revision import PostRevision
 from forum.models.thread import MAX_TITLE_LENGTH, Thread
 
 __all__ = [
@@ -12,6 +13,7 @@ __all__ = [
     "Category",
     "Post",
     "PostReport",
+    "PostRevision",
     "ReportReason",
     "Thread",
 ]
