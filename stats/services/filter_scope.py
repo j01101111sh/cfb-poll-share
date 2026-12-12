@@ -13,10 +13,13 @@ from dataclasses import dataclass
 
 from stats.forms.team_leaderboard_filters import ALL
 from stats.models import Classification, Conference, TeamSeason
+from stats.services.leaderboard import LeaderboardFilters
 
 logger = logging.getLogger(__name__)
 
 DEFAULT_DIVISION = Classification.FBS.value
+# The conference select's value for "all Power 4 conferences" (#573).
+POWER_4 = "p4"
 DIVISIONS: tuple[tuple[str, str], ...] = (
     (Classification.FBS.value, "FBS"),
     (Classification.FCS.value, "FCS"),
@@ -32,6 +35,34 @@ class FilterScope:
     conference: Conference | None
     conferences: tuple[Conference, ...]
     divisions: tuple[tuple[str, str], ...]
+    # True when the conference filter is "Power 4" (it replaces one conference).
+    power_4: bool = False
+    # Whether the Power 4 option is offered (it is FBS only).
+    offer_power_4: bool = False
+
+    @property
+    def conference_value(self) -> str:
+        """Return the conference select's current value."""
+        if self.power_4:
+            return POWER_4
+        return str(self.conference.pk) if self.conference else ""
+
+    def conference_choices(self) -> list[tuple[str, str]]:
+        """Return the conference select's choices, with Power 4 where it applies."""
+        return [
+            ("", "All conferences"),
+            *([(POWER_4, "Power 4")] if self.offer_power_4 else []),
+            *((str(c.pk), c.name) for c in self.conferences),
+        ]
+
+    def leaderboard_filters(self, position: str | None = None) -> LeaderboardFilters:
+        """Return the leaderboard query filters this scope describes."""
+        return LeaderboardFilters(
+            conference_id=self.conference.pk if self.conference else None,
+            classification=None if self.division == ALL else self.division,
+            position=position,
+            power_4=self.power_4,
+        )
 
 
 def conferences_for(season: int, division: str) -> list[Conference]:
@@ -61,6 +92,21 @@ def _parse_int(value: str | None) -> int | None:
         return None
 
 
+def _power_4_scope(season: int, division: str | None) -> FilterScope:
+    """Resolve "Power 4": FBS only, so under FCS it is dropped like a stale conference."""
+    fbs = Classification.FBS.value
+    if division == Classification.FCS.value:
+        return resolve_scope(season, division, None)
+    return FilterScope(
+        division=fbs,
+        conference=None,
+        conferences=tuple(conferences_for(season, fbs)),
+        divisions=tuple((v, label) for v, label in DIVISIONS if v == fbs),
+        power_4=True,
+        offer_power_4=True,
+    )
+
+
 def resolve_scope(
     season: int | None, division_raw: str | None, conference_raw: str | None
 ) -> FilterScope:
@@ -79,6 +125,8 @@ def resolve_scope(
             conferences=(),
             divisions=DIVISIONS,
         )
+    if conference_raw == POWER_4:
+        return _power_4_scope(season, division)
     requested = _parse_int(conference_raw)
     conference = (
         Conference.objects.filter(pk=requested, team_seasons__season_id=season)
@@ -110,6 +158,7 @@ def resolve_scope(
         conference=conference,
         conferences=conferences,
         divisions=divisions,
+        offer_power_4=division != Classification.FCS.value,
     )
 
 

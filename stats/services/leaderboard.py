@@ -55,6 +55,7 @@ from stats.services.derived_team_stats import (
 )
 from stats.services.game_totals import GAME_KEYS, OPP_WIN_PCT_KEY, game_totals
 from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
+from stats.services.opponent_filter import power_4_condition
 from stats.services.strength_of_record import SOR_KEY, strength_of_record
 
 logger = logging.getLogger(__name__)
@@ -84,6 +85,8 @@ class LeaderboardFilters:
     conference_id: int | None = None
     classification: str | None = None
     position: str | None = None
+    # Limit to Power 4 teams for the query's season (see ``opponent_filter``).
+    power_4: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -250,6 +253,8 @@ def _cohort(query: LeaderboardQuery, sort_stat: StatDefinition) -> QuerySet[Any]
     filters = query.filters
     if filters.conference_id is not None:
         rows = rows.filter(**{paths.ts("conference_id"): filters.conference_id})
+    if filters.power_4:
+        rows = rows.filter(power_4_condition(query.season, paths.ts("")))
     if filters.classification is not None:
         rows = rows.filter(**{paths.ts("classification"): filters.classification})
     if filters.position is not None and paths.position is not None:
