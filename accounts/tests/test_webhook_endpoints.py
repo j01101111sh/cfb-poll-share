@@ -26,7 +26,7 @@ def _save(
     *,
     name: str = "Ops",
     url: str = URL,
-    secret: str = "",
+    token: str = "",
     clear_secret: bool = False,
     events: tuple[str, ...] = (),
     allow_private: bool = False,
@@ -37,7 +37,7 @@ def _save(
         name=name,
         provider="discord",
         url=url,
-        secret=secret,
+        secret=token,
         clear_secret=clear_secret,
         events=events,
         allow_private=allow_private,
@@ -48,7 +48,7 @@ def _save(
 
 def test_the_url_and_secret_are_stored_encrypted() -> None:
     """Neither value appears in the database in the clear."""
-    endpoint = _save(secret="topsecret")
+    endpoint = _save(token="topsecret")
     assert URL not in endpoint.url_encrypted
     assert "topsecret" not in endpoint.secret_encrypted
     assert webhook_endpoints.plain_url(endpoint) == URL
@@ -69,8 +69,8 @@ def test_display_host_survives_a_lost_key() -> None:
 
 def test_editing_with_blank_url_and_secret_keeps_them() -> None:
     """Blank means keep, so a name change does not need the URL again."""
-    endpoint = _save(secret="topsecret")
-    again = _save(endpoint, name="Renamed", url="", secret="")
+    endpoint = _save(token="topsecret")
+    again = _save(endpoint, name="Renamed", url="", token="")
     assert again.pk == endpoint.pk
     assert webhook_endpoints.plain_url(again) == URL
     assert webhook_endpoints.plain_secret(again) == "topsecret"
@@ -79,8 +79,8 @@ def test_editing_with_blank_url_and_secret_keeps_them() -> None:
 
 def test_the_secret_can_be_replaced_and_removed() -> None:
     """A new value replaces it, and the checkbox clears it."""
-    endpoint = _save(secret="one")
-    assert webhook_endpoints.plain_secret(_save(endpoint, secret="two")) == "two"
+    endpoint = _save(token="one")
+    assert webhook_endpoints.plain_secret(_save(endpoint, token="two")) == "two"
     assert webhook_endpoints.plain_secret(_save(endpoint, clear_secret=True)) == ""
 
 
