@@ -17,7 +17,7 @@ from accounts.tests.factories import (
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from accounts.tests.factories.webhook import EXAMPLE_URL
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
 
 URL = "https://discord.com/api/webhooks/123/very-secret-token"
 
