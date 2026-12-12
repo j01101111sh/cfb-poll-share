@@ -8,9 +8,7 @@
 {% block content %}
     <div class="flex max-w-prose flex-col gap-4">
         <h1 class="text-2xl font-bold">Post history</h1>
-        <p class="text-sm text-ink-muted">
-            Earlier versions, oldest first, then the current text. Staff only.
-        </p>
+        <p class="text-sm text-ink-muted">Earlier versions, oldest first, then the current text. Staff only.</p>
         <ol class="flex flex-col gap-3">
             {% for revision in revisions %}
                 <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
