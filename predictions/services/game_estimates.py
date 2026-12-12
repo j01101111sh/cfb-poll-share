@@ -4,7 +4,7 @@ The teams are scored once, from games that kicked off strictly before
 ``cutoff`` (``team_scores``), and every game is forecast from those same scores
 with the model's margin parameters (ADR 0006). Nothing is stored and nothing
 here is a pick: an estimate for a game that has not locked is provisional
-(ADR 0011). A side the model cannot score gives no estimate, never a guess.
+(ADR 0012). A side the model cannot score gives no estimate, never a guess.
 """
 
 import logging

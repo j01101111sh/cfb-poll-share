@@ -7,6 +7,9 @@ from predictions.views.bracket_new import NewBracketView
 from predictions.views.bracket_settings import BracketSettingsView
 from predictions.views.brackets_index import BracketsIndexView
 from predictions.views.classify import ClassifyRankingView
+from predictions.views.comment_moderate import ModerateCommentView
+from predictions.views.comment_post import PostCommentView
+from predictions.views.comments_toggle import ToggleCommentsView
 from predictions.views.fork import ForkModelView
 from predictions.views.game_log import GameLogView
 from predictions.views.game_log_export import GameLogExportView
@@ -16,6 +19,7 @@ from predictions.views.playoff_field import PlayoffFieldView
 from predictions.views.playoff_field_edit import PlayoffFieldEditView
 from predictions.views.simulation_result import SimulationResultView
 from predictions.views.simulation_start import StartSimulationView
+from predictions.views.projection import ProjectionView, RefreshProjectionView
 from predictions.views.upcoming_picks import UpcomingPicksView
 
 app_name = "predictions"
@@ -35,6 +39,12 @@ urlpatterns = [
         name="game-log-export",
     ),
     path("models/<slug:slug>/picks/", UpcomingPicksView.as_view(), name="upcoming"),
+    path("models/<slug:slug>/projection/", ProjectionView.as_view(), name="projection"),
+    path(
+        "models/<slug:slug>/projection/refresh/",
+        RefreshProjectionView.as_view(),
+        name="projection-refresh",
+    ),
     path("models/<slug:slug>/fork/", ForkModelView.as_view(), name="fork"),
     path(
         "models/<slug:slug>/simulate/",
@@ -45,6 +55,17 @@ urlpatterns = [
         "models/<slug:slug>/simulations/<str:run_id>/",
         SimulationResultView.as_view(),
         name="simulation",
+        "models/<slug:slug>/comments/", PostCommentView.as_view(), name="comment-post"
+    ),
+    path(
+        "models/<slug:slug>/comments/toggle/",
+        ToggleCommentsView.as_view(),
+        name="comments-toggle",
+    ),
+    path(
+        "models/<slug:slug>/comments/<int:comment_id>/<slug:action>/",
+        ModerateCommentView.as_view(),
+        name="comment-action",
     ),
     path("brackets/", BracketsIndexView.as_view(), name="brackets"),
     path(

@@ -93,6 +93,9 @@
             <p>
                 <a href="{% url 'predictions:upcoming' model.slug %}" class="link-tap">See upcoming picks and lock times</a>
             </p>
+            <p>
+                <a href="{% url 'predictions:projection' model.slug %}" class="link-tap">See the rest-of-season projection</a>
+            </p>
             <p class="text-sm text-ink-muted">
                 {% if model.is_locked %}
                     The recipe, home-field advantage, k and sigma are frozen. Change them by forking a new version.
@@ -279,6 +282,8 @@
                 {% endfor %}
             </ul>
         </section>
+        {% include "predictions/_comments.html" %}
+
         {% if preview %}
             {% include "predictions/_preview.html" %}
 
