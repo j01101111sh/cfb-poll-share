@@ -23,11 +23,14 @@ from predictions.views.projection import ProjectionView, RefreshProjectionView
 from predictions.views.simulation_result import SimulationResultView
 from predictions.views.simulation_start import StartSimulationView
 from predictions.views.upcoming_picks import UpcomingPicksView
+from predictions.views.weekly_slate import WeeklySlateRedirectView, WeeklySlateView
 
 app_name = "predictions"
 
 urlpatterns = [
     path("predictions/", LeaderboardView.as_view(), name="index"),
+    path("predictions/week/", WeeklySlateRedirectView.as_view(), name="week-now"),
+    path("predictions/week/<int:week>/", WeeklySlateView.as_view(), name="week"),
     path(
         "rankings/<slug:slug>/make-predictive/",
         ClassifyRankingView.as_view(),
