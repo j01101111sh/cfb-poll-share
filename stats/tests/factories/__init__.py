@@ -19,6 +19,7 @@ from stats.tests.factories.poll_entry import PollEntryFactory
 from stats.tests.factories.quota_snapshot import QuotaSnapshotFactory
 from stats.tests.factories.raw_body import RawBodyFactory
 from stats.tests.factories.raw_response import RawResponseFactory
+from stats.tests.factories.saved_leaderboard_view import SavedLeaderboardViewFactory
 from stats.tests.factories.season import SeasonFactory
 from stats.tests.factories.stat_definition import StatDefinitionFactory
 from stats.tests.factories.sync_run import SyncRunFactory
@@ -46,6 +47,7 @@ __all__ = [
     "QuotaSnapshotFactory",
     "RawBodyFactory",
     "RawResponseFactory",
+    "SavedLeaderboardViewFactory",
     "SeasonFactory",
     "StatDefinitionFactory",
     "SyncRunFactory",

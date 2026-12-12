@@ -6,6 +6,8 @@ import pytest
 from django.tasks import TaskResultStatus
 from django.test import override_settings
 
+from accounts.models import Notification, NotificationKind
+from accounts.tests.factories import UserFactory
 from core.services.stale_tasks import WORKER_LOST, fail_stale_running_tasks
 from core.tasks.fail_stale_tasks import fail_stale_tasks
 from core.tests.support.task_backends import AnyDBTaskResult, make_db_task_result
@@ -93,3 +95,14 @@ def test_fail_stale_tasks_task_reads_timeouts_from_settings() -> None:
     ):
         assert fail_stale_tasks.call() == 1
     assert _status(old) == TaskResultStatus.FAILED
+
+
+def test_failing_stale_tasks_alerts_staff() -> None:
+    """Staff are told when a dead worker's tasks are marked failed."""
+    staff = UserFactory.create(staff=True)
+    make_db_task_result(
+        status=TaskResultStatus.RUNNING, started_at=NOW - timedelta(minutes=31)
+    )
+    fail_stale_running_tasks(NOW, TIMEOUTS)
+    note = Notification.objects.get()
+    assert (note.recipient, note.kind) == (staff, NotificationKind.STALE_TASKS)

@@ -11,8 +11,11 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 
+from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import NotificationKind
+from accounts.services.notifications import notify_staff
 from core.services import runtime_settings
 from stats.models import ApiCallLog, QuotaSnapshot, SyncRun
 from stats.services import cfbd_quota
@@ -133,6 +136,15 @@ def take_snapshot(
             status.used,
             status.limit,
             status.level.value,
+        )
+        # One alert per level per month, however many snapshots follow.
+        notify_staff(
+            NotificationKind.QUOTA_WARNING,
+            title=f"CFBD quota {status.percent:.0f}% used",
+            body=f"{status.used} of {status.limit} calls this month "
+            f"({status.level.value}).",
+            link=reverse("core:ops-dashboard"),
+            dedupe_key=f"quota:{status.level.value}:{now:%Y-%m}",
         )
     return snapshot
 

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Saved leaderboard views · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <h1 class="text-2xl font-bold">Saved leaderboard views</h1>
+        <p class="text-ink-muted">
+            A saved view keeps a leaderboard's filters and columns under a name, and the first ones are listed in your account menu. To add one, open a
+            <a href="{% url 'stats:leaderboards' %}" class="underline">leaderboard</a>, set it up, and use <strong>Save this view</strong> under Columns.
+        </p>
+        {% if views %}
+            <ul class="flex flex-col gap-3">
+                {% for saved in views %}
+                    <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                        <p>
+                            <a href="{{ saved.url }}" class="font-semibold underline">{{ saved.name }}</a>
+                            <span class="text-sm text-ink-muted">· {{ saved.board_label }} board</span>
+                        </p>
+                        <form method="post"
+                              action="{% url 'stats:rename-saved-view' saved.pk %}"
+                              class="flex flex-col gap-2 sm:flex-row">
+                            {% csrf_token %}
+                            <label for="rename-{{ saved.pk }}" class="sr-only">New name for {{ saved.name }}</label>
+                            <input id="rename-{{ saved.pk }}"
+                                   type="text"
+                                   name="name"
+                                   value="{{ saved.name }}"
+                                   required
+                                   maxlength="60"
+                                   autocomplete="off" />
+                            <button type="submit" class="btn btn-secondary">Rename</button>
+                        </form>
+                        <form method="post" action="{% url 'stats:delete-saved-view' saved.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary">Delete {{ saved.name }}</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>You have no saved views yet.</p>
+        {% endif %}
+    </div>
+{% endblock content %}

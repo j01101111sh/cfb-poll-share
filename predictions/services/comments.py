@@ -14,9 +14,11 @@ from typing import cast
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count
+from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import User
+from accounts.models import NotificationKind, User
+from accounts.services.notifications import notify
 from accounts.services.rate_limit import FailureLimit
 from predictions.models import (
     MAX_COMMENT_LENGTH,
@@ -70,9 +72,40 @@ def post_comment(
         logger.warning("Comment refused, rate limit reached: user=%s", subject)
         raise ValidationError("You are posting too fast. Wait a few minutes.")
     COMMENT_LIMIT.record(subject)
-    return ModelComment.objects.create(
+    comment = ModelComment.objects.create(
         model=model, author=cast(User, user), parent=parent, body=text
     )
+    _notify_of_comment(comment)
+    return comment
+
+
+def _notify_of_comment(comment: ModelComment) -> None:
+    """Tell the model's owner, and the author being replied to, about a comment."""
+    model = comment.model
+    link = reverse("predictions:model", args=[model.slug])
+    who = comment.author.public_name if comment.author else "A member"
+    recipients: list[User] = []
+    if model.owner is not None:
+        recipients.append(model.owner)
+    if comment.parent is not None and comment.parent.author is not None:
+        recipients.append(comment.parent.author)
+    seen: set[int] = set()
+    for recipient in recipients:
+        if recipient.pk in seen or (
+            comment.author and recipient.pk == comment.author.pk
+        ):
+            continue
+        seen.add(recipient.pk)
+        # A reply's author may have lost access to a model made private since.
+        if not can_view_model(recipient, model):
+            continue
+        notify(
+            recipient,
+            NotificationKind.MODEL_COMMENT,
+            title=f"{who} commented on {model.name}",
+            body=comment.body[:200],
+            link=link,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,6 +164,15 @@ def report_comment(user: Actor, comment: ModelComment) -> bool:
             )
     except IntegrityError:
         return False
+    owner = comment.model.owner
+    if owner is not None and owner.pk != getattr(user, "pk", None):
+        notify(
+            owner,
+            NotificationKind.COMMENT_REPORT,
+            title=f"A comment on {comment.model.name} was reported",
+            body=comment.body[:200],
+            link=reverse("predictions:model", args=[comment.model.slug]),
+        )
     return True
 
 

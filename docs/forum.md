@@ -2,6 +2,8 @@
 
 A discussion forum at `/forum/` for signed-in members. Decisions are in [ADR 0011](adr/0011-discussion-forum.md).
 
+Replies to your thread and reports (for staff) show up as [notifications](notifications.md).
+
 ## What members can do
 
 - Browse categories (General, Rankings, Predictive models and Site feedback are created at startup; staff add, rename and reorder them in the admin).

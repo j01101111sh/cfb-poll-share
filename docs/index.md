@@ -33,6 +33,7 @@ error-reporting
 site-icons
 markdown-text
 forum
+notifications
 ```
 
 ```{toctree}
@@ -95,6 +96,7 @@ search
 team-profile
 game-page
 favorites
+saved-views
 player-profile
 profile-services
 matchup
@@ -165,4 +167,5 @@ adr/0010-documentation-site-with-sphinx
 adr/0011-discussion-forum
 adr/0012-provisional-probabilities-in-season-projections
 adr/0013-opponent-adjusted-stats
+adr/0014-notifications
 ```
