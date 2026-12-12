@@ -2,6 +2,7 @@
 
 import re
 
+import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.support.checks import assert_page_ok
@@ -23,11 +24,7 @@ def test_matchup_with_two_teams(page: Page) -> None:
 
 
 def test_player_filters(page: Page) -> None:
-    """The player board takes a category and a filter without breaking.
-
-    The synthetic sample has no players, so the board is empty and there is no
-    profile to open; the empty state and the filter form still have to work.
-    """
+    """The player board takes a category and a filter without breaking."""
     visit(page, "/leaderboards/players/")
     page.get_by_role("link", name="Passing").first.click()
     expect(page).to_have_url(re.compile(r"category=passing"))
@@ -36,6 +33,49 @@ def test_player_filters(page: Page) -> None:
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"category=passing"))
     assert_page_ok(page)
+
+
+def test_player_leaderboard_has_players(page: Page) -> None:
+    """The sample players are ranked, and a position filter narrows the board."""
+    visit(page, "/leaderboards/players/?category=passing")
+    table = page.get_by_role("table")
+    expect(table.get_by_role("link", name="Avery Quill")).to_be_visible()
+    expect(table.get_by_role("link", name="Rory Bench")).to_be_visible()
+    # The first passer has more yards, so ranks above the second.
+    names = table.locator("tbody tr").all_inner_texts()
+    assert "Avery Quill" in names[0]
+
+    visit(page, "/leaderboards/players/?category=rushing&position=RB")
+    table = page.get_by_role("table")
+    expect(table.get_by_role("link", name="Marcus Dunmore")).to_be_visible()
+    expect(table.get_by_role("link", name="Tobin Hale")).to_be_visible()
+    expect(table.get_by_role("link", name="Avery Quill")).to_have_count(0)
+
+
+def test_player_profile_click_through(page: Page) -> None:
+    """A leaderboard row opens the player's profile, which shows the player."""
+    visit(page, "/leaderboards/players/?category=passing")
+    page.get_by_role("table").get_by_role("link", name="Avery Quill").click()
+    page.wait_for_load_state("networkidle")
+    expect(page).to_have_url(re.compile(r"/players/\d+/"))
+    expect(page.get_by_role("heading", level=1, name="Avery Quill")).to_be_visible()
+    expect(page.get_by_text("Birkdale").first).to_be_visible()
+    expect(page.get_by_role("heading", name="Game log")).to_be_visible()
+    assert_page_ok(page)
+
+
+@pytest.mark.one_viewport
+def test_player_leaderboard_csv_download(member_page: Page) -> None:
+    """A member's CSV link on the player board downloads the ranked players."""
+    page = member_page
+    visit(page, "/leaderboards/players/?category=passing")
+    with page.expect_download() as download_info:
+        page.get_by_role("link", name="CSV").click()
+    download = download_info.value
+    assert download.suggested_filename.endswith(".csv")
+    with open(download.path(), encoding="utf-8-sig") as handle:  # noqa: PTH123  # tiny file
+        text = handle.read()
+    assert "Avery Quill" in text
 
 
 def test_conference_strength(page: Page) -> None:
