@@ -11,7 +11,11 @@ from datetime import datetime, timedelta
 
 from django.db.models import Q
 from django.tasks import TaskResultStatus
+from django.urls import reverse
 from django_tasks_db.models import DBTaskResult
+
+from accounts.models import NotificationKind
+from accounts.services.notifications import notify_staff
 
 logger = logging.getLogger(__name__)
 
@@ -73,4 +77,11 @@ def fail_stale_running_tasks(
                 queue_name,
                 started_at.isoformat(),
             )
+    if failed:
+        notify_staff(
+            NotificationKind.STALE_TASKS,
+            title=f"{len(failed)} stuck task{'s' * (len(failed) != 1)} marked failed",
+            body="A worker likely died while running them. Check the operations page.",
+            link=reverse("core:ops-dashboard"),
+        )
     return failed

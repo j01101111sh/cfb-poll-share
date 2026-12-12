@@ -8,6 +8,8 @@ import pytest
 import time_machine
 from django.test import override_settings
 
+from accounts.models import Notification, NotificationKind
+from accounts.tests.factories import UserFactory
 from core.models import SiteSetting
 from core.services.runtime_settings import invalidate_cache
 from stats.models import ApiCallLog, QuotaSnapshot, SyncRun
@@ -325,3 +327,31 @@ def test_snapshot_task_takes_a_daily_snapshot(
     )
     snapshot_quota.call()
     assert QuotaSnapshot.objects.get().source == QuotaSnapshot.Source.DAILY
+
+
+@time_machine.travel(NOW, tick=False)
+def test_a_quota_warning_alerts_staff_once_a_month() -> None:
+    """Staff hear about a warning level once, however many snapshots follow."""
+    staff = UserFactory.create(staff=True)
+    UserFactory.create()
+    _log_calls(850)
+    for _ in range(2):
+        quota_monitor.take_snapshot(_client({}), QuotaSnapshot.Source.DAILY)
+    note = Notification.objects.get()
+    assert (note.recipient, note.kind) == (staff, NotificationKind.QUOTA_WARNING)
+
+
+@time_machine.travel(NOW, tick=False)
+def test_a_failed_sync_alerts_staff() -> None:
+    """A failed run tells staff where it failed."""
+    staff = UserFactory.create(staff=True)
+    _log_calls(960)
+    run = run_sync(
+        SyncRun.Kind.INCREMENTAL,
+        2026,
+        sync_registry=_registry([]),
+        client_factory=lambda run_id: _client({}),
+    )
+    note = Notification.objects.get(kind=NotificationKind.SYNC_FAILED)
+    assert note.recipient == staff
+    assert run.failed_resource in note.title

@@ -19,8 +19,11 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.db import transaction
+from django.urls import reverse
 from django.utils import timezone
 
+from accounts.models import NotificationKind
+from accounts.services.notifications import notify
 from predictions.models import (
     AuditEventKind,
     LockSweepRun,
@@ -113,6 +116,20 @@ def record_missed_locks(model: PredictiveModel, now: datetime) -> int:
     return made
 
 
+def _notify_missed_locks(model: PredictiveModel, count: int) -> None:
+    """Tell the model's owner that ``count`` games locked without a pick."""
+    if model.owner is None:
+        return
+    notify(
+        model.owner,
+        NotificationKind.MISSED_LOCK,
+        title=f"{model.name} missed {count} lock{'s' * (count != 1)}",
+        body="These games had no pick when their lock window closed, so they are "
+        "left out of its grading.",
+        link=reverse("predictions:model", args=[model.slug]),
+    )
+
+
 def run_lock_sweep(
     now: datetime | None = None,
     *,
@@ -137,7 +154,10 @@ def run_lock_sweep(
             picks += summary.picks
             no_picks += summary.no_picks
             # Judged at the real time, after any picks, never earlier.
-            missed += record_missed_locks(model, clock())
+            made = record_missed_locks(model, clock())
+            missed += made
+            if made:
+                _notify_missed_locks(model, made)
         except Exception:
             failed += 1
             logger.exception("Lock sweep failed for model %s", model.pk)
