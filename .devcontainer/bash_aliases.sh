@@ -23,11 +23,13 @@ alias cfbweb='uv run python -m config.entrypoint runserver'
 alias cfbworker='uv run python -m config.entrypoint worker'
 alias cfbscheduler='uv run python -m config.entrypoint scheduler'
 
-# Drop and recreate the dev database, then migrate. Stop the app first.
+# Drop and recreate the dev database, migrate, and run the startup hooks so the
+# first-admin setup (or ADMIN_USERNAME/PASSWORD) is ready. Stop the app first.
 cfbresetdb() {
     psql "postgres://postgres:postgres@postgres:5432/postgres" \
         -c 'DROP DATABASE IF EXISTS cfb WITH (FORCE)' -c 'CREATE DATABASE cfb' \
-        && uv run python manage.py migrate --noinput
+        && uv run python manage.py migrate --noinput \
+        && uv run python manage.py run_startup_hooks
 }
 
 # Codespaces serves forwarded ports over https at a generated name, so Django's

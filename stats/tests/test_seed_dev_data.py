@@ -186,7 +186,7 @@ def test_release_seeds_every_asset_with_the_named_token(
     seen: list[str | None] = []
     _fake_release(monkeypatch, tmp_path, seen)
     monkeypatch.setenv("MY_TOKEN", "ghp_exampletoken0123456789")
-    output = _run("--release", "me/snaps@t", "--token-env", "MY_TOKEN")
+    output = _run("--release", "me/snaps@t", "--token-env", "MY_TOKEN", "--all-seasons")
     assert seen == ["ghp_exampletoken0123456789"]
     assert output.count("succeeded") == 2
     assert ApiCallLog.objects.count() == 0
@@ -198,6 +198,7 @@ def test_a_configured_release_is_used_with_the_configured_token(
     """With no source given, DEV_SEED_RELEASE and DEV_SEED_TOKEN apply."""
     seen: list[str | None] = []
     _fake_release(monkeypatch, tmp_path, seen)
+    monkeypatch.setattr(seed_command, "seasons_to_sync", lambda: [2025, 2024])
     settings.DEV_SEED_RELEASE = "me/snaps@t"
     settings.DEV_SEED_TOKEN = CONFIGURED_VALUE
     # Set last: overriding other settings first hides SETTINGS_MODULE otherwise.
@@ -205,6 +206,28 @@ def test_a_configured_release_is_used_with_the_configured_token(
     _run("--if-empty")
     assert seen == [CONFIGURED_VALUE]
     assert SyncRun.objects.count() == 2
+
+
+def test_a_release_seeds_only_the_backfill_seasons(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """CFBD_BACKFILL_SEASONS limits which of the release's seasons are seeded."""
+    _fake_release(monkeypatch, tmp_path, [])
+    monkeypatch.setattr(seed_command, "seasons_to_sync", lambda: [2025])
+    output = _run("--release", "me/snaps@t")
+    assert output.count("succeeded") == 1
+    assert "Skipping 1 older season" in output
+    assert list(SyncRun.objects.values_list("season", flat=True)) == [2025]
+
+
+def test_a_release_without_a_wanted_season_is_an_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """No snapshot for the wanted seasons names them and the override flag."""
+    _fake_release(monkeypatch, tmp_path, [])
+    monkeypatch.setattr(seed_command, "seasons_to_sync", lambda: [2030])
+    with pytest.raises(CommandError, match="--all-seasons"):
+        _run("--release", "me/snaps@t")
 
 
 def test_a_configured_release_that_fails_falls_back_to_the_sample(

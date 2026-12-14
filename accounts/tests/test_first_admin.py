@@ -223,6 +223,7 @@ def test_setup_with_the_right_token_creates_and_signs_in_the_admin(
         },
     )
     assert response.status_code == 302
+    assert response.headers["Location"] == reverse("core:ops-dashboard")
     admin = User.objects.get(username="boss")
     assert admin.is_superuser
     assert admin.is_staff

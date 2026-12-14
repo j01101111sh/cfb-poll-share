@@ -52,7 +52,7 @@ def test_claim_the_admin(page: Page, world: World) -> None:
     page.wait_for_load_state("networkidle")
 
     # Claimed: the page is gone and the admin is signed in.
-    expect(page).not_to_have_url(re.compile(r"/setup/"))
+    expect(page).to_have_url(re.compile(r"/ops/$"))
     assert not _setup_is_open()
     visit(page, "/accounts/profile/")
     expect(page.get_by_text(CONFIG.admin_username).first).to_be_visible()
