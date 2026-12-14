@@ -15,7 +15,7 @@ from pytest_django.fixtures import Settings
 from accounts.tests.factories import UserFactory
 from core.tests.support.layout import squash
 
-pytestmark = pytest.mark.usefixtures("recorded_manifest")
+pytestmark = [pytest.mark.usefixtures("recorded_manifest"), pytest.mark.django_db]
 
 CALLERS: tuple[str, ...] = ("anonymous", "user", "staff")
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"

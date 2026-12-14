@@ -2,6 +2,8 @@
 Account controls for the base layout's header. Anonymous visitors get a sign-in
 link; signed-in users get a button that opens the account drawer.
 {% endcomment %}
+{% load features %}
+
 {% partialdef account_button %}
 {% if user.is_authenticated %}
     <button type="button"
@@ -12,7 +14,8 @@ link; signed-in users get a button that opens the account drawer.
 {% endif %}
 {% endpartialdef %}
 {% partialdef notification_bell %}
-{% if user.is_authenticated %}
+{% feature "notifications" as notifications_on %}
+{% if notifications_on and user.is_authenticated %}
     <a href="{% url 'accounts:notifications' %}"
        class="btn-icon relative"
        aria-label="Notifications{% if unread_notifications %}, {{ unread_notifications }} unread{% endif %}">
@@ -60,12 +63,15 @@ link; signed-in users get a button that opens the account drawer.
         <a href="{% url 'stats:saved-views' %}"
            class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Saved leaderboard views</a>
     </li>
-    <li>
-        <a href="{% url 'accounts:notifications' %}"
-           class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Notifications
-            {% if unread_notifications %}({{ unread_notifications }}){% endif %}
-        </a>
-    </li>
+    {% feature "notifications" as notifications_on %}
+    {% if notifications_on %}
+        <li>
+            <a href="{% url 'accounts:notifications' %}"
+               class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted">Notifications
+                {% if unread_notifications %}({{ unread_notifications }}){% endif %}
+            </a>
+        </li>
+    {% endif %}
     {% if perms.accounts.manage_invites %}
         <li>
             <a href="{% url 'accounts:invites' %}"

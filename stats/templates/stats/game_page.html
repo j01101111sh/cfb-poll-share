@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     {{ page.away.school }} at {{ page.home.school }} · {{ site_name }}
 {% endblock title %}
@@ -44,27 +46,30 @@
                 <strong>{{ page.status.value }}</strong>
             </p>
         </header>
-        <section class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
-                 aria-labelledby="game-threads">
-            <h2 id="game-threads" class="text-lg font-semibold">Forum threads</h2>
-            {% if can_read_forum %}
-                {% if threads %}
-                    <ul class="flex flex-col gap-2">
-                        {% for thread in threads %}
-                            <li>
-                                <a href="{% url 'forum:thread' thread.slug %}"
-                                   class="link inline-flex min-h-11 items-center break-words">{{ thread.title }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
+        {% feature "forum" as forum_on %}
+        {% if forum_on %}
+            <section class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+                     aria-labelledby="game-threads">
+                <h2 id="game-threads" class="text-lg font-semibold">Forum threads</h2>
+                {% if can_read_forum %}
+                    {% if threads %}
+                        <ul class="flex flex-col gap-2">
+                            {% for thread in threads %}
+                                <li>
+                                    <a href="{% url 'forum:thread' thread.slug %}"
+                                       class="link inline-flex min-h-11 items-center break-words">{{ thread.title }}</a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% else %}
+                        <p class="text-sm text-ink-muted">No threads about this game yet.</p>
+                    {% endif %}
+                    <a href="{% url 'forum:new_thread' 'general' %}?game={{ page.game.pk }}"
+                       class="btn btn-secondary self-start">Discuss in the forum</a>
                 {% else %}
-                    <p class="text-sm text-ink-muted">No threads about this game yet.</p>
+                    <p class="text-sm text-ink-muted">Sign in to read and start forum threads about this game.</p>
                 {% endif %}
-                <a href="{% url 'forum:new_thread' 'general' %}?game={{ page.game.pk }}"
-                   class="btn btn-secondary self-start">Discuss in the forum</a>
-            {% else %}
-                <p class="text-sm text-ink-muted">Sign in to read and start forum threads about this game.</p>
-            {% endif %}
-        </section>
+            </section>
+        {% endif %}
     </div>
 {% endblock content %}

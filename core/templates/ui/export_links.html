@@ -5,8 +5,11 @@ since exports need an account.
 Include with:
   links  a tuple of core.services.export_links.ExportLink (required)
 {% endcomment %}
+{% load features %}
+
 {% partialdef export_links %}
-{% if links and request.user.is_authenticated %}
+{% feature "exports" as exports_on %}
+{% if exports_on and links and request.user.is_authenticated %}
     <nav aria-label="Download this data"
          class="flex flex-wrap items-center gap-2">
         <span class="text-sm text-ink-muted">Download</span>

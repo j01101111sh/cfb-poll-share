@@ -1,9 +1,12 @@
 """Tests for the context processor that feeds the base layout."""
 
+import pytest
 from django.test import RequestFactory
 from pytest_django.fixtures import Settings
 
 from core.context_processors.layout import layout
+
+pytestmark = pytest.mark.django_db
 
 
 def test_layout_context_has_site_name(rf: RequestFactory, settings: Settings) -> None:

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     {{ config.title }} · {{ site_name }}
 {% endblock title %}
@@ -381,8 +383,11 @@
             <input type="hidden" name="week" value="{{ results.selected_week.key }}" />
             <button type="submit" class="btn btn-secondary">Adjust by hand</button>
         </form>
-        <a href="{% url 'forum:new_thread' 'rankings' %}?ranking={{ config.slug|urlencode }}"
-           class="btn btn-secondary">Discuss in the forum</a>
+        {% feature "forum" as forum_on %}
+        {% if forum_on %}
+            <a href="{% url 'forum:new_thread' 'rankings' %}?ranking={{ config.slug|urlencode }}"
+               class="btn btn-secondary">Discuss in the forum</a>
+        {% endif %}
         {% if is_owner and not config.is_manual %}
             <a href="{% url 'predictions:classify' config.slug %}"
                class="btn btn-secondary">Make predictive model</a>

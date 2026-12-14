@@ -23,6 +23,7 @@ from accounts.models import (
     WebhookEvent,
 )
 from accounts.services.webhooks import dispatch
+from core.services.features import is_enabled as feature_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -62,9 +63,12 @@ def notify(
 
     Nothing is sent to an inactive account, to a non-staff member for a
     staff-only kind, or for a kind the member turned off. With a ``dedupe_key``
-    a member is told about the same thing once. A failure to store is logged and
+    a member is told about the same thing once. Nothing is stored while the
+    notifications feature is switched off. A failure to store is logged and
     returns ``None``, so a notification can never break the action that caused it.
     """
+    if not feature_enabled("notifications"):
+        return None
     if not user.is_active or not kind_allowed(user, kind) or not is_enabled(user, kind):
         return None
     try:

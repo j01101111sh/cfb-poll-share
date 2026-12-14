@@ -27,6 +27,7 @@ from accounts.models import (
 from accounts.services import webhook_payloads
 from accounts.services.webhook_endpoints import plain_secret, plain_url, subscribed
 from accounts.services.webhook_targets import UnsafeTargetError, check_target
+from core.services.features import is_enabled as feature_enabled
 from core.services.secret_values import SecretDecryptionError
 
 logger = logging.getLogger(__name__)
@@ -97,8 +98,10 @@ def dispatch(
     """Queue ``event`` for every enabled endpoint subscribed to it.
 
     With a ``dedupe_key`` an endpoint is told about the same thing once.
-    Returns how many deliveries were queued.
+    Returns how many deliveries were queued; none while webhooks are switched off.
     """
+    if not feature_enabled("webhooks"):
+        return 0
     queued = 0
     try:
         endpoints = list(WebhookEndpoint.objects.filter(enabled=True))
@@ -151,9 +154,15 @@ def _fail(delivery: WebhookDelivery, error: str, *, retry: bool) -> None:
 def attempt(
     delivery: WebhookDelivery, *, transport: httpx.BaseTransport | None = None
 ) -> bool:
-    """Send ``delivery`` once and record the outcome; return whether it was sent."""
+    """Send ``delivery`` once and record the outcome; return whether it was sent.
+
+    While webhooks are switched off nothing is sent and the delivery stays as it
+    was, so it goes out if they are switched back on.
+    """
     if delivery.status in {DeliveryStatus.SENT, DeliveryStatus.FAILED}:
         return delivery.status == DeliveryStatus.SENT
+    if not feature_enabled("webhooks"):
+        return False
     endpoint = delivery.endpoint
     delivery.attempts += 1
     if not endpoint.enabled:
@@ -242,6 +251,8 @@ def send_test(
 
 def retry_due(now: datetime | None = None) -> int:
     """Attempt every waiting delivery whose time has come; return how many."""
+    if not feature_enabled("webhooks"):
+        return 0
     moment = now or timezone.now()
     due = WebhookDelivery.objects.filter(
         status__in=[DeliveryStatus.PENDING, DeliveryStatus.RETRYING],

@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 from django.urls import NoReverseMatch, reverse
 
+from core.services import features
+
 logger = logging.getLogger(__name__)
 
 
@@ -14,6 +16,8 @@ class NavEntry:
 
     label: str
     url_name: str
+    # Name of the feature (core.services.features) that must be on for the link.
+    feature: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -32,7 +36,7 @@ PRIMARY_NAV: tuple[NavEntry, ...] = (
     NavEntry(label="Leaderboards", url_name="stats:leaderboards"),
     NavEntry(label="Rankings", url_name="rankings:index"),
     NavEntry(label="Predictions", url_name="predictions:index"),
-    NavEntry(label="Forum", url_name="forum:index"),
+    NavEntry(label="Forum", url_name="forum:index", feature="forum"),
 )
 
 
@@ -49,10 +53,12 @@ def is_current(url: str, path: str) -> bool:
 def build_nav(path: str, entries: tuple[NavEntry, ...] = PRIMARY_NAV) -> list[NavItem]:
     """Resolve ``entries`` into links, marking the one that contains ``path``.
 
-    Entries whose URL name does not resolve are skipped.
+    Entries whose URL name does not resolve, or whose feature is off, are skipped.
     """
     items: list[NavItem] = []
     for entry in entries:
+        if entry.feature and not features.is_enabled(entry.feature):
+            continue
         try:
             url = reverse(entry.url_name)
         except NoReverseMatch:
