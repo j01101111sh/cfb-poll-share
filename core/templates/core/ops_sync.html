@@ -26,7 +26,11 @@
             <h2 id="running-title" class="text-xl font-semibold">Running now</h2>
             {% for row in running %}
                 <div class="flex flex-col gap-2">
-                    <p class="font-semibold">{{ row.run }}</p>
+                    <p class="font-semibold">
+                        {{ row.run }}
+                        <a href="{% url 'core:ops-sync-run' row.run.pk %}"
+                           class="text-sm font-normal underline">View API calls</a>
+                    </p>
                     <div class="flex items-center gap-3">
                         {% include "ui/progress_bar.html" with value=row.done max=row.total label="Resources finished for this run" %}
 
