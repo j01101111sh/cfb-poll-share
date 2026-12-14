@@ -108,3 +108,22 @@ def seed_sample_players() -> int:
     marker = "seeded "
     line = next(item for item in output.splitlines() if item.startswith(marker))
     return int(line.removeprefix(marker))
+
+
+def run_shell(code: str, **env: str) -> str:
+    """Run Python ``code`` in the stack's ``manage.py shell`` and return its output.
+
+    ``env`` is passed to the script as environment variables, so a test can hand
+    it a username or slug without building source text. Uses the development
+    settings, like the other seed helpers.
+    """
+    return run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        *(f"{name}={value}" for name, value in env.items()),
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        code,
+    )
