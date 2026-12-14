@@ -209,7 +209,7 @@ This deletes every synced season, every account and the raw response archive
 (so re-syncing spends CFBD calls again):
 
 1. Stop the app (Ctrl-C in the `cfbup` terminal).
-2. Run `cfbresetdb` (drops and recreates `cfb`, then migrates).
+2. Run `cfbresetdb` (drops and recreates `cfb`, migrates, then runs the startup hooks so the first-admin setup token or `ADMIN_USERNAME`/`ADMIN_PASSWORD` admin is ready).
 3. Run `cfbseed` to refill it with zero API calls (section 5), or leave it empty.
 4. Restart `cfbup` and set up the admin again (section 4).
 
