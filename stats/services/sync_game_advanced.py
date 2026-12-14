@@ -16,12 +16,16 @@ efficiency rows are replaced as a set whenever it is resynced.
 """
 
 import logging
+import time
+from collections.abc import Callable
 
 from django.db import transaction
+from django.utils import timezone
 
 from core.services import features, runtime_settings
 from stats.models import Classification, Game, StatDefinition, TeamGameStat
 from stats.services.cfbd_client import JSONValue
+from stats.services.cfbd_errors import CfbdQuotaExhaustedError
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
 from stats.services.game_efficiency import (
     ADVANCED_ENDPOINT,
@@ -44,6 +48,12 @@ logger = logging.getLogger(__name__)
 
 GAME_ADVANCED = "game_advanced"
 FEATURE = "game_efficiency"
+
+# A burst of calls can draw a short 429 (CFBD's rate limit, not the monthly
+# quota). Pause between calls, and wait out a throttle this short; a longer
+# one is the monthly quota and ends the run as before.
+CALL_PAUSE_SECONDS = 1.0
+MAX_THROTTLE_WAIT_SECONDS = 300.0
 
 
 def games_to_sync(context: SyncContext, limit: int) -> list[Game]:
@@ -69,6 +79,28 @@ def games_to_sync(context: SyncContext, limit: int) -> list[Game]:
         .distinct()
         .order_by("start_date", "pk")[:limit]
     )
+
+
+def _fetch(
+    context: SyncContext, game: Game, sleep: Callable[[float], None]
+) -> JSONValue:
+    """Request one game's advanced box score, waiting out a short throttle once.
+
+    A 429 with a short ``Retry-After`` is CFBD pacing a burst: the client
+    records it as an exhausted quota until then, so wait that long and ask again.
+    A throttle longer than ``MAX_THROTTLE_WAIT_SECONDS`` is the monthly quota and
+    is raised, so the run fails and a later run resumes.
+    """
+    params = {"id": game.cfbd_id}
+    try:
+        return context.client.get(ADVANCED_ENDPOINT, params)
+    except CfbdQuotaExhaustedError as error:
+        wait = (error.exhausted_until - timezone.now()).total_seconds()
+        if wait > MAX_THROTTLE_WAIT_SECONDS:
+            raise
+        logger.warning("CFBD throttled the sync; waiting %.0f s and retrying", wait)
+        sleep(max(wait, 0.0) + 1.0)
+        return context.client.get(ADVANCED_ENDPOINT, params)
 
 
 def _game_rows(
@@ -133,10 +165,14 @@ def _replace(game: Game, rows: list[TeamGameStat]) -> UpsertCounts:
     return UpsertCounts(counts.inserted, counts.updated + len(stale), counts.unchanged)
 
 
-def sync_game_advanced(context: SyncContext) -> SyncResult:
+def sync_game_advanced(
+    context: SyncContext, sleep: Callable[[float], None] = time.sleep
+) -> SyncResult:
     """Sync efficiency counts for ``context.season``, one call per game.
 
     Does nothing (and calls nothing) while ``FEATURE_GAME_EFFICIENCY`` is off.
+    Stops cleanly after ``GAME_EFFICIENCY_MAX_CALLS_PER_RUN`` games; run again
+    for the rest. ``sleep`` is injectable so tests do not wait.
     """
     if not features.is_enabled(FEATURE):
         logger.info("Game efficiency sync is switched off; no calls made")
@@ -155,8 +191,10 @@ def sync_game_advanced(context: SyncContext) -> SyncResult:
     }
     written = 0
     weeks: set[int] = set()
-    for game in games:
-        body = context.client.get(ADVANCED_ENDPOINT, {"id": game.cfbd_id})
+    for index, game in enumerate(games):
+        if index:
+            sleep(CALL_PAUSE_SECONDS)
+        body = _fetch(context, game, sleep)
         rows = _game_rows(game, body, definitions)
         if not rows:
             continue
