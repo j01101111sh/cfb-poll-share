@@ -1,12 +1,12 @@
-# Weekly update PRs for every ecosystem the project ships. Minor and patch
-# updates are grouped so one PR a week replaces a stream of small ones; majors
+# Daily update PRs for every ecosystem the project ships. Minor and patch
+# updates are grouped so one PR a day replaces a stream of small ones; majors
 # stay separate because they need a human read of the changelog.
 version: 2
 updates:
   - package-ecosystem: uv
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     groups:
       python-minor-and-patch:
         update-types: [minor, patch]
@@ -15,7 +15,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     groups:
       npm-minor-and-patch:
         update-types: [minor, patch]
@@ -24,7 +24,7 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     groups:
       actions:
         patterns: ['*']
@@ -32,4 +32,4 @@ updates:
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
