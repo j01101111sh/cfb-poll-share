@@ -25,7 +25,8 @@ Context: form (has fbs_opponents_only, last_n_games, last_n_reach_back).
                         </label>
                     {% endif %}
                     {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
-                    {% for error in field.errors %}<p class="text-sm text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    {% for error in field.errors %}<p class="text-sm text-danger"
+                                                      role="alert">{{ error }}</p>{% endfor %}
                 </div>
             {% endif %}
         {% endfor %}

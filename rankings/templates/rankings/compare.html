@@ -32,7 +32,8 @@
                             class="min-h-tap rounded border border-line bg-surface px-2">
                         <option value="">Latest</option>
                         {% for w in weeks %}
-                            <option value="{{ w.key }}" {% if w.key == week_a %}selected{% endif %}>{{ w.label }}</option>
+                            <option value="{{ w.key }}"
+                                    {% if w.key == week_a %}selected{% endif %}>{{ w.label }}</option>
                         {% endfor %}
                     </select>
                 </label>
@@ -52,7 +53,8 @@
                             class="min-h-tap rounded border border-line bg-surface px-2">
                         <option value="">Latest</option>
                         {% for w in weeks %}
-                            <option value="{{ w.key }}" {% if w.key == week_b %}selected{% endif %}>{{ w.label }}</option>
+                            <option value="{{ w.key }}"
+                                    {% if w.key == week_b %}selected{% endif %}>{{ w.label }}</option>
                         {% endfor %}
                     </select>
                 </label>
@@ -99,7 +101,6 @@
                     The gap is the first ranking's place minus the second's: ▲ means the second ranking has the team higher.
                 </p>
                 {% include "ui/data_table.html#data_table" with table=gaps %}
-
             </section>
             {% if comparison.team_season_id %}
                 <section aria-labelledby="trajectory-title"
@@ -122,7 +123,10 @@
                                 {% endfor %}
                             </select>
                         </label>
-                        <button type="submit" name="trajectory" value="1" class="btn btn-secondary">Show trajectory</button>
+                        <button type="submit"
+                                name="trajectory"
+                                value="1"
+                                class="btn btn-secondary">Show trajectory</button>
                     </form>
                     {% if not comparison.chart %}
                         <p class="text-sm text-ink-muted">
@@ -140,7 +144,6 @@
                         </div>
                         {{ comparison.chart|json_script:"compare-trajectory-data" }}
                         {% include "ui/data_table.html#data_table" with table=comparison.trajectory %}
-
                     {% endif %}
                 </section>
             {% endif %}

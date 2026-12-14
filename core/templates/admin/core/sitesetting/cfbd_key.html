@@ -40,7 +40,10 @@
                 <form method="post">
                     {% csrf_token %}
                     <div class="submit-row">
-                        <button type="submit" name="action" value="clear" class="deletelink">Remove the saved key</button>
+                        <button type="submit"
+                                name="action"
+                                value="clear"
+                                class="deletelink">Remove the saved key</button>
                     </div>
                 </form>
             {% endif %}

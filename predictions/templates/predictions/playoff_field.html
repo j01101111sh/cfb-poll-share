@@ -92,7 +92,6 @@
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
-
             </details>
         </section>
         <section aria-labelledby="table-title" class="flex flex-col gap-2">
@@ -137,7 +136,6 @@
                             </tr>
                         {% endfor %}
                         {% include "predictions/_bracket_score.html" with label="Committee seeds (baseline)" grade=standing.chalk %}
-
                     </tbody>
                 </table>
             </div>

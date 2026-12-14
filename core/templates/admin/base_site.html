@@ -10,12 +10,10 @@
     </div>
     {% if user.is_anonymous %}
         {% include "admin/color_theme_toggle.html" %}
-
     {% endif %}
 {% endblock branding %}
 {% block nav-global %}
 {% endblock nav-global %}
 {% block footer %}
     {% include "ui/build_info.html#build_info" %}
-
 {% endblock footer %}

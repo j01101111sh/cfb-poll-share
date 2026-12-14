@@ -33,7 +33,8 @@
                     <select name="week"
                             class="min-h-tap rounded border border-line bg-surface px-2">
                         {% for w in weeks %}
-                            <option value="{{ w.key }}" {% if w.key == week.key %}selected{% endif %}>{{ w.label }}</option>
+                            <option value="{{ w.key }}"
+                                    {% if w.key == week.key %}selected{% endif %}>{{ w.label }}</option>
                         {% endfor %}
                     </select>
                 </label>
@@ -60,7 +61,8 @@
 
                 {% if comparison.only_ours %}
                     <section aria-labelledby="only-ours" class="flex flex-col gap-1">
-                        <h2 id="only-ours" class="text-lg font-semibold">In {{ comparison.ranking.title }} but not the BCS-style top 25</h2>
+                        <h2 id="only-ours"
+                            class="text-lg font-semibold">In {{ comparison.ranking.title }} but not the BCS-style top 25</h2>
                         <ul class="text-sm">
                             {% for rank, team in comparison.only_ours %}<li>#{{ rank }} {{ team }}</li>{% endfor %}
                         </ul>

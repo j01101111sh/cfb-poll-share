@@ -8,7 +8,8 @@
         <h1 class="text-2xl font-bold">Saved leaderboard views</h1>
         <p class="text-ink-muted">
             A saved view keeps a leaderboard's filters and columns under a name, and the first ones are listed in your account menu. To add one, open a
-            <a href="{% url 'stats:leaderboards' %}" class="underline">leaderboard</a>, set it up, and use <strong>Save this view</strong> under Columns.
+            <a href="{% url 'stats:leaderboards' %}"
+               class="underline">leaderboard</a>, set it up, and use <strong>Save this view</strong> under Columns.
         </p>
         {% if views %}
             <ul class="flex flex-col gap-3">

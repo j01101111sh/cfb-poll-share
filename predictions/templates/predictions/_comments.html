@@ -29,7 +29,6 @@
             {% for reply in thread.replies %}
                 <div class="ml-4 border-l border-line pl-3">
                     {% include "predictions/_comment.html" with comment=reply is_reply=True %}
-
                 </div>
             {% endfor %}
             {% if can_comment and not thread.comment.hidden_at %}
