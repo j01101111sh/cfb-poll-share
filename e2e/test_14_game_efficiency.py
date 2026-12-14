@@ -37,7 +37,22 @@ def test_efficiency_stat_with_a_filter_before_and_after_the_counts(
     does) the same form previews the three sample teams.
     """
     page = member_page
+    seen: list[str] = []
+    page.on(
+        "response",
+        lambda r: (
+            seen.append(f"{r.status} {r.url} {r.request.post_data}")
+            if "preview" in r.url
+            else None
+        ),
+    )
     _fill_formula_with_last_n(page)
+    try:
+        expect(page.locator("#builder-preview")).to_contain_text(
+            re.compile("needs every stat it reads"), timeout=8000
+        )
+    except AssertionError as error:
+        raise AssertionError(f"{error}\nPREVIEW REQUESTS: {seen}") from error
     # Checking the whole panel keeps the actual text in a failure message.
     expect(page.locator("#builder-preview")).to_contain_text(
         re.compile("needs every stat it reads")
