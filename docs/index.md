@@ -53,6 +53,7 @@ weekly-sync
 team-sync
 game-sync
 game-stats
+game-efficiency
 player-sync
 player-season-stats
 team-season-stats

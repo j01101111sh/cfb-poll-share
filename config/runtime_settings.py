@@ -279,6 +279,24 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         description="Whether members can start a hand adjustment of a ranking. When off, the Adjust by hand button and pages are hidden; existing adjusted rankings are kept.",
     ),
     RuntimeSetting(
+        key="FEATURE_GAME_EFFICIENCY",
+        kind="bool",
+        default=False,
+        description="Whether the sync loads per-game efficiency stats (PPA, "
+        "success rate, explosiveness, havoc) from CFBD's advanced box score, one "
+        "API call per FBS game. Off by default because it spends CFBD quota. "
+        "When off, no calls are made; stored data is kept and keeps working.",
+    ),
+    RuntimeSetting(
+        key="GAME_EFFICIENCY_MAX_CALLS_PER_RUN",
+        kind="int",
+        min_value=1,
+        default=60,
+        description="Most CFBD calls one sync run makes for per-game efficiency "
+        "stats, oldest games first, so a backfill spreads over several runs. "
+        "Only used while FEATURE_GAME_EFFICIENCY is on.",
+    ),
+    RuntimeSetting(
         key="CFBD_API_KEY",
         kind="str",
         default="",

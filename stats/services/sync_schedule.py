@@ -19,6 +19,7 @@ from django.db.models import Max, Min
 from core.services import runtime_settings
 from stats.models import Game, SeasonType, SyncRun
 from stats.services.season import current_season
+from stats.services.sync_game_advanced import GAME_ADVANCED
 from stats.services.sync_game_stats import GAME_STATS
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_orchestrator import run_sync
@@ -61,6 +62,7 @@ FINISHED_WEEK_RESOURCES = (
     TEAM_SEASON_STATS,
     PLAYER_SEASON_STATS,
     GAME_STATS,
+    GAME_ADVANCED,
 )
 PRIOR_WEEK_RESOURCES = (GAMES, GAME_STATS)
 UPCOMING_WEEK_RESOURCES = (LINES,)
@@ -74,6 +76,7 @@ POSTSEASON_RESOURCES = (
     TEAM_SEASON_STATS,
     PLAYER_SEASON_STATS,
     GAME_STATS,
+    GAME_ADVANCED,
 )
 
 

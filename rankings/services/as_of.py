@@ -74,7 +74,13 @@ from stats.services.conference_strength import (
     CONFERENCE_STRENGTH_KEY,
     team_conference_strength,
 )
-from stats.services.derived_team_stats import EXPRESSIONS, derive_team_stats, input_keys
+from stats.services.derived_team_stats import (
+    EXPRESSIONS,
+    derive_team_stats,
+    evaluate,
+    input_keys,
+)
+from stats.services.game_efficiency import EFFICIENCY_KEYS, GAME_RATE_EXPRESSIONS
 from stats.services.game_stat_sources import TEAM_GAME_STATS
 from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
 
@@ -103,18 +109,59 @@ class AsOfRanking:
     from_cache: bool = False
 
 
+def stored_efficiency_keys() -> frozenset[str]:
+    """Return the efficiency count keys some game has stored (#578).
+
+    The data decides, not the ``FEATURE_GAME_EFFICIENCY`` switch: the switch
+    only starts or stops the sync, so a model that reads these stats keeps
+    scoring after the switch is turned off.
+    """
+    return frozenset(
+        TeamGameStat.objects.filter(stat_definition__key__in=EFFICIENCY_KEYS)
+        .values_list("stat_definition__key", flat=True)
+        .distinct()
+    )
+
+
 def game_level_keys() -> frozenset[str]:
-    """Return the stat keys the box-score sync stores for teams."""
+    """Return the stat keys the game-level syncs store for teams.
+
+    Efficiency counts (``game_efficiency``) are included once some game has
+    them.
+    """
     keys: set[str] = set()
     for target in TEAM_GAME_STATS.values():
         keys.update((target,) if isinstance(target, str) else target)
-    return frozenset(keys)
+    return frozenset(keys | stored_efficiency_keys())
 
 
 def stored_inputs(key: str) -> set[str]:
-    """Return the stored stat keys needed to get ``key`` (itself, if not derived)."""
+    """Return the stored stat keys needed to get ``key`` (itself, if not derived).
+
+    A season rate with game-level counts behind it (PPA, success rate, havoc)
+    is replaced by those counts, whether ``key`` is the rate or a stat derived
+    from it such as net PPA.
+    """
     expression = EXPRESSIONS.get(key)
-    return input_keys(expression) if expression else {key}
+    inputs = input_keys(expression) if expression else {key}
+    expanded: set[str] = set()
+    for item in inputs:
+        rate = GAME_RATE_EXPRESSIONS.get(item)
+        expanded |= input_keys(rate) if rate else {item}
+    return expanded
+
+
+def with_game_rates(values: Mapping[str, float]) -> dict[str, float]:
+    """Return ``values`` plus each efficiency rate its summed counts give.
+
+    A rate is left out when a count is missing or its divisor is zero.
+    """
+    combined = dict(values)
+    for key, expression in GAME_RATE_EXPRESSIONS.items():
+        rate = evaluate(expression, values)
+        if rate is not None:
+            combined[key] = rate
+    return combined
 
 
 def is_available(key: str, *, filtered: bool = False) -> bool:
@@ -459,7 +506,8 @@ def _matrix(
     wanted = set(stat_keys)
     matrix: dict[int, dict[str, float | None]] = {}
     for team_id, values in totals.items():
-        combined: Mapping[str, float] = {**values, **derive_team_stats(values)}
+        rated = with_game_rates(values)
+        combined: Mapping[str, float] = {**rated, **derive_team_stats(rated)}
         matrix[team_id] = {key: combined.get(key) for key in wanted}
     return matrix
 

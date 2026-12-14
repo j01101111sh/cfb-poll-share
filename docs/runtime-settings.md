@@ -44,6 +44,8 @@ every setting to the admin.
 | `FEATURE_RANKING_STAGES` | bool | true | Allows new multi-step rankings. |
 | `FEATURE_RANKING_CONSENSUS` | bool | true | Allows new consensus rankings. |
 | `FEATURE_RANKING_ADJUSTED` | bool | true | Allows starting a hand adjustment of a ranking. |
+| `FEATURE_GAME_EFFICIENCY` | bool | `false` | Loads per-game efficiency stats (PPA, success rate, havoc) from CFBD, one call per FBS game. See docs/game-efficiency.md. |
+| `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` | int | `60` | Most CFBD calls one sync run spends on them. |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `LOCK_LEAD_MINUTES`                 | int    | `60`                         | Minutes before kickoff that picks are made and locked. See docs/lock-sweep.md. |
@@ -129,6 +131,11 @@ admin (*Core → Site settings*) or with the environment variable. Off means:
 Their create and preview pages return 404 and their buttons are hidden. Existing
 rankings of the type stay viewable and editable, and forking one still works. The
 default weighted ranking builder is always on.
+
+**Game efficiency** (`FEATURE_GAME_EFFICIENCY`) is the one toggle that is off by
+default, because it spends CFBD quota. It owns no pages: off means the sync makes
+no calls. Stored counts are kept and keep working, so turning it off never
+changes a ranking or a locked model (docs/game-efficiency.md).
 
 Predictive models, picks, locking and grading are never switchable.
 

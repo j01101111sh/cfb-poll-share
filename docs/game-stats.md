@@ -76,3 +76,4 @@ From `games_teams_2025_week1.json`, `games_teams_2025_postseason1.json` and
   `QBR` are ignored on purpose.
 - `seasonType=postseason&week=1` returned all 50 postseason games, matching
   the `week` 1 that `/games` gives them.
+- Efficiency stats (PPA, success rate, havoc) are not in `/games/teams`; the optional `game_advanced` sync loads them (`docs/game-efficiency.md`). Re-syncing a week's box scores leaves those rows alone.

@@ -1,0 +1,211 @@
+"""Tests for the per-game efficiency sync (#578)."""
+
+from collections.abc import Callable
+from typing import Any
+
+import pytest
+from django.core.cache import caches
+
+from core.tests.factories import SiteSettingFactory
+from core.tests.support.cfbd_fixtures import JSONValue
+from stats.models import Classification, Game, Season, TeamGameStat
+from stats.services.game_efficiency import EFFICIENCY_KEYS
+from stats.services.seed_stat_definitions import seed_stat_definitions
+from stats.services.sync_game_advanced import GAME_ADVANCED, sync_game_advanced
+from stats.services.sync_game_stats import GAME_STATS
+from stats.services.sync_registry import GAMES, TEAMS, SyncContext, registry
+from stats.tests.factories import (
+    GameFactory,
+    SeasonFactory,
+    StatDefinitionFactory,
+    SyncRunFactory,
+    TeamFactory,
+    TeamGameStatFactory,
+    TeamSeasonFactory,
+)
+
+pytestmark = pytest.mark.django_db
+
+
+class FakeClient:
+    """Answers every advanced box score request with one canned body."""
+
+    def __init__(self, body: JSONValue) -> None:
+        """Remember the body to return."""
+        self.body = body
+        self.calls: list[tuple[str, dict[str, Any] | None]] = []
+
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+        """Record the call and return the canned body."""
+        self.calls.append((endpoint, params))
+        return self.body
+
+
+def _setting(key: str, value: str) -> None:
+    """Save a site setting and drop the cached copy."""
+    SiteSettingFactory.create(key=key, value=value)
+    caches["default"].clear()
+
+
+@pytest.fixture
+def client(cfbd_fixture: Callable[[str], JSONValue]) -> FakeClient:
+    """Return a fake client serving the example advanced box score."""
+    return FakeClient(cfbd_fixture("game_box_advanced_example"))
+
+
+@pytest.fixture
+def game() -> Game:
+    """Create the completed FBS-versus-FBS 2025 game the fixture describes."""
+    seed_stat_definitions()
+    return _game(1001, "Home State", "Away Tech")
+
+
+def _game(
+    cfbd_id: int,
+    home_school: str,
+    away_school: str,
+    *,
+    away_class: str = Classification.FBS,
+    week: int = 1,
+) -> Game:
+    """Create a completed 2025 game between two named schools."""
+    if not Season.objects.filter(year=2025).exists():
+        SeasonFactory.create(year=2025)
+    home = TeamSeasonFactory.create(
+        team=TeamFactory.create(school=home_school),
+        season_id=2025,
+        classification=Classification.FBS,
+    )
+    away = TeamSeasonFactory.create(
+        team=TeamFactory.create(school=away_school),
+        season_id=2025,
+        classification=away_class,
+    )
+    return GameFactory.create(
+        cfbd_id=cfbd_id,
+        season_id=2025,
+        week=week,
+        home_team_season=home,
+        away_team_season=away,
+        completed=True,
+    )
+
+
+def _run(client: FakeClient, week: int | None = None) -> int:
+    """Run the sync for 2025 and return the rows it reports as written."""
+    context = SyncContext(
+        run=SyncRunFactory.create(season=2025),
+        client=client,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=week,
+    )
+    return sync_game_advanced(context).rows_upserted
+
+
+def _value(game: Game, side: str, key: str) -> float:
+    """Return the stored value of ``key`` for the home or away side."""
+    return TeamGameStat.objects.get(
+        game=game,
+        team_season=getattr(game, f"{side}_team_season"),
+        stat_definition__key=key,
+    ).value
+
+
+def test_registered_after_its_inputs() -> None:
+    """The sync registers after teams, games and game stats, costing no counted calls."""
+    spec = registry.get(GAME_ADVANCED)
+    assert spec.sync is sync_game_advanced
+    assert set(spec.depends_on) == {TEAMS, GAMES, GAME_STATS}
+    assert (spec.season_calls, spec.week_calls) == (0, 0)
+
+
+def test_off_by_default_makes_no_calls(game: Game, client: FakeClient) -> None:
+    """With the feature off nothing is requested or stored."""
+    assert _run(client) == 0
+    assert client.calls == []
+    assert not TeamGameStat.objects.exists()
+
+
+def test_stores_counts_for_both_teams(game: Game, client: FakeClient) -> None:
+    """One call per game stores each team's offense and defense counts."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    assert _run(client) > 0
+    assert client.calls == [("/game/box/advanced", {"gameId": 1001})]
+    assert _value(game, "home", "team.off_plays") == 70
+    assert _value(game, "home", "team.def_plays") == 60
+    assert _value(game, "away", "team.off_plays") == 60
+    assert _value(game, "away", "team.off_successful_plays") == 24
+    assert _value(game, "home", "team.def_successful_plays") == 24
+
+
+def test_a_rerun_costs_nothing(game: Game, client: FakeClient) -> None:
+    """A game that already has its counts is not requested again."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _run(client)
+    client.calls.clear()
+    assert _run(client) == 0
+    assert client.calls == []
+
+
+def test_a_week_run_refetches_and_replaces(game: Game, client: FakeClient) -> None:
+    """A run narrowed to a week requests its games again; changes flow through."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _run(client)
+    stale = TeamGameStat.objects.get(
+        game=game,
+        team_season=game.home_team_season,
+        stat_definition__key="team.off_plays",
+    )
+    stale.value = 1.0
+    stale.save()
+    assert _run(client, week=1) == 1
+    assert _value(game, "home", "team.off_plays") == 70
+    assert len(client.calls) == 2
+
+
+def test_only_fbs_versus_fbs_games_are_requested(client: FakeClient) -> None:
+    """A game with an FCS side is never requested."""
+    seed_stat_definitions()
+    _game(2001, "Home State", "Away Tech", away_class=Classification.FCS)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    assert _run(client) == 0
+    assert client.calls == []
+
+
+def test_the_call_cap_limits_a_run_oldest_first(client: FakeClient) -> None:
+    """A run makes at most the configured number of calls."""
+    seed_stat_definitions()
+    first = _game(3001, "Home State", "Away Tech", week=1)
+    _game(3002, "Home State", "Away Tech", week=2)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _setting("GAME_EFFICIENCY_MAX_CALLS_PER_RUN", "1")
+    _run(client)
+    assert len(client.calls) == 1
+    assert TeamGameStat.objects.filter(game=first).exists()
+
+
+def test_a_body_that_names_other_teams_is_skipped(game: Game) -> None:
+    """If the response does not name both teams nothing is stored."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    body: JSONValue = {"teams": {"ppa": [{"team": "Someone Else", "plays": 50}]}}
+    assert _run(FakeClient(body)) == 0
+    assert not TeamGameStat.objects.exists()
+
+
+def test_box_score_sync_keeps_efficiency_rows(game: Game, client: FakeClient) -> None:
+    """Resyncing a week's box scores does not delete the efficiency counts."""
+    from stats.services.sync_game_stats import _replace  # private helper under test
+
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _run(client)
+    before = TeamGameStat.objects.filter(
+        stat_definition__key__in=EFFICIENCY_KEYS
+    ).count()
+    yards = StatDefinitionFactory.create(key="team.test_yards")
+    TeamGameStatFactory.create(game=game, stat_definition=yards)
+    _replace(TeamGameStat, {game.pk}, [], "team_season")
+    assert not TeamGameStat.objects.filter(stat_definition=yards).exists()
+    assert (
+        TeamGameStat.objects.filter(stat_definition__key__in=EFFICIENCY_KEYS).count()
+        == before
+    )

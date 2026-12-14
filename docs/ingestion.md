@@ -35,6 +35,7 @@ flowchart TD
         TSS["team_season_stats"]:::built
         PSS["player_season_stats"]:::built
         GS["game_stats"]:::built
+        GA["game_advanced<br/>off by default, 1 call a game"]:::built
         POLLS["polls"]:::built
         RATINGS["ratings"]:::built
         LINES["lines"]:::built
@@ -47,6 +48,7 @@ flowchart TD
         GAMES --> LINES
         GAMES --> GS
         PLAYERS --> GS
+        GS --> GA
     end
 
     subgraph client["4. CFBD client (stats/services/cfbd_client.py)"]
