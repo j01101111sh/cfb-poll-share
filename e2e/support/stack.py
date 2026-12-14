@@ -150,3 +150,27 @@ def seed_playoff_field() -> int:
     marker = "seeded "
     line = next(item for item in output.splitlines() if item.startswith(marker))
     return int(line.removeprefix(marker))
+
+
+SEED_BOX_SCORES_SCRIPT = Path(__file__).with_name("seed_box_scores_script.py")
+
+
+def seed_box_scores() -> int:
+    """Add synthetic rushing yards for every played 2025 game; return the row count.
+
+    Options that work from games need box-score rows, which the recorded sample
+    lacks. Runs ``seed_box_scores_script.py`` in the stack (see that file). Safe
+    to run twice.
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_BOX_SCORES_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))
