@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     Rankings · {{ site_name }}
 {% endblock title %}
@@ -9,13 +11,31 @@
             <h1 class="text-2xl font-bold">Rankings</h1>
             <div class="flex flex-wrap gap-2">
                 <a href="{% url 'rankings:new' %}" class="btn btn-primary">New ranking</a>
-                <a href="{% url 'rankings:new_manual' %}" class="btn btn-secondary">New hand-ordered ranking</a>
-                <a href="{% url 'rankings:new_points' %}" class="btn btn-secondary">New game-points ranking</a>
-                <a href="{% url 'rankings:new_stages' %}" class="btn btn-secondary">New multi-step ranking</a>
-                <a href="{% url 'rankings:new_formula' %}" class="btn btn-secondary">New formula ranking</a>
-                <a href="{% url 'rankings:new_consensus' %}" class="btn btn-secondary">New consensus ranking</a>
+                {% feature "ranking_manual" as ranking_manual_on %}
+                {% if ranking_manual_on %}
+                    <a href="{% url 'rankings:new_manual' %}" class="btn btn-secondary">New hand-ordered ranking</a>
+                {% endif %}
+                {% feature "ranking_points" as ranking_points_on %}
+                {% if ranking_points_on %}
+                    <a href="{% url 'rankings:new_points' %}" class="btn btn-secondary">New game-points ranking</a>
+                {% endif %}
+                {% feature "ranking_stages" as ranking_stages_on %}
+                {% if ranking_stages_on %}
+                    <a href="{% url 'rankings:new_stages' %}" class="btn btn-secondary">New multi-step ranking</a>
+                {% endif %}
+                {% feature "ranking_formula" as ranking_formula_on %}
+                {% if ranking_formula_on %}
+                    <a href="{% url 'rankings:new_formula' %}" class="btn btn-secondary">New formula ranking</a>
+                {% endif %}
+                {% feature "ranking_consensus" as ranking_consensus_on %}
+                {% if ranking_consensus_on %}
+                    <a href="{% url 'rankings:new_consensus' %}" class="btn btn-secondary">New consensus ranking</a>
+                {% endif %}
                 <a href="{% url 'rankings:bcs' %}" class="btn btn-secondary">BCS-style comparison</a>
-                <a href="{% url 'rankings:group_poll' %}" class="btn btn-secondary">Group Poll</a>
+                {% feature "group_poll" as group_poll_on %}
+                {% if group_poll_on %}
+                    <a href="{% url 'rankings:group_poll' %}" class="btn btn-secondary">Group Poll</a>
+                {% endif %}
             </div>
             <p class="max-w-prose text-ink-muted">
                 Rankings that members shared with everyone on this instance. Open one to see its recipe, or fork it to build on it.

@@ -344,7 +344,8 @@
             {% endpartialdef %}
         </div>
     </section>
-    {% if backtest_form %}
+    {% feature "backtest" as backtest_on %}
+    {% if backtest_on and backtest_form %}
         <section aria-labelledby="backtest-form-title" class="flex flex-col gap-3">
             <h2 id="backtest-form-title" class="text-xl font-semibold">Backtest on a past season</h2>
             <p class="text-sm text-ink-muted">
@@ -378,11 +379,14 @@
                 <button type="submit" class="btn btn-primary">Fork this ranking</button>
             </form>
         {% endif %}
-        <form method="post" action="{% url 'rankings:adjust_start' config.slug %}">
-            {% csrf_token %}
-            <input type="hidden" name="week" value="{{ results.selected_week.key }}" />
-            <button type="submit" class="btn btn-secondary">Adjust by hand</button>
-        </form>
+        {% feature "ranking_adjusted" as adjusted_on %}
+        {% if adjusted_on %}
+            <form method="post" action="{% url 'rankings:adjust_start' config.slug %}">
+                {% csrf_token %}
+                <input type="hidden" name="week" value="{{ results.selected_week.key }}" />
+                <button type="submit" class="btn btn-secondary">Adjust by hand</button>
+            </form>
+        {% endif %}
         {% feature "forum" as forum_on %}
         {% if forum_on %}
             <a href="{% url 'forum:new_thread' 'rankings' %}?ranking={{ config.slug|urlencode }}"

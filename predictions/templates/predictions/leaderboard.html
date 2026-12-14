@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     Predictive leaderboard · {{ site_name }}
 {% endblock title %}
@@ -8,11 +10,14 @@
         <section aria-labelledby="board-title" class="flex flex-col gap-2">
             <h1 id="board-title" class="text-2xl font-bold">Predictive leaderboard</h1>
             <p class="text-ink-muted">One row per owner, showing their best model. Choose the order below.</p>
-            <p>
-                <a href="{% url 'predictions:brackets' %}"
-                   class="inline-flex min-h-tap items-center underline">Playoff brackets</a>:
-                models pick the whole playoff up front.
-            </p>
+            {% feature "brackets" as brackets_on %}
+            {% if brackets_on %}
+                <p>
+                    <a href="{% url 'predictions:brackets' %}"
+                       class="inline-flex min-h-tap items-center underline">Playoff brackets</a>:
+                    models pick the whole playoff up front.
+                </p>
+            {% endif %}
             <p>
                 <a href="{% url 'predictions:week-now' %}"
                    class="inline-flex min-h-tap items-center underline">Weekly slate</a>:
