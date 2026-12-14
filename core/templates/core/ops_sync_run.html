@@ -18,22 +18,38 @@
             <h2 id="summary-title" class="text-xl font-semibold">Summary</h2>
             <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                 <dt class="font-semibold">Status</dt>
-                <dd>{{ run.get_status_display }}</dd>
+                <dd>
+                    {{ run.get_status_display }}
+                </dd>
                 <dt class="font-semibold">Started</dt>
-                <dd>{{ run.started_at|date:"M j, Y H:i:s" }} UTC</dd>
+                <dd>
+                    {{ run.started_at|date:"M j, Y H:i:s" }} UTC
+                </dd>
                 <dt class="font-semibold">Finished</dt>
                 <dd>
-                    {% if run.finished_at %}{{ run.finished_at|date:"M j, Y H:i:s" }} UTC{% else %}still running{% endif %}
+                    {% if run.finished_at %}
+                        {{ run.finished_at|date:"M j, Y H:i:s" }} UTC
+                    {% else %}
+                        still running
+                    {% endif %}
                 </dd>
                 <dt class="font-semibold">Calls</dt>
-                <dd class="tabular-nums">{{ run.calls_used }}</dd>
+                <dd class="tabular-nums">
+                    {{ run.calls_used }}
+                </dd>
                 <dt class="font-semibold">Rows</dt>
-                <dd class="tabular-nums">{{ run.rows_upserted }}</dd>
+                <dd class="tabular-nums">
+                    {{ run.rows_upserted }}
+                </dd>
                 <dt class="font-semibold">Finished resources</dt>
-                <dd>{{ run.completed_resources|join:", "|default:"none" }}</dd>
+                <dd>
+                    {{ run.completed_resources|join:", "|default:"none" }}
+                </dd>
                 {% if run.failed_resource %}
                     <dt class="font-semibold">Failed at</dt>
-                    <dd>{{ run.failed_resource }}</dd>
+                    <dd>
+                        {{ run.failed_resource }}
+                    </dd>
                 {% endif %}
             </dl>
             {% if run.error %}

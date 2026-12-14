@@ -56,9 +56,7 @@ class RawResponseAdmin(ReadOnlyModelAdmin[RawResponse]):
     @admin.display(description="Size (bytes)", ordering="body__raw_bytes")
     def body_size(self, obj: RawResponse) -> int:
         """Return the uncompressed size of the body."""
-        size = obj.body.raw_bytes
-        assert isinstance(size, int)  # django-types leaves the field attribute Any
-        return size
+        return int(obj.body.raw_bytes)
 
     @admin.display(description="Params")
     def params_pretty(self, obj: RawResponse) -> SafeString:

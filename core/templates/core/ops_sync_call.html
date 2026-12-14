@@ -16,19 +16,33 @@
             <h2 id="request-title" class="text-xl font-semibold">Request</h2>
             <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                 <dt class="font-semibold">Sent</dt>
-                <dd>{{ call.requested_at|date:"M j, Y H:i:s" }} UTC</dd>
+                <dd>
+                    {{ call.requested_at|date:"M j, Y H:i:s" }} UTC
+                </dd>
                 <dt class="font-semibold">Params</dt>
-                <dd class="break-words">{{ params_text }}</dd>
+                <dd class="break-words">
+                    {{ params_text }}
+                </dd>
                 <dt class="font-semibold">Outcome</dt>
-                <dd>{{ call.get_outcome_display }}</dd>
+                <dd>
+                    {{ call.get_outcome_display }}
+                </dd>
                 <dt class="font-semibold">HTTP status</dt>
-                <dd>{{ call.status_code|default_if_none:"no response" }}</dd>
+                <dd>
+                    {{ call.status_code|default_if_none:"no response" }}
+                </dd>
                 <dt class="font-semibold">Try</dt>
-                <dd class="tabular-nums">{{ call.attempt }}</dd>
+                <dd class="tabular-nums">
+                    {{ call.attempt }}
+                </dd>
                 <dt class="font-semibold">Took</dt>
-                <dd class="tabular-nums">{{ call.duration_ms }} ms</dd>
+                <dd class="tabular-nums">
+                    {{ call.duration_ms }} ms
+                </dd>
                 <dt class="font-semibold">Size</dt>
-                <dd class="tabular-nums">{{ call.response_bytes }} bytes</dd>
+                <dd class="tabular-nums">
+                    {{ call.response_bytes }} bytes
+                </dd>
             </dl>
             {% if call.error %}
                 <p role="alert"
@@ -49,9 +63,7 @@
                 <pre tabindex="0"
                      class="max-h-[40rem] overflow-auto rounded-md bg-surface-muted p-3 text-xs">{{ preview.text }}</pre>
             {% else %}
-                <p class="text-sm text-ink-muted">
-                    No response was kept for this call. Only successful calls are archived.
-                </p>
+                <p class="text-sm text-ink-muted">No response was kept for this call. Only successful calls are archived.</p>
             {% endif %}
         </section>
     </div>
