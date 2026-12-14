@@ -19,20 +19,20 @@ class BackfillSyncForm(forms.Form):
     resources = forms.MultipleChoiceField(
         label="Resources",
         widget=forms.CheckboxSelectMultiple,
-        help_text="Leave all ticked to load whole seasons.",
+        help_text="Tick every resource to load whole seasons; a partial pick runs as an incremental sync.",
     )
     confirm = forms.BooleanField(required=False, widget=forms.HiddenInput)
 
     @override
     def __init__(self, *args: Any, **kwargs: Any) -> None:
-        """Offer every registered resource, all ticked by default."""
+        """Offer every registered resource, none ticked until the staff member picks."""
         super().__init__(*args, **kwargs)
         names = registry.names()
         field = self.fields["resources"]
         if not isinstance(field, forms.MultipleChoiceField):  # narrows for ty
             raise TypeError("resources must be a MultipleChoiceField")
         field.choices = [(name, name) for name in names]
-        field.initial = names
+        field.initial = []
 
     def clean_seasons(self) -> str:
         """Check the season spec parses and is in range."""

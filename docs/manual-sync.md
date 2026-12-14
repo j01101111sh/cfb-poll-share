@@ -20,7 +20,9 @@ same check. A sync cannot start while another run is in progress.
 
 ## Picking resources
 
-Ticking every resource is a normal backfill (`kind=backfill`, whole seasons).
+No resource is ticked when the wizard opens, so a run never starts with a pick
+you did not make. **Check all** and **Check none** (shown when JavaScript is on)
+set every box at once. Ticking every resource is a normal backfill (`kind=backfill`, whole seasons).
 Ticking only some runs those resources as `incremental` runs and prices only
 them. A partial run never marks a season loaded, so a later full backfill still
 fills the gaps. Dependencies are not added for you.
