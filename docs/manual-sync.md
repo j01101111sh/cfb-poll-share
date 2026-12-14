@@ -43,3 +43,20 @@ checks it before each resource, so the run finishes the resource it is on,
 then fails with the error `Cancelled by staff` and names no failed resource.
 A cancelled backfill does not start its later seasons. Running it again resumes
 after the resources that finished, with no repeat calls.
+
+## API calls and responses of a run
+
+Every run has a page at `/ops/sync/runs/<id>/` (staff only, 404 for everyone
+else). It shows the run's status, error and finished resources, and a table of
+every CFBD call the run sent: endpoint, params, HTTP status, outcome, try
+number, time taken and error text. Open a call for its request details and the
+archived response, decoded and pretty-printed (cut at 50,000 characters).
+
+Reach it from the "Sync runs" table on `/ops/`, the "Running now" panel, or the
+link in a "Data sync failed" notification. Only successful calls keep a
+response. For an HTTP error the call log keeps the start of CFBD's error message
+(for example why a request was a 400), up to 200 characters.
+
+The same records are in the admin site (`ApiCallLog`, `RawResponse`, `RawBody`,
+`SyncRun`), with indented params and decoded bodies. The primary nav shows an
+"Operations" link to staff.

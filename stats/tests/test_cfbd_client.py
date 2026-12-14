@@ -313,3 +313,24 @@ def test_model_strings(frozen_now: datetime) -> None:
     assert str(ApiCallLogFactory.create()) == "/games (ok)"
     cfbd_quota.mark_exhausted(datetime(2026, 10, 1, tzinfo=UTC), frozen_now)
     assert "exhausted until 2026-10-01" in str(CfbdQuotaState.load())
+
+
+def test_http_error_log_keeps_the_start_of_the_body() -> None:
+    """A 400's explanation is stored on the log row, on one line and capped."""
+    body = "Bad  request:\n" + "x" * 500
+    recorder = Recorder(httpx.Response(400, text=body))
+    with _client(recorder) as client, pytest.raises(CfbdRequestError):
+        client.get("/game/box/advanced", {"gameId": 1})
+
+    row = ApiCallLog.objects.get()
+    assert row.error.startswith("HTTP 400: Bad request: xxx")
+    assert len(row.error) == 200
+
+
+def test_http_error_with_an_empty_body_logs_no_error_text() -> None:
+    """Nothing to quote means the error column stays empty."""
+    recorder = Recorder(httpx.Response(404))
+    with _client(recorder) as client, pytest.raises(CfbdRequestError):
+        client.get("/teams")
+
+    assert ApiCallLog.objects.get().error == ""
