@@ -10,6 +10,8 @@ from datetime import datetime
 from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
+from django.urls import reverse
+from django.utils.html import format_html
 
 from core.models import ScheduleState
 from core.services.heartbeat import last_heartbeat_at
@@ -56,7 +58,11 @@ def build_runs_table() -> Table:
     rows = [
         (
             row.run.started_at.strftime("%b %d %H:%M"),
-            describe_run_scope(row.run),
+            format_html(
+                '<a href="{}" class="underline">{}</a>',
+                reverse("core:ops-sync-run", args=[row.run.pk]),
+                describe_run_scope(row.run),
+            ),
             row.run.get_status_display(),
             row.run.calls_used,
             row.run.rows_upserted,

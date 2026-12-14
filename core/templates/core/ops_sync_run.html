@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ scope }} · Sync run · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="run-title" class="flex flex-col gap-2">
+            <h1 id="run-title" class="text-2xl font-bold">Sync run: {{ scope }}</h1>
+            <p class="max-w-prose text-ink-muted">
+                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>
+                or
+                <a href="{% url 'core:ops-sync' %}" class="underline">sync and backfill</a>.
+            </p>
+        </section>
+        <section aria-labelledby="summary-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="summary-title" class="text-xl font-semibold">Summary</h2>
+            <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                <dt class="font-semibold">Status</dt>
+                <dd>{{ run.get_status_display }}</dd>
+                <dt class="font-semibold">Started</dt>
+                <dd>{{ run.started_at|date:"M j, Y H:i:s" }} UTC</dd>
+                <dt class="font-semibold">Finished</dt>
+                <dd>
+                    {% if run.finished_at %}{{ run.finished_at|date:"M j, Y H:i:s" }} UTC{% else %}still running{% endif %}
+                </dd>
+                <dt class="font-semibold">Calls</dt>
+                <dd class="tabular-nums">{{ run.calls_used }}</dd>
+                <dt class="font-semibold">Rows</dt>
+                <dd class="tabular-nums">{{ run.rows_upserted }}</dd>
+                <dt class="font-semibold">Finished resources</dt>
+                <dd>{{ run.completed_resources|join:", "|default:"none" }}</dd>
+                {% if run.failed_resource %}
+                    <dt class="font-semibold">Failed at</dt>
+                    <dd>{{ run.failed_resource }}</dd>
+                {% endif %}
+            </dl>
+            {% if run.error %}
+                <p role="alert"
+                   class="rounded-md border border-l-4 border-line border-l-danger p-3 text-sm break-words">
+                    {{ run.error }}
+                </p>
+            {% endif %}
+        </section>
+        <section aria-labelledby="calls-title" class="flex flex-col gap-3">
+            <h2 id="calls-title" class="text-xl font-semibold">API calls</h2>
+            <p class="max-w-prose text-sm text-ink-muted">
+                Open a call to see its response. Only successful calls keep a response; a failed call shows the start of CFBD's error message.
+            </p>
+            {% include "ui/data_table.html#data_table" with table=calls_table %}
+
+        </section>
+    </div>
+{% endblock content %}

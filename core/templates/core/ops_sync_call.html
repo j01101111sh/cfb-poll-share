@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ call.endpoint }} · API call · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="call-title" class="flex flex-col gap-2">
+            <h1 id="call-title" class="text-2xl font-bold">API call: {{ call.endpoint }}</h1>
+            <p class="max-w-prose text-ink-muted">
+                <a href="{% url 'core:ops-sync-run' run.pk %}" class="underline">Back to the sync run</a>.
+            </p>
+        </section>
+        <section aria-labelledby="request-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="request-title" class="text-xl font-semibold">Request</h2>
+            <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
+                <dt class="font-semibold">Sent</dt>
+                <dd>{{ call.requested_at|date:"M j, Y H:i:s" }} UTC</dd>
+                <dt class="font-semibold">Params</dt>
+                <dd class="break-words">{{ params_text }}</dd>
+                <dt class="font-semibold">Outcome</dt>
+                <dd>{{ call.get_outcome_display }}</dd>
+                <dt class="font-semibold">HTTP status</dt>
+                <dd>{{ call.status_code|default_if_none:"no response" }}</dd>
+                <dt class="font-semibold">Try</dt>
+                <dd class="tabular-nums">{{ call.attempt }}</dd>
+                <dt class="font-semibold">Took</dt>
+                <dd class="tabular-nums">{{ call.duration_ms }} ms</dd>
+                <dt class="font-semibold">Size</dt>
+                <dd class="tabular-nums">{{ call.response_bytes }} bytes</dd>
+            </dl>
+            {% if call.error %}
+                <p role="alert"
+                   class="rounded-md border border-l-4 border-line border-l-danger p-3 text-sm break-words">
+                    {{ call.error }}
+                </p>
+            {% endif %}
+        </section>
+        <section aria-labelledby="response-title"
+                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+            <h2 id="response-title" class="text-xl font-semibold">Response</h2>
+            {% if preview %}
+                {% if preview.truncated %}
+                    <p class="text-sm text-ink-muted">
+                        Showing the first {{ preview.text|length }} of {{ preview.total_chars }} characters.
+                    </p>
+                {% endif %}
+                <pre tabindex="0"
+                     class="max-h-[40rem] overflow-auto rounded-md bg-surface-muted p-3 text-xs">{{ preview.text }}</pre>
+            {% else %}
+                <p class="text-sm text-ink-muted">
+                    No response was kept for this call. Only successful calls are archived.
+                </p>
+            {% endif %}
+        </section>
+    </div>
+{% endblock content %}

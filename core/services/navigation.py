@@ -18,6 +18,8 @@ class NavEntry:
     url_name: str
     # Name of the feature (core.services.features) that must be on for the link.
     feature: str = ""
+    # Shown to active staff only.
+    staff_only: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -37,6 +39,7 @@ PRIMARY_NAV: tuple[NavEntry, ...] = (
     NavEntry(label="Rankings", url_name="rankings:index"),
     NavEntry(label="Predictions", url_name="predictions:index"),
     NavEntry(label="Forum", url_name="forum:index", feature="forum"),
+    NavEntry(label="Operations", url_name="core:ops-dashboard", staff_only=True),
 )
 
 
@@ -50,13 +53,21 @@ def is_current(url: str, path: str) -> bool:
     return path == url or path.startswith(url.rstrip("/") + "/")
 
 
-def build_nav(path: str, entries: tuple[NavEntry, ...] = PRIMARY_NAV) -> list[NavItem]:
+def build_nav(
+    path: str,
+    entries: tuple[NavEntry, ...] = PRIMARY_NAV,
+    *,
+    is_staff: bool = False,
+) -> list[NavItem]:
     """Resolve ``entries`` into links, marking the one that contains ``path``.
 
-    Entries whose URL name does not resolve, or whose feature is off, are skipped.
+    Entries whose URL name does not resolve, whose feature is off, or that are
+    for staff when ``is_staff`` is false are skipped.
     """
     items: list[NavItem] = []
     for entry in entries:
+        if entry.staff_only and not is_staff:
+            continue
         if entry.feature and not features.is_enabled(entry.feature):
             continue
         try:
