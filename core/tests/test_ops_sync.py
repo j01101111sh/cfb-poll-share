@@ -249,6 +249,7 @@ def test_running_panel_lists_each_resource_with_its_state(client: Client) -> Non
     assert html.count("waiting") == len(names) - 2
 
 
+@pytest.mark.usefixtures("recorded_manifest")
 def test_backfill_form_starts_with_nothing_ticked_and_offers_check_buttons(
     client: Client,
 ) -> None:
