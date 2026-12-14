@@ -4,6 +4,7 @@ import pytest
 from django.core.cache import cache
 from django.test import Client
 from django.urls import reverse
+from django.utils.text import slugify
 
 from accounts.models import User
 from accounts.tests.factories import UserFactory
@@ -81,12 +82,20 @@ def test_only_a_public_ranking_has_its_link_in_the_footer(
     assert (f"/r/{fixture.config.slug}/" in card.footer) is linked
 
 
-def test_download_is_an_attachment() -> None:
-    """``download=1`` saves a file named for the ranking."""
+@pytest.mark.parametrize("slug", ["abcdef-ghijk", "pin-_rp-g--fr", "A_b--C_d-"])
+def test_download_is_an_attachment(slug: str) -> None:
+    """``download=1`` saves a file named for the ranking, whatever its slug holds.
+
+    Random slugs can contain ``-`` and ``_``, and the file name is slugified, so
+    the check compares against the slugified form. A fixed slug with a double dash
+    used to make this test fail now and then.
+    """
     fixture = build_ranking(visibility=Visibility.INSTANCE_PUBLIC)
+    fixture.config.slug = slug
+    fixture.config.save(update_fields=["slug"])
     response = _login(fixture.config.owner).get(_url(fixture.config, "?download=1"))
     assert "attachment" in response["Content-Disposition"]
-    assert fixture.config.slug.lower() in response["Content-Disposition"]
+    assert slugify(slug) in response["Content-Disposition"]
 
 
 @pytest.mark.parametrize(
