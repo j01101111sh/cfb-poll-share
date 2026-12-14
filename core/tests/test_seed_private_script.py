@@ -94,7 +94,8 @@ def test_reset_recreates_database_first(stub_bin: Path, tmp_path: Path) -> None:
     lines = (tmp_path / "calls.log").read_text().splitlines()
     assert lines[0] == "psql"
     assert "migrate" in lines[1]
-    assert "seed_dev_data" in lines[3]
+    assert "run_startup_hooks" in lines[3]
+    assert "seed_dev_data" in lines[5]
 
 
 def test_signed_out_gh_fails_clearly(stub_bin: Path) -> None:

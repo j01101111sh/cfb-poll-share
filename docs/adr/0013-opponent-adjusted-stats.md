@@ -1,6 +1,6 @@
 # 0013. Opponent-adjusted stats
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Issue: #501
 - Deciders: `j01101111sh`

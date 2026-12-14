@@ -85,6 +85,8 @@ if [ "$reset" -eq 1 ]; then
     psql "${RESET_DATABASE_URL:-postgres://postgres:postgres@postgres:5432/postgres}" \
         -c 'DROP DATABASE IF EXISTS cfb WITH (FORCE)' -c 'CREATE DATABASE cfb'
     uv run python manage.py migrate --noinput
+    # Recreate the first-admin setup (token or env admin) the reset removed.
+    uv run python manage.py run_startup_hooks
 fi
 
 args=(--release "$release" --token-env DEV_SEED_TOKEN)

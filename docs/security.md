@@ -87,7 +87,7 @@ The `security` CI job also runs:
 - `npm audit --omit=dev` on `package-lock.json`.
 
 Dependabot (`.github/dependabot.yml`) opens a weekly PR per ecosystem (uv, npm,
-GitHub Actions, Docker). Minor and patch updates are grouped; majors come
+GitHub Actions, Docker, dev containers, pre-commit hooks). Minor and patch updates are grouped; majors come
 separately. A failing audit means a known advisory affects a runtime
 dependency: update it, or if no fix exists, record why it does not apply in the
 PR that merges with the finding.
