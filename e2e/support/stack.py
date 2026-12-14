@@ -174,3 +174,40 @@ def seed_box_scores() -> int:
     marker = "seeded "
     line = next(item for item in output.splitlines() if item.startswith(marker))
     return int(line.removeprefix(marker))
+
+
+SEED_RATINGS_SCRIPT = Path(__file__).with_name("seed_ratings_script.py")
+SEED_PLAYER_GAMES_SCRIPT = Path(__file__).with_name("seed_player_games_script.py")
+
+
+def _run_seed(script: Path) -> str:
+    """Run a seed script in the stack and return the text after its ``seeded`` marker."""
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        script.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return line.removeprefix(marker)
+
+
+def seed_ratings() -> str:
+    """Store week 3 SP+ and FPI snapshots and SP+ season stats for the 2025 teams.
+
+    The recorded sample has no computer ratings (see ``seed_ratings_script.py``).
+    Returns the script's ``<written> of <expected>`` report. Safe to run twice.
+    """
+    return _run_seed(SEED_RATINGS_SCRIPT)
+
+
+def seed_player_games() -> int:
+    """Give the four sample players a game log; return how many rows were written.
+
+    Runs ``seed_player_games_script.py`` after the players exist. Safe to run twice.
+    """
+    return int(_run_seed(SEED_PLAYER_GAMES_SCRIPT))
