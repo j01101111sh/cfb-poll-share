@@ -1,6 +1,6 @@
 # 0007. Lock window, games with no kickoff time, and missed locks
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 - Issue: #173 (E8-05)
 - Deciders: `j01101111sh`
