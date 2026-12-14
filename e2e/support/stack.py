@@ -127,3 +127,26 @@ def run_shell(code: str, **env: str) -> str:
         "-c",
         code,
     )
+
+
+SEED_FIELD_SCRIPT = Path(__file__).with_name("seed_field_script.py")
+
+
+def seed_playoff_field() -> int:
+    """Enter a 2025 12-team field that stays open; return the seed count.
+
+    Runs ``seed_field_script.py`` in the stack (see that file for why the staff
+    form's alphabetical choice is not used).
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_FIELD_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))
