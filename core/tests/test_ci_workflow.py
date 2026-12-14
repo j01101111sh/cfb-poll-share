@@ -196,10 +196,17 @@ def test_security_job_deploy_check_uses_https_settings() -> None:
 
 
 def test_dependabot_covers_every_ecosystem() -> None:
-    """Dependabot opens update PRs for Python, npm, Actions and Docker."""
+    """Dependabot opens update PRs for every ecosystem the project ships."""
     config = yaml.safe_load((BASE_DIR / ".github" / "dependabot.yml").read_text())
     ecosystems = {update["package-ecosystem"] for update in config["updates"]}
-    assert ecosystems == {"uv", "npm", "github-actions", "docker"}
+    assert ecosystems == {
+        "uv",
+        "npm",
+        "github-actions",
+        "docker",
+        "devcontainers",
+        "pre-commit",
+    }
 
 
 def test_codeql_workflow_scans_every_language_on_a_schedule() -> None:

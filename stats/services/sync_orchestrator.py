@@ -180,7 +180,8 @@ def _alert_failed(run: SyncRun) -> None:
             NotificationKind.SYNC_FAILED,
             title=f"Data sync failed at {run.failed_resource or 'startup'}",
             body=run.error[:300],
-            link=reverse("core:ops-dashboard"),
+            # The run page lists the API calls and responses behind the error.
+            link=reverse("core:ops-sync-run", args=[run.pk]),
             dedupe_key=f"sync-failed:{run.pk}",
         )
     except Exception:

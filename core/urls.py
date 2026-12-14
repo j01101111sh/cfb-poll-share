@@ -10,6 +10,7 @@ from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
 from core.views.ops_sync_manual import OpsManualSyncView
 from core.views.ops_sync_page import OpsSyncRunningView, OpsSyncView
+from core.views.ops_sync_run import OpsSyncCallView, OpsSyncRunView
 from core.views.ops_webhooks import (
     OpsWebhookDeleteView,
     OpsWebhookFormView,
@@ -47,6 +48,12 @@ urlpatterns = [
     path("ops/sync/running/", OpsSyncRunningView.as_view(), name="ops-sync-running"),
     path("ops/sync/manual/", OpsManualSyncView.as_view(), name="ops-sync-manual"),
     path("ops/sync/backfill/", OpsBackfillView.as_view(), name="ops-sync-backfill"),
+    path("ops/sync/runs/<int:pk>/", OpsSyncRunView.as_view(), name="ops-sync-run"),
+    path(
+        "ops/sync/runs/<int:pk>/calls/<int:call_pk>/",
+        OpsSyncCallView.as_view(),
+        name="ops-sync-call",
+    ),
     path("ops/sync/cancel/", OpsSyncCancelView.as_view(), name="ops-sync-cancel"),
     path("favicon.ico", FaviconView.as_view(), name="favicon"),
     path("site.webmanifest", WebManifestView.as_view(), name="web-manifest"),
