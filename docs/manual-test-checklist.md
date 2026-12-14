@@ -6,6 +6,7 @@ marked 🔍 were not run in a real browser when they merged. Predictions
 features (forum, comments, favorites, comparisons, simulations, slate, images,
 opponent-adjusted stats, notifications, group poll, webhooks, saved views,
 bracket pool, small leaderboard and team page changes) are in sections 15 to 31.
+Feature toggles and per-game efficiency stats are in sections 32 and 33.
 Not covered: the saved column default (#304) and profile links from rows (#303).
 
 ## 0. Codespace setup
@@ -398,3 +399,77 @@ account.
 - [ ] Yards per kick return and per punt return appear on team leaderboards.
 - [ ] In the ranking builder, prior weight and fade-out show only for the prior
       season modes that use them.
+
+## 32. Feature toggles (#585)
+
+Needs staff access to *Core → Site settings* in the admin
+([`runtime-settings.md`](runtime-settings.md)). Check each toggle with its
+feature page open in a second window. The toggles are `FEATURE_FORUM`,
+`_MODEL_COMMENTS`, `_WEBHOOKS`, `_SHARE_IMAGES`, `_NOTIFICATIONS`, `_EXPORTS`,
+`_BACKTEST`, `_SIMULATION`, `_GROUP_POLL`, `_BRACKETS`, `_GAME_EFFICIENCY` and
+`_RANKING_MANUAL`, `_POINTS`, `_FORMULA`, `_STAGES`, `_CONSENSUS`, `_ADJUSTED`.
+
+- [ ] The admin lists every toggle with its source (environment, database or
+      default). A value set by an environment variable shows read-only.
+- [ ] Defaults: everything is on except `FEATURE_GAME_EFFICIENCY`. With
+      `INSTANCE_PROFILE=public`, webhooks, backtest and simulation default to
+      off.
+- [ ] Turn **forum** off: `/forum/` and its pages answer 404, the nav link and
+      the "Discuss in the forum" links disappear. Posts are still there when
+      you turn it back on.
+- [ ] Turn **model comments** off: the comment form and thread vanish from model
+      pages. Old comments return when it is back on.
+- [ ] Turn **webhooks** off: `/ops/webhooks/` answers 404 and the link goes. A
+      queued delivery waits, then goes out when it is back on.
+- [ ] Turn **share images** off: "Share as an image" is gone from rankings,
+      scorecards and brackets, and the image URLs answer 404.
+- [ ] Turn **notifications** off: the bell and inbox are gone (404) and no new
+      notification is stored. Old ones return when it is back on.
+- [ ] Turn **exports** off: CSV, JSON, Excel and Reddit links and URLs are gone
+      from leaderboards, rankings and game logs.
+- [ ] Turn **backtest**, **simulation**, **group poll** and **brackets** off one
+      at a time: its buttons and pages go (404) and everything else works.
+      Brackets off also hides the pool and the entry form.
+- [ ] Turn a **ranking type** off (for example hand-ordered): its create and
+      preview pages answer 404 and its button is hidden. Existing rankings of
+      that type still open and edit, and forking one still works. The default
+      weighted builder never turns off.
+- [ ] An environment variable beats the admin value. An empty variable counts as
+      unset.
+- [ ] Predictive models, picks, locking and grading stay on with every toggle
+      off.
+- [ ] Check the admin page at 360 px.
+
+## 33. Per-game efficiency stats (#578)
+
+Off by default because it spends CFBD quota (one call per FBS-vs-FBS game, about
+700 a season). Read [`game-efficiency.md`](game-efficiency.md) first. Needs a
+CFBD key with spare quota, one synced season and a recorded real response
+(the response shape was never checked against one).
+
+- [ ] With `FEATURE_GAME_EFFICIENCY` off, the `game_advanced` resource makes no
+      CFBD calls. A ranking of PPA or success rate with *Last N games* or
+      *FBS only* lists those stats as unavailable, as before.
+- [ ] Record one `/game/box/advanced` response with the CFBD recorder and check
+      it against the parser's assumptions (`teams.ppa`, `successRates`,
+      `explosiveness`, `havoc`, and that a team's havoc entry is what its
+      defense created). File an issue for any mismatch.
+- [ ] Turn it on with a small `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` (say 5). In the
+      backfill wizard (`/ops/sync/`) tick only `game_advanced` for one season. It
+      shows 0 estimated calls. The run makes at most 5 calls and the quota panel
+      on `/ops/` agrees.
+- [ ] Run it again: games that have counts are skipped, and a run with nothing
+      new reports no rows written.
+- [ ] Build a ranking with PPA, success rate or explosiveness, turn on *Last N
+      games* or *FBS only*, and preview. The stat is no longer unavailable and
+      the "games counted" figure shows.
+- [ ] An earlier as-of week uses only games before that week's first kickoff.
+      Recency weighting changes the result.
+- [ ] Turn the toggle off again: stored counts keep working and a locked model's
+      picks do not change.
+- [ ] Opponent-adjusted stats (`adj_`) are still unavailable with a game filter.
+- [ ] Quota: the monthly total matches the estimate in the doc (about 45 to 65
+      calls a week in season).
+- [ ] Seeding a snapshot with the toggle on loads the per-game rows with zero
+      CFBD calls.
+- [ ] Check the ranking page at 360 px.
