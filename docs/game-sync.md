@@ -1,4 +1,4 @@
-# Games and kickoff changes (E5-05)
+# Games and kickoff changes
 
 `stats.services.sync_games.sync_games` is registered as the `games` resource and
 depends on `teams`. It follows ADR 0005: diff, then upsert only what changed.

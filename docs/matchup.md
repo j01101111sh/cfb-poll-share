@@ -1,4 +1,4 @@
-# Head-to-head matchup (E11-04)
+# Head-to-head matchup
 
 `/matchup/` (`stats:matchup`) puts two teams side by side, stat by stat. It is
 public, reads only the warehouse and never calls CFBD.

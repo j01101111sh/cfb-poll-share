@@ -1,4 +1,4 @@
-# Team season and advanced stats (E5-07)
+# Team season and advanced stats
 
 `stats.services.sync_team_season_stats` is registered as the
 `team_season_stats` resource and runs after `teams`. It follows ADR 0005: facts

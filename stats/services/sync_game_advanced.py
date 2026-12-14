@@ -156,7 +156,7 @@ def sync_game_advanced(context: SyncContext) -> SyncResult:
     written = 0
     weeks: set[int] = set()
     for game in games:
-        body = context.client.get(ADVANCED_ENDPOINT, {"gameId": game.cfbd_id})
+        body = context.client.get(ADVANCED_ENDPOINT, {"id": game.cfbd_id})
         rows = _game_rows(game, body, definitions)
         if not rows:
             continue

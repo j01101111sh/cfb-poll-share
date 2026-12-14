@@ -1,4 +1,4 @@
-# Shareable images (#496)
+# Shareable images
 
 Three pages offer a picture for a group chat: a ranking's top 10 or top 25, a
 model's scorecard, and a playoff bracket. Each page has a "Share as an image"

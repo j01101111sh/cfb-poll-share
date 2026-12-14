@@ -1,4 +1,4 @@
-# Profile query services (E11-01)
+# Profile query services
 
 Team and player profiles and the head-to-head comparator share three services
 in `stats/services/`. None calls CFBD; they read the warehouse only.

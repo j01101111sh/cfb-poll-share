@@ -6,7 +6,7 @@ from pathlib import Path
 import httpx
 
 from e2e.support.config import CONFIG
-from e2e.support.stack import DEV_SETTINGS, run_in_stack
+from e2e.support.stack import DEV_SETTINGS, run_in_stack, run_shell
 
 logger = logging.getLogger(__name__)
 
@@ -54,3 +54,26 @@ def create_member(username: str, display_name: str) -> str:
     """Create a member account and return its password."""
     _create_user(username, FRIEND_PASSWORD, display_name, "member")
     return FRIEND_PASSWORD
+
+
+AGE_ACCOUNT_CODE = """
+import os
+from datetime import timedelta
+
+from django.utils import timezone
+
+from accounts.models import User
+
+User.objects.filter(username=os.environ["E2E_USERNAME"]).update(
+    date_joined=timezone.now() - timedelta(days=2)
+)
+"""
+
+
+def age_account(username: str) -> None:
+    """Make ``username`` two days old, so a new-account posting limit does not apply.
+
+    The forum refuses posts from accounts younger than
+    ``FORUM_MIN_ACCOUNT_AGE_MINUTES``, and a test account is seconds old.
+    """
+    run_shell(AGE_ACCOUNT_CODE, E2E_USERNAME=username)

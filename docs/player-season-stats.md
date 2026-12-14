@@ -1,4 +1,4 @@
-# Player season stats (E5-09)
+# Player season stats
 
 `stats.services.sync_player_season_stats` is registered as the
 `player_season_stats` resource and runs after `players`. It follows ADR 0005:

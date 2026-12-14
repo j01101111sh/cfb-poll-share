@@ -1,4 +1,4 @@
-# Team profile page (E11-02)
+# Team profile page
 
 `/teams/<pk>/` (`stats:team-profile`, `pk` is the `Team` primary key) shows one
 team's season. It is public, reads only the warehouse and never calls CFBD.
