@@ -1,4 +1,4 @@
-# Chaining grading to syncs (E9-01)
+# Chaining grading to syncs
 
 Grading runs because data arrived, not on its own clock.
 

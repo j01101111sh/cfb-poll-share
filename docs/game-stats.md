@@ -1,4 +1,4 @@
-# Game-level team and player stats (E5-08)
+# Game-level team and player stats
 
 `stats.services.sync_game_stats` is registered as the `game_stats` resource and
 runs after `teams`, `games` and `players`. It follows ADR 0005: narrow fact

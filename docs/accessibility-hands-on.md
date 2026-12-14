@@ -1,4 +1,4 @@
-# Hands-on accessibility and device check (E13-11)
+# Hands-on accessibility and device check
 
 A script for the parts of the QA pass that need a person, a screen reader or
 real phone. The sandbox already did everything it can (see

@@ -1,4 +1,4 @@
-# Accessibility and mobile QA pass (E13-05)
+# Accessibility and mobile QA pass
 
 What was checked, what was found and fixed, and what still needs a person with
 a real phone or a screen reader. Re-run the automated part before each release.

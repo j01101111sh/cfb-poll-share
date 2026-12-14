@@ -1,4 +1,4 @@
-# Computer ratings (E14-13)
+# Computer ratings
 
 SP+, FPI, SRS and Elo, shown next to a ranking on its results page so a member
 can see where the ranking agrees or disagrees with them. Like the AP, Coaches
