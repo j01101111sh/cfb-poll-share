@@ -32,7 +32,10 @@ def test_efficiency_stat_with_a_filter_before_and_after_the_counts(
     """
     page = member_page
     _fill_formula_with_last_n(page)
-    expect(page.get_by_text(re.compile("need.* every stat it reads"))).to_be_visible()
+    # Checking the whole panel keeps the actual text in a failure message.
+    expect(page.locator("#builder-preview")).to_contain_text(
+        re.compile("needs every stat it reads")
+    )
     expect(page.get_by_text("3 teams ranked")).to_have_count(0)
 
     assert seed_efficiency_counts() > 0
