@@ -222,12 +222,12 @@ class CfbdClient:
             cfbd_quota.mark_exhausted(until, requested_at)
             raise CfbdQuotaExhaustedError(until)
         if status >= httpx.codes.INTERNAL_SERVER_ERROR:
-            log(ApiCallLog.Outcome.HTTP_ERROR)
+            log(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
             return CfbdRequestError(
                 f"CFBD {endpoint}: HTTP {status}", status_code=status
             )
         if status >= httpx.codes.BAD_REQUEST:
-            log(ApiCallLog.Outcome.HTTP_ERROR)
+            log(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
             raise CfbdRequestError(
                 f"CFBD {endpoint}: HTTP {status}", status_code=status
             )
@@ -269,6 +269,16 @@ class CfbdClient:
             error=error[:_MAX_ERROR_LENGTH],
             sync_run_id=self._sync_run_id,
         )
+
+
+def _error_snippet(response: httpx.Response) -> str:
+    """Return the start of an error response's body, so the log says why it failed.
+
+    CFBD explains a 400 in the body. Only the text is kept (the API key travels
+    in a header), on one line and short enough for ``ApiCallLog.error``.
+    """
+    text = " ".join(response.text.split())
+    return f"HTTP {response.status_code}: {text}" if text else ""
 
 
 def _reset_time(response: httpx.Response, now: datetime) -> datetime:
