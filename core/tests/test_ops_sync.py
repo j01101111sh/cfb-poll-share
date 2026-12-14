@@ -247,3 +247,24 @@ def test_running_panel_lists_each_resource_with_its_state(client: Client) -> Non
     assert html.count("done") >= 1
     assert html.count("running") >= 1
     assert html.count("waiting") == len(names) - 2
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_backfill_form_starts_with_nothing_ticked_and_offers_check_buttons(
+    client: Client,
+) -> None:
+    """No resource is ticked on load, and the check all/none buttons are present."""
+    html = _staff(client).get(PAGE).content.decode()
+    form = html.split('action="/ops/sync/backfill/"', 1)[1].split("</form>", 1)[0]
+    assert 'name="resources"' in form
+    assert "checked" not in form
+    assert 'data-check-all="resources"' in form
+    assert 'data-check-none="resources"' in form
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_backfill_with_nothing_ticked_is_rejected(client: Client) -> None:
+    """Submitting with no resource ticked asks for a pick instead of starting."""
+    response = _staff(client).post("/ops/sync/backfill/", {"seasons": "2024"})
+    assert response.status_code == 400
+    assert "required" in response.content.decode()
