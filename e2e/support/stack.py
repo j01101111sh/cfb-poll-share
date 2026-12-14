@@ -108,3 +108,26 @@ def seed_sample_players() -> int:
     marker = "seeded "
     line = next(item for item in output.splitlines() if item.startswith(marker))
     return int(line.removeprefix(marker))
+
+
+SEED_EFFICIENCY_SCRIPT = Path(__file__).with_name("seed_efficiency_script.py")
+
+
+def seed_efficiency_counts() -> int:
+    """Add per-game efficiency counts to the sample and return the rows written.
+
+    The sample has box scores only, so this runs ``seed_efficiency_script.py`` in
+    the stack (see that file). Safe to run twice.
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_EFFICIENCY_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))

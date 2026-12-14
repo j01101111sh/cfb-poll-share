@@ -1,0 +1,43 @@
+"""Efficiency stats under a game filter: refused before the counts exist, ranked after."""
+
+import re
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from e2e.support.pages import visit
+from e2e.support.stack import seed_efficiency_counts
+
+FORMULA = "off_success_rate"
+
+
+def _fill_formula_with_last_n(page: Page) -> None:
+    """Open the formula builder with an efficiency stat and a last-N window."""
+    visit(page, "/rankings/new/formula/")
+    page.get_by_label("Season", exact=True).select_option("2025")
+    page.get_by_label("Each team's last N games").fill("3")
+    page.locator("#id_formula").fill(FORMULA)
+
+
+# It writes to the stack, so it runs once, on the first viewport pass.
+@pytest.mark.one_viewport
+def test_efficiency_stat_with_a_filter_before_and_after_the_counts(
+    member_page: Page,
+) -> None:
+    """The preview explains the missing source, then ranks once counts are stored.
+
+    Without per-game counts a filtered formula cannot read ``off_success_rate``
+    and says so. After the counts are written (what the ``game_advanced`` sync
+    does) the same form previews the three sample teams.
+    """
+    page = member_page
+    _fill_formula_with_last_n(page)
+    expect(page.get_by_text(re.compile("need.* every stat it reads"))).to_be_visible()
+    expect(page.get_by_text("3 teams ranked")).to_have_count(0)
+
+    assert seed_efficiency_counts() > 0
+
+    # A fresh page: the preview is rebuilt from the stored counts.
+    _fill_formula_with_last_n(page)
+    expect(page.get_by_text("3 teams ranked")).to_be_visible()
+    expect(page.get_by_text("no game-by-game source")).to_have_count(0)
