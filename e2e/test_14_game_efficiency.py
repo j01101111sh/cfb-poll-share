@@ -15,11 +15,14 @@ def _fill_formula_with_last_n(page: Page) -> None:
     """Open the formula builder with an efficiency stat and a last-N window."""
     visit(page, "/rankings/new/formula/")
     page.get_by_label("Season", exact=True).select_option("2025")
-    page.locator("#id_formula").fill(FORMULA)
     last_n = page.get_by_label("Each team's last N games")
     last_n.fill("3")
     # Leaving the field fires ``change``, which refreshes the preview at once.
     last_n.press("Tab")
+    page.wait_for_load_state("networkidle")
+    # Typing the formula last leaves one preview request with every field set;
+    # earlier ones could otherwise be dropped while another is in flight.
+    page.locator("#id_formula").fill(FORMULA)
 
 
 # It writes to the stack, so it runs once, on the first viewport pass.
