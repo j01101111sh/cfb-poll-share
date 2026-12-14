@@ -9,6 +9,7 @@
 
 import "htmx.org";
 
+import { initCheckAll } from "./check-all.ts";
 import { initCopyButtons } from "./copy.ts";
 import { initFilterSync } from "./filter-sync.ts";
 import { initFormulaBuilder } from "./formula-builder.ts";
@@ -35,6 +36,7 @@ export function markScripted(doc: Document = document): void {
 markScripted();
 initToasts();
 initCopyButtons();
+initCheckAll();
 initTableDrawers();
 initSearchBoxes();
 initRankingBuilder();

@@ -9,6 +9,7 @@ from django.shortcuts import render
 
 from core.forms.backfill_sync import BackfillSyncForm
 from core.forms.manual_sync import ManualSyncForm
+from core.services.ops_coverage import coverage_grid
 from core.services.ops_sync import NOTICES
 from core.views.htmx_partial import HtmxTemplateView
 from core.views.ops_access import StaffOnlyMixin
@@ -75,6 +76,7 @@ def render_sync_page(request: HttpRequest, **forms: Form) -> HttpResponse:
         "backfill_form": BackfillSyncForm(),
         "notice": "",
         "running": running_rows(),
+        "coverage": coverage_grid(),
     }
     context.update(forms)
     return render(request, "core/ops_sync.html", context, status=400)
@@ -94,6 +96,7 @@ class OpsSyncView(StaffOnlyMixin, HtmxTemplateView):
         context.setdefault("backfill_form", BackfillSyncForm())
         context["notice"] = NOTICES.get(str(self.request.GET.get("notice", "")), "")
         context["running"] = running_rows()
+        context["coverage"] = coverage_grid()
         return context
 
 

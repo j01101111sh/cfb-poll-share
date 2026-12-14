@@ -21,4 +21,6 @@ suppress_warnings = ["myst.xref_missing"]
 
 html_theme = "furo"
 html_title = project
-html_static_path: list[str] = []
+html_static_path = ["_static"]
+# Light-blue tile: the main site is dark blue and the admin is red (docs/site-icons.md).
+html_favicon = "_static/icon.svg"
