@@ -1,6 +1,6 @@
 # 0006. Composite scores to predicted margins and win probabilities
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-05
 - Issue: #169 (E8-01)
 - Deciders: `j01101111sh`
