@@ -27,6 +27,15 @@ Ticking only some runs those resources as `incremental` runs and prices only
 them. A partial run never marks a season loaded, so a later full backfill still
 fills the gaps. Dependencies are not added for you.
 
+## Data coverage grid
+
+"Data in the database" shows seasons across and data types down. A green check
+means a whole-season run (full, incremental, backfill or re-derive) finished
+that resource, even if the run failed later. A distinct "..." marks the
+resource a running sync is fetching now. A red X means not started. Game status
+runs and one-week re-syncs do not count. The grid reads only `SyncRun` rows and
+makes no CFBD calls. Each cell has a text label for screen readers.
+
 ## Progress and cancel
 
 The "Running now" panel (`/ops/sync/running/`, polled every 5 s with htmx)
