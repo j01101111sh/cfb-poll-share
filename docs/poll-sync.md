@@ -1,4 +1,4 @@
-# Poll sync (E5-10)
+# Poll sync
 
 `stats.services.sync_polls.sync_polls` is registered as the `polls` resource and
 depends on `games`, so `available_from` has kickoffs to read. It is not

@@ -1,4 +1,4 @@
-# Historical calibration backtests (E9-06)
+# Historical calibration backtests
 
 A backtest shows how a ranking recipe would have forecast a past season. It is
 **not** a forward result: nothing is saved, so it can never count toward

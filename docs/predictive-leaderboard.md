@@ -1,4 +1,4 @@
-# Predictive leaderboard (E10-04)
+# Predictive leaderboard
 
 `/predictions/` ranks public models by owner. It reads `ModelSeasonSummary`
 (see `docs/grade-results.md`), so it never touches `GradeResult` and follows

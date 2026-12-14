@@ -1,4 +1,4 @@
-# Upcoming picks (E8-08)
+# Upcoming picks
 
 `/models/<slug>/picks/` shows what a model has committed to and when the rest
 will lock. Anyone who may open the model may read it (sign-in required).

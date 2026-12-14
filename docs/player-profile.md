@@ -1,4 +1,4 @@
-# Player profile page (E11-03)
+# Player profile page
 
 `/players/<pk>/` (`stats:player-profile`, `pk` is the `Player` primary key)
 shows one player's season. It is public, reads only the warehouse and never

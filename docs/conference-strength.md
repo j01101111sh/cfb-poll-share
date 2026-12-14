@@ -1,4 +1,4 @@
-# Conference strength (E14-15)
+# Conference strength
 
 How strong is a conference? A league's own records say little, because its
 teams mostly play each other. This feature measures a conference by how its

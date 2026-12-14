@@ -1,4 +1,4 @@
-# Season and weekly result summaries (E9-05)
+# Season and weekly result summaries
 
 `ModelWeekSummary` (model, season, season type, week) and `ModelSeasonSummary`
 (model, season) hold plain counts built from `GradeResult`, so scorecards and

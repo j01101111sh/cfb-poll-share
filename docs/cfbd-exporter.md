@@ -1,4 +1,4 @@
-# CFBD web exporter survey (E14-19)
+# CFBD web exporter survey
 
 What the [CollegeFootballData exporter](https://collegefootballdata.com/exporter)
 offers, and how `seed_dev_data --from-csv` maps it onto the syncs. Surveyed on

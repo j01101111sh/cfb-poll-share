@@ -1,4 +1,4 @@
-# Per-pick grade results (E9-02)
+# Per-pick grade results
 
 `GradeResult` holds the graded outcome of one model's pick for one game.
 There is one row per model and game (unique on the pair).
