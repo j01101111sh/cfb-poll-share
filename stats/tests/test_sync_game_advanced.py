@@ -130,7 +130,7 @@ def test_stores_counts_for_both_teams(game: Game, client: FakeClient) -> None:
     """One call per game stores each team's offense and defense counts."""
     _setting("FEATURE_GAME_EFFICIENCY", "true")
     assert _run(client) > 0
-    assert client.calls == [("/game/box/advanced", {"gameId": 1001})]
+    assert client.calls == [("/game/box/advanced", {"id": 1001})]
     assert _value(game, "home", "team.off_plays") == 70
     assert _value(game, "home", "team.def_plays") == 60
     assert _value(game, "away", "team.off_plays") == 60

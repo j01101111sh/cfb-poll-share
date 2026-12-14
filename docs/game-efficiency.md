@@ -152,6 +152,7 @@ the counts here do not change that.
 
 ## Known limits and unverified assumptions
 
+- **The request takes the game as `id`** (`/game/box/advanced?id=<game id>`). The first version sent `gameId`, which CFBD refused with HTTP 400; fixed in the same PR (#578).
 - **The response shape is not yet checked against a recorded response.** The
   parser reads `teams.ppa[]` (`plays`, `cumulative.total`, `overall.total`),
   `teams.successRates[]` and `teams.explosiveness[]` (`overall.total`) and

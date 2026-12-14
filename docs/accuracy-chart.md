@@ -1,4 +1,4 @@
-# Cumulative accuracy chart (E10-02)
+# Cumulative accuracy chart
 
 The model page (`/models/<slug>/`) draws a line chart under the scorecard tiles:
 running straight-up (SU) accuracy after each week, for the model, the Vegas

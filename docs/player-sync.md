@@ -1,4 +1,4 @@
-# Players and season rosters (E5-06)
+# Players and season rosters
 
 `stats.services.sync_players.sync_players` is registered as the `players`
 resource and runs after `teams`. It follows ADR 0005: diff, then upsert only

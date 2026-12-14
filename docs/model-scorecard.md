@@ -1,4 +1,4 @@
-# Model scorecard (E10-01)
+# Model scorecard
 
 The scorecard is the model page, `/models/<slug>/`. A locked model shows it;
 an unlocked model has nothing graded, so it shows the preview instead.

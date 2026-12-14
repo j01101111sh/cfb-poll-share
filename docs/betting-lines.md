@@ -1,4 +1,4 @@
-# Betting lines (E5-11)
+# Betting lines
 
 `stats.services.sync_lines.sync_lines` is registered as the `lines` resource and
 runs after `games`. It follows ADR 0005: `BettingLine` is append-only.

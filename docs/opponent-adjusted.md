@@ -1,4 +1,4 @@
-# Opponent-adjusted stats (#501)
+# Opponent-adjusted stats
 
 A raw per-game number flatters a team that played a weak schedule. These stats
 correct for who the team played, so they can be inputs to a computer-style
