@@ -1,6 +1,6 @@
 # 0008. Strength of schedule and strength of record
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 - Issue: #366 (E14-06)
 - Deciders: `j01101111sh`

@@ -1,6 +1,6 @@
 # 0012. Provisional probabilities in season projections
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-11
 - Issue: #502
 - Deciders: `j01101111sh`

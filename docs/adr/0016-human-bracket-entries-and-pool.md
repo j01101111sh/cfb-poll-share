@@ -1,6 +1,6 @@
 # 0016. Human bracket entries and a bracket pool
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 - Issue: #503
 - Deciders: `j01101111sh`
