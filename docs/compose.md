@@ -86,8 +86,8 @@ published by E2-05; until the first release, build the image locally (see
 
 ## Stack variables
 
-These are read by Compose itself, not by Django, so they are not in
-`.env.example`. Put them in `.env` or the shell environment.
+These are read by Compose itself, not by Django. They are listed, commented
+out, at the end of `.env.example`. Put them in `.env` or the shell environment.
 
 | Variable                   | Default | Meaning                                                                                       |
 | -------------------------- | ------- | --------------------------------------------------------------------------------------------- |

@@ -2,6 +2,7 @@
 
 import importlib
 import os
+import re
 import subprocess  # nosec B404  # runs only this repo's own interpreter
 import sys
 from pathlib import Path
@@ -209,3 +210,24 @@ def test_base_settings_use_the_database_task_backend() -> None:
 def test_every_queue_has_a_running_timeout() -> None:
     """The stale-task reaper knows a timeout for each configured queue."""
     assert set(settings.TASK_RUNNING_TIMEOUT_MINUTES) == set(settings.TASK_QUEUES)
+
+
+def test_env_example_mentions_every_compose_variable() -> None:
+    """Each ``${NAME}`` the Compose files read is listed in ``.env.example``.
+
+    Compose variables are not in the settings registry, so they appear there
+    as commented-out ``# NAME=value`` lines.
+    """
+    text = (BASE_DIR / ".env.example").read_text(encoding="utf-8")
+    documented = set(re.findall(r"^#?\s*([A-Z][A-Z0-9_]*)=", text, re.MULTILINE))
+    used: set[str] = set()
+    for compose_file in BASE_DIR.glob("compose*.yaml"):
+        # A single `$` starts a Compose substitution; `$$` is an escaped shell one.
+        used |= set(
+            re.findall(
+                r"(?<!\$)\$\{([A-Z][A-Z0-9_]*)",
+                compose_file.read_text(encoding="utf-8"),
+            )
+        )
+    assert used
+    assert used - documented == set()
