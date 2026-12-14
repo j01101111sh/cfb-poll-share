@@ -117,6 +117,13 @@ def test_manual_sync_and_backfill_show_their_estimates(staff_page: Page) -> None
     expect(page.get_by_text("No sync is running.")).to_be_visible()
 
     page.get_by_label("Seasons:", exact=False).fill("2024")
+    # Nothing is ticked by default; "Check all" ticks every resource.
+    expect(page.get_by_role("checkbox", checked=True)).to_have_count(0)
+    page.get_by_role("button", name="Check all").click()
+    expect(page.get_by_role("checkbox", checked=False)).to_have_count(0)
+    page.get_by_role("button", name="Check none").click()
+    expect(page.get_by_role("checkbox", checked=True)).to_have_count(0)
+    page.get_by_role("button", name="Check all").click()
     page.get_by_role("button", name="Review plan").click()
     page.wait_for_load_state("networkidle")
     expect(page.get_by_role("heading", level=1, name="Backfill 2024")).to_be_visible()
