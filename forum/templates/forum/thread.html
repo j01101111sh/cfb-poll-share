@@ -118,7 +118,8 @@
                     {% endif %}
                     {% for field in form %}
                         <div class="flex flex-col gap-1">
-                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            <label for="{{ field.id_for_label }}"
+                                   class="text-sm font-semibold">{{ field.label }}</label>
                             {{ field }}
                             {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
                             {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}

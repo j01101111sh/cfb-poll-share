@@ -28,7 +28,7 @@
             {% if bracket.parent %}
                 <p class="text-sm text-ink-muted">
                     Rebuilt from <a href="{% url 'predictions:bracket' bracket.parent.slug %}"
-    class="underline">version {{ bracket.parent.version }}</a>.
+                                    class="underline">version {{ bracket.parent.version }}</a>.
                 </p>
             {% endif %}
             {% if field_changed %}
@@ -91,7 +91,6 @@
                     <tbody>
                         {% include "predictions/_bracket_score.html" with label="This bracket" grade=grade %}
                         {% include "predictions/_bracket_score.html" with label="Committee seeds" grade=chalk %}
-
                     </tbody>
                 </table>
             </div>
@@ -107,7 +106,6 @@
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=picked_columns %}
-
             </details>
         </section>
         <section aria-labelledby="real-title" class="flex flex-col gap-2">
@@ -117,7 +115,6 @@
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
-
             </details>
         </section>
         {% url 'predictions:bracket-image' bracket.slug as image_url %}

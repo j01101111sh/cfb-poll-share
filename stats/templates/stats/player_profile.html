@@ -24,7 +24,8 @@
                     {% if profile.season %}
                         <p class="text-sm text-ink-muted">
                             {{ profile.season }} season
-                            {% if profile.team_href %}· <a href="{{ profile.team_href }}" class="link">{{ profile.team_name }}</a>{% endif %}
+                            {% if profile.team_href %}· <a href="{{ profile.team_href }}"
+                                                           class="link">{{ profile.team_name }}</a>{% endif %}
                         </p>
                     {% endif %}
                 </div>
@@ -115,61 +116,60 @@
                 {% endif %}
             </section>
             {% partialdef trend inline %}
-            {# One swappable region (ADR 0004): the form is plain HTML, so it works without JavaScript. #}
-            <section id="trend"
-                     aria-labelledby="trend-heading"
-                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
-                     hx-target:inherited="#trend"
-                     hx-swap:inherited="outerHTML"
-                     hx-push-url:inherited="true"
-                     hx-boost:inherited="true">
-                <h2 id="trend-heading" class="text-lg font-semibold">Weekly trend</h2>
-                {% if profile.trend_choices %}
-                    <form method="get"
-                          action="{% url 'stats:player-profile' pk=profile.player.pk %}"
-                          class="flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="season" value="{{ profile.season }}" />
-                        <label class="flex flex-col gap-1 text-sm">
-                            Stat
-                            <select name="stat"
-                                    class="min-h-tap rounded-md border border-line bg-surface px-2">
-                                {% for choice in profile.trend_choices %}
-                                    <option value="{{ choice.key }}" {% if choice.selected %}selected{% endif %}>{{ choice.label }}</option>
-                                {% endfor %}
-                            </select>
-                        </label>
-                        <button type="submit" class="btn btn-secondary">Show</button>
-                    </form>
-                {% endif %}
-                {% if profile.trend and profile.trend.table.rows %}
-                    <div class="relative h-64">
-                        <canvas data-chart="trend-data"
-                                role="img"
-                                aria-label="{{ profile.trend.stat_label }} by week, in the game and per game to date. The same numbers are in the table below."></canvas>
-                    </div>
-                    {{ profile.trend.chart|json_script:"trend-data" }}
-                    {% include "ui/data_table.html#data_table" with table=profile.trend.table %}
+                {# One swappable region (ADR 0004): the form is plain HTML, so it works without JavaScript. #}
+                <section id="trend"
+                         aria-labelledby="trend-heading"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4"
+                         hx-target:inherited="#trend"
+                         hx-swap:inherited="outerHTML"
+                         hx-push-url:inherited="true"
+                         hx-boost:inherited="true">
+                    <h2 id="trend-heading" class="text-lg font-semibold">Weekly trend</h2>
+                    {% if profile.trend_choices %}
+                        <form method="get"
+                              action="{% url 'stats:player-profile' pk=profile.player.pk %}"
+                              class="flex flex-wrap items-end gap-2">
+                            <input type="hidden" name="season" value="{{ profile.season }}" />
+                            <label class="flex flex-col gap-1 text-sm">
+                                Stat
+                                <select name="stat"
+                                        class="min-h-tap rounded-md border border-line bg-surface px-2">
+                                    {% for choice in profile.trend_choices %}
+                                        <option value="{{ choice.key }}"
+                                                {% if choice.selected %}selected{% endif %}>{{ choice.label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <button type="submit" class="btn btn-secondary">Show</button>
+                        </form>
+                    {% endif %}
+                    {% if profile.trend and profile.trend.table.rows %}
+                        <div class="relative h-64">
+                            <canvas data-chart="trend-data"
+                                    role="img"
+                                    aria-label="{{ profile.trend.stat_label }} by week, in the game and per game to date. The same numbers are in the table below."></canvas>
+                        </div>
+                        {{ profile.trend.chart|json_script:"trend-data" }}
+                        {% include "ui/data_table.html#data_table" with table=profile.trend.table %}
 
-                {% else %}
-                    <p class="text-sm text-ink-muted">No games to chart yet.</p>
-                {% endif %}
+                    {% else %}
+                        <p class="text-sm text-ink-muted">No games to chart yet.</p>
+                    {% endif %}
+                </section>
+            {% endpartialdef %}
+            <section aria-labelledby="log-heading" class="flex flex-col gap-3">
+                <h2 id="log-heading" class="text-lg font-semibold">Game log</h2>
+                {% include "ui/data_table.html#data_table" with table=profile.game_log %}
             </section>
-        {% endpartialdef %}
-        <section aria-labelledby="log-heading" class="flex flex-col gap-3">
-            <h2 id="log-heading" class="text-lg font-semibold">Game log</h2>
-            {% include "ui/data_table.html#data_table" with table=profile.game_log %}
-
-        </section>
-        {% if profile.splits %}
-            <section aria-labelledby="splits-heading" class="flex flex-col gap-3">
-                <h2 id="splits-heading" class="text-lg font-semibold">Splits</h2>
-                <p class="text-sm text-ink-muted">Per-game averages. A stat the player did not record in a game counts as 0.</p>
-                {% for split in profile.splits %}
-                    {% include "ui/data_table.html#data_table" with table=split.table %}
-
-                {% endfor %}
-            </section>
+            {% if profile.splits %}
+                <section aria-labelledby="splits-heading" class="flex flex-col gap-3">
+                    <h2 id="splits-heading" class="text-lg font-semibold">Splits</h2>
+                    <p class="text-sm text-ink-muted">Per-game averages. A stat the player did not record in a game counts as 0.</p>
+                    {% for split in profile.splits %}
+                        {% include "ui/data_table.html#data_table" with table=split.table %}
+                    {% endfor %}
+                </section>
+            {% endif %}
         {% endif %}
-    {% endif %}
-</div>
+    </div>
 {% endblock content %}

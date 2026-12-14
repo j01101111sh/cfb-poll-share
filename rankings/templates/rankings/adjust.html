@@ -46,7 +46,9 @@
                             data-reorder-item
                             data-reorder-label="{{ row.team.school }}">
                             <input type="hidden" name="team" value="{{ row.team.pk }}" />
-                            {% if row.pinned %}<input type="hidden" name="pinned" value="{{ row.team.pk }}" />{% endif %}
+                            {% if row.pinned %}
+                                <input type="hidden" name="pinned" value="{{ row.team.pk }}" />
+                            {% endif %}
                             <div class="flex items-center gap-3">
                                 <span class="w-8 text-right text-lg font-bold tabular-nums"
                                       data-reorder-position>{{ forloop.counter }}</span>

@@ -19,7 +19,8 @@ Context: form (has prior_mode, prior_weight, prior_decay_games, recency_half_lif
                     <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
                     {{ field }}
                     {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
-                    {% for error in field.errors %}<p class="text-sm text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    {% for error in field.errors %}<p class="text-sm text-danger"
+                                                      role="alert">{{ error }}</p>{% endfor %}
                 </div>
             {% endif %}
         {% endfor %}

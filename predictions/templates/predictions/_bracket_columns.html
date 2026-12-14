@@ -10,11 +10,11 @@ user can scroll it. The round-by-round list (_bracket_rounds.html) shows the
 same games as plain text.
 {% endcomment %}
 {% partialdef team_line %}
-<div class="flex min-h-tap items-center gap-2 {% if team.winner %}font-bold{% endif %}">
-    {% if team.seed %}<span class="w-6 shrink-0 text-xs text-ink-muted">{{ team.seed }}</span>{% endif %}
-    <span class="{% if not team.team_season_id %}text-ink-muted{% endif %}">{{ team.name }}</span>
-    {% if team.winner %}<span class="sr-only">(winner)</span><span aria-hidden="true">✓</span>{% endif %}
-</div>
+    <div class="flex min-h-tap items-center gap-2 {% if team.winner %}font-bold{% endif %}">
+        {% if team.seed %}<span class="w-6 shrink-0 text-xs text-ink-muted">{{ team.seed }}</span>{% endif %}
+        <span class="{% if not team.team_season_id %}text-ink-muted{% endif %}">{{ team.name }}</span>
+        {% if team.winner %}<span class="sr-only">(winner)</span><span aria-hidden="true">✓</span>{% endif %}
+    </div>
 {% endpartialdef %}
 <div role="region"
      aria-label="{{ label }}"
