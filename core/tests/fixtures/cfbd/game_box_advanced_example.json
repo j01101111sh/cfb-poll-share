@@ -1,25 +1,115 @@
 {
-  "gameInfo": {"homeWinProb": 0.82, "homePoints": 31, "awayPoints": 17},
+  "gameInfo": {
+    "homeWinProb": 0.82,
+    "homePoints": 31,
+    "awayPoints": 17
+  },
   "teams": {
     "ppa": [
-      {"team": "Home State", "plays": 70, "overall": {"total": 0.35, "quarter1": 0.4}, "passing": {"total": 0.5}, "rushing": {"total": 0.2}, "cumulative": {"total": 24.5, "passing": 14.0, "rushing": 10.5}},
-      {"team": "Away Tech", "plays": 60, "overall": {"total": 0.1, "quarter1": 0.0}, "passing": {"total": 0.2}, "rushing": {"total": 0.0}, "cumulative": {"total": 6.0, "passing": 4.0, "rushing": 2.0}}
+      {
+        "team": "Home State",
+        "plays": 70,
+        "overall": {
+          "total": 0.35,
+          "quarter1": 0.4
+        },
+        "passing": {
+          "total": 0.5
+        },
+        "rushing": {
+          "total": 0.2
+        },
+        "cumulative": {
+          "total": 24.5,
+          "passing": 14.0,
+          "rushing": 10.5
+        }
+      },
+      {
+        "team": "Away Tech",
+        "plays": 60,
+        "overall": {
+          "total": 0.1,
+          "quarter1": 0.0
+        },
+        "passing": {
+          "total": 0.2
+        },
+        "rushing": {
+          "total": 0.0
+        },
+        "cumulative": {
+          "total": 6.0,
+          "passing": 4.0,
+          "rushing": 2.0
+        }
+      }
     ],
     "successRates": [
-      {"team": "Home State", "overall": {"total": 0.5}, "standardDowns": {"total": 0.55}, "passingDowns": {"total": 0.4}},
-      {"team": "Away Tech", "overall": {"total": 0.4}, "standardDowns": {"total": 0.45}, "passingDowns": {"total": 0.3}}
+      {
+        "team": "Home State",
+        "overall": {
+          "total": 0.5
+        },
+        "standardDowns": {
+          "total": 0.55
+        },
+        "passingDowns": {
+          "total": 0.4
+        }
+      },
+      {
+        "team": "Away Tech",
+        "overall": {
+          "total": 0.4
+        },
+        "standardDowns": {
+          "total": 0.45
+        },
+        "passingDowns": {
+          "total": 0.3
+        }
+      }
     ],
     "explosiveness": [
-      {"team": "Home State", "overall": {"total": 1.2}},
-      {"team": "Away Tech", "overall": {"total": 1.0}}
+      {
+        "team": "Home State",
+        "overall": {
+          "total": 1.2
+        }
+      },
+      {
+        "team": "Away Tech",
+        "overall": {
+          "total": 1.0
+        }
+      }
     ],
     "rushing": [
-      {"team": "Home State", "powerSuccess": 0.7, "stuffRate": 0.1},
-      {"team": "Away Tech", "powerSuccess": 0.5, "stuffRate": 0.2}
+      {
+        "team": "Home State",
+        "powerSuccess": 0.7,
+        "stuffRate": 0.1
+      },
+      {
+        "team": "Away Tech",
+        "powerSuccess": 0.5,
+        "stuffRate": 0.2
+      }
     ],
     "havoc": [
-      {"team": "Home State", "total": 0.2, "frontSeven": 0.1, "db": 0.1},
-      {"team": "Away Tech", "total": 0.1, "frontSeven": 0.05, "db": 0.05}
+      {
+        "team": "Home State",
+        "total": 0.2,
+        "frontSeven": 0.1,
+        "db": 0.1
+      },
+      {
+        "team": "Away Tech",
+        "total": 0.1,
+        "frontSeven": 0.05,
+        "db": 0.05
+      }
     ]
   }
 }
