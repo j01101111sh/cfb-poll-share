@@ -108,3 +108,106 @@ def seed_sample_players() -> int:
     marker = "seeded "
     line = next(item for item in output.splitlines() if item.startswith(marker))
     return int(line.removeprefix(marker))
+
+
+def run_shell(code: str, **env: str) -> str:
+    """Run Python ``code`` in the stack's ``manage.py shell`` and return its output.
+
+    ``env`` is passed to the script as environment variables, so a test can hand
+    it a username or slug without building source text. Uses the development
+    settings, like the other seed helpers.
+    """
+    return run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        *(f"{name}={value}" for name, value in env.items()),
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        code,
+    )
+
+
+SEED_FIELD_SCRIPT = Path(__file__).with_name("seed_field_script.py")
+
+
+def seed_playoff_field() -> int:
+    """Enter a 2025 12-team field that stays open; return the seed count.
+
+    Runs ``seed_field_script.py`` in the stack (see that file for why the staff
+    form's alphabetical choice is not used).
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_FIELD_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))
+
+
+SEED_BOX_SCORES_SCRIPT = Path(__file__).with_name("seed_box_scores_script.py")
+
+
+def seed_box_scores() -> int:
+    """Add synthetic rushing yards for every played 2025 game; return the row count.
+
+    Options that work from games need box-score rows, which the recorded sample
+    lacks. Runs ``seed_box_scores_script.py`` in the stack (see that file). Safe
+    to run twice.
+    """
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        SEED_BOX_SCORES_SCRIPT.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return int(line.removeprefix(marker))
+
+
+SEED_RATINGS_SCRIPT = Path(__file__).with_name("seed_ratings_script.py")
+SEED_PLAYER_GAMES_SCRIPT = Path(__file__).with_name("seed_player_games_script.py")
+
+
+def _run_seed(script: Path) -> str:
+    """Run a seed script in the stack and return the text after its ``seeded`` marker."""
+    output = run_in_stack(
+        "env",
+        DEV_SETTINGS,
+        "python",
+        "manage.py",
+        "shell",
+        "-c",
+        script.read_text(encoding="utf-8"),
+    )
+    marker = "seeded "
+    line = next(item for item in output.splitlines() if item.startswith(marker))
+    return line.removeprefix(marker)
+
+
+def seed_ratings() -> str:
+    """Store week 3 SP+ and FPI snapshots and SP+ season stats for the 2025 teams.
+
+    The recorded sample has no computer ratings (see ``seed_ratings_script.py``).
+    Returns the script's ``<written> of <expected>`` report. Safe to run twice.
+    """
+    return _run_seed(SEED_RATINGS_SCRIPT)
+
+
+def seed_player_games() -> int:
+    """Give the four sample players a game log; return how many rows were written.
+
+    Runs ``seed_player_games_script.py`` after the players exist. Safe to run twice.
+    """
+    return int(_run_seed(SEED_PLAYER_GAMES_SCRIPT))

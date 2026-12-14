@@ -1,4 +1,4 @@
-# Graded game log (E10-03)
+# Graded game log
 
 `/models/<slug>/games/` lists every pick a model made, with what it knew at
 lock time and how it ended. It reads `GradeResult` only (see

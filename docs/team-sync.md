@@ -1,4 +1,4 @@
-# Conferences, teams and season memberships (E5-04)
+# Conferences, teams and season memberships
 
 `stats.services.sync_teams.sync_teams` is registered as the `teams` resource.
 It follows ADR 0005: diff, then upsert only what changed
