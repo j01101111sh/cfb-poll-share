@@ -152,6 +152,7 @@ the counts here do not change that.
 
 ## Known limits and unverified assumptions
 
+- **Throttling.** CFBD answers a burst of calls with a 429 and a short `Retry-After`; the client records that as "quota exhausted until" that time. The sync pauses a second between calls and waits out a throttle of up to five minutes, then carries on. A longer one is the monthly quota: the run fails with `CfbdQuotaExhaustedError` and a later run resumes, skipping finished games. Hitting `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` is not an error: the run ends normally, and you run it again for the rest.
 - **The request takes the game as `id`** (`/game/box/advanced?id=<game id>`). The first version sent `gameId`, which CFBD refused with HTTP 400; fixed in the same PR (#578).
 - **The response shape is not yet checked against a recorded response.** The
   parser reads `teams.ppa[]` (`plays`, `cumulative.total`, `overall.total`),

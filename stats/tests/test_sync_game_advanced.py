@@ -1,17 +1,24 @@
 """Tests for the per-game efficiency sync (#578)."""
 
 from collections.abc import Callable
-from typing import Any
+from datetime import timedelta
+from typing import Any, override
 
 import pytest
 from django.core.cache import caches
+from django.utils import timezone
 
 from core.tests.factories import SiteSettingFactory
 from core.tests.support.cfbd_fixtures import JSONValue
 from stats.models import Classification, Game, Season, TeamGameStat
+from stats.services.cfbd_errors import CfbdQuotaExhaustedError
 from stats.services.game_efficiency import EFFICIENCY_KEYS
 from stats.services.seed_stat_definitions import seed_stat_definitions
-from stats.services.sync_game_advanced import GAME_ADVANCED, sync_game_advanced
+from stats.services.sync_game_advanced import (
+    CALL_PAUSE_SECONDS,
+    GAME_ADVANCED,
+    sync_game_advanced,
+)
 from stats.services.sync_game_stats import GAME_STATS
 from stats.services.sync_registry import GAMES, TEAMS, SyncContext, registry
 from stats.tests.factories import (
@@ -25,6 +32,15 @@ from stats.tests.factories import (
 )
 
 pytestmark = pytest.mark.django_db
+
+# Pauses the sync asked for, instead of sleeping them.
+SLEPT: list[float] = []
+
+
+@pytest.fixture(autouse=True)
+def _no_sleeping() -> None:
+    """Forget the pauses of an earlier test."""
+    SLEPT.clear()
 
 
 class FakeClient:
@@ -99,7 +115,7 @@ def _run(client: FakeClient, week: int | None = None) -> int:
         season=2025,
         week=week,
     )
-    return sync_game_advanced(context).rows_upserted
+    return sync_game_advanced(context, sleep=SLEPT.append).rows_upserted
 
 
 def _value(game: Game, side: str, key: str) -> float:
@@ -209,3 +225,58 @@ def test_box_score_sync_keeps_efficiency_rows(game: Game, client: FakeClient) ->
         TeamGameStat.objects.filter(stat_definition__key__in=EFFICIENCY_KEYS).count()
         == before
     )
+
+
+class ThrottledClient(FakeClient):
+    """Refuses the first request with a quota error that clears after ``wait``."""
+
+    def __init__(self, body: JSONValue, wait: timedelta) -> None:
+        """Remember the body and how long the first refusal lasts."""
+        super().__init__(body)
+        self.wait = wait
+        self.refused = False
+
+    @override
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+        """Refuse once, then answer as usual."""
+        if not self.refused:
+            self.refused = True
+            raise CfbdQuotaExhaustedError(timezone.now() + self.wait)
+        return super().get(endpoint, params)
+
+
+def test_a_short_throttle_is_waited_out(
+    game: Game, cfbd_fixture: Callable[[str], JSONValue]
+) -> None:
+    """A 429 with a short Retry-After pauses the run and then carries on."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    client = ThrottledClient(
+        cfbd_fixture("game_box_advanced_example"), timedelta(seconds=30)
+    )
+    assert _run(client) > 0
+    assert SLEPT
+    assert 20 < SLEPT[0] < 40
+    assert _value(game, "home", "team.off_plays") == 70
+
+
+def test_a_long_throttle_is_the_monthly_quota(
+    game: Game, cfbd_fixture: Callable[[str], JSONValue]
+) -> None:
+    """A throttle past five minutes ends the run with the quota error."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    client = ThrottledClient(
+        cfbd_fixture("game_box_advanced_example"), timedelta(days=3)
+    )
+    with pytest.raises(CfbdQuotaExhaustedError):
+        _run(client)
+    assert SLEPT == []
+
+
+def test_calls_are_paced(client: FakeClient) -> None:
+    """The run pauses between games, not before the first."""
+    seed_stat_definitions()
+    _game(5001, "Home State", "Away Tech", week=1)
+    _game(5002, "Home State", "Away Tech", week=2)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _run(client)
+    assert SLEPT == [CALL_PAUSE_SECONDS]
