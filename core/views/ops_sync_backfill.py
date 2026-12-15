@@ -37,7 +37,8 @@ class OpsBackfillView(StaffOnlyMixin, View):
             return redirect("core:ops-sync")
         if start_blockers():
             # Say so rather than queue a sync nothing will run.
-            return render_sync_page(request)
+            # 200, not an error status: the page is the explanation.
+            return render_sync_page(request, status=200)
         try:
             manual_sync.start_backfill(parse_seasons(spec), resources)
         except manual_sync.SyncBusyError:

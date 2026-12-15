@@ -69,7 +69,9 @@ def running_rows() -> list[RunningRow]:
     ]
 
 
-def render_sync_page(request: HttpRequest, **forms: Form) -> HttpResponse:
+def render_sync_page(
+    request: HttpRequest, *, status: int = 400, **forms: Form
+) -> HttpResponse:
     """Render the page with bound forms (to show their errors) in place of fresh ones."""
     context: dict[str, Any] = {
         "manual_form": ManualSyncForm(),
@@ -80,7 +82,7 @@ def render_sync_page(request: HttpRequest, **forms: Form) -> HttpResponse:
         "coverage": coverage_grid(),
     }
     context.update(forms)
-    return render(request, "core/ops_sync.html", context, status=400)
+    return render(request, "core/ops_sync.html", context, status=status)
 
 
 class OpsSyncView(StaffOnlyMixin, HtmxTemplateView):

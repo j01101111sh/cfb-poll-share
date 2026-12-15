@@ -300,7 +300,7 @@ def test_start_is_refused_without_a_key_or_worker(
     ):
         response = staff.post(path, data)
         html = squash(response.content.decode())
-        assert response.status_code == 400
+        assert response.status_code == 200
         assert "Syncs cannot start yet" in html
         assert "No CFBD API key is set" in html
         assert "No task worker has reported in yet" in html
@@ -320,7 +320,7 @@ def test_start_is_refused_when_the_worker_went_quiet(
     response = _staff(client).post(
         "/ops/sync/manual/", {"season": "2025", "confirm": "on"}
     )
-    assert response.status_code == 400
+    assert response.status_code == 200
     assert "looks stopped" in squash(response.content.decode())
     assert enqueued_tasks == []
 
