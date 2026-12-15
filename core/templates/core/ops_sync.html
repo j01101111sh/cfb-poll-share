@@ -79,6 +79,23 @@
                 {% empty %}
                     <p class="text-ink-muted">No sync is running.</p>
                 {% endfor %}
+                {% if queued %}
+                    <h3 class="font-semibold">Waiting for a worker ({{ queued|length }})</h3>
+                    <ol class="flex flex-col gap-1 text-sm" aria-label="Queued sync jobs">
+                        {% for job in queued %}
+                            <li>
+                                <span class="tabular-nums">{{ job.position }}.</span>
+                                {{ job.kind }} {{ job.scope }}
+                                <span class="text-ink-muted">queued {{ job.enqueued_at|timesince }} ago</span>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                    {% if worker_stale %}
+                        <p role="alert" class="text-sm font-semibold text-danger">
+                            No worker has reported in recently, so these jobs may not start. Check the worker service.
+                        </p>
+                    {% endif %}
+                {% endif %}
             </section>
         {% endpartialdef %}
         <section aria-labelledby="coverage-title"

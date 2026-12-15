@@ -5,6 +5,7 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from django.tasks import TaskResultStatus
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -14,6 +15,7 @@ from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.models import WorkerHeartbeat
 from core.services import runtime_settings
 from core.tests.support.layout import squash
+from core.tests.support.task_backends import make_db_task_result
 from stats.models import SyncRun
 from stats.services.sync_registry import registry
 from stats.tests.factories import ApiCallLogFactory, SyncRunFactory
@@ -347,3 +349,53 @@ def test_start_is_refused_when_the_worker_went_quiet(
 def test_page_has_no_warning_when_ready(client: Client) -> None:
     """With a key and a fresh heartbeat the warning is absent."""
     assert "Syncs cannot start yet" not in _staff(client).get(PAGE).content.decode()
+
+
+def _queue(task_path: str, **kwargs: object) -> None:
+    """Insert a waiting django-tasks-db row for ``task_path`` with ``kwargs``."""
+    row = make_db_task_result(status=TaskResultStatus.READY, task_path=task_path)
+    row.args_kwargs = {"args": [], "kwargs": kwargs}
+    row.save()
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_queued_jobs_show_in_the_running_panel(client: Client) -> None:
+    """Jobs no worker has started appear in order, and other tasks are ignored."""
+    _queue("stats.tasks.manual_sync.run_manual_sync", season=2025, week=3)
+    _queue("stats.tasks.backfill.run_backfill", seasons=[2023, 2024], resources=None)
+    _queue("stats.tasks.snapshot_quota.snapshot_quota")
+    make_db_task_result(
+        status=TaskResultStatus.RUNNING,
+        started_at=timezone.now(),
+        task_path="stats.tasks.manual_sync.run_manual_sync",
+    )
+    html = squash(_staff(client).get("/ops/sync/").content.decode())
+    assert "Waiting for a worker (2)" in html
+    assert "Sync season 2025 week 3" in html
+    assert html.index("Sync season 2025") < html.index("Backfill 2023, 2024")
+    assert "may not start" not in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_no_queued_section_when_nothing_waits(client: Client) -> None:
+    """The waiting list is absent when the queue is empty."""
+    html = squash(_staff(client).get("/ops/sync/").content.decode())
+    assert "Waiting for a worker" not in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_stale_worker_warns_about_queued_jobs(client: Client) -> None:
+    """A queue with no recent heartbeat warns that jobs may not start."""
+    WorkerHeartbeat.objects.all().delete()
+    _queue("stats.tasks.restart_sync.restart_sync", run_id=7)
+    html = squash(_staff(client).get("/ops/sync/running/").content.decode())
+    assert "Restart run 7" in html
+    assert "may not start" in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_confirm_page_notes_jobs_already_waiting(client: Client) -> None:
+    """The confirm step warns when other sync jobs are already queued."""
+    _queue("stats.tasks.manual_sync.run_manual_sync", season=2025, week=None)
+    response = _staff(client).post("/ops/sync/manual/", {"season": "2025"})
+    assert "1 sync job already waiting" in squash(response.content.decode())

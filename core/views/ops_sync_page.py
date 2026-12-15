@@ -10,11 +10,11 @@ from django.shortcuts import render
 from core.forms.backfill_sync import BackfillSyncForm
 from core.forms.manual_sync import ManualSyncForm
 from core.services.ops_coverage import coverage_grid
-from core.services.ops_sync import NOTICES, start_blockers
+from core.services.ops_sync import NOTICES, start_blockers, worker_is_stale
 from core.views.htmx_partial import HtmxTemplateView
 from core.views.ops_access import StaffOnlyMixin
 from stats.models import SyncRun
-from stats.services import manual_sync
+from stats.services import manual_sync, queued_jobs
 from stats.services.run_progress import RunProgress, run_progress
 from stats.services.sync_registry import registry
 
@@ -103,6 +103,8 @@ class OpsSyncView(StaffOnlyMixin, HtmxTemplateView):
         context["blockers"] = start_blockers()
         context["notice"] = NOTICES.get(str(self.request.GET.get("notice", "")), "")
         context["running"] = running_rows()
+        context["queued"] = queued_jobs.list_queued()
+        context["worker_stale"] = worker_is_stale()
         context["coverage"] = coverage_grid()
         return context
 
