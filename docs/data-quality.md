@@ -15,7 +15,8 @@ others still run.
 
 Ranges live in `stats/services/stat_ranges.py`. They are wide on purpose, to
 catch parsing slips (a fraction stored as a percentage, a count in the
-millions) and not a poor season.
+millions) and not a poor season. A stat key can override its unit's range; the
+season-total PPA stats do, because they are sums over a season's plays.
 
 ## Where findings go
 

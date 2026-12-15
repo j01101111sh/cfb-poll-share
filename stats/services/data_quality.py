@@ -88,7 +88,9 @@ def check_stat_ranges(season: int) -> Iterator[Finding]:
     """Yield team and player stat values outside the plausible range for their unit."""
     team_stats = TeamSeasonStat.objects.filter(team_season__season__year=season)
     for stat in team_stats.select_related("stat_definition", "team_season__team"):
-        if out_of_range(stat.stat_definition.unit, stat.value):
+        if out_of_range(
+            stat.stat_definition.unit, stat.value, stat.stat_definition.key
+        ):
             yield _stat_finding(
                 stat.stat_definition.key,
                 f"{stat.team_season.team} {season}",
@@ -99,7 +101,11 @@ def check_stat_ranges(season: int) -> Iterator[Finding]:
     for player_stat in player_stats.select_related(
         "stat_definition", "player_season__player"
     ):
-        if out_of_range(player_stat.stat_definition.unit, player_stat.value):
+        if out_of_range(
+            player_stat.stat_definition.unit,
+            player_stat.value,
+            player_stat.stat_definition.key,
+        ):
             yield _stat_finding(
                 player_stat.stat_definition.key,
                 f"{player_stat.player_season.player} {season}",
