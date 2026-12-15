@@ -36,7 +36,8 @@
                         {{ field }}
                     {% endif %}
                     {% if field.help_text %}<p class="text-sm text-ink-muted">{{ field.help_text }}</p>{% endif %}
-                    {% for error in field.errors %}<p role="alert" class="text-sm font-semibold text-danger">{{ error }}</p>{% endfor %}
+                    {% for error in field.errors %}<p role="alert"
+                                                      class="text-sm font-semibold text-danger">{{ error }}</p>{% endfor %}
                 </div>
             {% endfor %}
             <div class="flex flex-wrap gap-3">

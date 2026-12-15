@@ -8,16 +8,16 @@ Include with:
 {% load features %}
 
 {% partialdef export_links %}
-{% feature "exports" as exports_on %}
-{% if exports_on and links and request.user.is_authenticated %}
-    <nav aria-label="Download this data"
-         class="flex flex-wrap items-center gap-2">
-        <span class="text-sm text-ink-muted">Download</span>
-        {% for link in links %}
-            <a href="{{ link.href }}"
-               download
-               class="btn btn-secondary min-h-11 min-w-11">{{ link.label }}</a>
-        {% endfor %}
-    </nav>
-{% endif %}
+    {% feature "exports" as exports_on %}
+    {% if exports_on and links and request.user.is_authenticated %}
+        <nav aria-label="Download this data"
+             class="flex flex-wrap items-center gap-2">
+            <span class="text-sm text-ink-muted">Download</span>
+            {% for link in links %}
+                <a href="{{ link.href }}"
+                   download
+                   class="btn btn-secondary min-h-11 min-w-11">{{ link.label }}</a>
+            {% endfor %}
+        </nav>
+    {% endif %}
 {% endpartialdef %}

@@ -29,7 +29,8 @@
                     <select name="season"
                             class="min-h-tap rounded border border-line bg-surface px-2">
                         {% for year in page.seasons %}
-                            <option value="{{ year }}" {% if year == page.season %}selected{% endif %}>{{ year }}</option>
+                            <option value="{{ year }}"
+                                    {% if year == page.season %}selected{% endif %}>{{ year }}</option>
                         {% endfor %}
                     </select>
                 </label>

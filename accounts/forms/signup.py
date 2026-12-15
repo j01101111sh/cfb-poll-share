@@ -12,7 +12,7 @@ class SignupForm(UserCreationForm):  # ty: ignore[missing-type-argument]  # not 
     usernames that differ only by case or Unicode normalisation.
     """
 
-    class Meta:  # ty: ignore[incompatible-attribute-override]  # Django's own Meta pattern
+    class Meta:
         """Form options."""
 
         model = User

@@ -48,7 +48,9 @@
             {% if confirmation.can_confirm %}
                 <form method="post" action="{{ action }}">
                     {% csrf_token %}
-                    {% for name, value in confirmation.hidden %}<input type="hidden" name="{{ name }}" value="{{ value }}" />{% endfor %}
+                    {% for name, value in confirmation.hidden %}
+                        <input type="hidden" name="{{ name }}" value="{{ value }}" />
+                    {% endfor %}
                     <input type="hidden" name="confirm" value="on" />
                     <button type="submit" class="btn btn-primary">Confirm and start</button>
                 </form>
