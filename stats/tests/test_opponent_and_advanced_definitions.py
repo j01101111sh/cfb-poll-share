@@ -100,3 +100,11 @@ def test_new_total_ppa_stats_get_season_total_range() -> None:
     ):
         assert not out_of_range("ppa", 120.5, key)
         assert out_of_range("ppa", 120.5)
+
+
+def test_predicted_points_can_be_negative() -> None:
+    """Average predicted points of field position run below zero, so use ppa."""
+    specs = {s.key: s for s in load_specs()}
+    for key in ("team.off_avg_predicted_points", "team.def_avg_predicted_points"):
+        assert specs[key].unit == "ppa"
+        assert not out_of_range(specs[key].unit, -0.6, key)
