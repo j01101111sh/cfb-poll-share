@@ -285,6 +285,18 @@ def test_several_seasons_export_one_archive_each(tmp_path: Path) -> None:
     assert all(p.is_file() for p in written)
 
 
+def test_one_season_to_a_folder_writes_one_archive(tmp_path: Path) -> None:
+    """A single season given a folder gets cfbd-<season>.tar.gz, not loose JSON."""
+    manifest = json.loads((CFBD_FIXTURES_DIR / MANIFEST_NAME).read_text("utf-8"))
+    entry = manifest["files"]["teams"]
+    body = json.loads((CFBD_FIXTURES_DIR / "teams.json").read_text("utf-8"))
+    _archive(entry["endpoint"], {"year": 2025}, body)
+    out = tmp_path / "out"
+    written = export_snapshots([2025], out)
+    assert written == [out / "cfbd-2025.tar.gz"]
+    assert [p.name for p in out.iterdir()] == ["cfbd-2025.tar.gz"]
+
+
 @pytest.mark.parametrize(
     ("seasons", "output", "message"),
     [

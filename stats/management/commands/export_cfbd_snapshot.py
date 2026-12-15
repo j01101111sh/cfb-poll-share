@@ -19,8 +19,8 @@ class Command(FileLoggedCommand):
     """Write archived CFBD responses in the layout ``seed_dev_data --from`` reads."""
 
     help = (
-        "Export the newest archived CFBD response per request for --season to a "
-        "folder or .tar.gz. Makes no CFBD calls."
+        "Export the newest archived CFBD response per request for each --season "
+        "as a .tar.gz. Makes no CFBD calls."
     )
 
     @override
@@ -37,8 +37,8 @@ class Command(FileLoggedCommand):
             "--output",
             type=Path,
             required=True,
-            help="One season: a folder or .tar.gz path. Several: a folder that "
-            "receives cfbd-<season>.tar.gz for each.",
+            help="A .tar.gz path (one season only), or a folder that receives "
+            "cfbd-<season>.tar.gz for each season.",
         )
 
     @override
