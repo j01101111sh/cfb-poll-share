@@ -8,6 +8,7 @@ Staff can post ops alerts and weekend recaps to Discord, Slack, ntfy or any URL 
 | --- | --- |
 | CFBD quota warning | The monthly budget reaches the warning or pause level. |
 | Data sync failed | A sync run fails. |
+| Data sync finished | A manual, backfill or re-derive run succeeds (scheduled runs only with `NOTIFY_SYNC_SCHEDULED_COMPLETIONS`). |
 | Worker tasks marked failed | The stale-task sweep marks tasks failed. |
 | Saturday lock recap | Saturday 18:00 Eastern: picks locked in the last day and locks missed. |
 | Sunday grading recap | Sunday 12:00 Eastern: how many picks of the last three days were right, and the best public model. |
