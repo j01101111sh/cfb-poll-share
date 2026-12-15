@@ -100,11 +100,13 @@ def export_snapshots(
 ) -> list[Path]:
     """Write one snapshot per season and return the paths written.
 
-    One season keeps the single-output rules of ``export_snapshot``. Several
-    need ``output`` to be a folder; each season becomes ``cfbd-<season>.tar.gz``
-    in it, the layout ``seed_dev_data --release`` looks for. ``on_progress``
-    counts seasons: its numbers are seasons written and seasons in all, so a
-    long export advances one step per season.
+    Every export is a ``.tar.gz``. One season may name the file itself (a path
+    ending in ``.tar.gz``); given a folder it writes ``cfbd-<season>.tar.gz``
+    there. Several seasons need ``output`` to be a folder; each season becomes
+    ``cfbd-<season>.tar.gz`` in it, the layout ``seed_dev_data --release`` looks
+    for. With several seasons ``on_progress`` counts seasons: its numbers are
+    seasons written and seasons in all, so a long export advances one step per
+    season.
 
     Raises:
         SnapshotError: If ``output`` ends in ``.tar.gz`` with several seasons, a
@@ -114,8 +116,12 @@ def export_snapshots(
     if len(unique) != len(seasons):
         raise SnapshotError("A season was given more than once")
     if len(unique) == 1:
-        export_snapshot(unique[0], output, on_progress)
-        return [output]
+        target = output
+        if not output.name.endswith(".tar.gz"):
+            output.mkdir(parents=True, exist_ok=True)
+            target = output / f"cfbd-{unique[0]}.tar.gz"
+        export_snapshot(unique[0], target, on_progress)
+        return [target]
     if output.name.endswith(".tar.gz"):
         raise SnapshotError("Several seasons need --output to be a folder")
     output.mkdir(parents=True, exist_ok=True)

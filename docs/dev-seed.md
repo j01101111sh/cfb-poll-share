@@ -318,7 +318,7 @@ as API data, so ask them before ever hosting a bundle.
 | `cfbseed --from-csv SRC` | Folder, `.csv` or `.zip` of CFBD web exporter downloads; repeatable |
 | `cfbseed --logos SRC` | Restore team logos from a `cfbd-logos.tar.gz` (a release's is used automatically) |
 | `export_cfbd_logos --output X` | Write every downloaded team logo as one `cfbd-logos.tar.gz` |
-| `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; repeat `--season` for a folder of per-season archives |
+| `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; `--output` is a `.tar.gz` path, or a folder that gets `cfbd-<season>.tar.gz` (repeat `--season` for several) |
 
 A logos asset restores logos with no network call. Without them, the
 teams sync downloads logos from their image host. That is not a CFBD call, and a
