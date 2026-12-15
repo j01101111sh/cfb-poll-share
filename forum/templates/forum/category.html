@@ -12,8 +12,12 @@
         <section class="flex flex-col items-start gap-2">
             <h1 class="text-2xl font-bold">{{ category.name }}</h1>
             {% if category.description %}<p class="max-w-prose text-ink-muted">{{ category.description }}</p>{% endif %}
-            <a href="{% url 'forum:new_thread' category.slug %}"
-               class="btn btn-primary">New thread</a>
+            {% if post_block_reason %}
+                <p class="text-sm text-ink-muted">{{ post_block_reason }}</p>
+            {% else %}
+                <a href="{% url 'forum:new_thread' category.slug %}"
+                   class="btn btn-primary">New thread</a>
+            {% endif %}
         </section>
         {% if page_obj %}
             <ul class="flex flex-col gap-3">
@@ -32,7 +36,7 @@
             {% include "ui/pagination.html#pagination" %}
 
         {% else %}
-            <p class="text-ink-muted">No threads yet. Start the first one.</p>
+            <p class="text-ink-muted">No threads yet.{% if not post_block_reason %} Start the first one.{% endif %}</p>
         {% endif %}
     </div>
 {% endblock content %}

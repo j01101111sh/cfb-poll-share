@@ -32,9 +32,21 @@ Staff skip both guards. Reading is never limited. Both are runtime settings; see
 
 `/forum/search/?q=` (the box on the forum home) finds threads whose title or any post contains every word typed (case-insensitive, at least two characters). It reuses the visibility rules: hidden threads and hidden post text only match for staff. It uses `icontains`, which is plenty at this scale; no index or migration.
 
+## Category permissions
+
+Each category has an **access** level, set by staff in the admin (Forum > Categories):
+
+| Access | Members | Staff |
+| --- | --- | --- |
+| Open (default) | Read, start threads, reply | Everything |
+| Read-only | Read only. No new threads or replies, and old posts cannot be edited. Good for announcements. | Post and reply |
+| Staff only | Cannot see it: the category and its threads are missing from the forum home, lists, search, game pages and links (404) | Read and post |
+
+Existing categories stay open. Changing a category's level takes effect at once for its existing threads. Moderation (lock, hide, delete, reports) is unchanged and still staff-only. There is no per-category moderator role.
+
 ## Not built yet
 
-Notifications (in-app or email) and per-category permissions. See the ADR.
+Per-category moderators and other roles. See the ADR.
 
 ## For developers
 

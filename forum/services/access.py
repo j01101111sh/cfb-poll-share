@@ -15,7 +15,7 @@ from django.utils import timezone
 
 from accounts.services.rate_limit import FailureLimit
 from core.services import runtime_settings
-from forum.models import Thread
+from forum.models import Category, CategoryAccess, Thread
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,8 @@ MIN_AGE_SETTING = "FORUM_MIN_ACCOUNT_AGE_MINUTES"
 MAX_POSTS_SETTING = "FORUM_MAX_POSTS_PER_HOUR"
 POST_WINDOW_SECONDS = 3600
 
+READ_ONLY_MESSAGE = "This category is read-only. Only staff can post in it."
+UNAVAILABLE_MESSAGE = "That category is not available."
 LOCKED_MESSAGE = "This thread is locked, so it cannot take new replies."
 NOT_SIGNED_IN_MESSAGE = "Sign in to post in the forum."
 
@@ -51,9 +53,32 @@ def can_read(user: Actor) -> bool:
     return is_signed_in(user)
 
 
-def can_view_thread(user: Actor, thread: Thread) -> bool:
-    """Return whether ``user`` may open ``thread``; hidden ones are staff-only."""
+def can_view_category(user: Actor, category: Category) -> bool:
+    """Return whether ``user`` may open ``category``; staff-only ones need staff."""
     if not can_read(user):
+        return False
+    return category.access != CategoryAccess.STAFF_ONLY or is_moderator(user)
+
+
+def category_block_reason(user: Actor, category: Category) -> str | None:
+    """Return why ``user`` cannot post in ``category``, or ``None`` when they can.
+
+    Staff may post anywhere. Members cannot post in read-only categories and
+    cannot even see staff-only ones.
+    """
+    if not can_view_category(user, category):
+        return UNAVAILABLE_MESSAGE
+    if category.access == CategoryAccess.READ_ONLY and not is_moderator(user):
+        return READ_ONLY_MESSAGE
+    return None
+
+
+def can_view_thread(user: Actor, thread: Thread) -> bool:
+    """Return whether ``user`` may open ``thread``; hidden ones are staff-only.
+
+    A thread in a staff-only category is open to staff only.
+    """
+    if not can_view_category(user, thread.category):
         return False
     return not thread.is_hidden or is_moderator(user)
 
@@ -73,15 +98,25 @@ def record_post(user: Actor) -> None:
         _post_limit().record(str(getattr(user, "pk", "")))
 
 
-def posting_block_reason(user: Actor, thread: Thread | None = None) -> str | None:
+def posting_block_reason(
+    user: Actor, thread: Thread | None = None, category: Category | None = None
+) -> str | None:
     """Return why ``user`` cannot post now, or ``None`` when they can.
 
-    Checks, in order: signed in, the thread is not locked or hidden, the
-    account is old enough, and the hourly limit is not used up. Staff skip the
-    age and rate guards (but not the lock: they unlock a thread first).
+    Pass ``thread`` for a reply, or ``category`` for a new thread. Checks, in
+    order: signed in, the category allows it, the thread is not locked or
+    hidden, the account is old enough, and the hourly limit is not used up.
+    Staff skip the category, age and rate guards (but not the lock: they
+    unlock a thread first).
     """
     if not is_signed_in(user):
         return NOT_SIGNED_IN_MESSAGE
+    if thread is not None:
+        category = thread.category
+    if category is not None:
+        reason = category_block_reason(user, category)
+        if reason is not None:
+            return reason
     if thread is not None:
         if not can_view_thread(user, thread):
             return "That thread is not available."

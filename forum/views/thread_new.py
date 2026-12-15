@@ -5,7 +5,7 @@ from typing import cast
 
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import ValidationError
-from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.views import View
@@ -27,6 +27,13 @@ class ThreadCreateView(LoginRequiredMixin, View):
     thread is about, so "Discuss" links on other pages can start one.
     """
 
+    def _category(self, request: HttpRequest, slug: str) -> Category:
+        """Return the category, or 404 when this member cannot open it."""
+        category = get_object_or_404(Category, slug=slug)
+        if not access.can_view_category(request.user, category):
+            raise Http404
+        return category
+
     def _render(
         self,
         request: HttpRequest,
@@ -42,20 +49,22 @@ class ThreadCreateView(LoginRequiredMixin, View):
             {
                 "category": category,
                 "form": form,
-                "block_reason": access.posting_block_reason(request.user),
+                "block_reason": access.posting_block_reason(
+                    request.user, category=category
+                ),
             },
             status=status,
         )
 
     def get(self, request: HttpRequest, slug: str) -> HttpResponse:
         """Show an empty form, prefilled from the query string."""
-        category = get_object_or_404(Category, slug=slug)
+        category = self._category(request, slug)
         initial = {key: request.GET.get(key, "") for key in ("ranking", "team", "game")}
         return self._render(request, category, ThreadForm(initial=initial))
 
     def post(self, request: HttpRequest, slug: str) -> HttpResponse:
         """Create the thread, or show what is wrong."""
-        category = get_object_or_404(Category, slug=slug)
+        category = self._category(request, slug)
         user = cast(User, request.user)
         form = ThreadForm(request.POST)
         if not form.is_valid():
