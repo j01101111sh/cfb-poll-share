@@ -39,9 +39,10 @@ def create_thread(
     """Create a thread and its opening post.
 
     Raises:
-        PostingNotAllowedError: If ``user`` is signed out, too new, or over the limit.
+        PostingNotAllowedError: If ``user`` is signed out, too new, over the limit, or the
+            category does not let them post.
     """
-    reason = access.posting_block_reason(user)
+    reason = access.posting_block_reason(user, category=category)
     if reason is not None:
         raise PostingNotAllowedError(reason)
     links = links or ThreadLinks()
@@ -85,6 +86,8 @@ def _notify_thread_author(user: User, thread: Thread, post: Post) -> None:
     """Tell the thread's author about a reply from someone else."""
     if thread.author is None or thread.author.pk == user.pk:
         return
+    if not access.can_view_thread(thread.author, thread):
+        return  # e.g. the category became staff-only; the link would 404
     notify(
         thread.author,
         NotificationKind.FORUM_REPLY,

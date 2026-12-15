@@ -32,6 +32,9 @@ def edit_block_reason(user: access.Actor, post: Post) -> str | None:
         return "That thread is not available."
     if post.thread.is_locked:
         return access.LOCKED_MESSAGE
+    category_reason = access.category_block_reason(user, post.thread.category)
+    if category_reason is not None:
+        return category_reason
     if post.is_hidden:
         return "A post hidden by staff cannot be edited."
     minutes = runtime_settings.get_int(EDIT_WINDOW_SETTING)

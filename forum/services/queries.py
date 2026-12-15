@@ -2,7 +2,7 @@
 
 from django.db.models import Count, Exists, OuterRef, Q, QuerySet
 
-from forum.models import Category, Post, Thread
+from forum.models import Category, CategoryAccess, Post, Thread
 from forum.services import access
 from forum.services.access import Actor
 
@@ -12,13 +12,19 @@ def visible_threads(user: Actor) -> QuerySet[Thread]:
     if not access.can_read(user):
         return Thread.objects.none()
     threads = Thread.objects.all()
-    return threads if access.is_moderator(user) else threads.filter(is_hidden=False)
+    if access.is_moderator(user):
+        return threads
+    return threads.filter(is_hidden=False).exclude(
+        category__access=CategoryAccess.STAFF_ONLY
+    )
 
 
 def categories_with_counts(user: Actor) -> QuerySet[Category]:
     """Return categories annotated with how many threads ``user`` can see."""
-    visible = Q() if access.is_moderator(user) else Q(threads__is_hidden=False)
-    return Category.objects.annotate(
+    if access.is_moderator(user):
+        return Category.objects.annotate(thread_count=Count("threads", distinct=True))
+    visible = Q(threads__is_hidden=False)
+    return Category.objects.exclude(access=CategoryAccess.STAFF_ONLY).annotate(
         thread_count=Count("threads", filter=visible, distinct=True)
     )
 
