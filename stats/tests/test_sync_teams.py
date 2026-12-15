@@ -13,6 +13,7 @@ from stats.services import sync_teams as module
 from stats.services.cfbd_client import CfbdClient
 from stats.services.sync_registry import TEAMS, SyncContext, registry
 from stats.services.sync_teams import parse_conferences, parse_teams, sync_teams
+from stats.services.team_logos import pause_logo_downloads
 from stats.tests.factories import SyncRunFactory, TeamFactory, TeamSeasonFactory
 
 pytestmark = pytest.mark.django_db
@@ -162,6 +163,19 @@ def test_logos_download_once(client: FakeClient, logo_downloads: list[str]) -> N
     logo_downloads.clear()
     _run(client)
     assert logo_downloads == []
+
+
+def test_paused_logo_downloads_make_no_requests(
+    client: FakeClient, logo_downloads: list[str]
+) -> None:
+    """Regression: a seed that restores a logos archive must not hit the CDN."""
+    with pause_logo_downloads():
+        _run(client)
+    assert logo_downloads == []
+    assert Team.objects.get(cfbd_id=101).logo_path == ""
+    # Outside the block the next sync downloads as usual.
+    _run(client)
+    assert logo_downloads != []
 
 
 def test_failed_logo_is_retried_next_sync(

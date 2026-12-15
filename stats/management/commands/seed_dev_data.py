@@ -3,7 +3,7 @@
 import logging
 import tempfile
 from argparse import ArgumentParser
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 from typing import override
 
@@ -30,6 +30,7 @@ from stats.services.snapshot_logos import LOGOS_MANIFEST_NAME, restore_logos
 from stats.services.snapshot_source import SnapshotError
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_registry import registry
+from stats.services.team_logos import pause_logo_downloads
 
 logger = logging.getLogger(__name__)
 
@@ -205,7 +206,10 @@ class Command(FileLoggedCommand):
                     )
             reporter = reporter_for(self.stdout)
             try:
-                reports = self._replay(directories, season, reporter)
+                # With a logos archive, restoring it replaces the CDN downloads
+                # the replayed teams sync would otherwise make.
+                with pause_logo_downloads() if logos_url else nullcontext():
+                    reports = self._replay(directories, season, reporter)
             finally:
                 reporter.finish()
             if logos_url:
