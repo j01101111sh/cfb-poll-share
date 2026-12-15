@@ -105,3 +105,23 @@ def test_unknown_model_is_404() -> None:
         reverse("predictions:projection", args=["nope-v1"])
     )
     assert response.status_code == 404
+
+
+def test_refresh_without_season_data_reports_it_and_queues_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Regression for #619: an unsynced season is reported, not queued to fail."""
+    monkeypatch.setattr(
+        "predictions.views.projection.current_season", lambda: SEASON + 5
+    )
+    model, owner = _owned_model()
+    client = _client(owner)
+    url = reverse("predictions:projection", args=[model.slug])
+    page = client.get(url)
+    assert b"nothing to project" in page.content
+    assert b"Recompute projection" not in page.content
+    response = client.post(
+        reverse("predictions:projection-refresh", args=[model.slug]), follow=True
+    )
+    assert f"no {SEASON + 5} season data".encode() in response.content
+    assert SeasonProjection.objects.count() == 0

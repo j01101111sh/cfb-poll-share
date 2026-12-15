@@ -80,7 +80,11 @@
         {% else %}
             {% include "ui/empty_state.html#empty_state" with empty_title="No projection yet" empty_message="Nothing has been computed for this season. The owner can start a run below." %}
         {% endif %}
-        {% if is_owner %}
+        {% if is_owner and not season_synced %}
+            <p class="text-sm text-ink-muted" role="note">
+                No {{ season }} season data has been synced yet, so there is nothing to project.
+            </p>
+        {% elif is_owner %}
             <form method="post"
                   action="{% url 'predictions:projection-refresh' model.slug %}">
                 {% csrf_token %}
