@@ -147,7 +147,7 @@ address. Passwords, tokens, reset URLs and typed usernames are never logged.
 ## Profile, deletion and deactivation
 
 - `/accounts/profile/` lets a member edit their display name (shown on
-  leaderboards; blank falls back to the username) and a display time zone.
+  leaderboards; blank falls back to the username) and a display time zone (a searchable box: type part of a city or zone name and pick a suggestion).
   The zone only changes how templates render times, through
   `UserTimeZoneMiddleware`; every datetime stays aware UTC in the database.
 - `/accounts/profile/delete/` deletes the account after a password check. The

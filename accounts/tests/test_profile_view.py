@@ -93,3 +93,13 @@ def test_saving_does_not_touch_other_users_data(client: Client) -> None:
     client.force_login(user)
     client.post(URL, {"display_name": "X", "time_zone": "UTC"})
     assert User.objects.get(pk=other.pk).time_zone == "Asia/Tokyo"
+
+
+def test_time_zone_field_is_a_searchable_datalist(client: Client) -> None:
+    """The zone field is a text input backed by a datalist of every zone."""
+    client.force_login(UserFactory.create())
+    html = client.get(URL).content.decode()
+    assert 'list="time-zone-options"' in html
+    assert '<datalist id="time-zone-options">' in html
+    assert '<option value="America/Chicago"></option>' in html
+    assert "<select" not in html.split('name="time_zone"')[1].split("</div>")[0]
