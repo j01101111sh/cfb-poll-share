@@ -1,7 +1,7 @@
 # Manual sync and the backfill wizard
 
 Staff open `/ops/sync/` (linked from `/ops/`) to run syncs by hand. The pages
-404 for everyone but active staff, like the rest of `/ops/`, and never call
+open only to active staff (anonymous visitors go to login, other users get 404), like the rest of `/ops/`, and never call
 CFBD themselves: every action is handed to the worker as a task.
 
 | Action | Where | CFBD calls |
@@ -50,7 +50,7 @@ after the resources that finished, with no repeat calls.
 
 ## API calls and responses of a run
 
-Every run has a page at `/ops/sync/runs/<id>/` (staff only, 404 for everyone
+Every run has a page at `/ops/sync/runs/<id>/` (staff only, login redirect or 404 for everyone
 else). It shows the run's status, error and finished resources, and a table of
 every CFBD call the run sent: endpoint, params, HTTP status, outcome, try
 number, time taken and error text. Open a call for its request details and the

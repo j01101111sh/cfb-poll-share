@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.test import Client
+from django.urls import reverse
 
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
@@ -38,9 +39,23 @@ def _staff_client(client: Client, **traits: bool) -> Client:
 
 
 @pytest.mark.parametrize("path", [URL, "/ops/panels/quota/"])
-def test_anonymous_gets_404(client: Client, path: str) -> None:
-    """Anonymous visitors cannot tell the dashboard exists."""
-    assert client.get(path).status_code == 404
+def test_anonymous_is_sent_to_sign_in(client: Client, path: str) -> None:
+    """Anonymous visitors are redirected to login and return afterwards."""
+    response = client.get(path)
+    assert response.status_code == 302
+    assert response["Location"] == f"{reverse('accounts:login')}?next={path}"
+
+
+def test_anonymous_htmx_panel_request_redirects_the_whole_window(
+    client: Client,
+) -> None:
+    """An expired session mid-page sends the browser to login, not into a panel."""
+    path = "/ops/panels/quota/"
+    response = client.get(
+        path, headers={"HX-Request": "true", "HX-Request-Type": "partial"}
+    )
+    assert response.status_code == 204
+    assert response["HX-Redirect"] == f"{reverse('accounts:login')}?next={path}"
 
 
 @pytest.mark.parametrize("path", [URL, "/ops/panels/quota/"])

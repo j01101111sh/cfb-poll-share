@@ -4,6 +4,7 @@ import pytest
 from django.contrib.auth.models import AnonymousUser
 from django.http import QueryDict
 from django.test import Client
+from django.urls import reverse
 
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
@@ -13,9 +14,11 @@ from core.tests.support.layout import squash
 URL = "/ui-kit/"
 
 
-def test_anonymous_gets_404(client: Client) -> None:
-    """Anonymous visitors cannot tell the page exists."""
-    assert client.get(URL).status_code == 404
+def test_anonymous_is_sent_to_sign_in(client: Client) -> None:
+    """Anonymous visitors are redirected to login and return afterwards."""
+    response = client.get(URL)
+    assert response.status_code == 302
+    assert response["Location"] == f"{reverse('accounts:login')}?next={URL}"
 
 
 @pytest.mark.django_db

@@ -62,7 +62,7 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
       refresh by themselves (60, 30, 30 and 60 s). Pick locking is a
       placeholder.
 - [ ] Stop the worker. The heartbeat goes stale and flags.
-- [ ] Non-staff and anonymous visitors get 404 on `/ops/`.
+- [ ] Non-staff signed-in users get 404 on `/ops/`; anonymous visitors are sent to the login page and return to `/ops/` after signing in.
 
 ## 5. Base layout and CSP (E1, E3)
 

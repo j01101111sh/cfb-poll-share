@@ -87,10 +87,12 @@ def test_webhook_refuses_a_private_address_by_default(staff_page: Page) -> None:
 def test_webhook_pages_are_staff_only(
     member_page: Page, new_visitor: Callable[..., Page]
 ) -> None:
-    """A member and a stranger get 404 on the webhook pages."""
+    """A member gets 404 on the webhook pages; a stranger is sent to sign in."""
     for path in ("/ops/webhooks/", "/ops/webhooks/new/"):
         assert member_page.request.get(path).status == 404, path
-        assert new_visitor().request.get(path).status == 404, path
+        stranger = new_visitor().request.get(path, max_redirects=0)
+        assert stranger.status == 302, path
+        assert "/accounts/login/" in stranger.headers["location"], path
 
 
 def test_manual_sync_and_backfill_show_their_estimates(staff_page: Page) -> None:
