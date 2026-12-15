@@ -74,6 +74,14 @@ re-exported.
    cfbseed --from snapshots/cfbd-2024.tar.gz --from snapshots/cfbd-2025.tar.gz
    ```
 
+Each snapshot also carries the logos of that season's teams: the files sit in
+a `logos/` folder and the manifest's `logos` object maps each CFBD team id to
+its file. `cfbseed` copies them into `MEDIA_ROOT` and sets the team's logo, with
+no download, and the newest season's logo wins. Snapshots exported before this
+have no logos and seed as before; re-export them to add logos. Only logos
+already downloaded by a teams sync are exported, and the usual limits apply
+(raster images, 512 KB each).
+
 A request a snapshot does not hold is skipped and counted, so a partial
 snapshot still seeds what it has. `--season N` is only for a single `--from`
 whose manifest names no season.
@@ -301,5 +309,6 @@ as API data, so ask them before ever hosting a bundle.
 | `cfbseed --from-csv SRC` | Folder, `.csv` or `.zip` of CFBD web exporter downloads; repeatable |
 | `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; repeat `--season` for a folder of per-season archives |
 
-Team logos are still downloaded from their image host during the teams sync.
-That is not a CFBD call, and a failed download is logged and ignored.
+Snapshots that carry logos restore them with no network call. Without them, the
+teams sync downloads logos from their image host. That is not a CFBD call, and a
+failed download is logged and ignored.

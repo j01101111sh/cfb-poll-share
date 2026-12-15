@@ -323,3 +323,22 @@ def test_export_shows_progress_and_keeps_it_out_of_the_log(
     assert "100%" in out.getvalue()
     assert "\x1b" not in out.getvalue()
     assert "[#" not in caplog.text
+
+
+def test_seeding_restores_logos_from_the_snapshot(
+    tmp_path: Path, settings: Settings
+) -> None:
+    """A snapshot's logos land in MEDIA_ROOT and on the team, offline."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    # Overriding a setting resets SETTINGS_MODULE, so set it again last.
+    settings.SETTINGS_MODULE = "config.settings.test"
+    folder = _season_copy(tmp_path, 2025)
+    (folder / "logos").mkdir()
+    (folder / "logos" / "564521.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 8)
+    manifest = json.loads((folder / MANIFEST_NAME).read_text("utf-8"))
+    manifest["logos"] = {"564521": "logos/564521.png"}
+    (folder / MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+    _run("--from", str(folder))
+    team = Team.objects.get(cfbd_id=564521)
+    assert team.logo_path == "team-logos/564521.png"
+    assert (tmp_path / "media" / team.logo_path).is_file()
