@@ -100,6 +100,11 @@
                 {% block footer %}
                     <p>
                         {{ site_name }} · Data from CollegeFootballData ·
+                        {% if docs_url %}
+                            <a href="{{ docs_url }}"
+                               class="inline-flex min-h-tap items-center px-1"
+                               data-help-link>Help</a> ·
+                        {% endif %}
                         {% include "ui/build_info.html#build_info" %}
                     </p>
                 {% endblock footer %}

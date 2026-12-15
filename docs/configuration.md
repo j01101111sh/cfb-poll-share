@@ -37,6 +37,7 @@ Read once when a process starts. Change one and restart.
 | `DEFAULT_FROM_EMAIL` | str | `webmaster@localhost` | no | no | Sender address on outgoing email. Only used when EMAIL_URL is set. |
 | `DEV_SEED_RELEASE` | str | empty | no | no | GitHub release (owner/repo@tag) holding per-season CFBD snapshots named cfbd-<season>.tar.gz. When set, `seed_dev_data` with no source seeds from it, and falls back to the committed sample if it cannot be fetched. Development only. |
 | `DEV_SEED_TOKEN` | str (secret) | empty | no | no | GitHub token that can read the DEV_SEED_RELEASE repository (fine-grained, Contents read-only). Development only. |
+| `DOCS_URL` | str | `https://j01101111sh.github.io/cfb-poll-share/` | no | no | Address of the documentation site that the Help link points to. Leave empty to hide the link. |
 | `EMAIL_URL` | str (secret) | empty | no | no | SMTP server for outgoing mail, such as smtp://user:pass@host:587 (STARTTLS) or smtps://user:pass@host:465 (TLS). Leave empty to send no email; self-service password reset is then off. |
 | `EXTRA_ALLOWED_HOSTS` | list | empty | no | no | Comma-separated extra host names or IPs (optionally with a port) that also reach the site, such as a LAN IP next to a Tailscale name. |
 | `FIELD_ENCRYPTION_KEY` | str (secret) | empty | no | no | Key that encrypts secrets stored in the database. When unset, the container generates one on first start and keeps it in DATA_DIR. Losing it makes those stored secrets unreadable. |

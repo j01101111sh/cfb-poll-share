@@ -577,6 +577,13 @@ SITE_NAME = env.get_str(
     description="Display name shown in the page header and title.",
 )
 
+DOCS_URL = env.get_str(
+    "DOCS_URL",
+    default="https://j01101111sh.github.io/cfb-poll-share/",
+    description="Address of the documentation site that the Help link points to. "
+    "Leave empty to hide the link.",
+)
+
 
 # Runtime settings
 # Environment variables that override settings an admin can change without a

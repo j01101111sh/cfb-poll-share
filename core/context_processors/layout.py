@@ -9,7 +9,7 @@ from core.services.ops_dashboard import can_view_ops_dashboard
 
 
 def layout(request: HttpRequest) -> dict[str, str | list[NavItem]]:
-    """Add the site's display name and the primary navigation links.
+    """Add the site's display name, docs address and the primary navigation links.
 
     A view can pass its own ``primary_nav`` to replace the links, because view
     context takes precedence over context processors.
@@ -19,5 +19,6 @@ def layout(request: HttpRequest) -> dict[str, str | list[NavItem]]:
     is_staff = can_view_ops_dashboard(getattr(request, "user", AnonymousUser()))
     return {
         "site_name": settings.SITE_NAME,
+        "docs_url": settings.DOCS_URL,
         "primary_nav": build_nav(request.path, is_staff=is_staff),
     }
