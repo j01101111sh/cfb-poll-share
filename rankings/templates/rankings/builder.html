@@ -28,6 +28,9 @@
                                title="{{ template.description }}">{{ template.title }}</a>
                         </li>
                     {% endfor %}
+                    <li>
+                        <a href="{% url 'rankings:import_recipe' %}" class="btn btn-secondary">Import a recipe file</a>
+                    </li>
                 </ul>
             </nav>
         {% endif %}

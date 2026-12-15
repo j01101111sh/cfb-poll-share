@@ -474,3 +474,17 @@ CFBD key with spare quota, one synced season and a recorded real response
 - [ ] Seeding a snapshot with the toggle on loads the per-game rows with zero
       CFBD calls.
 - [ ] Check the ranking page at 360 px.
+
+## 34. Recipe export and import (#599)
+
+- [ ] On a weighted ranking's page, **Download recipe** saves a `.recipe.json`
+      file that opens as readable JSON.
+- [ ] The link is missing on a hand-ordered, consensus or adjusted ranking, and
+      `/r/<slug>/recipe/` for one answers 404.
+- [ ] **Import a recipe** (Rankings page and new-ranking page): upload the file;
+      you land on a new link-only ranking you own with the same results.
+- [ ] Do the same for a formula, a game-points and a multi-step ranking.
+- [ ] Paste the JSON instead of uploading it. Edit a stat name to `team.nope`
+      and import: the page lists the unknown stat and keeps your text.
+- [ ] A file over 64 KB, or one that is not JSON, is refused with a message.
+- [ ] Check the import page at 360 px.

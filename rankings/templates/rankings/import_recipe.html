@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Import a recipe · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section aria-labelledby="import-title" class="flex flex-col gap-2">
+            <h1 id="import-title" class="text-2xl font-bold">Import a recipe</h1>
+            <p class="max-w-prose text-ink-muted">
+                Paste a ranking recipe or upload its <code>.json</code> file. It becomes a new ranking of yours that only people with its link can open. Use "Download recipe" on a ranking's page to get one.
+            </p>
+        </section>
+        {% if problems %}
+            <ul class="rounded-md border border-danger px-4 py-3 text-danger"
+                role="alert">
+                {% for message in problems %}<li>{{ message }}</li>{% endfor %}
+            </ul>
+        {% endif %}
+        <form method="post"
+              enctype="multipart/form-data"
+              class="flex flex-col gap-4">
+            {% csrf_token %}
+            <div class="flex flex-col gap-1">
+                <label for="recipe-file" class="text-sm font-semibold">Recipe file</label>
+                <input id="recipe-file"
+                       type="file"
+                       name="recipe_file"
+                       accept=".json,application/json"
+                       class="min-h-11" />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="recipe-text" class="text-sm font-semibold">Or paste the recipe</label>
+                <textarea id="recipe-text"
+                          name="recipe_text"
+                          rows="12"
+                          class="w-full font-mono text-sm"
+                          spellcheck="false"
+                          autocomplete="off">{{ recipe_text }}</textarea>
+                <p class="text-xs text-ink-muted">Up to {{ max_kb }} KB. A file wins over pasted text.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn btn-primary min-h-11 min-w-11">Import recipe</button>
+                <a href="{% url 'rankings:index' %}"
+                   class="btn btn-secondary min-h-11 min-w-11">Cancel</a>
+            </div>
+        </form>
+    </div>
+{% endblock content %}

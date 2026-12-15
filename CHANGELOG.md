@@ -11,6 +11,9 @@ First release, planned as 1.0.0. The release PR renames this heading to
 `## [1.0.0] - YYYY-MM-DD`.
 
 ### Added
+- Download a ranking's recipe as JSON and import one by upload or paste, with
+  strict validation that names every unknown stat (weighted, formula, game
+  points and multi-step rankings).
 - Shareable images of a ranking's top 10 or 25, a model scorecard and a
   playoff bracket, as SVG with a PNG download made in the browser.
 - Team and player stat leaderboards with filters, per-stat sort direction,
