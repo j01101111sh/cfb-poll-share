@@ -195,6 +195,13 @@ def test_unknown_field_warns_once_per_endpoint(
     client: FakeClient, caplog: pytest.LogCaptureFixture
 ) -> None:
     """Fields with no definition are logged once, named, and not stored."""
+    advanced_body = client.bodies["stats/season/advanced"]
+    assert isinstance(advanced_body, list)
+    first = advanced_body[0]
+    assert isinstance(first, dict)
+    offense = first["offense"]
+    assert isinstance(offense, dict)
+    offense["someNewAdvancedStat"] = 1.0  # a field CFBD might add later
     with caplog.at_level(logging.WARNING, logger=module.__name__):
         _run(client)
     messages = [
@@ -205,7 +212,7 @@ def test_unknown_field_warns_once_per_endpoint(
     assert "someNewStat" in basic[0]
     advanced = [m for m in messages if "stats/season/advanced" in m]
     assert len(advanced) == 1
-    assert "offense.standardDowns.rate" in advanced[0]
+    assert "offense.someNewAdvancedStat" in advanced[0]
 
 
 def test_deprecated_definition_is_not_synced(client: FakeClient) -> None:

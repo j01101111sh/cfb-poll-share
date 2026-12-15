@@ -60,17 +60,33 @@ Recorded 2025 responses (`stats_season.json`, `stats_season_advanced.json`):
   teams get no team season stats from CFBD; they appear on leaderboards only
   through game-derived stats.
 - `/stats/season` sends long rows (`statName`, `statValue`), 63 names per team.
-  Each stat also comes as `<name>Opponent`; those are not stored.
+  Each stat also comes as `<name>Opponent`; the ones that matter are stored as
+  `team.opp_*` (see below).
 - `/stats/season/advanced` sends nested objects (`offense`, `defense`) with 79
   leaf keys per team. Every advanced definition names a key that exists
   (`test_advanced_definitions_name_real_keys`). CFBD's own typo
-  `totalOpportunies` is sent and has no definition.
-- Not stored, so logged as "no StatDefinition": the `*Opponent` names,
-  `interceptionTDs`/`interceptionYards`, and advanced totals and rates such as
-  `lineYardsTotal` and `standardDowns.rate`.
+  `totalOpportunies` is sent, so the definition uses that spelling.
 - The definitions `kickingPoints` and `passesDeflected` name `stats/season`,
   but CFBD does not send them there (they exist in `/games/teams`); they stay
   empty at season level.
+
+## Opponent stats and extra advanced fields
+
+Every `<name>Opponent` field CFBD sends that has an own-side stat is stored as
+`team.opp_<name>` (for example `team.opp_pass_attempts`, `team.opp_turnovers_lost`).
+Polarity is the opposite of the own-side stat. The older `*_allowed` stats keep
+their names. Several are the same number as another team's own stat, seen from
+the other side (opponent interceptions are this team's interceptions thrown);
+they are stored anyway so no field is logged as unmapped. Per-game ratios of
+these stay SQL expressions and are not stored.
+
+The advanced endpoint's remaining fields are stored for offense (`team.off_*`)
+and defense (`team.def_*`): line, second-level and open-field yard totals,
+standard and passing downs explosiveness and play share, pass and rush play
+share, pass and rush total PPA (plus `team.def_passing_downs_total_ppa`),
+average predicted points of field position and scoring opportunities. Play
+shares are neither good nor bad, so they sort high first on both sides. Season
+total PPA stats use the wider range in `stats/services/stat_ranges.py`.
 
 ## Records, schedule strength and strength of record (E14-06)
 
