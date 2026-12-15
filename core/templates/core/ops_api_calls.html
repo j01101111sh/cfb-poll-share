@@ -14,9 +14,11 @@
         </section>
         <section aria-label="Filters and results">
             {% include "ui/filter_bar.html#filter_bar" %}
+
             <p class="mb-2 text-sm text-ink-muted" role="status">{{ total }} call{{ total|pluralize }} found.</p>
             {% include "ui/data_table.html#data_table" with table=calls_table %}
             {% include "ui/pagination.html#pagination" %}
+
         </section>
     </div>
 {% endblock content %}
