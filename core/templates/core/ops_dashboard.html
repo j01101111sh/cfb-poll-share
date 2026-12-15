@@ -20,248 +20,246 @@
         </section>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {% partialdef quota_panel inline %}
-            <section id="quota"
-                     aria-labelledby="quota-title"
-                     hx-get="{% url 'core:ops-panel' 'quota' %}"
+                <section id="quota"
+                         aria-labelledby="quota-title"
+                         hx-get="{% url 'core:ops-panel' 'quota' %}"
+                         hx-trigger="every 60s"
+                         hx-swap="outerHTML"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+                    <h2 id="quota-title" class="text-xl font-semibold">CFBD quota</h2>
+                    <p class="font-semibold {% if quota.level == 'paused' %}text-danger{% elif quota.level == 'warning' %}text-warning{% else %}text-success{% endif %}">
+                        {% if quota.level == "paused" %}
+                            Paused: non-essential syncs are stopped
+                        {% elif quota.level == "warning" %}
+                            Warning: nearing the monthly limit
+                        {% else %}
+                            Within budget
+                        {% endif %}
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <meter class="h-3 w-full"
+                               min="0"
+                               max="100"
+                               value="{{ quota.percent|floatformat:0 }}"
+                               aria-label="Share of the monthly quota used"></meter>
+                        <span class="text-sm whitespace-nowrap tabular-nums">{{ quota.percent|floatformat:0 }}%</span>
+                    </div>
+                    <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                        <div>
+                            <dt class="text-xs text-ink-muted">Used this month</dt>
+                            <dd class="tabular-nums">
+                                {{ quota.used }} of {{ quota.limit }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Resets</dt>
+                            <dd>
+                                {{ quota.resets_at|date:"M j, H:i" }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Reported by CFBD</dt>
+                            <dd class="tabular-nums">
+                                {% if quota.snapshot and quota.snapshot.used is not None %}
+                                    {{ quota.snapshot.used }}
+                                    <span class="text-xs text-ink-muted">({{ quota.snapshot.taken_at|timesince:now }} ago)</span>
+                                {% elif quota.snapshot %}
+                                    Not reported
+                                {% else %}
+                                    No snapshot yet
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Our ledger estimate</dt>
+                            <dd class="tabular-nums">
+                                {{ quota.local_calls }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Burn rate</dt>
+                            <dd class="tabular-nums">
+                                {{ quota.calls_per_day|floatformat:1 }} calls a day
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Projected at month end</dt>
+                            <dd class="tabular-nums {% if quota.projected_over_limit %}font-semibold text-danger{% endif %}">
+                                {{ quota.projected_total }} of {{ quota.limit }}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-ink-muted">Schedule, peak in-season month</dt>
+                            <dd class="tabular-nums {% if quota.schedule.percent > 60 %}font-semibold text-warning{% endif %}">
+                                {{ quota.schedule.total }} of {{ quota.limit }}
+                                ({{ quota.schedule.percent|floatformat:0 }}%)
+                                <span class="block text-xs text-ink-muted">
+                                    {{ quota.schedule.weekly_calls }} weekly, {{ quota.schedule.status_calls }} game-day status, {{ quota.schedule.snapshot_calls }} quota checks
+                                </span>
+                            </dd>
+                        </div>
+                    </dl>
+                    {% if quota.exhausted_on %}
+                        <p class="text-sm text-danger">
+                            At this rate the quota runs out around {{ quota.exhausted_on|date:"M j" }}, before it resets.
+                        </p>
+                    {% endif %}
+                </section>
+            {% endpartialdef %}
+            {% partialdef worker_panel inline %}
+                <section id="worker"
+                         aria-labelledby="worker-title"
+                         hx-get="{% url 'core:ops-panel' 'worker' %}"
+                         hx-trigger="every 30s"
+                         hx-swap="outerHTML"
+                         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+                    <h2 id="worker-title" class="text-xl font-semibold">Worker and schedule</h2>
+                    <p class="font-semibold {% if worker.alive %}text-success{% else %}text-danger{% endif %}">
+                        {% if worker.alive %}
+                            Worker is up
+                        {% elif worker.last_heartbeat_at %}
+                            Worker looks down
+                        {% else %}
+                            No worker heartbeat yet
+                        {% endif %}
+                    </p>
+                    {% if worker.last_heartbeat_at %}
+                        <p class="text-sm text-ink-muted">
+                            Last heartbeat {{ worker.age_seconds }} s ago (the worker counts as down after {{ worker.max_age_seconds }} s).
+                        </p>
+                    {% endif %}
+                    {% include "ui/data_table.html#data_table" with table=worker.jobs %}
+                </section>
+            {% endpartialdef %}
+        </div>
+        {% partialdef runs_panel inline %}
+            <section id="runs"
+                     aria-labelledby="runs-title"
+                     hx-get="{% url 'core:ops-panel' 'runs' %}"
+                     hx-trigger="every 30s"
+                     hx-swap="outerHTML"
+                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+                <h2 id="runs-title" class="text-xl font-semibold">Sync runs</h2>
+                {% include "ui/data_table.html#data_table" with table=runs_table %}
+            </section>
+        {% endpartialdef %}
+        {% partialdef quality_panel inline %}
+            <section id="quality"
+                     aria-labelledby="quality-title"
+                     hx-get="{% url 'core:ops-panel' 'quality' %}"
                      hx-trigger="every 60s"
                      hx-swap="outerHTML"
                      class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
-                <h2 id="quota-title" class="text-xl font-semibold">CFBD quota</h2>
-                <p class="font-semibold {% if quota.level == 'paused' %}text-danger{% elif quota.level == 'warning' %}text-warning{% else %}text-success{% endif %}">
-                    {% if quota.level == "paused" %}
-                        Paused: non-essential syncs are stopped
-                    {% elif quota.level == "warning" %}
-                        Warning: nearing the monthly limit
-                    {% else %}
-                        Within budget
-                    {% endif %}
-                </p>
-                <div class="flex items-center gap-3">
-                    <meter class="h-3 w-full"
-                           min="0"
-                           max="100"
-                           value="{{ quota.percent|floatformat:0 }}"
-                           aria-label="Share of the monthly quota used"></meter>
-                    <span class="text-sm whitespace-nowrap tabular-nums">{{ quota.percent|floatformat:0 }}%</span>
-                </div>
-                <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
-                    <div>
-                        <dt class="text-xs text-ink-muted">Used this month</dt>
-                        <dd class="tabular-nums">
-                            {{ quota.used }} of {{ quota.limit }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-ink-muted">Resets</dt>
-                        <dd>
-                            {{ quota.resets_at|date:"M j, H:i" }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-ink-muted">Reported by CFBD</dt>
-                        <dd class="tabular-nums">
-                            {% if quota.snapshot and quota.snapshot.used is not None %}
-                                {{ quota.snapshot.used }}
-                                <span class="text-xs text-ink-muted">({{ quota.snapshot.taken_at|timesince:now }} ago)</span>
-                            {% elif quota.snapshot %}
-                                Not reported
-                            {% else %}
-                                No snapshot yet
-                            {% endif %}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-ink-muted">Our ledger estimate</dt>
-                        <dd class="tabular-nums">
-                            {{ quota.local_calls }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-ink-muted">Burn rate</dt>
-                        <dd class="tabular-nums">
-                            {{ quota.calls_per_day|floatformat:1 }} calls a day
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-ink-muted">Projected at month end</dt>
-                        <dd class="tabular-nums {% if quota.projected_over_limit %}font-semibold text-danger{% endif %}">
-                            {{ quota.projected_total }} of {{ quota.limit }}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs text-ink-muted">Schedule, peak in-season month</dt>
-                        <dd class="tabular-nums {% if quota.schedule.percent > 60 %}font-semibold text-warning{% endif %}">
-                            {{ quota.schedule.total }} of {{ quota.limit }}
-                            ({{ quota.schedule.percent|floatformat:0 }}%)
-                            <span class="block text-xs text-ink-muted">
-                                {{ quota.schedule.weekly_calls }} weekly, {{ quota.schedule.status_calls }} game-day status, {{ quota.schedule.snapshot_calls }} quota checks
-                            </span>
-                        </dd>
-                    </div>
-                </dl>
-                {% if quota.exhausted_on %}
-                    <p class="text-sm text-danger">
-                        At this rate the quota runs out around {{ quota.exhausted_on|date:"M j" }}, before it resets.
+                <h2 id="quality-title" class="text-xl font-semibold">Data quality</h2>
+                {% if not quality.run %}
+                    <p class="text-sm text-ink-muted">No checks have run yet. They run after each sync.</p>
+                {% else %}
+                    <p class="font-semibold {% if quality.failed or quality.total %}text-warning{% else %}text-success{% endif %}">
+                        {% if quality.failed %}
+                            A check could not run
+                        {% elif quality.total %}
+                            {{ quality.total }} issue{{ quality.total|pluralize }} found
+                        {% else %}
+                            No issues found
+                        {% endif %}
                     </p>
+                    <p class="text-sm text-ink-muted">
+                        After {{ quality.run }} at {{ quality.run.quality_checked_at|date:"M j, H:i" }} UTC. Findings never block a sync.
+                    </p>
+                    <ul class="flex flex-col gap-1 text-sm">
+                        {% for label, count in quality.counts %}
+                            <li class="flex justify-between gap-3">
+                                <span>{{ label }}</span>
+                                <span class="tabular-nums">
+                                    {% if count < 0 %}
+                                        check failed
+                                    {% else %}
+                                        {{ count }}
+                                    {% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if quality.findings %}
+                        <ul class="flex flex-col gap-2 text-sm">
+                            {% for finding in quality.findings %}
+                                <li>
+                                    <span class="font-semibold">{{ finding.subject }}</span>
+                                    <span class="text-ink-muted">{{ finding.message }}</span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% if quality.total > quality.findings|length %}
+                            <p class="text-xs text-ink-muted">Showing the first {{ quality.findings|length }} of {{ quality.total }}.</p>
+                        {% endif %}
+                    {% endif %}
                 {% endif %}
             </section>
         {% endpartialdef %}
-        {% partialdef worker_panel inline %}
-        <section id="worker"
-                 aria-labelledby="worker-title"
-                 hx-get="{% url 'core:ops-panel' 'worker' %}"
-                 hx-trigger="every 30s"
-                 hx-swap="outerHTML"
-                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
-            <h2 id="worker-title" class="text-xl font-semibold">Worker and schedule</h2>
-            <p class="font-semibold {% if worker.alive %}text-success{% else %}text-danger{% endif %}">
-                {% if worker.alive %}
-                    Worker is up
-                {% elif worker.last_heartbeat_at %}
-                    Worker looks down
+        {% partialdef locks_panel inline %}
+            <section id="locks"
+                     aria-labelledby="locks-title"
+                     hx-get="{% url 'core:ops-panel' 'locks' %}"
+                     hx-trigger="every 30s"
+                     hx-swap="outerHTML"
+                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+                <h2 id="locks-title" class="text-xl font-semibold">Pick locking</h2>
+                {% if not locks.last_sweep %}
+                    <p class="text-sm text-ink-muted">No lock sweep has finished yet.</p>
                 {% else %}
-                    No worker heartbeat yet
+                    <p class="font-semibold {% if locks.warning %}text-warning{% else %}text-success{% endif %}">
+                        {% if locks.stale %}
+                            Last sweep is overdue
+                        {% elif locks.missed_total %}
+                            {{ locks.missed_total }} missed lock{{ locks.missed_total|pluralize }} this week
+                        {% elif locks.last_sweep.failed_models %}
+                            Last sweep failed for {{ locks.last_sweep.failed_models }} model{{ locks.last_sweep.failed_models|pluralize }}
+                        {% else %}
+                            Locking is on schedule
+                        {% endif %}
+                    </p>
+                    <p class="text-sm text-ink-muted">
+                        Last sweep finished {{ locks.last_sweep.finished_at|date:"M j, H:i" }} UTC:
+                        {{ locks.last_sweep.picks }} pick{{ locks.last_sweep.picks|pluralize }},
+                        {{ locks.last_sweep.no_picks }} no pick{{ locks.last_sweep.no_picks|pluralize }},
+                        {{ locks.last_sweep.missed }} missed,
+                        {{ locks.last_sweep.failed_models }} failed
+                        across {{ locks.last_sweep.models_swept }} model{{ locks.last_sweep.models_swept|pluralize }}.
+                    </p>
                 {% endif %}
-            </p>
-            {% if worker.last_heartbeat_at %}
+                {% if locks.stale %}
+                    <p class="text-sm text-warning">
+                        No sweep has finished in over {{ locks.stale_after_minutes }} minutes (sweeps run every {{ locks.interval_minutes }}). Check the worker panel.
+                    </p>
+                {% endif %}
                 <p class="text-sm text-ink-muted">
-                    Last heartbeat {{ worker.age_seconds }} s ago (the worker counts as down after {{ worker.max_age_seconds }} s).
+                    {% if locks.next_sweep_at %}
+                        Next sweep {{ locks.next_sweep_at|date:"M j, H:i" }} UTC.
+                    {% else %}
+                        The scheduler has not planned a sweep yet.
+                    {% endif %}
                 </p>
-            {% endif %}
-            {% include "ui/data_table.html#data_table" with table=worker.jobs %}
-
-        </section>
-    {% endpartialdef %}
-</div>
-{% partialdef runs_panel inline %}
-<section id="runs"
-         aria-labelledby="runs-title"
-         hx-get="{% url 'core:ops-panel' 'runs' %}"
-         hx-trigger="every 30s"
-         hx-swap="outerHTML"
-         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
-    <h2 id="runs-title" class="text-xl font-semibold">Sync runs</h2>
-    {% include "ui/data_table.html#data_table" with table=runs_table %}
-
-</section>
-{% endpartialdef %}
-{% partialdef quality_panel inline %}
-<section id="quality"
-         aria-labelledby="quality-title"
-         hx-get="{% url 'core:ops-panel' 'quality' %}"
-         hx-trigger="every 60s"
-         hx-swap="outerHTML"
-         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
-    <h2 id="quality-title" class="text-xl font-semibold">Data quality</h2>
-    {% if not quality.run %}
-        <p class="text-sm text-ink-muted">No checks have run yet. They run after each sync.</p>
-    {% else %}
-        <p class="font-semibold {% if quality.failed or quality.total %}text-warning{% else %}text-success{% endif %}">
-            {% if quality.failed %}
-                A check could not run
-            {% elif quality.total %}
-                {{ quality.total }} issue{{ quality.total|pluralize }} found
-            {% else %}
-                No issues found
-            {% endif %}
-        </p>
-        <p class="text-sm text-ink-muted">
-            After {{ quality.run }} at {{ quality.run.quality_checked_at|date:"M j, H:i" }} UTC. Findings never block a sync.
-        </p>
-        <ul class="flex flex-col gap-1 text-sm">
-            {% for label, count in quality.counts %}
-                <li class="flex justify-between gap-3">
-                    <span>{{ label }}</span>
-                    <span class="tabular-nums">
-                        {% if count < 0 %}
-                            check failed
-                        {% else %}
-                            {{ count }}
-                        {% endif %}
-                    </span>
-                </li>
-            {% endfor %}
-        </ul>
-        {% if quality.findings %}
-            <ul class="flex flex-col gap-2 text-sm">
-                {% for finding in quality.findings %}
-                    <li>
-                        <span class="font-semibold">{{ finding.subject }}</span>
-                        <span class="text-ink-muted">{{ finding.message }}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-            {% if quality.total > quality.findings|length %}
-                <p class="text-xs text-ink-muted">Showing the first {{ quality.findings|length }} of {{ quality.total }}.</p>
-            {% endif %}
-        {% endif %}
-    {% endif %}
-</section>
-{% endpartialdef %}
-{% partialdef locks_panel inline %}
-<section id="locks"
-         aria-labelledby="locks-title"
-         hx-get="{% url 'core:ops-panel' 'locks' %}"
-         hx-trigger="every 30s"
-         hx-swap="outerHTML"
-         class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
-    <h2 id="locks-title" class="text-xl font-semibold">Pick locking</h2>
-    {% if not locks.last_sweep %}
-        <p class="text-sm text-ink-muted">No lock sweep has finished yet.</p>
-    {% else %}
-        <p class="font-semibold {% if locks.warning %}text-warning{% else %}text-success{% endif %}">
-            {% if locks.stale %}
-                Last sweep is overdue
-            {% elif locks.missed_total %}
-                {{ locks.missed_total }} missed lock{{ locks.missed_total|pluralize }} this week
-            {% elif locks.last_sweep.failed_models %}
-                Last sweep failed for {{ locks.last_sweep.failed_models }} model{{ locks.last_sweep.failed_models|pluralize }}
-            {% else %}
-                Locking is on schedule
-            {% endif %}
-        </p>
-        <p class="text-sm text-ink-muted">
-            Last sweep finished {{ locks.last_sweep.finished_at|date:"M j, H:i" }} UTC:
-            {{ locks.last_sweep.picks }} pick{{ locks.last_sweep.picks|pluralize }},
-            {{ locks.last_sweep.no_picks }} no pick{{ locks.last_sweep.no_picks|pluralize }},
-            {{ locks.last_sweep.missed }} missed,
-            {{ locks.last_sweep.failed_models }} failed
-            across {{ locks.last_sweep.models_swept }} model{{ locks.last_sweep.models_swept|pluralize }}.
-        </p>
-    {% endif %}
-    {% if locks.stale %}
-        <p class="text-sm text-warning">
-            No sweep has finished in over {{ locks.stale_after_minutes }} minutes (sweeps run every {{ locks.interval_minutes }}). Check the worker panel.
-        </p>
-    {% endif %}
-    <p class="text-sm text-ink-muted">
-        {% if locks.next_sweep_at %}
-            Next sweep {{ locks.next_sweep_at|date:"M j, H:i" }} UTC.
-        {% else %}
-            The scheduler has not planned a sweep yet.
-        {% endif %}
-    </p>
-    {% if locks.missed %}
-        <ul class="flex flex-col gap-2 text-sm">
-            {% for row in locks.missed %}
-                <li>
-                    <span class="font-semibold">{{ row.model }}</span>
-                    <span class="text-ink-muted">
-                        {{ row.game }},
-                        {% if row.kickoff %}
-                            kickoff {{ row.kickoff|date:"M j, H:i" }} UTC
-                        {% else %}
-                            no kickoff time
-                        {% endif %}
-                    </span>
-                </li>
-            {% endfor %}
-        </ul>
-        {% if locks.missed_total > locks.missed|length %}
-            <p class="text-xs text-ink-muted">Showing the latest {{ locks.missed|length }} of {{ locks.missed_total }}.</p>
-        {% endif %}
-    {% endif %}
-</section>
-{% endpartialdef %}
-</div>
+                {% if locks.missed %}
+                    <ul class="flex flex-col gap-2 text-sm">
+                        {% for row in locks.missed %}
+                            <li>
+                                <span class="font-semibold">{{ row.model }}</span>
+                                <span class="text-ink-muted">
+                                    {{ row.game }},
+                                    {% if row.kickoff %}
+                                        kickoff {{ row.kickoff|date:"M j, H:i" }} UTC
+                                    {% else %}
+                                        no kickoff time
+                                    {% endif %}
+                                </span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                    {% if locks.missed_total > locks.missed|length %}
+                        <p class="text-xs text-ink-muted">Showing the latest {{ locks.missed|length }} of {{ locks.missed_total }}.</p>
+                    {% endif %}
+                {% endif %}
+            </section>
+        {% endpartialdef %}
+    </div>
 {% endblock content %}

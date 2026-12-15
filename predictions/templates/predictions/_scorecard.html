@@ -7,20 +7,20 @@ Include with:
 {% load scorecard %}
 
 {% partialdef comparison_rows %}
-<ul class="flex flex-col gap-1 text-sm">
-    {% for comparison in comparisons %}
-        <li>
-            {% if comparison.n %}
-                <span class="font-semibold">vs {{ comparison.label }}</span>
-                on {{ comparison.n }} games they called:
-                model {{ comparison.model_rate|pct }}, {{ comparison.label }} {{ comparison.baseline_rate|pct }}
-                <span class="font-semibold">({{ comparison.difference|points }})</span>
-            {% else %}
-                <span class="text-ink-muted">{{ comparison.label }}: no games to compare yet</span>
-            {% endif %}
-        </li>
-    {% endfor %}
-</ul>
+    <ul class="flex flex-col gap-1 text-sm">
+        {% for comparison in comparisons %}
+            <li>
+                {% if comparison.n %}
+                    <span class="font-semibold">vs {{ comparison.label }}</span>
+                    on {{ comparison.n }} games they called:
+                    model {{ comparison.model_rate|pct }}, {{ comparison.label }} {{ comparison.baseline_rate|pct }}
+                    <span class="font-semibold">({{ comparison.difference|points }})</span>
+                {% else %}
+                    <span class="text-ink-muted">{{ comparison.label }}: no games to compare yet</span>
+                {% endif %}
+            </li>
+        {% endfor %}
+    </ul>
 {% endpartialdef %}
 <div class="flex flex-col gap-4">
     <div class="grid gap-4 sm:grid-cols-3">
@@ -29,21 +29,18 @@ Include with:
             <p class="text-3xl font-bold">{{ card.su_rate|pct }}</p>
             <p class="text-xs text-ink-muted">{{ card.su_correct }} of {{ card.graded }} graded games</p>
             {% include "predictions/_scorecard.html#comparison_rows" with comparisons=card.su_baselines %}
-
         </div>
         <div class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
             <h3 class="text-sm font-semibold text-ink-muted">Close games (7 points or less)</h3>
             <p class="text-3xl font-bold">{{ card.close_rate|pct }}</p>
             <p class="text-xs text-ink-muted">{{ card.close_su_correct }} of {{ card.close_graded }} graded close games</p>
             {% include "predictions/_scorecard.html#comparison_rows" with comparisons=card.close_baselines %}
-
         </div>
         <div class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
             <h3 class="text-sm font-semibold text-ink-muted">When it disagrees with Vegas</h3>
             <p class="text-3xl font-bold">{{ card.disagreement.model_correct }}–{{ card.disagreement.baseline_correct }}</p>
             <p class="text-xs text-ink-muted">{{ card.disagreement.n }} graded games where the pick went against the favorite</p>
             {% include "predictions/_scorecard.html#comparison_rows" with comparisons=card.disagreement_list %}
-
         </div>
     </div>
     <div>

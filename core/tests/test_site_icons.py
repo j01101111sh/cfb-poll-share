@@ -59,10 +59,22 @@ def test_linked_static_icons_exist() -> None:
         assert finders.find(f"icons/{name}") is not None, name
 
 
-def test_svg_icon_follows_the_color_scheme() -> None:
-    """The SVG restyles itself for dark browser themes."""
-    svg = Path(str(finders.find("icons/icon.svg"))).read_text()
-    assert "prefers-color-scheme: dark" in svg
+def test_each_site_has_its_own_tile_colour() -> None:
+    """Main is dark blue, the admin red and the docs light blue, in any theme."""
+    main = Path(str(finders.find("icons/icon.svg"))).read_text()
+    admin = Path(str(finders.find("icons/icon-admin.svg"))).read_text()
+    docs = (Path(__file__).resolve().parents[2] / "docs/_static/icon.svg").read_text()
+    assert ".tile { fill: #0b4c92; }" in main
+    assert ".tile { fill: #b3261e; }" in admin
+    assert ".tile { fill: #8ec5ff; }" in docs
+    for svg in (main, admin, docs):
+        assert "prefers-color-scheme" not in svg
+
+
+def test_admin_pages_link_the_red_icon(client: Client) -> None:
+    """The admin login page uses the red tab icon, not the main site's."""
+    response = client.get(f"/{settings.ADMIN_URL_PATH}login/")
+    assert b"/static/icons/icon-admin.svg" in response.content
 
 
 def test_png_sizes_match_their_names() -> None:
