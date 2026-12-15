@@ -1,6 +1,7 @@
 """Admin for runtime settings: shows where each value comes from."""
 
 from typing import Any, cast, override
+from urllib.parse import urlencode
 
 from django import forms
 from django.contrib import admin, messages
@@ -184,6 +185,7 @@ class SiteSettingAdmin(admin.ModelAdmin[SiteSetting]):
         self, request: HttpRequest, extra_context: dict[str, str] | None = None
     ) -> TemplateResponse:
         """Add the table of every runtime setting and its source."""
+        saved = dict(SiteSetting.objects.values_list("key", "pk"))
         rows = [
             {
                 "key": item.setting.key,
@@ -191,11 +193,30 @@ class SiteSettingAdmin(admin.ModelAdmin[SiteSetting]):
                 "source": item.source.value,
                 "read_only": item.read_only,
                 "description": item.setting.description,
+                "edit_url": self._edit_url(item, saved),
             }
             for item in runtime_settings.resolve_all()
         ]
         context: dict[str, Any] = {**(extra_context or {}), "effective_settings": rows}
         return cast(TemplateResponse, super().changelist_view(request, context))
+
+    def _edit_url(
+        self, item: runtime_settings.ResolvedSetting, saved: dict[str, int]
+    ) -> str | None:
+        """Return where to change a setting, or ``None`` when the env sets it.
+
+        A setting with no saved row opens the add form with its key and
+        current value filled in, so every editable setting has a way in.
+        """
+        if item.read_only:
+            return None
+        key = item.setting.key
+        if item.setting.secret:
+            return reverse("admin:core_sitesetting_cfbd_key")
+        if key in saved:
+            return reverse("admin:core_sitesetting_change", args=[saved[key]])
+        query = urlencode({"key": key, "value": item.setting.serialize(item.value)})
+        return f"{reverse('admin:core_sitesetting_add')}?{query}"
 
 
 def _display_value(item: runtime_settings.ResolvedSetting) -> str:
