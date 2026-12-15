@@ -47,5 +47,6 @@ counts the distinct games in which a player has box-score rows
 `stats_player_season.json` is an anonymized, synthetic response in the shape of the real 2025 one (see `core/tests/fixtures/cfbd/README.md`). Each row is
 `season`, `playerId`, `player`, `position`, `team`, `conference`, `category`,
 `statType` and `stat` (text), with no nulls. FCS conferences are included. Every
-player definition's `category/statType` exists in the recording. Not defined,
-so logged: `interceptions/AVG`, `kickReturns/LONG` and `puntReturns/LONG`.
+player definition's `category/statType` exists in the recording. `interceptions/AVG` is stored as
+`player.interception_return_average`, like the other return averages. Not
+defined, so logged: `kickReturns/LONG` and `puntReturns/LONG`.

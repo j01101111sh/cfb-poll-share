@@ -26,6 +26,11 @@ KEY_RANGES: dict[str, tuple[float, float]] = {
     "team.def_total_ppa": (-5_000, 5_000),
     "team.off_successful_ppa": (-5_000, 5_000),
     "team.def_successful_ppa": (-5_000, 5_000),
+    "team.off_passing_total_ppa": (-5_000, 5_000),
+    "team.def_passing_total_ppa": (-5_000, 5_000),
+    "team.off_rushing_total_ppa": (-5_000, 5_000),
+    "team.def_rushing_total_ppa": (-5_000, 5_000),
+    "team.def_passing_downs_total_ppa": (-5_000, 5_000),
 }
 
 
