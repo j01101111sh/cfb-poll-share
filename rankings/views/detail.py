@@ -22,6 +22,7 @@ from rankings.services.ranking_results import (
     build_results,
     poll_choices,
 )
+from rankings.services.recipe_io import has_recipe
 from rankings.services.results_table import build_results_table
 from rankings.services.share_card import TOP_CHOICES, parse_top, ranking_card
 
@@ -80,6 +81,7 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             permalink=permalink_url(config, results),
             table=build_results_table(results),
             export_links=self._export_links(config),
+            has_recipe=has_recipe(config),
             **self._share(config, results),
         )
         return context

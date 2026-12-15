@@ -380,6 +380,11 @@
                     <button type="submit" class="btn btn-primary">Fork this ranking</button>
                 </form>
             {% endif %}
+            {% if has_recipe %}
+                <a href="{% url 'rankings:recipe' config.slug %}"
+                   download
+                   class="btn btn-secondary">Download recipe</a>
+            {% endif %}
             {% feature "ranking_adjusted" as adjusted_on %}
             {% if adjusted_on %}
                 <form method="post" action="{% url 'rankings:adjust_start' config.slug %}">

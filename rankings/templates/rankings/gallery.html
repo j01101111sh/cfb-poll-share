@@ -31,6 +31,7 @@
                 {% if ranking_consensus_on %}
                     <a href="{% url 'rankings:new_consensus' %}" class="btn btn-secondary">New consensus ranking</a>
                 {% endif %}
+                <a href="{% url 'rankings:import_recipe' %}" class="btn btn-secondary">Import a recipe</a>
                 <a href="{% url 'rankings:bcs' %}" class="btn btn-secondary">BCS-style comparison</a>
                 {% feature "group_poll" as group_poll_on %}
                 {% if group_poll_on %}

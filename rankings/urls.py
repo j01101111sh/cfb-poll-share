@@ -20,6 +20,8 @@ from rankings.views.image import RankingImageView
 from rankings.views.legacy_redirect import RankingLegacyRedirectView
 from rankings.views.manual import ManualRankingView
 from rankings.views.points import PointsPreviewView, PointsRankingView
+from rankings.views.recipe_export import RankingRecipeView
+from rankings.views.recipe_import import RecipeImportView
 from rankings.views.reddit import RankingRedditView
 from rankings.views.stages import StagePreviewView, StageRankingView
 
@@ -38,6 +40,7 @@ urlpatterns = [
         ConsensusRankingView.as_view(),
         name="new_consensus",
     ),
+    path("rankings/new/import/", RecipeImportView.as_view(), name="import_recipe"),
     path("rankings/bcs/", BcsComparisonView.as_view(), name="bcs"),
     path("rankings/compare/", RankingCompareView.as_view(), name="compare"),
     path("rankings/preview/", RankingPreviewView.as_view(), name="preview"),
@@ -58,6 +61,7 @@ urlpatterns = [
     ),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
+    path("r/<slug:slug>/recipe/", RankingRecipeView.as_view(), name="recipe"),
     path("r/<slug:slug>/image/", RankingImageView.as_view(), name="image"),
     path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
     path("group-poll/", GroupPollView.as_view(), name="group_poll"),
