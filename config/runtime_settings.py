@@ -297,6 +297,18 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "Only used while FEATURE_GAME_EFFICIENCY is on.",
     ),
     RuntimeSetting(
+        key="GAME_EFFICIENCY_CONCURRENCY",
+        kind="int",
+        min_value=1,
+        max_value=4,
+        default=1,
+        description="Worker threads the per-game efficiency sync uses to fetch "
+        "box scores. Call starts stay about a second apart however many run, and "
+        "a CFBD throttle pauses all of them, so this speeds a backfill up without "
+        "changing the calls spent. 1 is serial. "
+        "Only used while FEATURE_GAME_EFFICIENCY is on.",
+    ),
+    RuntimeSetting(
         key="CFBD_API_KEY",
         kind="str",
         default="",

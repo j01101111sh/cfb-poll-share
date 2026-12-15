@@ -46,6 +46,7 @@ every setting to the admin.
 | `FEATURE_RANKING_ADJUSTED` | bool | true | Allows starting a hand adjustment of a ranking. |
 | `FEATURE_GAME_EFFICIENCY` | bool | `false` | Loads per-game efficiency stats (PPA, success rate, havoc) from CFBD, one call per FBS game. See docs/game-efficiency.md. |
 | `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` | int | `60` | Most CFBD calls one sync run spends on them. |
+| `GAME_EFFICIENCY_CONCURRENCY` | int | `1` | Fetch threads for that sync (1 to 4); same calls, faster backfill. |
 | `CFBD_API_KEY`                      | secret | empty                        | CollegeFootballData key used by background syncs.                    |
 | `PREDICTIVE_LEADERBOARD_MIN_GRADED` | int    | `10` friends, `25` public    | Graded games a model needs to rank rather than be listed provisional. |
 | `LOCK_LEAD_MINUTES`                 | int    | `60`                         | Minutes before kickoff that picks are made and locked. See docs/lock-sweep.md. |

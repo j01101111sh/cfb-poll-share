@@ -66,6 +66,11 @@ One `/game/box/advanced` call per game, and **nothing while the switch is off**.
 - At most `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` calls per run (default 60), oldest
   games first. A season backfill is spread over several runs: about 12 runs of 60
   for one season.
+- `GAME_EFFICIENCY_CONCURRENCY` (default 1, at most 4) fetches on that many
+  threads. Call starts stay about a second apart across all of them, so a
+  backfill is not faster than one call a second; the gain is that slow
+  responses overlap instead of adding up. It changes speed only, never the
+  calls per run or per month.
 - **Per run:** up to 60 calls (the cap).
 - **Per month:** in season, the weekly sync requests the week's new FBS games:
   about 45 to 65 a week, so roughly **200 to 260 a month** on top of the 260 to 350
@@ -154,7 +159,7 @@ the counts here do not change that.
 
 ## Known limits and unverified assumptions
 
-- **Throttling.** CFBD answers a burst of calls with a 429 and a short `Retry-After`; the client records that as "quota exhausted until" that time. The sync pauses a second between calls and waits out a throttle of up to five minutes, then carries on. A longer one is the monthly quota: the run fails with `CfbdQuotaExhaustedError` and a later run resumes, skipping finished games. Hitting `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` is not an error: the run ends normally, and you run it again for the rest.
+- **Throttling.** CFBD answers a burst of calls with a 429 and a short `Retry-After`; the client records that as "quota exhausted until" that time. The sync starts calls at least a second apart (across all workers when `GAME_EFFICIENCY_CONCURRENCY` is above 1) and waits out a throttle of up to five minutes, then carries on; a throttle seen by one worker holds back them all. A longer one is the monthly quota: the run fails with `CfbdQuotaExhaustedError` and a later run resumes, skipping finished games. Hitting `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` is not an error: the run ends normally, and you run it again for the rest.
 - **The request takes the game as `id`** (`/game/box/advanced?id=<game id>`). The first version sent `gameId`, which CFBD refused with HTTP 400; fixed in the same PR (#578).
 - **The response shape is checked against one real response** (a 2025 game, recorded 2026-12-15). The parser reads `teams.ppa[]` (`plays`, `overall.total`, which is PPA per play), `teams.successRates[]` and `teams.explosiveness[]` (`overall.total`) and `teams.havoc[]` (`total`, `frontSeven`, `db`), keyed by team name; the names match the stored school names. A team's `havoc` entry is the havoc its **defense** created: the rates only come out as whole event counts over the opponent's play count (0.309 x 55 = 17, but 0.309 x 41 is not whole). The real response has no `ppa[].cumulative`, so total PPA is PPA per play times plays (the separate `cumulativePpa` section is rounded to 0.1, so it is not used). The test fixture (`game_box_advanced_example.json`) is that response with team names replaced and the unused sections (players, passing, rushing) dropped. Every field is read defensively and a game whose response does not name both teams is skipped with a warning.
 - **HTTP 204.** For some games CFBD answers 204 with an empty body: it has no advanced box score. The client raises `CfbdNoContentError` (logged as OK with status 204, shown in the API call inspector) and the sync skips the game without an error. The game is asked about again only after a wait read from the call log: 7 days for a game that started within 30 days (the data may still be coming), 60 days for an older one. Waiting games use no calls and none of the per-run cap, and the estimate leaves them out.

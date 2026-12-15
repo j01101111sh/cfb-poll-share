@@ -22,6 +22,7 @@ from stats.services.seed_stat_definitions import seed_stat_definitions
 from stats.services.sync_game_advanced import (
     CALL_PAUSE_SECONDS,
     GAME_ADVANCED,
+    _Pacer,
     estimate_calls,
     sync_game_advanced,
 )
@@ -458,3 +459,93 @@ def test_a_refused_game_does_not_stop_the_others_and_a_resume_retries_it(
     resumed.refresh_from_db()
     assert resumed.failed_units == {}
     assert UnitProgress(resumed).is_done(GAME_ADVANCED, "1001")
+
+
+def _concurrent_games(count: int) -> list[int]:
+    """Create ``count`` completed games, the first the one the fixture describes."""
+    seed_stat_definitions()
+    ids = [2000 + i for i in range(count)]
+    _game(ids[0], "Home State", "Away Tech", week=1)
+    for index, cfbd_id in enumerate(ids[1:], start=2):
+        _game(cfbd_id, f"Home {index}", f"Away {index}", week=index)
+    return ids
+
+
+def _concurrent_run(client: FakeClient) -> SyncContext:
+    """Run the sync for 2025 with three workers and return its context."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _setting("GAME_EFFICIENCY_CONCURRENCY", "3")
+    context = SyncContext(
+        run=SyncRunFactory.create(season=2025),
+        client=client,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    sync_game_advanced(context, sleep=SLEPT.append)
+    return context
+
+
+def test_concurrent_run_stores_what_a_serial_run_does(
+    client: FakeClient,
+) -> None:
+    """Every game is requested once and recorded, and rows are written."""
+    ids = _concurrent_games(5)
+    context = _concurrent_run(client)
+    assert sorted(p["id"] for _, p in client.calls if p is not None) == ids
+    assert sorted(context.run.completed_units[GAME_ADVANCED]) == sorted(
+        str(i) for i in ids
+    )
+    assert TeamGameStat.objects.filter(
+        game__cfbd_id=ids[0], stat_definition__key__in=EFFICIENCY_KEYS
+    ).exists()
+
+
+def test_concurrency_never_beats_the_call_cap(client: FakeClient) -> None:
+    """Games are picked before any worker starts, so the cap holds."""
+    _concurrent_games(6)
+    _setting("GAME_EFFICIENCY_MAX_CALLS_PER_RUN", "2")
+    _concurrent_run(client)
+    assert len(client.calls) == 2
+
+
+def test_a_throttle_in_a_concurrent_run_is_waited_out(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """A 429 on one worker is retried and every game still gets stored."""
+    ids = _concurrent_games(3)
+    client = ThrottledClient(
+        cfbd_fixture("game_box_advanced_example"), timedelta(seconds=30)
+    )
+    context = _concurrent_run(client)
+    assert any(20 < s < 40 for s in SLEPT)
+    assert UnitProgress(context.run).failed(GAME_ADVANCED) == []
+    assert len(context.run.completed_units[GAME_ADVANCED]) == len(ids)
+
+
+def test_a_quota_failure_stops_a_concurrent_run(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """A throttle past five minutes ends the run with the quota error."""
+    _concurrent_games(5)
+    client = ThrottledClient(
+        cfbd_fixture("game_box_advanced_example"), timedelta(days=3)
+    )
+    with pytest.raises(CfbdQuotaExhaustedError):
+        _concurrent_run(client)
+    # Only pacing pauses, never a throttle wait.
+    assert all(pause < 5 for pause in SLEPT)
+
+
+def test_pacer_spaces_starts_and_shares_a_throttle() -> None:
+    """Starts are a pause apart, and a throttle pushes every later start back."""
+    now = [100.0]
+    slept: list[float] = []
+    pacer = _Pacer(1.0, clock=lambda: now[0], sleep=slept.append)
+    pacer.wait_turn()
+    pacer.wait_turn()
+    pacer.wait_turn()
+    assert slept == [1.0, 2.0]
+    pacer.throttle(30.0)
+    slept.clear()
+    pacer.wait_turn()
+    assert slept == [30.0]

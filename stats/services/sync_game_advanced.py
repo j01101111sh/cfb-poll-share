@@ -11,16 +11,23 @@ behind ``FEATURE_GAME_EFFICIENCY`` (off by default) and bounded three ways:
   first, so a backfill is spread over several runs and one run cannot spend the
   monthly quota.
 
+``GAME_EFFICIENCY_CONCURRENCY`` (default 1, at most 4) fetches on that many
+threads. Call starts stay ``CALL_PAUSE_SECONDS`` apart across all of them and a
+429 seen by one worker holds back the rest; only the fetching is concurrent,
+every database write happens on the sync's own thread.
+
 What is stored and how it becomes a rate is in ``game_efficiency``. A game's
 efficiency rows are replaced as a set whenever it is resynced.
 """
 
 import logging
+import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from concurrent.futures import Future, ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 
-from django.db import transaction
+from django.db import connections, transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
@@ -162,15 +169,57 @@ def estimate_calls(season: int, week: int | None = None) -> int:
     return min(len(_pending_games(season, week)), limit)
 
 
+class _Pacer:
+    """Spaces call starts across worker threads and shares a throttle between them.
+
+    Each caller of ``wait_turn`` gets the next free start slot, ``pause`` after
+    the previous one, so N workers still start about one call per ``pause``.
+    ``throttle`` moves every later slot past a 429's wait, so a throttle seen by
+    one worker holds back all of them.
+    """
+
+    def __init__(
+        self,
+        pause: float,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        """Create a pacer with no calls started yet."""
+        self._pause = pause
+        self._clock = clock
+        self._sleep = sleep
+        self._lock = threading.Lock()
+        self._next_start = 0.0
+        self._resume_at = 0.0
+
+    def wait_turn(self) -> None:
+        """Block until this caller's start slot, then return."""
+        with self._lock:
+            now = self._clock()
+            start = max(now, self._next_start, self._resume_at)
+            self._next_start = start + self._pause
+        if start > now:
+            self._sleep(start - now)
+
+    def throttle(self, seconds: float) -> None:
+        """Hold every later call start back for ``seconds`` from now."""
+        with self._lock:
+            self._resume_at = max(self._resume_at, self._clock() + seconds)
+
+
 def _fetch(
-    context: SyncContext, game: Game, sleep: Callable[[float], None]
+    context: SyncContext,
+    game: Game,
+    sleep: Callable[[float], None],
+    pacer: _Pacer | None = None,
 ) -> JSONValue:
     """Request one game's advanced box score, waiting out a short throttle once.
 
     A 429 with a short ``Retry-After`` is CFBD pacing a burst: the client
     records it as an exhausted quota until then, so wait that long and ask again.
     A throttle longer than ``MAX_THROTTLE_WAIT_SECONDS`` is the monthly quota and
-    is raised, so the run fails and a later run resumes.
+    is raised, so the run fails and a later run resumes. With a ``pacer`` (the
+    concurrent run) the wait is shared: it holds back every worker's next call.
     """
     params = {"id": game.cfbd_id}
     try:
@@ -180,8 +229,73 @@ def _fetch(
         if wait > MAX_THROTTLE_WAIT_SECONDS:
             raise
         logger.warning("CFBD throttled the sync; waiting %.0f s and retrying", wait)
-        sleep(max(wait, 0.0) + 1.0)
+        if pacer is None:
+            sleep(max(wait, 0.0) + 1.0)
+        else:
+            pacer.throttle(max(wait, 0.0) + 1.0)
+            pacer.wait_turn()
         return context.client.get(ADVANCED_ENDPOINT, params)
+
+
+# What a fetch gives back: the body, or the request error CFBD answered with
+# (including HTTP 204). Quota errors are raised instead and end the run.
+Fetched = JSONValue | CfbdRequestError
+
+
+def _try_fetch(
+    context: SyncContext,
+    game: Game,
+    sleep: Callable[[float], None],
+    pacer: _Pacer | None = None,
+) -> Fetched:
+    """Return ``_fetch``'s body, or the ``CfbdRequestError`` it hit."""
+    try:
+        return _fetch(context, game, sleep, pacer)
+    except CfbdRequestError as error:
+        return error
+
+
+def _fetch_concurrently(
+    context: SyncContext,
+    games: list[Game],
+    workers: int,
+    sleep: Callable[[float], None],
+    pacer: _Pacer,
+) -> Iterator[tuple[Game, Fetched]]:
+    """Fetch ``games`` on ``workers`` threads and yield each as it finishes.
+
+    Workers only call CFBD; the caller stores the results on its own thread. A
+    quota error in any worker is raised here, and the workers still waiting for
+    a turn are told to stop, so no call starts after it.
+    """
+    stop = threading.Event()
+
+    def work(game: Game) -> Fetched | None:
+        """Fetch one game unless the run has stopped; free the thread's DB use."""
+        if stop.is_set():
+            return None
+        pacer.wait_turn()
+        if stop.is_set():
+            return None
+        try:
+            return _try_fetch(context, game, sleep, pacer)
+        finally:
+            # The client logs each call, which opens a connection per thread.
+            connections.close_all()
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures: dict[Future[Fetched | None], Game] = {
+            pool.submit(work, game): game for game in games
+        }
+        try:
+            for future in as_completed(futures):
+                outcome = future.result()
+                if outcome is not None:
+                    yield futures[future], outcome
+        finally:
+            stop.set()
+            for future in futures:
+                future.cancel()
 
 
 def _game_rows(
@@ -246,6 +360,31 @@ def _replace(game: Game, rows: list[TeamGameStat]) -> UpsertCounts:
     return UpsertCounts(counts.inserted, counts.updated + len(stale), counts.unchanged)
 
 
+def _fetched(
+    context: SyncContext,
+    games: list[Game],
+    sleep: Callable[[float], None],
+) -> Iterator[tuple[Game, Fetched]]:
+    """Yield each game with its fetch result, serially or on a worker pool.
+
+    ``GAME_EFFICIENCY_CONCURRENCY`` of 1 is the serial run: one call at a time
+    on this thread, ``CALL_PAUSE_SECONDS`` apart. More runs that many threads
+    behind a shared ``_Pacer``, so the call starts stay that far apart.
+    """
+    workers = min(
+        runtime_settings.get_int("GAME_EFFICIENCY_CONCURRENCY"), len(games) or 1
+    )
+    if workers > 1:
+        yield from _fetch_concurrently(
+            context, games, workers, sleep, _Pacer(CALL_PAUSE_SECONDS, sleep=sleep)
+        )
+        return
+    for index, game in enumerate(games):
+        if index:
+            sleep(CALL_PAUSE_SECONDS)
+        yield game, _try_fetch(context, game, sleep)
+
+
 def sync_game_advanced(
     context: SyncContext, sleep: Callable[[float], None] = time.sleep
 ) -> SyncResult:
@@ -272,28 +411,22 @@ def sync_game_advanced(
     }
     written = 0
     weeks: set[int] = set()
-    requested = 0
-    for game in games:
+    todo = [
+        g for g in games if not context.units.is_done(GAME_ADVANCED, str(g.cfbd_id))
+    ]
+    for game, outcome in _fetched(context, todo, sleep):
         unit = str(game.cfbd_id)
-        if context.units.is_done(GAME_ADVANCED, unit):
-            # A resumed run already stored this game.
-            continue
-        if requested:
-            sleep(CALL_PAUSE_SECONDS)
-        requested += 1
-        try:
-            body = _fetch(context, game, sleep)
-        except CfbdNoContentError:
+        if isinstance(outcome, CfbdNoContentError):
             # CFBD has no advanced box score for this game (yet): not an error.
             # The 204 is in the call log, which keeps it out of the next runs.
             logger.info("CFBD has no advanced box score for game %s", game.cfbd_id)
             context.units.mark_done(GAME_ADVANCED, unit)
             continue
-        except CfbdRequestError as error:
+        if isinstance(outcome, CfbdRequestError):
             # One game CFBD rejects must not stop the rest; a resume retries it.
-            context.units.mark_failed(GAME_ADVANCED, unit, str(error))
+            context.units.mark_failed(GAME_ADVANCED, unit, str(outcome))
             continue
-        rows = _game_rows(game, body, definitions)
+        rows = _game_rows(game, outcome, definitions)
         if not rows:
             context.units.mark_done(GAME_ADVANCED, unit)
             continue
