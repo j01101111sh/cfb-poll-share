@@ -19,10 +19,22 @@ RANGES: dict[str, tuple[float, float]] = {
     StatUnit.SECONDS: (0, 100_000),
 }
 
+# Season totals share the ``ppa`` unit with per-play averages but are sums over
+# roughly a thousand plays, so they need their own bounds, keyed by stat key.
+KEY_RANGES: dict[str, tuple[float, float]] = {
+    "team.off_total_ppa": (-5_000, 5_000),
+    "team.def_total_ppa": (-5_000, 5_000),
+    "team.off_successful_ppa": (-5_000, 5_000),
+    "team.def_successful_ppa": (-5_000, 5_000),
+}
 
-def out_of_range(unit: str, value: float) -> bool:
-    """Return whether ``value`` is not finite or lies outside the unit's range."""
+
+def out_of_range(unit: str, value: float, key: str | None = None) -> bool:
+    """Return whether ``value`` is not finite or lies outside its allowed range.
+
+    A range registered for ``key`` takes precedence over the range for ``unit``.
+    """
     if not math.isfinite(value):
         return True
-    low, high = RANGES[unit]
+    low, high = RANGES[unit] if key is None else KEY_RANGES.get(key, RANGES[unit])
     return not low <= value <= high

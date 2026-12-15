@@ -251,3 +251,17 @@ def test_panel_uses_the_latest_checked_run() -> None:
     assert panel.total == 1
     assert not panel.clean
     assert len(panel.findings) == 1
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "bad"),
+    [
+        ("team.off_total_ppa", 184.792, False),
+        ("team.def_total_ppa", -38.6343, False),
+        ("team.off_total_ppa", 6_000, True),
+        ("team.off_ppa", 184.792, True),
+    ],
+)
+def test_season_total_ppa_uses_its_own_range(key: str, value: float, bad: bool) -> None:
+    """Summed PPA keys allow season-sized values while per-play PPA stays tight."""
+    assert out_of_range("ppa", value, key) is bad
