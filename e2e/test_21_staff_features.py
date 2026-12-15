@@ -46,15 +46,12 @@ def test_webhook_create_edit_test_and_delete(staff_page: Page) -> None:
     expect(page.get_by_text("e2e-signing-secret")).to_have_count(0)
     expect(page.get_by_text("e2e-hook")).to_have_count(0)
 
-    # Edit: rename. A blank URL and secret keep the saved ones. The edit form
-    # does not show the saved name, service or private-address box (#628), so
-    # they are filled in again here.
+    # Edit: rename. A blank URL and secret keep the saved ones, and the form
+    # starts from the saved service and private-address setting.
     card.get_by_role("link", name="Edit").click()
     page.wait_for_load_state("networkidle")
     renamed = f"{name} renamed"
     page.get_by_label("Name", exact=True).fill(renamed)
-    page.get_by_label("Service", exact=True).select_option(label="Generic JSON")
-    page.get_by_label("Allow a private or loopback address", exact=False).check()
     page.get_by_role("button", name="Save").click()
     expect(page.get_by_text("The endpoint was saved.")).to_be_visible()
     card = page.locator("section", has=page.get_by_role("heading", name=renamed))
@@ -205,11 +202,6 @@ def test_turning_a_feature_off_hides_it(
     expect(member.get_by_role("link", name="Group Poll")).to_have_count(0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="#628: the edit form does not show the saved values. Remove this "
-    "marker (and the re-entry in the test above) when it is fixed.",
-)
 def test_webhook_edit_form_shows_the_saved_values(staff_page: Page) -> None:
     """Opening an endpoint to edit starts from what was saved."""
     page = staff_page

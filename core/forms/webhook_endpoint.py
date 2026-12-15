@@ -44,13 +44,15 @@ class WebhookEndpointForm(forms.Form):
     ) -> None:
         """Start from ``endpoint`` when editing; the URL and secret stay hidden."""
         self.endpoint = endpoint
-        if endpoint is not None and "initial" not in kwargs:
+        if endpoint is not None:
+            # FormView always passes an ``initial`` dict, so merge rather than skip.
             kwargs["initial"] = {
                 "name": endpoint.name,
                 "provider": endpoint.provider,
                 "events": endpoint.events,
                 "allow_private": endpoint.allow_private,
                 "enabled": endpoint.enabled,
+                **(kwargs.get("initial") or {}),
             }
         super().__init__(*args, **kwargs)
 
