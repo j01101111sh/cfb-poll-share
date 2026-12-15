@@ -57,7 +57,7 @@ def calls_per_weekly_sync(sync_registry: SyncRegistry = registry) -> int:
         UPCOMING_WEEK_RESOURCES,
     ):
         total += sum(
-            sync_registry.get(name).week_calls
+            sync_registry.get(name).effective_week_calls()
             for name in names
             if sync_registry.has(name)
         )

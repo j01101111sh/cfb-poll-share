@@ -297,6 +297,16 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "When off, no calls are made; stored data is kept and keeps working.",
     ),
     RuntimeSetting(
+        key="FEATURE_PLAYER_STATS",
+        kind="bool",
+        default=False,
+        description="Whether the app ingests and shows player stats: rosters, "
+        "player season and game stats, the player leaderboard, player profiles, "
+        "player search results and roster links. Off by default. When off, the "
+        "sync makes no player calls (about 18 fewer CFBD calls a season) and "
+        "player pages return 404; player data already stored is kept.",
+    ),
+    RuntimeSetting(
         key="GAME_EFFICIENCY_MAX_CALLS_PER_RUN",
         kind="int",
         min_value=1,

@@ -14,6 +14,7 @@ from django.core.exceptions import PermissionDenied
 from django.urls import reverse
 
 from accounts.models import User
+from core.services import features
 from stats.models import LeaderboardBoard, SavedLeaderboardView
 from stats.services.column_picker import MAX_COLUMNS, PARAM, parse_columns
 from stats.services.column_preferences import (
@@ -184,6 +185,9 @@ def saved_views(viewer: Viewer, limit: int | None = None) -> list[SavedViewLink]
     if isinstance(viewer, AnonymousUser) or not isinstance(viewer, User):
         return []
     rows = SavedLeaderboardView.objects.filter(user=viewer)
+    if not features.is_enabled("player_stats"):
+        # Saved player views stay stored but are not offered while the board is off.
+        rows = rows.exclude(board=LeaderboardBoard.PLAYER)
     if limit is not None:
         rows = rows[:limit]
     labels = dict(LeaderboardBoard.choices)

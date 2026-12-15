@@ -206,3 +206,17 @@ def test_empty_response_writes_nothing(client: FakeClient) -> None:
     """An empty list is logged and stores nothing."""
     client.body = []
     assert _run(client) == 0
+
+
+def test_off_switch_makes_no_call_and_keeps_stored_stats(
+    client: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Off, the sync makes no call; stats stored while it was on stay in place."""
+    _run(client)
+    stored = PlayerSeasonStat.objects.count()
+    assert stored > 0
+    client.calls.clear()
+    monkeypatch.setenv("FEATURE_PLAYER_STATS", "false")
+    assert _run(client) == 0
+    assert client.calls == []
+    assert PlayerSeasonStat.objects.count() == stored

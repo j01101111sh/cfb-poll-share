@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     Search · {{ site_name }}
 {% endblock title %}
@@ -10,10 +12,11 @@
 
         <div id="page-search-results" aria-live="polite">
             {% partialdef results inline %}
+                {% feature "player_stats" as players_on %}
                 {% if query|length >= 2 %}
                     {% if results.is_empty %}
                         <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
-                            No teams or players match "{{ query }}".
+                            No {% if players_on %}teams or players{% else %}teams{% endif %} match "{{ query }}".
                         </p>
                     {% else %}
                         {% include "stats/search_results.html#result_groups" %}

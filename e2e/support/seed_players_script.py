@@ -5,9 +5,10 @@ test can open a profile (see docs/e2e.md). This gives four players on the
 sample's teams (two quarterbacks, two running backs) with passing or rushing
 season totals, the way the player-season sync would have stored them. Safe to
 run twice: players, seasons and stats are matched on their natural keys. Prints
-``seeded <n>``. Settings: the development ones (the same as the seed command).
+``seeded <n>``. It also switches the player stats feature on. Settings: the development ones (the same as the seed command).
 """
 
+from core.models import SiteSetting
 from stats.models import (
     Player,
     PlayerSeason,
@@ -100,4 +101,8 @@ for cfbd_id, name, school, position, jersey, class_year, stats in PLAYERS:
             stat_definition=definitions[f"player.{suffix}"],
             defaults={"value": value},
         )
+# Player stats are off by default (#730); the player pages need them on.
+SiteSetting.objects.update_or_create(
+    key="FEATURE_PLAYER_STATS", defaults={"value": "true"}
+)
 print(f"seeded {len(PLAYERS)}")  # noqa: T201  # the caller reads this line

@@ -42,7 +42,8 @@ day.
 
 ## CFBD calls
 
-Per weekly sync about 17: games 1, polls 1, ratings 4, team stats 2, player stats 1, game
+With `FEATURE_PLAYER_STATS` off (the default) the player stats and the player half of
+game stats are left out, 3 calls fewer a week. Per weekly sync about 17: games 1, polls 1, ratings 4, team stats 2, player stats 1, game
 stats 2, prior games 1, prior game stats 2, lines 1, plus 1 for the post-sync
 quota snapshot. Status: 1 per run. Resources declare their per-week cost with
 `registry.register(..., week_calls=N)`; the default is 1.

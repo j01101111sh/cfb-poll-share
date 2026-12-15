@@ -16,6 +16,8 @@ value.
 
 One per run: `/stats/player/season?year=` with no `team`, which returns every
 player. The figures are season to date, so the count does not depend on the week.
+While `FEATURE_PLAYER_STATS` is off (the default) the sync makes no call and writes
+nothing; stats stored while it was on are kept (docs/runtime-settings.md).
 
 - Backfill or full run: 1 call per season.
 - Weekly in-season refresh (about 15 weeks): at most 15 calls a month, current

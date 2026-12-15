@@ -18,10 +18,12 @@ import logging
 import math
 from dataclasses import dataclass
 
+from core.services import features
 from stats.models import PlayerSeason, PlayerSeasonStat, StatDefinition, StatEntity
 from stats.services.cfbd_client import JSONValue
 from stats.services.diff_upsert import diff_upsert, unique_by_key
 from stats.services.sync_registry import (
+    PLAYER_STATS_FEATURE,
     PLAYERS,
     SyncContext,
     SyncResult,
@@ -194,6 +196,9 @@ def sync_player_season_stats(context: SyncContext) -> SyncResult:
     date, so each run refreshes them in place. Rerunning against an unchanged
     source writes nothing. Needs the season's roster, so ``players`` runs first.
     """
+    if not features.is_enabled(PLAYER_STATS_FEATURE):
+        logger.info("Player stats are off; skipping player season stats")
+        return SyncResult()
     if not PlayerSeason.objects.filter(season_id=context.season).exists():
         logger.error("No players stored for %d; sync players first", context.season)
         return SyncResult()
@@ -213,4 +218,10 @@ def sync_player_season_stats(context: SyncContext) -> SyncResult:
     return SyncResult(rows_upserted=counts.written)
 
 
-registry.register(PLAYER_SEASON_STATS, sync_player_season_stats, depends_on=[PLAYERS])
+registry.register(
+    PLAYER_SEASON_STATS,
+    sync_player_season_stats,
+    depends_on=[PLAYERS],
+    player_season_calls=1,
+    player_week_calls=1,
+)
