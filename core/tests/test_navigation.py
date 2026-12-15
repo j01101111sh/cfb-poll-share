@@ -47,3 +47,24 @@ def test_primary_nav_names_each_section_once() -> None:
     """The configured sections have distinct labels and URL names."""
     assert len({entry.label for entry in PRIMARY_NAV}) == len(PRIMARY_NAV)
     assert len({entry.url_name for entry in PRIMARY_NAV}) == len(PRIMARY_NAV)
+
+
+def test_staff_only_entries_need_staff() -> None:
+    """An entry marked staff-only is listed for staff and left out otherwise."""
+    entries = (
+        NavEntry(label="UI kit", url_name="core:ui-kit"),
+        NavEntry(label="Admin", url_name="admin:index", staff_only=True),
+    )
+    assert [item.label for item in build_nav("/", entries)] == ["UI kit"]
+    staff = build_nav("/", entries, is_staff=True)
+    assert [item.label for item in staff] == ["UI kit", "Admin"]
+
+
+def test_operations_link_is_the_last_staff_entry() -> None:
+    """The primary nav ends with the staff-only Operations link."""
+    last = PRIMARY_NAV[-1]
+    assert (last.label, last.url_name, last.staff_only) == (
+        "Operations",
+        "core:ops-dashboard",
+        True,
+    )

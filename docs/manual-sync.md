@@ -20,10 +20,21 @@ same check. A sync cannot start while another run is in progress.
 
 ## Picking resources
 
-Ticking every resource is a normal backfill (`kind=backfill`, whole seasons).
+No resource is ticked when the wizard opens, so a run never starts with a pick
+you did not make. **Check all** and **Check none** (shown when JavaScript is on)
+set every box at once. Ticking every resource is a normal backfill (`kind=backfill`, whole seasons).
 Ticking only some runs those resources as `incremental` runs and prices only
 them. A partial run never marks a season loaded, so a later full backfill still
 fills the gaps. Dependencies are not added for you.
+
+## Data coverage grid
+
+"Data in the database" shows seasons across and data types down. A green check
+means a whole-season run (full, incremental, backfill or re-derive) finished
+that resource, even if the run failed later. A distinct "..." marks the
+resource a running sync is fetching now. A red X means not started. Game status
+runs and one-week re-syncs do not count. The grid reads only `SyncRun` rows and
+makes no CFBD calls. Each cell has a text label for screen readers.
 
 ## Progress and cancel
 
@@ -34,3 +45,20 @@ checks it before each resource, so the run finishes the resource it is on,
 then fails with the error `Cancelled by staff` and names no failed resource.
 A cancelled backfill does not start its later seasons. Running it again resumes
 after the resources that finished, with no repeat calls.
+
+## API calls and responses of a run
+
+Every run has a page at `/ops/sync/runs/<id>/` (staff only, 404 for everyone
+else). It shows the run's status, error and finished resources, and a table of
+every CFBD call the run sent: endpoint, params, HTTP status, outcome, try
+number, time taken and error text. Open a call for its request details and the
+archived response, decoded and pretty-printed (cut at 50,000 characters).
+
+Reach it from the "Sync runs" table on `/ops/`, the "Running now" panel, or the
+link in a "Data sync failed" notification. Only successful calls keep a
+response. For an HTTP error the call log keeps the start of CFBD's error message
+(for example why a request was a 400), up to 200 characters.
+
+The same records are in the admin site (`ApiCallLog`, `RawResponse`, `RawBody`,
+`SyncRun`), with indented params and decoded bodies. The primary nav shows an
+"Operations" link to staff.

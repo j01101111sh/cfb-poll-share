@@ -17,97 +17,168 @@
             {% endif %}
         </section>
         {% partialdef running_panel inline %}
-        <section id="running"
-                 aria-labelledby="running-title"
-                 hx-get="{% url 'core:ops-sync-running' %}"
-                 hx-trigger="every 5s"
-                 hx-swap="outerHTML"
-                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
-            <h2 id="running-title" class="text-xl font-semibold">Running now</h2>
-            {% for row in running %}
-                <div class="flex flex-col gap-2">
-                    <p class="font-semibold">{{ row.run }}</p>
-                    <div class="flex items-center gap-3">
-                        {% include "ui/progress_bar.html" with value=row.done max=row.total label="Resources finished for this run" %}
+            <section id="running"
+                     aria-labelledby="running-title"
+                     hx-get="{% url 'core:ops-sync-running' %}"
+                     hx-trigger="every 5s"
+                     hx-swap="outerHTML"
+                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 [&.htmx-request]:opacity-70">
+                <h2 id="running-title" class="text-xl font-semibold">Running now</h2>
+                {% for row in running %}
+                    <div class="flex flex-col gap-2">
+                        <p class="font-semibold">
+                            {{ row.run }}
+                            <a href="{% url 'core:ops-sync-run' row.run.pk %}"
+                               class="text-sm font-normal underline">View API calls</a>
+                        </p>
+                        <div class="flex items-center gap-3">
+                            {% include "ui/progress_bar.html" with value=row.done max=row.total label="Resources finished for this run" %}
 
-                        <span class="text-sm whitespace-nowrap tabular-nums">{{ row.done }} of {{ row.total }}</span>
+                            <span class="text-sm whitespace-nowrap tabular-nums">{{ row.done }} of {{ row.total }}</span>
+                        </div>
+                        <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+                            aria-label="Resources in this run">
+                            {% for resource in row.resources %}
+                                <li class="{% if resource.state == 'pending' %}text-ink-muted{% elif resource.state == 'running' %}font-semibold{% endif %}">
+                                    {{ resource.name }}
+                                    <span class="text-ink-muted">
+                                        {% if resource.state == "done" %}
+                                            done
+                                        {% elif resource.state == "running" %}
+                                            running
+                                        {% else %}
+                                            waiting
+                                        {% endif %}
+                                    </span>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <p class="text-sm text-ink-muted">
+                            {{ row.run.calls_used }} calls and {{ row.run.rows_upserted }} rows so far, running for {{ row.run.started_at|timesince }}.
+                            {% if row.run.cancel_requested %}Stopping after the current resource.{% endif %}
+                        </p>
                     </div>
-                    <ul class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
-                        aria-label="Resources in this run">
-                        {% for resource in row.resources %}
-                            <li class="{% if resource.state == 'pending' %}text-ink-muted{% elif resource.state == 'running' %}font-semibold{% endif %}">
-                                {{ resource.name }}
-                                <span class="text-ink-muted">
-                                    {% if resource.state == 'done' %}
-                                        done
-                                    {% elif resource.state == 'running' %}
-                                        running
-                                    {% else %}
-                                        waiting
-                                    {% endif %}
-                                </span>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                    <p class="text-sm text-ink-muted">
-                        {{ row.run.calls_used }} calls and {{ row.run.rows_upserted }} rows so far, running for {{ row.run.started_at|timesince }}.
-                        {% if row.run.cancel_requested %}Stopping after the current resource.{% endif %}
-                    </p>
-                </div>
-                {% if forloop.last %}
-                    <form method="post" action="{% url 'core:ops-sync-cancel' %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-secondary">Cancel running sync</button>
-                    </form>
-                    <p class="text-xs text-ink-muted">
-                        A run finishes the resource it is on, then stops. Running it again resumes where it stopped.
-                    </p>
-                {% endif %}
-            {% empty %}
-                <p class="text-ink-muted">No sync is running.</p>
-            {% endfor %}
-        </section>
-    {% endpartialdef %}
-    <div class="grid gap-6 lg:grid-cols-2">
-        <section aria-labelledby="manual-title"
-                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-            <h2 id="manual-title" class="text-xl font-semibold">Sync now</h2>
-            <p class="text-sm text-ink-muted">Pick a season for an incremental sync, or add a week to re-sync just that week.</p>
-            <form method="post"
-                  action="{% url 'core:ops-sync-manual' %}"
-                  class="flex flex-col gap-4">
-                {% csrf_token %}
-                {% for field in manual_form.visible_fields %}
-                    <div class="flex flex-col gap-1 text-sm font-medium">
-                        {{ field.label_tag }}
-                        {{ field }}
-                        {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
-                    </div>
+                    {% if forloop.last %}
+                        <form method="post" action="{% url 'core:ops-sync-cancel' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary">Cancel running sync</button>
+                        </form>
+                        <p class="text-xs text-ink-muted">
+                            A run finishes the resource it is on, then stops. Running it again resumes where it stopped.
+                        </p>
+                    {% endif %}
+                {% empty %}
+                    <p class="text-ink-muted">No sync is running.</p>
                 {% endfor %}
-                <button type="submit" class="btn btn-primary">Review estimate</button>
-            </form>
-        </section>
-        <section aria-labelledby="backfill-title"
+            </section>
+        {% endpartialdef %}
+        <section aria-labelledby="coverage-title"
                  class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-            <h2 id="backfill-title" class="text-xl font-semibold">Backfill wizard</h2>
+            <h2 id="coverage-title" class="text-xl font-semibold">Data in the database</h2>
             <p class="text-sm text-ink-muted">
-                Load earlier seasons. Backfills stop before the quota reserve kept for locking and grading.
+                <span class="font-semibold text-success" aria-hidden="true">✓</span> complete,
+                <span class="font-semibold text-warning" aria-hidden="true">…</span> in progress,
+                <span class="font-semibold text-danger" aria-hidden="true">✗</span> not started.
+                Based on finished whole-season syncs.
             </p>
-            <form method="post"
-                  action="{% url 'core:ops-sync-backfill' %}"
-                  class="flex flex-col gap-4">
-                {% csrf_token %}
-                {% for field in backfill_form.visible_fields %}
-                    <div class="flex flex-col gap-1 text-sm font-medium">
-                        {{ field.label_tag }}
-                        {{ field }}
-                        {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text }}</div>{% endif %}
-                        {% for error in field.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
-                    </div>
-                {% endfor %}
-                <button type="submit" class="btn btn-primary">Review plan</button>
-            </form>
+            <div class="overflow-x-auto"
+                 tabindex="0"
+                 role="region"
+                 aria-labelledby="coverage-title">
+                <table class="w-full text-sm">
+                    <caption class="sr-only">Which data types are loaded for each season</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col" class="p-2 text-left">Data</th>
+                            {% for season in coverage.seasons %}<th scope="col"
+                                                                    class="p-2 text-center tabular-nums">{{ season }}</th>{% endfor %}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in coverage.rows %}
+                            <tr class="border-t border-line">
+                                <th scope="row" class="p-2 text-left font-medium">{{ row.resource }}</th>
+                                {% for cell in row.cells %}
+                                    <td class="min-w-11 p-2 text-center font-semibold {% if cell == 'complete' %}text-success{% elif cell == 'running' %}text-warning{% else %}text-danger{% endif %}">
+                                        <span aria-hidden="true">
+                                            {% if cell == "complete" %}
+                                                ✓
+                                            {% elif cell == "running" %}
+                                                …
+                                            {% else %}
+                                                ✗
+                                            {% endif %}
+                                        </span>
+                                        <span class="sr-only">
+                                            {% if cell == "complete" %}
+                                                Complete
+                                            {% elif cell == "running" %}
+                                                In progress
+                                            {% else %}
+                                                Not started
+                                            {% endif %}
+                                        </span>
+                                    </td>
+                                {% endfor %}
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
         </section>
+        <div class="grid gap-6 lg:grid-cols-2">
+            <section aria-labelledby="manual-title"
+                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                <h2 id="manual-title" class="text-xl font-semibold">Sync now</h2>
+                <p class="text-sm text-ink-muted">Pick a season for an incremental sync, or add a week to re-sync just that week.</p>
+                <form method="post"
+                      action="{% url 'core:ops-sync-manual' %}"
+                      class="flex flex-col gap-4">
+                    {% csrf_token %}
+                    {% for field in manual_form.visible_fields %}
+                        <div class="flex flex-col gap-1 text-sm font-medium">
+                            {{ field.label_tag }}
+                            {{ field }}
+                            {% for error in field.errors %}<p class="text-danger"
+                                                              role="alert">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">Review estimate</button>
+                </form>
+            </section>
+            <section aria-labelledby="backfill-title"
+                     class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                <h2 id="backfill-title" class="text-xl font-semibold">Backfill wizard</h2>
+                <p class="text-sm text-ink-muted">
+                    Load earlier seasons. Backfills stop before the quota reserve kept for locking and grading.
+                </p>
+                <form method="post"
+                      action="{% url 'core:ops-sync-backfill' %}"
+                      class="flex flex-col gap-4">
+                    {% csrf_token %}
+                    {% for field in backfill_form.visible_fields %}
+                        <div class="flex flex-col gap-1 text-sm font-medium">
+                            {{ field.label_tag }}
+                            {% if field.name == "resources" %}
+                                {# Shown only once the bundle runs; without JS people tick boxes by hand. #}
+                                <div class="hidden flex-wrap gap-2 in-[.js]:flex">
+                                    <button type="button"
+                                            class="btn btn-secondary min-h-11 min-w-11"
+                                            data-check-all="resources">Check all</button>
+                                    <button type="button"
+                                            class="btn btn-secondary min-h-11 min-w-11"
+                                            data-check-none="resources">Check none</button>
+                                </div>
+                            {% endif %}
+                            {{ field }}
+                            {% if field.help_text %}<div class="font-normal text-ink-muted">{{ field.help_text }}</div>{% endif %}
+                            {% for error in field.errors %}<p class="text-danger"
+                                                              role="alert">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endfor %}
+                    <button type="submit" class="btn btn-primary">Review plan</button>
+                </form>
+            </section>
+        </div>
     </div>
-</div>
 {% endblock content %}

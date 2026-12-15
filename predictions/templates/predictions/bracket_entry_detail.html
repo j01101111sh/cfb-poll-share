@@ -88,7 +88,6 @@
                         <tbody>
                             {% include "predictions/_bracket_score.html" with label="This bracket" grade=grade %}
                             {% include "predictions/_bracket_score.html" with label="Committee seeds" grade=chalk %}
-
                         </tbody>
                     </table>
                 </div>
@@ -103,7 +102,6 @@
                 <details>
                     <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                     {% include "predictions/_bracket_rounds.html" with columns=picked_columns %}
-
                 </details>
             </section>
         {% endif %}
@@ -114,7 +112,6 @@
             <details>
                 <summary class="inline-flex min-h-tap cursor-pointer items-center">Round-by-round list</summary>
                 {% include "predictions/_bracket_rounds.html" with columns=real_columns %}
-
             </details>
         </section>
         {% if settings_form %}
