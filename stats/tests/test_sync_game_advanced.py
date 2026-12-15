@@ -147,11 +147,11 @@ def test_stores_counts_for_both_teams(game: Game, client: FakeClient) -> None:
     _setting("FEATURE_GAME_EFFICIENCY", "true")
     assert _run(client) > 0
     assert client.calls == [("/game/box/advanced", {"id": 1001})]
-    assert _value(game, "home", "team.off_plays") == 70
-    assert _value(game, "home", "team.def_plays") == 60
-    assert _value(game, "away", "team.off_plays") == 60
-    assert _value(game, "away", "team.off_successful_plays") == 24
-    assert _value(game, "home", "team.def_successful_plays") == 24
+    assert _value(game, "home", "team.off_plays") == 55
+    assert _value(game, "home", "team.def_plays") == 41
+    assert _value(game, "away", "team.off_plays") == 41
+    assert _value(game, "away", "team.off_successful_plays") == 16
+    assert _value(game, "home", "team.def_successful_plays") == 16
 
 
 def test_a_rerun_costs_nothing(game: Game, client: FakeClient) -> None:
@@ -175,7 +175,7 @@ def test_a_week_run_refetches_and_replaces(game: Game, client: FakeClient) -> No
     stale.value = 1.0
     stale.save()
     assert _run(client, week=1) == 1
-    assert _value(game, "home", "team.off_plays") == 70
+    assert _value(game, "home", "team.off_plays") == 55
     assert len(client.calls) == 2
 
 
@@ -256,7 +256,7 @@ def test_a_short_throttle_is_waited_out(
     assert _run(client) > 0
     assert SLEPT
     assert 20 < SLEPT[0] < 40
-    assert _value(game, "home", "team.off_plays") == 70
+    assert _value(game, "home", "team.off_plays") == 55
 
 
 def test_a_long_throttle_is_the_monthly_quota(

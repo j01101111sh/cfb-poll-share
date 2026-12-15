@@ -62,11 +62,11 @@ def test_parse_reads_each_team(body: JSONValue) -> None:
     sides = parse_advanced_box(body)
     assert set(sides) == {"Home State", "Away Tech"}
     home = sides["Home State"]
-    assert home.plays == 70
-    assert home.total_ppa == pytest.approx(24.5)
-    assert home.successful_plays == 35
-    assert home.explosiveness == pytest.approx(1.2)
-    assert home.havoc == (0.2, 0.1, 0.1)
+    assert home.plays == 55
+    assert home.total_ppa == pytest.approx(-28.842)
+    assert home.successful_plays == 12
+    assert home.explosiveness == pytest.approx(0.65)
+    assert home.havoc == (0.244, 0.098, 0.146)
 
 
 def test_total_ppa_falls_back_to_the_per_play_value() -> None:
@@ -98,19 +98,21 @@ def test_team_values_store_both_sides_of_the_ball(body: JSONValue) -> None:
     """Offense is the team's own numbers; defense is the opponent's."""
     sides = parse_advanced_box(body)
     home = team_values(sides["Home State"], sides["Away Tech"])
-    assert home["team.off_plays"] == 70
-    assert home["team.def_plays"] == 60
-    assert home["team.off_total_ppa"] == pytest.approx(24.5)
-    assert home["team.def_total_ppa"] == pytest.approx(6.0)
-    assert home["team.off_successful_plays"] == 35
-    assert home["team.def_successful_plays"] == 24
-    assert home["team.off_successful_ppa"] == pytest.approx(1.2 * 35)
-    assert home["team.def_successful_ppa"] == pytest.approx(1.0 * 24)
+    assert home["team.off_plays"] == 55
+    assert home["team.def_plays"] == 41
+    assert home["team.off_total_ppa"] == pytest.approx(-28.842)
+    assert home["team.def_total_ppa"] == pytest.approx(5.5063)
+    assert home["team.off_successful_plays"] == 12
+    assert home["team.def_successful_plays"] == 16
+    assert home["team.off_successful_ppa"] == pytest.approx(0.65 * 12)
+    assert home["team.def_successful_ppa"] == pytest.approx(1.37 * 16)
     # Havoc the home defense created is its rate over the away team's plays.
-    assert home["team.def_havoc_events"] == round(0.2 * 60)
-    # Havoc the home offense suffered is the away defense's rate over its plays.
-    assert home["team.off_havoc_events"] == round(0.1 * 70)
-    assert home["team.off_havoc_db_events"] == round(0.05 * 70)
+    assert home["team.def_havoc_events"] == round(0.244 * 41)
+    # Havoc the home offense suffered is the away defense's rate over the home team's plays.
+    # (Real data: 0.309 x 55 and 0.244 x 41 are whole numbers; the swapped
+    # pairing is not, which is how the direction was confirmed.)
+    assert home["team.off_havoc_events"] == round(0.309 * 55)
+    assert home["team.off_havoc_db_events"] == round(0.109 * 55)
 
 
 def test_team_values_leave_out_what_is_missing() -> None:

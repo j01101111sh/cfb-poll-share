@@ -154,16 +154,7 @@ the counts here do not change that.
 
 - **Throttling.** CFBD answers a burst of calls with a 429 and a short `Retry-After`; the client records that as "quota exhausted until" that time. The sync pauses a second between calls and waits out a throttle of up to five minutes, then carries on. A longer one is the monthly quota: the run fails with `CfbdQuotaExhaustedError` and a later run resumes, skipping finished games. Hitting `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` is not an error: the run ends normally, and you run it again for the rest.
 - **The request takes the game as `id`** (`/game/box/advanced?id=<game id>`). The first version sent `gameId`, which CFBD refused with HTTP 400; fixed in the same PR (#578).
-- **The response shape is not yet checked against a recorded response.** The
-  parser reads `teams.ppa[]` (`plays`, `cumulative.total`, `overall.total`),
-  `teams.successRates[]` and `teams.explosiveness[]` (`overall.total`) and
-  `teams.havoc[]` (`total`, `frontSeven`, `db`), keyed by team name, as CFBD's
-  documentation describes. It also assumes a team's `havoc` entry is the havoc its
-  **defense** created. Every field is read defensively and a game whose response
-  does not name both teams is skipped with a warning, so a wrong guess stores
-  nothing rather than wrong numbers. Record one response with the CFBD recorder
-  and compare before relying on the data; the test fixture
-  (`game_box_advanced_example.json`) is hand-written.
+- **The response shape is checked against one real response** (a 2025 game, recorded 2026-12-15). The parser reads `teams.ppa[]` (`plays`, `overall.total`, which is PPA per play), `teams.successRates[]` and `teams.explosiveness[]` (`overall.total`) and `teams.havoc[]` (`total`, `frontSeven`, `db`), keyed by team name; the names match the stored school names. A team's `havoc` entry is the havoc its **defense** created: the rates only come out as whole event counts over the opponent's play count (0.309 x 55 = 17, but 0.309 x 41 is not whole). The real response has no `ppa[].cumulative`, so total PPA is PPA per play times plays (the separate `cumulativePpa` section is rounded to 0.1, so it is not used). The test fixture (`game_box_advanced_example.json`) is that response with team names replaced and the unused sections (players, passing, rushing) dropped. Every field is read defensively and a game whose response does not name both teams is skipped with a warning.
 - A game CFBD has no advanced box score for is requested again on every
   whole-season run until it has rows.
 - Team names are matched to the stored school name.
