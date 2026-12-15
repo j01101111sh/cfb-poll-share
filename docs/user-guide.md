@@ -22,7 +22,7 @@ page only read the stored data and never trigger a download from CollegeFootball
 
 ## 2. Leaderboards
 
-<p><img src="images/leaderboards-desktop.png" alt="Team leaderboard, desktop" width="640"> <img src="images/leaderboards-mobile.png" alt="Team leaderboard, 360 px phone" width="180"></p>
+<img src="images/leaderboards-desktop.png" alt="Team leaderboard, desktop" width="640"> <img src="images/leaderboards-mobile.png" alt="Team leaderboard, 360 px phone" width="180">
 
 `/leaderboards/` ranks teams on one stat at a time, and `/leaderboards/players/`
 ranks players. A Teams / Players switch sits above the tabs.
@@ -68,11 +68,11 @@ Details: [leaderboards.md](leaderboards.md).
 A ranking is a recipe: pick some stats, say how much each one matters, and the
 site scores every team. Rankings are listed at `/rankings/`.
 
-<p><img src="images/ranking-gallery-desktop.png" alt="Rankings gallery, desktop" width="640"> <img src="images/ranking-gallery-mobile.png" alt="Rankings gallery, 360 px phone" width="180"></p>
+<img src="images/ranking-gallery-desktop.png" alt="Rankings gallery, desktop" width="640"> <img src="images/ranking-gallery-mobile.png" alt="Rankings gallery, 360 px phone" width="180">
 
 ### The builder
 
-<p><img src="images/ranking-builder-desktop.png" alt="Ranking builder, desktop" width="640"> <img src="images/ranking-builder-mobile.png" alt="Ranking builder, 360 px phone" width="180"></p>
+<img src="images/ranking-builder-desktop.png" alt="Ranking builder, desktop" width="640"> <img src="images/ranking-builder-mobile.png" alt="Ranking builder, 360 px phone" width="180">
 
 Start at `/rankings/new/`, optionally from a **starter template**. Choose a
 title, season, which teams to rank (FBS, FBS and FCS, or one conference) and the
@@ -130,7 +130,7 @@ stage is scored on its own and you can see every stage's top teams. See
 
 ### Results
 
-<p><img src="images/ranking-results-desktop.png" alt="Ranking results, desktop" width="640"> <img src="images/ranking-results-mobile.png" alt="Ranking results, 360 px phone" width="180"></p>
+<img src="images/ranking-results-desktop.png" alt="Ranking results, desktop" width="640"> <img src="images/ranking-results-mobile.png" alt="Ranking results, 360 px phone" width="180">
 
 A ranking opens at `/r/<slug>/`. This address is permanent: it survives a rename
 and keeps the selectors in the link, so what you paste is what others see.

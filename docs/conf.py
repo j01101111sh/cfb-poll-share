@@ -12,8 +12,10 @@ exclude_patterns = ["_build", "adr/0000-template.md", "images/README.md"]
 # ```mermaid fences render as diagrams (the same fences render on GitHub).
 myst_fence_as_directive = ["mermaid"]
 
-# Markdown features the existing docs rely on: task lists and colon fences.
-myst_enable_extensions = ["colon_fence", "tasklist"]
+# Markdown features the existing docs rely on: task lists, colon fences and raw
+# <img> tags (html_image turns them into image nodes so Sphinx copies the files
+# and -W fails the build on a missing one).
+myst_enable_extensions = ["colon_fence", "html_image", "tasklist"]
 myst_heading_anchors = 3
 # Links such as ../README.md or ../config/csp.py point at repo files outside
 # docs/. They stay as plain text in the site rather than warning.

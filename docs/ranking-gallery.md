@@ -1,6 +1,6 @@
 # Rankings gallery and forking
 
-<p><img src="images/ranking-gallery-desktop.png" alt="Rankings gallery, desktop" width="640"> <img src="images/ranking-gallery-mobile.png" alt="Rankings gallery, 360 px phone" width="180"></p>
+<img src="images/ranking-gallery-desktop.png" alt="Rankings gallery, desktop" width="640"> <img src="images/ranking-gallery-mobile.png" alt="Rankings gallery, 360 px phone" width="180">
 
 - `/rankings/` (URL name `rankings:index`, which puts Rankings in the primary nav) lists `instance_public` rankings through `listed_rankings`, so link-only and staff-hidden rankings never appear. Sort with `?sort=newest` (default) or `?sort=forked`; ties fall back to newest. 20 per page. Sorting and paging are plain links; htmx swaps just `#gallery`.
 - `/rankings/<slug>/` shows a ranking's recipe, owner and fork credit. Access follows `rankings/services/access.py` (403 when not allowed). Scoring results arrive with a later E7 issue.

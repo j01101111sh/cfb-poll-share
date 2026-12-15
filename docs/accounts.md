@@ -7,7 +7,7 @@ Business logic is in `accounts/services/`; views only translate requests.
 
 ## First admin
 
-<p><img src="images/setup-desktop.png" alt="First admin setup page, desktop" width="640"> <img src="images/setup-mobile.png" alt="First admin setup page, 360 px phone" width="180"></p>
+<img src="images/setup-desktop.png" alt="First admin setup page, desktop" width="640"> <img src="images/setup-mobile.png" alt="First admin setup page, 360 px phone" width="180">
 
 A fresh install has exactly one way to claim the first admin. The startup hook
 `accounts.services.bootstrap.bootstrap_admin` runs on every container start:
@@ -128,7 +128,7 @@ friendly message; the refusal is logged with the IP only, never form data.
 
 ### Invite page
 
-<p><img src="images/invite-signup-desktop.png" alt="Invite signup page, desktop" width="640"> <img src="images/invite-signup-mobile.png" alt="Invite signup page, 360 px phone" width="180"></p>
+<img src="images/invite-signup-desktop.png" alt="Invite signup page, desktop" width="640"> <img src="images/invite-signup-mobile.png" alt="Invite signup page, 360 px phone" width="180">
 
 `/accounts/invite/<token>/` shows username, display name, optional email and
 password fields for a usable invite. The POST calls `redeem_invite` and signs
@@ -181,7 +181,7 @@ An `Invite` is a bearer secret, stored like a password:
 
 ### Invite management page
 
-<p><img src="images/invites-desktop.png" alt="Invite management page, desktop" width="640"> <img src="images/invites-mobile.png" alt="Invite management page, 360 px phone" width="180"></p>
+<img src="images/invites-desktop.png" alt="Invite management page, desktop" width="640"> <img src="images/invites-mobile.png" alt="Invite management page, 360 px phone" width="180">
 
 `/accounts/invites/` (nav drawer: "Invites") lets hosts create and revoke
 invites without the admin. It needs the `accounts.manage_invites` permission;
