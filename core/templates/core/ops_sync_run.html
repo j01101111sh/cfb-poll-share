@@ -35,7 +35,7 @@
                 </dd>
                 <dt class="font-semibold">Calls</dt>
                 <dd class="tabular-nums">
-                    {{ run.calls_used }}
+                    {{ progress.calls_made }}{% if progress.calls_expected is not None %} of about {{ progress.calls_expected }} expected{% endif %}
                 </dd>
                 <dt class="font-semibold">Rows</dt>
                 <dd class="tabular-nums">

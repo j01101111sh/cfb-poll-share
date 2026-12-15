@@ -10,6 +10,7 @@ from core.views.ops_access import StaffOnlyMixin
 from stats.models import ApiCallLog, RawResponse, SyncRun
 from stats.services import api_call_preview, manual_sync
 from stats.services.recent_sync_runs import describe_run_scope
+from stats.services.run_progress import run_progress
 
 
 class OpsSyncRunView(StaffOnlyMixin, TemplateView):
@@ -25,6 +26,7 @@ class OpsSyncRunView(StaffOnlyMixin, TemplateView):
         context.update(
             run=run,
             scope=describe_run_scope(run),
+            progress=run_progress(run),
             restartable=manual_sync.is_restartable(run),
             calls_table=build_calls_table(run),
         )

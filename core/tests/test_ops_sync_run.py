@@ -161,3 +161,14 @@ def test_format_params() -> None:
         "week=3, year=2025"
     )
     assert api_call_preview.format_params({}) == "—"
+
+
+def test_running_run_page_shows_live_calls_and_expected_total(client: Client) -> None:
+    """A running run shows calls made so far over the expected total (#728)."""
+    run = SyncRunFactory.create(status=SyncRun.Status.RUNNING, calls_used=0)
+    ApiCallLogFactory.create_batch(2, sync_run=run)
+    html = (
+        _staff(client).get(reverse("core:ops-sync-run", args=[run.pk])).content.decode()
+    )
+    assert "2 of about" in html
+    assert "expected" in html
