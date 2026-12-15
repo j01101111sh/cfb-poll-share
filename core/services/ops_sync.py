@@ -15,7 +15,7 @@ from django.utils import timezone
 from core.services import runtime_settings
 from core.services.heartbeat import last_heartbeat_at
 from stats.models import SyncRun
-from stats.services import backfill, manual_sync
+from stats.services import backfill, manual_sync, queued_jobs
 from stats.services.sync_registry import registry
 
 logger = logging.getLogger(__name__)
@@ -54,6 +54,8 @@ class Confirmation:
     can_confirm: bool
     message: str = ""
     hidden: tuple[tuple[str, str], ...] = field(default_factory=tuple)
+    # Sync jobs already enqueued and not yet started, shown as a duplicate warning.
+    queued: int = field(default_factory=lambda: len(queued_jobs.list_queued()))
 
 
 def manual_confirmation(season: int, week: int | None) -> Confirmation:
@@ -145,6 +147,16 @@ def backfill_confirmation(spec: str, resources: Sequence[str]) -> Confirmation:
         can_confirm=plan.fits and plan.total_calls > 0,
         message=message,
         hidden=(("seasons", spec), *(("resources", name) for name in resources)),
+    )
+
+
+def worker_is_stale(now: datetime | None = None) -> bool:
+    """Return whether no worker has reported in recently enough to start jobs."""
+    now = now or timezone.now()
+    last = last_heartbeat_at()
+    return (
+        last is None
+        or (now - last).total_seconds() > settings.WORKER_HEARTBEAT_MAX_AGE_SECONDS
     )
 
 

@@ -37,6 +37,11 @@
             <p class="text-sm tabular-nums">
                 Quota: {{ confirmation.used }} of {{ confirmation.limit }} used this month; {{ confirmation.spendable }} can be spent before the reserve.
             </p>
+            {% if confirmation.queued %}
+                <p role="status" class="text-sm font-semibold">
+                    {{ confirmation.queued }} sync job{{ confirmation.queued|pluralize }} already waiting for a worker. Check the sync page before adding another.
+                </p>
+            {% endif %}
             {% if confirmation.message %}
                 <p role="status"
                    class="text-sm {% if not confirmation.fits %}font-semibold text-danger{% endif %}">

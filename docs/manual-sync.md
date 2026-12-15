@@ -48,6 +48,18 @@ then fails with the error `Cancelled by staff` and names no failed resource.
 A cancelled backfill does not start its later seasons. Running it again resumes
 after the resources that finished, with no repeat calls.
 
+## Queued jobs
+
+A `SyncRun` row only exists once a worker starts the task, so a job that was
+enqueued but not yet picked up would be invisible. The same panel lists these
+under "Waiting for a worker", in start order, with what each covers and how
+long it has waited. They are read from the `django_tasks_db` table
+(`stats/services/queued_jobs.py`, sync tasks only: manual sync, backfill,
+restart). If no worker has reported in recently, the list warns that the jobs
+may not start. The confirmation page notes how many jobs are already waiting,
+so a second click does not queue a duplicate by accident. Reading the queue
+makes no CFBD calls. Removing a queued job is not supported yet.
+
 ## API calls and responses of a run
 
 Every run has a page at `/ops/sync/runs/<id>/` (staff only, login redirect or 404 for everyone
