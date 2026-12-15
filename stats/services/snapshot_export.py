@@ -49,7 +49,7 @@ def export_snapshot(
     """
     newest: dict[tuple[str, str], RawResponse] = {}
     rows = (
-        RawResponse.objects.filter(Q(season=season) | Q(season__isnull=True))
+        RawResponse.objects.filter(Q(season=season) | Q(season__isnull=True), ok=True)
         .select_related("call")
         .order_by("-fetched_at", "-id")
     )

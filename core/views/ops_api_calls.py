@@ -73,9 +73,13 @@ class OpsApiCallBodyView(StaffOnlyMixin, View):
         response = RawResponse.objects.filter(call_id=pk).select_related("body").first()
         if response is None:
             raise Http404
+        # A failed call's body may be HTML or plain text, so serve it as text.
         reply = HttpResponse(
             api_call_preview.body_text(response.body),
-            content_type="application/json",
+            content_type="application/json" if response.ok else "text/plain",
         )
-        reply["Content-Disposition"] = f'attachment; filename="api-call-{pk}.json"'
+        extension = "json" if response.ok else "txt"
+        reply["Content-Disposition"] = (
+            f'attachment; filename="api-call-{pk}.{extension}"'
+        )
         return reply

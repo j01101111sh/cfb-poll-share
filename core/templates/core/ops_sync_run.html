@@ -79,7 +79,7 @@
         <section aria-labelledby="calls-title" class="flex flex-col gap-3">
             <h2 id="calls-title" class="text-xl font-semibold">API calls</h2>
             <p class="max-w-prose text-sm text-ink-muted">
-                Open a call to see its response. Only successful calls keep a response; a failed call shows the start of CFBD's error message.
+                Open a call to see its response. A failed call shows the error body CFBD sent, kept for a limited time.
             </p>
             {% include "ui/data_table.html#data_table" with table=calls_table %}
         </section>
