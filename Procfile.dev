@@ -1,6 +1,9 @@
 # Everything the app needs in a codespace, run together by `cfbup`
 # (honcho: prefixed logs in one terminal, Ctrl-C stops all). See docs/codespaces.md.
-web: python -m config.entrypoint runserver
-worker: python -m config.entrypoint worker
-scheduler: python -m config.entrypoint scheduler
-frontend: npm run dev
+# Each line goes through scripts/once.sh, which skips a process that is already
+# running (for example a Vite watcher or worker started by hand) instead of
+# failing and taking the others down.
+web: scripts/once.sh '^\S*python\S* \S*manage.py runserver' python -m config.entrypoint runserver
+worker: scripts/once.sh '^\S*python\S* \S*manage.py db_worker' python -m config.entrypoint worker
+scheduler: scripts/once.sh '^\S*python\S* \S*manage.py run_scheduler' python -m config.entrypoint scheduler
+frontend: scripts/once.sh '^node \S*vite build --watch' npm run dev
