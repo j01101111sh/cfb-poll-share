@@ -139,6 +139,12 @@ FEATURES: tuple[Feature, ...] = (
             }
         ),
     ),
+    # Costs CFBD calls and has no pages of its own: the sync checks it.
+    Feature(
+        name="game_efficiency",
+        setting_key="FEATURE_GAME_EFFICIENCY",
+        urls=frozenset(),
+    ),
     Feature(
         name="ranking_manual",
         setting_key="FEATURE_RANKING_MANUAL",

@@ -62,8 +62,10 @@ filter applies to both seasons' games.
 
 ## Stats left out
 
-A stat needs a game-level source (`stats/services/game_stat_sources.py`).
-A stat with none (yards and points allowed, for example) is listed on the
+A stat needs a game-level source (`stats/services/game_stat_sources.py`, or the
+per-game efficiency counts of `docs/game-efficiency.md` once those are loaded:
+PPA, success rate, explosiveness and havoc). Without either, the stat has none
+(yards and points allowed, for example) and is listed on the
 ranking and left out of the score, and the other weights are rescaled. A
 formula or multi-step ranking needs every stat it reads, so it is not scored at
 all if one is unavailable. **Conference strength is also unavailable** with a

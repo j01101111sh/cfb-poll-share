@@ -23,6 +23,7 @@ How CollegeFootballData (CFBD) data reaches the local warehouse, and what each s
 ../team-sync
 ../game-sync
 ../game-stats
+../game-efficiency
 ../player-sync
 ../player-season-stats
 ../team-season-stats

@@ -36,6 +36,7 @@ from stats.models import (
 )
 from stats.services.cfbd_client import JSONValue
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
+from stats.services.game_efficiency import EFFICIENCY_KEYS
 from stats.services.game_stat_sources import (
     IGNORED_PLAYER_GAME_TYPES,
     IGNORED_TEAM_GAME_FIELDS,
@@ -325,6 +326,9 @@ def _replace[M: TeamGameStat | PlayerGameStat](
     contains are deleted.
     """
     stored = model.objects.filter(game_id__in=game_ids)
+    if model is TeamGameStat:
+        # Efficiency counts come from another sync (sync_game_advanced).
+        stored = stored.exclude(stat_definition__key__in=EFFICIENCY_KEYS)
     counts = diff_upsert(
         stored,
         rows,

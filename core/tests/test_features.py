@@ -50,18 +50,30 @@ def switch_off(name: str) -> None:
     caches["default"].clear()
 
 
+# Opt-in features: they spend CFBD quota, so they start switched off.
+OFF_BY_DEFAULT = {"game_efficiency"}
+
+
 def test_every_feature_has_a_bool_setting() -> None:
-    """Each feature points at a registered boolean setting that defaults on."""
+    """Each feature points at a registered boolean setting.
+
+    It defaults on, except the opt-in features that spend CFBD quota.
+    """
     by_key = {s.key: s for s in RUNTIME_SETTINGS}
     for feature in features.FEATURES:
         setting = by_key[feature.setting_key]
         assert setting.kind == "bool"
-        assert setting.default is True
+        assert setting.default is (feature.name not in OFF_BY_DEFAULT)
 
 
 def test_features_default_on_except_webhooks_for_public() -> None:
-    """Everything is on by default; webhooks are off on the public profile."""
-    assert all(features.is_enabled(f.name) for f in features.FEATURES)
+    """Everything is on by default but the opt-in features; webhooks are off for public."""
+    assert all(
+        features.is_enabled(f.name)
+        for f in features.FEATURES
+        if f.name not in OFF_BY_DEFAULT
+    )
+    assert not features.is_enabled("game_efficiency")
     SiteSettingFactory.create(key="INSTANCE_PROFILE", value="public")
     caches["default"].clear()
     assert not features.is_enabled("webhooks")
