@@ -219,6 +219,56 @@ is wrong. `HTTP 401` means the token is wrong or expired. `The release has no
 cfbd-<season>.tar.gz assets` means the asset names do not match. Plain
 `http://` URLs are refused, and a single download over 512 MB is cut off.
 
+### Full update checklist
+
+Run this on a machine with your CFBD key, a database holding real data and
+`gh` signed in as you (`unset GITHUB_TOKEN && gh auth login` in a codespace).
+Replace `<you>` and the seasons as needed.
+
+1. **Check the quota** on `/ops/`. A normal sync is cheap; the optional
+   efficiency load in step 3 is about 700 calls per season.
+2. **Sync live.** Current season: run the sync from `/ops/sync/` (a full run
+   includes the `ratings` resource, which stores SP+, FPI, SRS and Elo;
+   see [`ratings-sync.md`](ratings-sync.md)). Past seasons that are not loaded
+   yet: `uv run python manage.py cfbd_backfill --seasons 2021-2025 --dry-run`,
+   then rerun with `--yes` ([`backfill.md`](backfill.md)). Ratings keep only
+   the latest value, so re-sync them close to when you export.
+3. **Optional, game efficiency.** One season per month, with
+   `FEATURE_GAME_EFFICIENCY=true` and the `game_advanced` resource chosen in
+   the backfill wizard. Follow [`game-efficiency.md`](game-efficiency.md).
+4. **Export each season you changed** (no CFBD calls):
+
+   ```sh
+   uv run python manage.py export_cfbd_snapshot --season 2025 --season 2026 --output snapshots/
+   ```
+
+5. **Export logos** (only logos a teams sync already downloaded):
+
+   ```sh
+   uv run python manage.py export_cfbd_logos --output snapshots/cfbd-logos.tar.gz
+   ```
+
+6. **Upload.** `--clobber` replaces an asset of the same name:
+
+   ```sh
+   gh release upload snapshot snapshots/cfbd-2025.tar.gz snapshots/cfbd-2026.tar.gz \
+     snapshots/cfbd-logos.tar.gz --clobber --repo <you>/cfb-snapshots
+   ```
+
+7. **Verify with a fresh seed** in a scratch or reset database (it drops data):
+
+   ```sh
+   FEATURE_GAME_EFFICIENCY=true scripts/seed_private.sh --reset <you>/cfb-snapshots@snapshot
+   ```
+
+   Leave out `FEATURE_GAME_EFFICIENCY=true` if you skipped step 3. Read the summary:
+   `0 CFBD calls`, a low or zero `N requests were not in the snapshot
+   (skipped)` count, and no logo download warnings. Then open `/leaderboards/`
+   and a team page: real names and logos, and ratings on a ranking's results
+   page.
+
+Never commit anything under `snapshots/`; it is real CFBD data.
+
 ### Troubleshooting the hosting steps
 
 - **`HTTP 404` from `gh` on the snapshots repository** (`Not Found`, or the
