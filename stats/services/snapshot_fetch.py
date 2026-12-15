@@ -52,6 +52,7 @@ def read_token(env_name: str | None) -> str | None:
 _RELEASE_RE: Final = re.compile(r"^(?P<repo>[\w.-]+/[\w.-]+)@(?P<tag>[\w./-]+)$")
 _ASSET_RE: Final = re.compile(r"^cfbd-(?P<season>\d{4})\.tar\.gz$")
 _GITHUB_API: Final = "https://api.github.com"
+LOGOS_ASSET_NAME: Final = "cfbd-logos.tar.gz"
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,21 +65,13 @@ class ReleaseAsset:
     url: str
 
 
-def list_release_assets(
-    spec: str,
-    *,
-    token: str | None = None,
-    transport: httpx.BaseTransport | None = None,
-) -> list[ReleaseAsset]:
-    """Return the ``cfbd-<season>.tar.gz`` assets of a release, oldest season first.
-
-    Args:
-        spec: ``owner/repo@tag``.
-        token: A GitHub token that can read the repository, for a private one.
-        transport: An httpx transport; tests pass a ``MockTransport``.
+def _release_items(
+    spec: str, token: str | None, transport: httpx.BaseTransport | None
+) -> list[object]:
+    """Return the raw asset entries of the release named by ``spec``.
 
     Raises:
-        SnapshotError: On a malformed spec, an HTTP error, or no matching asset.
+        SnapshotError: On a malformed spec or an HTTP error.
     """
     match = _RELEASE_RE.match(spec)
     if match is None:
@@ -103,9 +96,28 @@ def list_release_assets(
         )
     payload = response.json()
     raw = payload.get("assets", []) if isinstance(payload, dict) else []
+    return list(raw)
+
+
+def list_release_assets(
+    spec: str,
+    *,
+    token: str | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> list[ReleaseAsset]:
+    """Return the ``cfbd-<season>.tar.gz`` assets of a release, oldest season first.
+
+    Args:
+        spec: ``owner/repo@tag``.
+        token: A GitHub token that can read the repository, for a private one.
+        transport: An httpx transport; tests pass a ``MockTransport``.
+
+    Raises:
+        SnapshotError: On a malformed spec, an HTTP error, or no matching asset.
+    """
     assets = [
         ReleaseAsset(int(found["season"]), item["name"], item["url"])
-        for item in raw
+        for item in _release_items(spec, token, transport)
         if isinstance(item, dict)
         and isinstance(item.get("name"), str)
         and isinstance(item.get("url"), str)
@@ -114,6 +126,25 @@ def list_release_assets(
     if not assets:
         raise SnapshotError("The release has no cfbd-<season>.tar.gz assets")
     return sorted(assets, key=lambda asset: asset.season)
+
+
+def find_logos_asset_url(
+    spec: str,
+    *,
+    token: str | None = None,
+    transport: httpx.BaseTransport | None = None,
+) -> str | None:
+    """Return the API URL of the release's ``cfbd-logos.tar.gz``, or None.
+
+    Raises:
+        SnapshotError: On a malformed spec or an HTTP error.
+    """
+    for item in _release_items(spec, token, transport):
+        if isinstance(item, dict) and item.get("name") == LOGOS_ASSET_NAME:
+            url = item.get("url")
+            if isinstance(url, str):
+                return url
+    return None
 
 
 def download(
@@ -213,13 +244,13 @@ def extract(archive: Path, target: Path) -> None:
         raise SnapshotError("Snapshot must be a folder, .zip or .tar.gz")
 
 
-def _find_manifest_dir(root: Path) -> Path:
-    """Return the folder under ``root`` (at most two levels down) with the manifest."""
-    for pattern in (MANIFEST_NAME, f"*/{MANIFEST_NAME}"):
+def _find_manifest_dir(root: Path, marker: str = MANIFEST_NAME) -> Path:
+    """Return the folder under ``root`` (at most two levels down) holding ``marker``."""
+    for pattern in (marker, f"*/{marker}"):
         found = sorted(root.glob(pattern))
         if found:
             return found[0].parent
-    raise SnapshotError(f"No {MANIFEST_NAME} found in the snapshot")
+    raise SnapshotError(f"No {marker} found in the snapshot")
 
 
 @contextmanager
@@ -228,6 +259,7 @@ def open_snapshot(
     *,
     auth_env: str | None = None,
     token: str | None = None,
+    marker: str = MANIFEST_NAME,
     transport: httpx.BaseTransport | None = None,
 ) -> Generator[Path]:
     """Yield a folder holding the snapshot at ``location``.
@@ -235,6 +267,8 @@ def open_snapshot(
     ``location`` is a folder, a ``.zip`` or ``.tar.gz`` file, or an https URL
     to one of those. Temporary files are removed on exit. The bearer token is
     the one in environment variable ``auth_env``, or ``token`` when given.
+    ``marker`` is the file that marks the snapshot's folder; the logos archive
+    uses its own.
     """
     token = token if token is not None else read_token(auth_env)
     work = Path(tempfile.mkdtemp(prefix="cfb-snapshot-"))
@@ -246,13 +280,13 @@ def open_snapshot(
         else:
             archive = Path(location).expanduser()
             if archive.is_dir():
-                yield _find_manifest_dir(archive)
+                yield _find_manifest_dir(archive, marker)
                 return
             if not archive.is_file():
                 raise SnapshotError(f"{location} does not exist")
         unpacked = work / "unpacked"
         unpacked.mkdir()
         extract(archive, unpacked)
-        yield _find_manifest_dir(unpacked)
+        yield _find_manifest_dir(unpacked, marker)
     finally:
         shutil.rmtree(work, ignore_errors=True)

@@ -18,7 +18,6 @@ from django.db.models import Q
 
 from stats.models import RawResponse
 from stats.services.raw_archive import params_hash, read_body
-from stats.services.snapshot_logos import MANIFEST_KEY, collect_logos
 from stats.services.snapshot_source import MANIFEST_NAME, SnapshotError
 
 logger = logging.getLogger(__name__)
@@ -42,9 +41,7 @@ def export_snapshot(
 
     ``output`` is a folder, or a path ending in ``.tar.gz``. Requests without a
     season (``/conferences``) are included. Only the newest response per
-    request is kept, and the manifest records its endpoint and params. Logos of
-    the season's teams are copied into a ``logos/`` folder and listed in the
-    manifest, so a seed restores them without a download.
+    request is kept, and the manifest records its endpoint and params.
     ``on_progress`` is called after each file; it only reads the archive.
 
     Raises:
@@ -83,10 +80,7 @@ def export_snapshot(
             files[name] = {"endpoint": endpoint, "params": params}
             if on_progress is not None:
                 on_progress(len(files), total, f"season {season}, {endpoint}")
-        manifest: dict[str, object] = {"season": season, "files": files}
-        logos = collect_logos(season, folder)
-        if logos:
-            manifest[MANIFEST_KEY] = logos
+        manifest = {"season": season, "files": files}
         (folder / MANIFEST_NAME).write_text(
             json.dumps(manifest, indent=2, sort_keys=True), encoding="utf-8"
         )
@@ -94,7 +88,7 @@ def export_snapshot(
             output.parent.mkdir(parents=True, exist_ok=True)
             with tarfile.open(output, "w:gz") as tar:
                 for path in sorted(folder.iterdir()):
-                    tar.add(path, arcname=path.name)  # adds logos/ recursively
+                    tar.add(path, arcname=path.name)
     finally:
         if as_archive:
             shutil.rmtree(folder, ignore_errors=True)

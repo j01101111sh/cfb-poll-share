@@ -14,7 +14,6 @@ from django.conf import settings
 
 from stats.models import Game, SyncRun
 from stats.services.seed_stat_definitions import seed_stat_definitions
-from stats.services.snapshot_logos import restore_logos
 from stats.services.snapshot_source import SnapshotError, SnapshotSource
 from stats.services.sync_orchestrator import RunObserver, run_sync
 from stats.services.sync_registry import registry
@@ -85,13 +84,11 @@ def seed(
         client_factory=lambda _: source,
         on_update=on_update,
     )
-    restored = restore_logos(directory)
     logger.info(
-        "Seed run %s %s: %d requests unanswered, %d logos restored",
+        "Seed run %s %s: %d requests unanswered",
         run.pk,
         run.status,
         len(source.misses),
-        restored,
     )
     return SeedReport(run, len(source), tuple(source.misses))
 
