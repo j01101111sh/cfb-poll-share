@@ -20,6 +20,12 @@ class DefaultCategory:
 
 DEFAULT_CATEGORIES: tuple[DefaultCategory, ...] = (
     DefaultCategory(
+        slug="announcements",
+        name="Announcements",
+        description="News and updates about this site.",
+        position=5,
+    ),
+    DefaultCategory(
         slug="general",
         name="General",
         description="College football talk of any kind.",

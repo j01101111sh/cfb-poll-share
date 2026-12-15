@@ -23,3 +23,11 @@ def test_seed_keeps_staff_edits() -> None:
     category = Category.objects.get(slug="general")
     assert (category.name, category.position) == ("Chat", 99)
     assert Category.objects.count() == len(DEFAULT_CATEGORIES)
+
+
+def test_seed_creates_announcements_category() -> None:
+    """The announcements category exists and sorts first after seeding."""
+    seed_categories()
+    first = Category.objects.order_by("position").first()
+    assert first is not None
+    assert (first.slug, first.name) == ("announcements", "Announcements")
