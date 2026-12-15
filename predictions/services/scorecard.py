@@ -14,6 +14,7 @@ from typing import Any
 from django.db.models import Avg, Count, Q, Sum
 
 from predictions.models import GradeResult, ModelSeasonSummary, PredictiveModel
+from predictions.services.rating_baselines import BASELINE_KEYS, baseline_label
 
 logger = logging.getLogger(__name__)
 
@@ -73,6 +74,7 @@ class Scorecard:
     close_graded: int
     close_su_correct: int
     su_baselines: tuple[Comparison, ...]
+    rating_baselines: tuple[Comparison, ...]
     close_baseline: Comparison
     disagreement: Comparison
     metrics: tuple[Metric, ...]
@@ -143,6 +145,40 @@ def _result_aggregate(model: PredictiveModel, season: str) -> dict[str, Any]:
         close_vegas_baseline=Count(
             "pk", filter=close_vegas & Q(vegas_favorite_won=True)
         ),
+        **_rating_aggregates(),
+    )
+
+
+def _rating_aggregates() -> dict[str, Any]:
+    """Return aggregate expressions counting each rating or BCS-style baseline.
+
+    The calls live in a JSON field on each result, not in the summary counts.
+    Counting them with the calibration aggregate keeps the page's query count
+    the same. Per key: games it called, games the model got right among them,
+    and games the baseline got right.
+    """
+    aggregates: dict[str, Any] = {}
+    for key in BASELINE_KEYS:
+        called = Q(baseline_won__has_key=key)
+        aggregates[f"{key}_n"] = Count("pk", filter=called)
+        aggregates[f"{key}_model"] = Count("pk", filter=called & Q(su_correct=True))
+        aggregates[f"{key}_base"] = Count(
+            "pk", filter=Q(**{f"baseline_won__{key}": True})
+        )
+    return aggregates
+
+
+def _rating_comparisons(agg: dict[str, Any]) -> tuple[Comparison, ...]:
+    """Return a comparison for each baseline that called a graded game."""
+    return tuple(
+        Comparison(
+            label=baseline_label(key),
+            n=int(agg[f"{key}_n"]),
+            model_correct=int(agg[f"{key}_model"]),
+            baseline_correct=int(agg[f"{key}_base"]),
+        )
+        for key in BASELINE_KEYS
+        if agg[f"{key}_n"]
     )
 
 
@@ -209,6 +245,7 @@ def build_scorecard(model: PredictiveModel, season: str = ALL_SEASONS) -> Scorec
         close_graded=sums["close_graded"],
         close_su_correct=sums["close_su_correct"],
         su_baselines=baselines,
+        rating_baselines=_rating_comparisons(agg),
         close_baseline=Comparison(
             label="Vegas",
             n=int(agg["close_vegas_n"]),

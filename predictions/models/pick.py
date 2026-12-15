@@ -103,6 +103,14 @@ class Pick(models.Model):
     away_ap_rank = models.PositiveSmallIntegerField(null=True, blank=True)
     home_cfp_rank = models.PositiveSmallIntegerField(null=True, blank=True)
     away_cfp_rank = models.PositiveSmallIntegerField(null=True, blank=True)
+    baseline_calls = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "Computer-rating and BCS-style calls when the pick was made: "
+            "baseline key to True for home, False for away. No call is absent."
+        ),
+    )
     sync_run = models.ForeignKey(
         SyncRun, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

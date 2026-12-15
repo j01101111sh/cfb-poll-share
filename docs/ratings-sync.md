@@ -58,11 +58,12 @@ and 4 per backfilled season. SP+ is also read by the team stats sync for strengt
 of record, so that one endpoint is called twice per week (a known duplicate,
 1 call, kept to leave each sync self-contained).
 
-## Not built
+## Grading
 
-Grading ratings in the baseline chain (`docs/baseline-grading.md`) is the
-issue's optional item and is left out: it needs a rating-to-margin conversion
-that has to be chosen and validated first. `release_before` is ready for it.
+SP+, FPI, SRS and Elo are graded as baselines, straight up, in the chain in
+[baseline-grading.md](baseline-grading.md). The call is the higher-rated team,
+so no rating-to-margin conversion is needed; margin and spread grading of
+ratings is not done.
 
 ## Verified against
 

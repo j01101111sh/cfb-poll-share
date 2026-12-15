@@ -37,3 +37,28 @@ list of `GradedGame` (game, graded pick, lock time).
 
 Choices to know: AP only (Coaches is stored but not a baseline here), and CFP
 does not carry an earlier week's ranking forward.
+
+## Computer ratings and the BCS-style formula (#460)
+
+`predictions/services/rating_baselines.py` adds five more baselines, graded
+straight up like AP and CFP: SP+, FPI, SRS, Elo and the BCS-style formula from
+[bcs-comparison.md](bcs-comparison.md).
+
+| Baseline | Call | No call when |
+| --- | --- | --- |
+| SP+, FPI, SRS, Elo | The higher-rated team. No home-field adjustment, no margin conversion. | A team is missing from the snapshot, or the ratings are equal. |
+| BCS-style | The higher score: the mean of the AP share, Coaches share and computer share, using the polls in force and the rating snapshots known at lock time. Components with no data are left out. | Equal scores, or no component at all. |
+
+The calls are saved on the pick when it locks (`Pick.baseline_calls`, JSON,
+home is true) and graded into `GradeResult.baseline_won` when the game is
+final, so a re-grade never reads newer data. The scorecard tallies them from
+those results (one extra section under "Straight up"); they are not in the
+season or week summary counts, so the accuracy chart does not show them.
+
+No lookahead: ratings come from `release_before(lock)`, which only returns a
+snapshot stored strictly before the lock. CFBD serves only the latest ratings,
+so a backfilled or replayed season has snapshots stored after its games and
+gets no rating calls. Those games are left out rather than graded on hindsight.
+Rating and BCS-style grading therefore only fills in for picks locked live,
+after the ratings sync has been running. Picks locked before this change have
+no calls.
