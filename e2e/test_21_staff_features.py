@@ -129,21 +129,23 @@ def test_manual_sync_and_backfill_show_their_estimates(staff_page: Page) -> None
     ).to_be_visible()
 
 
-def test_confirming_a_sync_starts_it(staff_page: Page) -> None:
-    """Confirming starts the run and the sync page says so.
+def test_a_sync_that_cannot_run_is_refused_not_reported_started(
+    staff_page: Page,
+) -> None:
+    """Without a CFBD key or worker, confirming says why instead of "started".
 
-    The stack has no CFBD key, so the run ends at once without making a call; the
-    quota ledger stays at zero.
+    The e2e stack has no CFBD key, so the start is refused and nothing is queued.
     """
     page = staff_page
     visit(page, "/ops/sync/")
     page.get_by_label("Season:", exact=False).first.fill("2025")
     page.get_by_role("button", name="Review estimate").click()
     page.wait_for_load_state("networkidle")
+    expect(page.get_by_text("Syncs cannot start yet")).to_be_visible()
     page.get_by_role("button", name="Confirm and start").click()
     page.wait_for_load_state("networkidle")
-    expect(page).to_have_url(re.compile(r"/ops/sync/\?notice=manual"))
-    expect(page.get_by_text("Sync started. Progress shows below.")).to_be_visible()
+    expect(page.get_by_text("No CFBD API key is set").first).to_be_visible()
+    expect(page.get_by_text("Sync started. Progress shows below.")).to_have_count(0)
 
 
 def test_ops_dashboard_panels_load(staff_page: Page) -> None:

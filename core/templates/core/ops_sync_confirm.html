@@ -44,6 +44,15 @@
                 </p>
             {% endif %}
         </div>
+        {% if blockers %}
+            <div role="alert"
+                 class="rounded-md border border-l-4 border-line border-l-danger p-3 text-sm">
+                <p class="font-semibold">Syncs cannot start yet</p>
+                <ul class="list-disc pl-5">
+                    {% for problem in blockers %}<li>{{ problem }}</li>{% endfor %}
+                </ul>
+            </div>
+        {% endif %}
         <div class="flex flex-wrap gap-3">
             {% if confirmation.can_confirm %}
                 <form method="post" action="{{ action }}">

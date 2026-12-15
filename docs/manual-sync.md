@@ -16,7 +16,9 @@ Each form posts once to show the priced estimate (the quota used, the calls
 usable before the `QUOTA_PAUSE_PERCENT` reserve, the total) and again with
 `confirm=on` to start. A plan that does not fit before the reserve, or has
 nothing to do, has no confirm button, and a forged confirm is refused by the
-same check. A sync cannot start while another run is in progress.
+same check. A sync cannot start while another run is in progress. It also cannot start
+without a CFBD API key or a live task worker (a recent heartbeat, which the
+scheduler triggers); the page shows what is missing and nothing is queued.
 
 ## Picking resources
 

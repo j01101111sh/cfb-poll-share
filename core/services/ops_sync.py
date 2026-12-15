@@ -4,11 +4,20 @@ Turns the priced plans from the stats services into what the confirmation
 page shows: a few labelled rows, the total, the quota and whether it fits.
 """
 
+import logging
 from collections.abc import Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 
+from django.conf import settings
+from django.utils import timezone
+
+from core.services import runtime_settings
+from core.services.heartbeat import last_heartbeat_at
 from stats.services import backfill, manual_sync
 from stats.services.sync_registry import registry
+
+logger = logging.getLogger(__name__)
 
 NOTICES = {
     "manual": "Sync started. Progress shows below.",
@@ -109,3 +118,37 @@ def backfill_confirmation(spec: str, resources: Sequence[str]) -> Confirmation:
         message=message,
         hidden=(("seasons", spec), *(("resources", name) for name in resources)),
     )
+
+
+def start_blockers(now: datetime | None = None) -> tuple[str, ...]:
+    """Return why a started sync or backfill would silently do nothing.
+
+    A confirmed sync is only queued; a worker has to pick it up, and it needs a
+    CFBD key to make any call. Without them the page used to say "started" while
+    nothing ran, so starting is refused until both are in place. An empty tuple
+    means it is safe to start.
+    """
+    problems: list[str] = []
+    if not runtime_settings.get_str("CFBD_API_KEY"):
+        problems.append(
+            "No CFBD API key is set. Add one in the admin under Core > Site "
+            "settings (or set CFBD_API_KEY) before syncing."
+        )
+    now = now or timezone.now()
+    last = last_heartbeat_at()
+    limit = settings.WORKER_HEARTBEAT_MAX_AGE_SECONDS
+    if last is None:
+        problems.append(
+            "No task worker has reported in yet, so nothing would pick the sync "
+            "up. Start the worker and scheduler services (the scheduler "
+            "triggers the heartbeat), then wait a minute and reload."
+        )
+    elif (now - last).total_seconds() > limit:
+        problems.append(
+            f"The task worker last reported {int((now - last).total_seconds())} "
+            f"seconds ago (limit {limit}). It looks stopped, so a sync would "
+            "wait in the queue. Check the worker and scheduler services."
+        )
+    if problems:
+        logger.warning("Sync start refused: %s", "; ".join(problems))
+    return tuple(problems)
