@@ -3,17 +3,17 @@
 from typing import Any, override
 
 from django.contrib import messages
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse
 from django.views.generic import TemplateView
 
 from core.services.ui_kit import build_samples, can_view_ui_kit
+from core.views.access_denied import refuse_access
 
 
 class UiKitView(TemplateView):
     """Render the UI kit, used to check the layout at each screen width.
 
-    Anyone who is not active staff gets a 404, so the page stays invisible.
-    Sign in through the admin first.
+    Anonymous visitors are sent to sign in; signed-in non-staff get a 404.
     """
 
     template_name = "core/ui_kit.html"
@@ -24,7 +24,7 @@ class UiKitView(TemplateView):
     ) -> HttpResponse:
         """Refuse everyone the access service does not allow."""
         if not can_view_ui_kit(request.user):
-            raise Http404
+            return refuse_access(request)
         return super().dispatch(request, *args, **kwargs)
 
     @override

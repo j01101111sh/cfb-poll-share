@@ -3,36 +3,27 @@
 import logging
 from typing import Any, override
 
-from django.http import Http404, HttpRequest, HttpResponse
+from django.http import Http404
 from django.utils import timezone
 
 from core.services.ops_dashboard import (
     PANELS,
     build_panel_context,
-    can_view_ops_dashboard,
 )
 from core.views.htmx_partial import HtmxTemplateView, wants_partial
+from core.views.ops_access import StaffOnlyMixin
 
 logger = logging.getLogger(__name__)
 
 
-class OpsDashboardView(HtmxTemplateView):
+class OpsDashboardView(StaffOnlyMixin, HtmxTemplateView):
     """Show quota, sync runs, worker health and locking on one page.
 
-    Anyone who is not active staff gets a 404, so the page stays invisible.
+    Anonymous visitors are sent to sign in; signed-in non-staff get a 404.
     Each panel refreshes on its own through ``OpsPanelView``.
     """
 
     template_name = "core/ops_dashboard.html"
-
-    @override
-    def dispatch(
-        self, request: HttpRequest, *args: object, **kwargs: object
-    ) -> HttpResponse:
-        """Refuse everyone the access service does not allow."""
-        if not can_view_ops_dashboard(request.user):
-            raise Http404
-        return super().dispatch(request, *args, **kwargs)
 
     def get_panels(self) -> tuple[str, ...]:
         """Return the panels whose data this response needs."""

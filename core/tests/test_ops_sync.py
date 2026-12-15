@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 from django.test import Client
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.tests.factories import UserFactory
@@ -48,8 +49,10 @@ def _staff(client: Client) -> Client:
 def test_pages_are_invisible_to_anonymous_and_regular_users(
     client: Client, path: str
 ) -> None:
-    """Anonymous visitors and non-staff users get 404 (the pages have no owner)."""
-    assert client.get(path).status_code == 404
+    """Anonymous visitors go to login; non-staff get 404 (no owner)."""
+    response = client.get(path)
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("accounts:login"))
     user = UserFactory.create()
     client.login(username=user.username, password=DEFAULT_PASSWORD)
     assert client.get(path).status_code == 404
@@ -66,7 +69,9 @@ def test_actions_are_invisible_to_non_staff(
         "resources": ["teams"],
         "confirm": "on",
     }
-    assert client.post(path, data).status_code == 404
+    anonymous = client.post(path, data)
+    assert anonymous.status_code == 302
+    assert anonymous["Location"].startswith(reverse("accounts:login"))
     user = UserFactory.create()
     client.login(username=user.username, password=DEFAULT_PASSWORD)
     assert client.post(path, data).status_code == 404

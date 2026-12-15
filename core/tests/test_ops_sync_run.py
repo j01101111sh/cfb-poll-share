@@ -62,10 +62,12 @@ def _urls(run: SyncRun, call: ApiCallLog) -> list[str]:
 
 
 def test_pages_are_invisible_to_anonymous_and_regular_users(client: Client) -> None:
-    """Anonymous visitors and non-staff users get 404 on both pages."""
+    """Anonymous visitors go to login; non-staff users get 404 on both pages."""
     run, ok, _ = _run_with_calls()
     for url in _urls(run, ok):
-        assert client.get(url).status_code == 404
+        response = client.get(url)
+        assert response.status_code == 302, url
+        assert response["Location"].startswith(reverse("accounts:login")), url
     user = UserFactory.create()
     client.login(username=user.username, password=DEFAULT_PASSWORD)
     for url in _urls(run, ok):

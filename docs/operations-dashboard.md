@@ -3,7 +3,7 @@
 <img src="images/ops-dashboard-desktop.png" alt="Operations dashboard, desktop" width="640"> <img src="images/ops-dashboard-mobile.png" alt="Operations dashboard, 360 px phone" width="180">
 
 Staff open `/ops/` (the "Operations" link in the account menu) to see the health of data, quota and background jobs on one
-page. Anyone else, signed in or not, gets a 404. Times are UTC.
+page. Anonymous visitors are sent to the login page and return afterwards; signed-in users without staff rights get a 404. Times are UTC.
 
 | Panel | URL | Shows | Refreshes |
 | --- | --- | --- | --- |

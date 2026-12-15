@@ -58,12 +58,13 @@ def _urls(endpoint: WebhookEndpoint) -> list[tuple[str, str]]:
 
 @pytest.mark.parametrize("who", ["anonymous", "member"])
 def test_only_staff_can_use_the_pages(who: str) -> None:
-    """Anonymous visitors and members get 404 and nothing changes."""
+    """Anonymous visitors go to login, members get 404, and nothing changes."""
     endpoint = WebhookEndpointFactory.create()
     client = Client() if who == "anonymous" else _client()
     for method, url in _urls(endpoint):
         response = getattr(client, method)(url, {"name": "x"})
-        assert response.status_code == 404, (method, url)
+        expected = 302 if who == "anonymous" else 404
+        assert response.status_code == expected, (method, url)
     assert WebhookEndpoint.objects.count() == 1
     assert WebhookDelivery.objects.count() == 0
 

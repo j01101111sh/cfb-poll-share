@@ -25,10 +25,12 @@ def test_staff_open_the_ops_pages(page: Page) -> None:
 def test_ops_pages_are_hidden_from_everyone_else(
     member_page: Page, new_visitor: Callable[..., Page]
 ) -> None:
-    """A member and a stranger both get 404 (the pages are invisible, not denied)."""
+    """A member gets 404 (invisible, not denied); a stranger is sent to sign in."""
     for path in ("/ops/", "/ops/sync/"):
         assert member_page.request.get(path).status == 404, path
-        assert new_visitor().request.get(path).status == 404, path
+        stranger = new_visitor().request.get(path, max_redirects=0)
+        assert stranger.status == 302, path
+        assert "/accounts/login/" in stranger.headers["location"], path
 
 
 @pytest.mark.usefixtures("admin_ready")
