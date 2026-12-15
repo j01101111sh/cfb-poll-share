@@ -14,6 +14,7 @@ class NotificationKind(models.TextChoices):
     FORUM_REPORT = "forum_report", "Forum post reported (staff)"
     QUOTA_WARNING = "quota_warning", "CFBD quota warning (staff)"
     SYNC_FAILED = "sync_failed", "Data sync failed (staff)"
+    SYNC_COMPLETED = "sync_completed", "Data sync finished (staff)"
     STALE_TASKS = "stale_tasks", "Worker tasks marked failed (staff)"
 
 
@@ -23,6 +24,7 @@ STAFF_ONLY_KINDS: frozenset[str] = frozenset(
         NotificationKind.FORUM_REPORT,
         NotificationKind.QUOTA_WARNING,
         NotificationKind.SYNC_FAILED,
+        NotificationKind.SYNC_COMPLETED,
         NotificationKind.STALE_TASKS,
     }
 )

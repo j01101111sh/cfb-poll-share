@@ -153,6 +153,15 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "Unread notifications are never deleted.",
     ),
     RuntimeSetting(
+        key="NOTIFY_SYNC_SCHEDULED_COMPLETIONS",
+        kind="bool",
+        default=False,
+        description="Whether staff are told when a scheduled weekly or game "
+        "status sync finishes. Manual, backfill and re-derive runs always "
+        "notify. Off by default because the status sync runs every few minutes "
+        "in season.",
+    ),
+    RuntimeSetting(
         key="EXPORT_MAX_PER_USER",
         kind="int",
         min_value=1,

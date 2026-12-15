@@ -65,8 +65,10 @@ class Recorder:
         week: int | None = None,
         *,
         resources: Sequence[str] | None = None,
+        scheduled: bool = False,
     ) -> SyncRun:
-        """Record the call and save a finished run."""
+        """Record the call, check it is marked scheduled, and save a finished run."""
+        assert scheduled, "scheduler runs must be marked scheduled"
         names = tuple(resources or ())
         self.calls.append((kind, season, week, names))
         return SyncRunFactory.create(
