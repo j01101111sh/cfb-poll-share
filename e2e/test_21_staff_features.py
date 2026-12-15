@@ -155,9 +155,15 @@ def test_ops_dashboard_panels_load(staff_page: Page) -> None:
     visit(page, "/ops/")
     for heading in ("CFBD quota", "Worker and schedule", "Sync runs", "Pick locking"):
         expect(page.get_by_role("heading", name=heading)).to_be_visible()
-    # The scheduler sweeps every few minutes, so one has finished by now.
+    # The scheduler sweeps every few minutes; a freshly started shard stack may not
+    # have finished one yet, so the empty state is accepted too.
     expect(
-        page.get_by_text(re.compile(r"Last sweep finished|No sweep has finished"))
+        page.get_by_text(
+            re.compile(
+                r"Last sweep finished|No lock sweep has finished yet"
+                r"|No sweep has finished"
+            )
+        )
     ).to_be_visible()
     for panel in ("quota", "worker", "runs", "quality", "locks"):
         response = page.request.get(f"/ops/panels/{panel}/")
