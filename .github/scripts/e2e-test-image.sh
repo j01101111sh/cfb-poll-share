@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 # Run the browser tests (e2e/, docs/e2e.md) against a built image.
 #
-# Usage: e2e-test-image.sh <image ref>
+# Usage: e2e-test-image.sh <image ref> [pytest args...]
+#
+# E2E_SHARD=<i>/<n> (for example 2/3) runs only the i-th of n contiguous slices
+# of the sorted e2e/test_*.py modules, so CI can split a viewport across jobs.
+# Modules build their own state through fixtures, so any slice can run alone;
+# the slices are contiguous so a module that must run last stays in the last one.
 #
 # Starts compose.yaml (web, worker, scheduler, PostgreSQL, Redis) with the image
 # swapped in, waits for /readyz, then runs pytest-playwright from the host
@@ -59,5 +64,17 @@ time_machine=$(awk '/^name = "time-machine"/ {getline; gsub(/[^0-9.]/, "", $3); 
   --target /tmp/dev-deps "time-machine==$time_machine"
 export E2E_EXTRA_PYTHONPATH=/tmp/dev-deps
 
+targets=(e2e)
+if [[ -n ${E2E_SHARD:-} ]]; then
+  shard=${E2E_SHARD%/*}
+  shards=${E2E_SHARD#*/}
+  modules=(e2e/test_*.py)
+  total=${#modules[@]}
+  start=$(( (shard - 1) * total / shards ))
+  end=$(( shard * total / shards ))
+  targets=("${modules[@]:start:end-start}")
+  echo "e2e shard $shard of $shards: ${targets[*]}"
+fi
+
 mkdir -p "$log_dir"
-uv run pytest -c e2e/pytest.ini e2e --output "$log_dir/results" "${@:2}"
+uv run pytest -c e2e/pytest.ini "${targets[@]}" --output "$log_dir/results" "${@:2}"

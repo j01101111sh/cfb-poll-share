@@ -240,7 +240,7 @@ def test_e2e_job_runs_the_browser_tests_against_the_built_image() -> None:
 
 
 def test_e2e_runs_one_job_per_viewport_and_a_stable_gathering_check() -> None:
-    """The passes run in parallel; ``e2e`` gathers them under the old check name."""
+    """Passes (viewport x shard) run in parallel; ``e2e`` gathers them under one name."""
     jobs = _jobs()
     matrix = jobs["e2e-pass"]["strategy"]["matrix"]["viewport"]
     assert matrix == ["desktop-1280", "phone-360"]
@@ -248,6 +248,10 @@ def test_e2e_runs_one_job_per_viewport_and_a_stable_gathering_check() -> None:
         s for s in jobs["e2e-pass"]["steps"] if s.get("name") == "Run the browser tests"
     )
     assert run["env"]["E2E_VIEWPORTS"] == "${{ matrix.viewport }}"
+    # Each viewport is also split into shards so no job nears its time limit.
+    shards = jobs["e2e-pass"]["strategy"]["matrix"]["shard"]
+    assert shards == [1, 2, 3]
+    assert run["env"]["E2E_SHARD"] == "${{ matrix.shard }}/" + str(len(shards))
     gather = jobs["e2e"]
     assert gather["name"] == "e2e"
     assert gather["if"] == "always()"
