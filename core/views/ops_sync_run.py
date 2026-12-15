@@ -8,7 +8,7 @@ from django.views.generic import TemplateView
 from core.services.ops_sync_run import build_calls_table
 from core.views.ops_access import StaffOnlyMixin
 from stats.models import ApiCallLog, RawResponse, SyncRun
-from stats.services import api_call_preview
+from stats.services import api_call_preview, manual_sync
 from stats.services.recent_sync_runs import describe_run_scope
 
 
@@ -25,6 +25,7 @@ class OpsSyncRunView(StaffOnlyMixin, TemplateView):
         context.update(
             run=run,
             scope=describe_run_scope(run),
+            restartable=manual_sync.is_restartable(run),
             calls_table=build_calls_table(run),
         )
         return context

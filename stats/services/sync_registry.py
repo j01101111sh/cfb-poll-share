@@ -12,6 +12,7 @@ from graphlib import CycleError, TopologicalSorter
 
 from stats.models import SyncRun
 from stats.services.cfbd_client import ResponseSource
+from stats.services.sync_units import UnitProgress
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +35,11 @@ class SyncContext:
     season: int
     # None means the whole season.
     week: int | None
+
+    @property
+    def units(self) -> UnitProgress:
+        """Progress of the units inside each resource, kept on the run."""
+        return UnitProgress(self.run)
 
 
 @dataclass(frozen=True, slots=True)

@@ -26,7 +26,7 @@ from django.utils import timezone
 from core.services import features, runtime_settings
 from stats.models import Classification, Game, StatDefinition, TeamGameStat
 from stats.services.cfbd_client import JSONValue
-from stats.services.cfbd_errors import CfbdQuotaExhaustedError
+from stats.services.cfbd_errors import CfbdQuotaExhaustedError, CfbdRequestError
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
 from stats.services.game_efficiency import (
     ADVANCED_ENDPOINT,
@@ -44,6 +44,7 @@ from stats.services.sync_registry import (
     SyncResult,
     registry,
 )
+from stats.services.sync_units import PartialSyncError
 
 logger = logging.getLogger(__name__)
 
@@ -213,18 +214,34 @@ def sync_game_advanced(
     }
     written = 0
     weeks: set[int] = set()
-    for index, game in enumerate(games):
-        if index:
+    requested = 0
+    for game in games:
+        unit = str(game.cfbd_id)
+        if context.units.is_done(GAME_ADVANCED, unit):
+            # A resumed run already stored this game.
+            continue
+        if requested:
             sleep(CALL_PAUSE_SECONDS)
-        body = _fetch(context, game, sleep)
+        requested += 1
+        try:
+            body = _fetch(context, game, sleep)
+        except CfbdRequestError as error:
+            # One game CFBD rejects must not stop the rest; a resume retries it.
+            context.units.mark_failed(GAME_ADVANCED, unit, str(error))
+            continue
         rows = _game_rows(game, body, definitions)
         if not rows:
+            context.units.mark_done(GAME_ADVANCED, unit)
             continue
         with transaction.atomic():
             counts = _replace(game, rows)
+        context.units.mark_done(GAME_ADVANCED, unit)
         if counts.written:
             written += counts.written
             weeks.add(game.week)
+    failed = context.units.failed(GAME_ADVANCED)
+    if failed:
+        raise PartialSyncError(GAME_ADVANCED, failed, len(games))
     logger.info(
         "Game efficiency: %d games requested, %d rows written", len(games), written
     )

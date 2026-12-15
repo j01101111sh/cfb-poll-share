@@ -16,6 +16,7 @@ from stats.services.sync_orchestrator import CANCELLED_ERROR
 from stats.services.sync_registry import SyncRegistry, registry
 from stats.tasks.backfill import run_backfill as run_backfill_task
 from stats.tasks.manual_sync import run_manual_sync as run_manual_sync_task
+from stats.tasks.restart_sync import restart_sync as restart_sync_task
 
 logger = logging.getLogger(__name__)
 
@@ -24,11 +25,21 @@ __all__ = [
     "ManualSyncEstimate",
     "SyncBusyError",
     "estimate_manual_sync",
+    "estimate_restart",
+    "is_restartable",
+    "remaining_resources",
     "request_cancel",
     "running_runs",
     "start_backfill",
     "start_manual_sync",
+    "start_restart",
 ]
+
+# Kinds a person can restart; status checks repeat on their own schedule and a
+# re-derive reads the archive, so neither needs a button.
+RESTARTABLE_KINDS = frozenset(
+    {SyncRun.Kind.FULL, SyncRun.Kind.INCREMENTAL, SyncRun.Kind.BACKFILL}
+)
 
 
 class SyncBusyError(Exception):
@@ -125,3 +136,62 @@ def request_cancel() -> int:
     )
     logger.info("Cancel requested for %d running sync(s)", count)
     return count
+
+
+def is_restartable(run: SyncRun) -> bool:
+    """Return whether restarting ``run`` would resume it.
+
+    The orchestrator resumes only the latest run of a scope, so an older failed
+    run, or one a later run already resumed, cannot be restarted.
+    """
+    if run.status != SyncRun.Status.FAILED or run.kind not in RESTARTABLE_KINDS:
+        return False
+    latest = SyncRun.objects.filter(
+        kind=run.kind, season=run.season, week=run.week
+    ).first()
+    return latest is not None and latest.pk == run.pk
+
+
+def remaining_resources(
+    run: SyncRun, sync_registry: SyncRegistry = registry
+) -> list[str]:
+    """Return the resources a restart of ``run`` would still run, in order."""
+    names = sync_registry.ordered(run.requested_resources)
+    return [name for name in names if name not in run.completed_resources]
+
+
+def estimate_restart(
+    run: SyncRun, sync_registry: SyncRegistry = registry
+) -> ManualSyncEstimate:
+    """Price restarting ``run``: only the resources it did not finish.
+
+    An upper bound, because units already finished inside the failing resource
+    are skipped and the registry cannot price them one by one.
+    """
+    headroom = backfill.quota_headroom()
+    calls = sum(
+        sync_registry.calls_for(name, run.season, run.week)
+        for name in remaining_resources(run, sync_registry)
+    )
+    return ManualSyncEstimate(
+        season=run.season,
+        week=run.week,
+        calls=calls + backfill.SNAPSHOT_CALLS,
+        spendable=headroom.spendable,
+        used=headroom.used,
+        limit=headroom.limit,
+    )
+
+
+def start_restart(run: SyncRun) -> None:
+    """Hand a restart of the failed ``run`` to the worker.
+
+    Raises:
+        SyncBusyError: If a run is already in progress.
+        ValueError: If ``run`` cannot be restarted (see ``is_restartable``).
+    """
+    if not is_restartable(run):
+        raise ValueError(f"Sync run {run.pk} cannot be restarted")
+    _ensure_idle()
+    restart_sync_task.enqueue(run_id=run.pk)
+    logger.info("Restart of sync run %s enqueued", run.pk)

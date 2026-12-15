@@ -6,6 +6,7 @@ scope starts a new run that skips the finished resources and resumes at the
 one that failed.
 """
 
+import copy
 import logging
 from collections.abc import Callable, Sequence
 
@@ -85,6 +86,9 @@ def run_sync(
             resumed_from=previous,
             completed_resources=list(previous.completed_resources) if previous else [],
             weeks_touched=list(previous.weeks_touched) if previous else [],
+            # Units that finished stay finished; failed ones start over.
+            completed_units=copy.deepcopy(previous.completed_units) if previous else {},
+            requested_resources=None if resources is None else list(resources),
         )
         logger.info("Sync run %s started: %s", run.pk, run)
         _execute(run, order, sync_registry, client_factory, on_update)
