@@ -33,15 +33,20 @@ def preview_body(response: RawResponse, limit: int = PREVIEW_LIMIT) -> BodyPrevi
     return preview_body_bytes(response.body, limit)
 
 
+def body_text(body: RawBody) -> str:
+    """Return the whole stored body as text, exactly as CFBD sent it."""
+    # Re-read by key: callers often hold the row with the bytes deferred.
+    payload = RawBody.objects.only("body_gz").get(pk=body.pk).body_gz
+    return gzip.decompress(bytes(payload)).decode("utf-8", errors="replace")
+
+
 def preview_body_bytes(body: RawBody, limit: int = PREVIEW_LIMIT) -> BodyPreview:
     """Decode and pretty-print a stored body, cut at ``limit`` characters.
 
     A body that is not valid JSON or UTF-8 is shown as decoded text instead of
     raising, because this runs while someone is diagnosing a bad response.
     """
-    # Re-read by key: callers often hold the row with the bytes deferred.
-    payload = RawBody.objects.only("body_gz").get(pk=body.pk).body_gz
-    raw = gzip.decompress(bytes(payload)).decode("utf-8", errors="replace")
+    raw = body_text(body)
     try:
         text = json.dumps(json.loads(raw), indent=2, ensure_ascii=False)
     except ValueError:

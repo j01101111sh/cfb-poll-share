@@ -17,6 +17,20 @@ The page never calls CFBD. It reads `QuotaSnapshot`, `ApiCallLog`, `SyncRun`,
 `ScheduleState`, `WorkerHeartbeat`, `DataQualityFinding`, `LockSweepRun` and
 `MissedLock`.
 
+## API call inspector
+
+`/ops/api-calls/` (staff only, linked from the dashboard) lists every logged
+CFBD request, newest first, 50 to a page. Filters: endpoint (contains), outcome
+(any, any failure, or one outcome), season (the `year` param), sync run id, and
+a UTC date range. Each row opens `/ops/api-calls/<id>/`, which shows the
+request, outcome, error text and the archived response pretty-printed, with a
+download of the whole body (`/ops/api-calls/<id>/body.json`). Sync run pages and
+failure notifications link to the same detail pages.
+
+Only successful calls have a body. A failed call shows its logged error, and a
+successful call whose body retention pruned says so. The pages read the local
+log and archive only: no CFBD calls, no quota.
+
 ## Burn-rate projection
 
 `calls_per_day` is this month's usage (the guard's figure, which is the larger

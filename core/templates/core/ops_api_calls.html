@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}
+    API calls · Operations · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="calls-title" class="flex flex-col gap-2">
+            <h1 id="calls-title" class="text-2xl font-bold">API calls</h1>
+            <p class="max-w-prose text-ink-muted">
+                Every request sent to CFBD, newest first, with the response it got back. This page reads the local log and never calls CFBD.
+                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>.
+            </p>
+        </section>
+        <section aria-label="Filters and results">
+            {% include "ui/filter_bar.html#filter_bar" %}
+            <p class="mb-2 text-sm text-ink-muted" role="status">{{ total }} call{{ total|pluralize }} found.</p>
+            {% include "ui/data_table.html#data_table" with table=calls_table %}
+            {% include "ui/pagination.html#pagination" %}
+        </section>
+    </div>
+{% endblock content %}
