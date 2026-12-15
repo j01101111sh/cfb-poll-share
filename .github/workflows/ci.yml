@@ -269,9 +269,9 @@ jobs:
   e2e-pass:
     # The whole product through a real browser against the built image: sign-up
     # to scorecard, with console, CSP and axe checks (docs/e2e.md). One job per
-    # viewport (1280 px desktop, 360 px phone), in parallel, each with its own
-    # stack. Not a required check by itself: the `e2e` job below gathers them.
-    name: e2e pass (${{ matrix.viewport }})
+    # viewport (1280 px desktop, 360 px phone) and shard (a third of the test
+    # modules), in parallel, each with its own stack. Not a required check by itself: the `e2e` job below gathers them.
+    name: e2e pass (${{ matrix.viewport }}, shard ${{ matrix.shard }}/3)
     needs: [changes, image]
     if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-latest
@@ -280,6 +280,7 @@ jobs:
       fail-fast: false
       matrix:
         viewport: [desktop-1280, phone-360]
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v7
@@ -310,12 +311,13 @@ jobs:
       - name: Run the browser tests
         env:
           E2E_VIEWPORTS: ${{ matrix.viewport }}
+          E2E_SHARD: ${{ matrix.shard }}/3
         run: .github/scripts/e2e-test-image.sh cfb-poll-share:ci
       - name: Upload the logs and failure screenshots
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-logs-${{ matrix.viewport }}
+          name: e2e-logs-${{ matrix.viewport }}-${{ matrix.shard }}
           path: e2e-logs/
           retention-days: 7
 
