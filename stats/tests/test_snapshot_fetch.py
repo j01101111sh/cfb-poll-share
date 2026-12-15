@@ -219,3 +219,25 @@ def test_a_missing_release_hints_at_the_token() -> None:
     transport = httpx.MockTransport(lambda _: httpx.Response(404))
     with pytest.raises(SnapshotError, match=r"HTTP 404.*token"):
         list_release_assets("me/snaps@t", transport=transport)
+
+
+def test_find_logos_asset_url_returns_the_logos_asset_or_none() -> None:
+    """The logos asset is found by name; a release without it gives None."""
+    from stats.services.snapshot_fetch import find_logos_asset_url
+
+    def handler(_: httpx.Request) -> httpx.Response:
+        """Answer with one season asset and the logos asset."""
+        return httpx.Response(
+            200,
+            json={
+                "assets": [
+                    {"name": "cfbd-2025.tar.gz", "url": "https://x/1"},
+                    {"name": "cfbd-logos.tar.gz", "url": "https://x/2"},
+                ]
+            },
+        )
+
+    found = find_logos_asset_url("me/s@t", transport=httpx.MockTransport(handler))
+    assert found == "https://x/2"
+    without = httpx.MockTransport(lambda _: httpx.Response(200, json={"assets": []}))
+    assert find_logos_asset_url("me/s@t", transport=without) is None

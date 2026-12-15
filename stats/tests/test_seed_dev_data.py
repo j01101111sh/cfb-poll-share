@@ -33,6 +33,12 @@ def logo_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(teams_module, "download_logo", lambda team, url: None)
 
 
+@pytest.fixture(autouse=True)
+def no_logos_asset(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make the release have no logos asset, so no test reaches GitHub."""
+    monkeypatch.setattr(seed_command, "find_logos_asset_url", lambda *a, **k: None)
+
+
 def _run(*args: str) -> str:
     """Run ``seed_dev_data`` and return what it printed."""
     out = StringIO()

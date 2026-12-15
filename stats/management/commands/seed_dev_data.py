@@ -12,7 +12,7 @@ from django.core.management.base import CommandError
 
 from core.log.command_file import FileLoggedCommand
 from core.log.redaction import register_secret
-from core.services.progress_bar import reporter_for
+from core.services.progress_bar import ProgressReporter, reporter_for
 from stats.models import Game, SyncRun
 from stats.services import seed_dev_data
 from stats.services.exporter_import.build import BuildResult, build_snapshots
@@ -21,10 +21,12 @@ from stats.services.exporter_import.reader import open_sources, read_files
 from stats.services.first_sync import seasons_to_sync
 from stats.services.snapshot_fetch import (
     ReleaseAsset,
+    find_logos_asset_url,
     list_release_assets,
     open_snapshot,
     read_token,
 )
+from stats.services.snapshot_logos import LOGOS_MANIFEST_NAME, restore_logos
 from stats.services.snapshot_source import SnapshotError
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_registry import registry
@@ -45,7 +47,8 @@ class Command(FileLoggedCommand):
         "CFBD calls. Default source: the recordings in core/tests/fixtures/cfbd "
         "(or the DEV_SEED_RELEASE release when configured). --from (repeatable) "
         "loads snapshots; --release loads every cfbd-<season>.tar.gz of a release; "
-        "--from-csv (repeatable) loads CSVs downloaded from the CFBD web exporter."
+        "--from-csv (repeatable) loads CSVs downloaded from the CFBD web exporter. "
+        "--logos (or a release's cfbd-logos.tar.gz) restores team logos."
     )
 
     @override
@@ -70,6 +73,12 @@ class Command(FileLoggedCommand):
             "--release",
             help="GitHub release (owner/repo@tag): seed every cfbd-<season>.tar.gz "
             "asset, oldest season first.",
+        )
+        parser.add_argument(
+            "--logos",
+            help="Logos archive (folder, .zip, .tar.gz or https URL) made by "
+            "export_cfbd_logos. With --release, cfbd-logos.tar.gz is used "
+            "automatically when the release has it.",
         )
         parser.add_argument(
             "--token-env",
@@ -115,6 +124,7 @@ class Command(FileLoggedCommand):
         csv_locations = [str(x) for x in raw_csv] if isinstance(raw_csv, list) else []
         release = str(options["release"]) if options["release"] else ""
         all_seasons = bool(options["all_seasons"])
+        logos = str(options["logos"]) if options["logos"] else ""
         token_env = str(options["token_env"]) if options["token_env"] else None
         season = options["season"] if isinstance(options["season"], int) else None
         if csv_locations and (release or locations):
@@ -137,7 +147,7 @@ class Command(FileLoggedCommand):
             release = settings.DEV_SEED_RELEASE
         try:
             reports = self._seed(
-                locations, release, token_env, season, csv_locations, all_seasons
+                locations, release, token_env, season, csv_locations, all_seasons, logos
             )
         except ExporterImportError as error:
             raise CommandError(str(error)) from error
@@ -148,7 +158,7 @@ class Command(FileLoggedCommand):
                 "Could not use DEV_SEED_RELEASE (%s); seeding the sample", error
             )
             self.stderr.write(f"Release unavailable ({error}); seeding the sample.")
-            reports = self._seed([], "", None, None, [], False)
+            reports = self._seed([], "", None, None, [], False, "")
         except SyncAlreadyRunningError as error:
             raise CommandError(str(error)) from error
         self._report(reports)
@@ -161,10 +171,13 @@ class Command(FileLoggedCommand):
         season: int | None,
         csv_locations: list[str],
         all_seasons: bool,
+        logos: str = "",
     ) -> list[seed_dev_data.SeedReport]:
         """Open every source and replay them; temporary files go away on exit."""
         with ExitStack() as stack:
             directories: list[Path] = []
+            logos_url = logos
+            token: str | None = None
             if csv_locations:
                 paths = stack.enter_context(open_sources(csv_locations))
                 output = Path(stack.enter_context(tempfile.TemporaryDirectory()))
@@ -174,9 +187,10 @@ class Command(FileLoggedCommand):
             elif release:
                 token = read_token(token_env)
                 if token is None and settings.DEV_SEED_TOKEN:
-                    token = settings.DEV_SEED_TOKEN
+                    token = str(settings.DEV_SEED_TOKEN)
                     register_secret(token)
                 assets = list_release_assets(release, token=token)
+                logos_url = logos or self._release_logos_url(release, token)
                 if not all_seasons:
                     assets = self._limit_to_backfill(assets)
                 for asset in assets:
@@ -191,25 +205,57 @@ class Command(FileLoggedCommand):
                     )
             reporter = reporter_for(self.stdout)
             try:
-                if len(directories) == 1:
-                    per_season = len(registry.names())
-
-                    def observe(run: SyncRun) -> None:
-                        """Show resources finished for the one season."""
-                        reporter.update(
-                            len(run.completed_resources),
-                            per_season,
-                            f"season {run.season}",
-                        )
-
-                    return [
-                        seed_dev_data.seed(
-                            directories[0], season=season, on_update=observe
-                        )
-                    ]
-                return seed_dev_data.seed_all(directories, on_progress=reporter.update)
+                reports = self._replay(directories, season, reporter)
             finally:
                 reporter.finish()
+            if logos_url:
+                self._restore_logos(stack, logos_url, token_env, token)
+            return reports
+
+    def _replay(
+        self, directories: list[Path], season: int | None, reporter: ProgressReporter
+    ) -> list[seed_dev_data.SeedReport]:
+        """Seed one snapshot, or several oldest season first."""
+        per_season = len(registry.names())
+        if len(directories) == 1:
+
+            def observe(run: SyncRun) -> None:
+                """Show resources finished for the one season."""
+                reporter.update(
+                    len(run.completed_resources), per_season, f"season {run.season}"
+                )
+
+            return [
+                seed_dev_data.seed(directories[0], season=season, on_update=observe)
+            ]
+        return seed_dev_data.seed_all(directories, on_progress=reporter.update)
+
+    def _release_logos_url(self, release: str, token: str | None) -> str:
+        """Return the release's logos asset URL, or "" when it has none."""
+        try:
+            return find_logos_asset_url(release, token=token) or ""
+        except SnapshotError as error:
+            logger.warning("Could not look up the logos asset: %s", error)
+            return ""
+
+    def _restore_logos(
+        self, stack: ExitStack, location: str, token_env: str | None, token: str | None
+    ) -> None:
+        """Copy the logos archive's images into MEDIA_ROOT and say how many."""
+        # The data is already seeded, so a bad logos archive is only a warning.
+        try:
+            directory = stack.enter_context(
+                open_snapshot(
+                    location,
+                    auth_env=token_env,
+                    token=token,
+                    marker=LOGOS_MANIFEST_NAME,
+                )
+            )
+            self.stdout.write(f"Restored {restore_logos(directory)} team logos.")
+        except SnapshotError as error:
+            logger.warning("Could not restore logos: %s", error)
+            self.stderr.write(f"Logos not restored ({error}).")
 
     def _limit_to_backfill(self, assets: list[ReleaseAsset]) -> list[ReleaseAsset]:
         """Keep only the seasons the first sync would load (CFBD_BACKFILL_SEASONS)."""
