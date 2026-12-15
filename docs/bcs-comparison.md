@@ -54,7 +54,7 @@ snapshot labelled at or before it, so nothing labelled later reaches the result
 only the latest ratings, so for a past season the snapshots were stored well
 after the week they are labelled with (see `docs/ratings-sync.md`). The computer
 share is therefore a hindsight approximation for old seasons; the page says so.
-This view is not a model, is never graded and does not make a pick, so the
+This view is not a model and does not make a pick, so the
 model-integrity rules for locked models do not apply.
 
 ## CFBD terms
@@ -62,9 +62,8 @@ model-integrity rules for locked models do not apply.
 Poll and rating data is kept for private use on this instance. The page states
 this and offers no export of the underlying data.
 
-## Not done
+## Grading
 
-Grading the BCS-style order against game results through the baseline chain
-(`docs/baseline-grading.md`) is left out: the chain grades picks, and this order
-makes none. It would need a rule turning a score gap into a pick; that is a
-decision for a follow-up.
+The page itself is never graded. As a baseline, the BCS-style formula calls the
+higher-scoring team of a game when a pick locks, using only the polls and
+ratings known before the lock. See [baseline-grading.md](baseline-grading.md).

@@ -113,6 +113,9 @@ def _graded_fields(pick: Pick, game: Game, score_hash: str) -> dict[str, Any]:
         "ap_pick_won": None if ap_home is None else ap_home == home_won,
         "cfp_pick_home": cfp_home,
         "cfp_pick_won": None if cfp_home is None else cfp_home == home_won,
+        "baseline_won": {
+            key: call == home_won for key, call in pick.baseline_calls.items()
+        },
     }
 
 
@@ -144,6 +147,7 @@ _RESET: dict[str, Any] = {
     "ap_pick_won": None,
     "cfp_pick_home": None,
     "cfp_pick_won": None,
+    "baseline_won": {},
 }
 
 

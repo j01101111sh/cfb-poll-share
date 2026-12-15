@@ -38,10 +38,12 @@ from predictions.services.lock import lock_model
 from predictions.services.lock_window import lock_deadline
 from predictions.services.margin import MarginParameters, forecast, home_advantage
 from predictions.services.parameters import parameters_for
+from predictions.services.poll_lookup import poll_in_force
+from predictions.services.rating_baselines import baseline_calls
 from predictions.services.team_scores import TeamScores, score_teams_as_of
 from predictions.services.tracking import tracks_game
 from rankings.services.compute import latest_sync_run_id
-from stats.models import Game, Poll, PollEntry, PollType, SeasonType, TeamSeason
+from stats.models import Game, Poll, PollEntry, PollType, TeamSeason
 from stats.services.betting_lines import consensus_line, favorite_for
 
 logger = logging.getLogger(__name__)
@@ -62,23 +64,6 @@ class PollRanks:
     poll: Poll | None
     home: int | None
     away: int | None
-
-
-def poll_in_force(game: Game, poll_type: PollType, as_of: datetime) -> Poll | None:
-    """Return the newest poll of ``poll_type`` known by ``as_of`` for the game's season.
-
-    "Known" is ``first_seen_at``, when our sync first stored the poll. The
-    latest is the highest week, with the postseason after the regular season.
-    """
-    polls: list[Poll] = list(
-        Poll.objects.filter(
-            season_id=game.season_id, poll_type=poll_type, first_seen_at__lte=as_of
-        )
-    )
-    ordered = sorted(
-        polls, key=lambda poll: (poll.season_type == SeasonType.POSTSEASON, poll.week)
-    )
-    return ordered[-1] if ordered else None
 
 
 def ranks_in_force(game: Game, poll_type: PollType, as_of: datetime) -> PollRanks:
@@ -205,6 +190,7 @@ def _create_pick(
                 f"away_{prefix}_rank": ranks.away,
             }
         )
+    fields["baseline_calls"] = baseline_calls(game, now)
     if home_snap.score is None or away_snap.score is None:
         return Pick.objects.create(
             model=model,

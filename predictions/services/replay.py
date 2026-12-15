@@ -83,6 +83,7 @@ _PICK_FIELDS: Final = (
     "away_ap_rank",
     "home_cfp_rank",
     "away_cfp_rank",
+    "baseline_calls",
     "created_at",
     "home_snapshot__score",
     "away_snapshot__score",
@@ -107,6 +108,7 @@ _GRADE_FIELDS: Final = (
     "ap_pick_won",
     "cfp_pick_home",
     "cfp_pick_won",
+    "baseline_won",
 )
 _MODEL_FROZEN: Final = (
     "config_snapshot",

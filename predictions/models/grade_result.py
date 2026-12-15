@@ -63,6 +63,14 @@ class GradeResult(models.Model):
     ap_pick_won = models.BooleanField(null=True, blank=True)
     cfp_pick_home = models.BooleanField(null=True, blank=True)
     cfp_pick_won = models.BooleanField(null=True, blank=True)
+    baseline_won = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text=(
+            "Whether each computer-rating or BCS-style call was right: "
+            "baseline key to True or False. No call is absent."
+        ),
+    )
 
     class Meta:
         """One result per model and game; graded rows carry their outcome."""
