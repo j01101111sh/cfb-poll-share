@@ -231,7 +231,7 @@ jobs:
         run: |
           docker compose -f compose.yaml config --quiet
           docker compose -f compose.yaml -f compose.dev.yaml config --quiet
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ci-image
           path: ${{ runner.temp }}
@@ -301,7 +301,7 @@ jobs:
       - name: Install the browser's system libraries
         if: steps.playwright-cache.outputs.cache-hit == 'true'
         run: uv run playwright install-deps chromium
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           name: ci-image
           path: ${{ runner.temp }}

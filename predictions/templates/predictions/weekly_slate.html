@@ -87,7 +87,8 @@
                             <ul class="flex flex-col gap-1 text-sm">
                                 {% for pick in row.picks %}
                                     <li>
-                                        <a href="{% url 'predictions:model' pick.model.slug %}" class="link-tap">{{ pick.model.name }} v{{ pick.model.version }}</a>
+                                        <a href="{% url 'predictions:model' pick.model.slug %}"
+                                           class="link-tap">{{ pick.model.name }} v{{ pick.model.version }}</a>
                                         picks
                                         {% if pick.pick_home %}
                                             {{ row.game.home_team_season.team }}
@@ -134,7 +135,8 @@
                     <ul class="list-disc pl-5 text-sm">
                         {% for row in slate.swing_games %}
                             <li>
-                                <a href="{% url 'stats:game-page' row.game.pk %}" class="link-tap">{{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}</a>:
+                                <a href="{% url 'stats:game-page' row.game.pk %}"
+                                   class="link-tap">{{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}</a>:
                                 some models were right and some were wrong.
                             </li>
                         {% endfor %}

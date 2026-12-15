@@ -18,7 +18,9 @@ from stats.services import seed_dev_data
 from stats.services.exporter_import.build import BuildResult, build_snapshots
 from stats.services.exporter_import.errors import ExporterImportError
 from stats.services.exporter_import.reader import open_sources, read_files
+from stats.services.first_sync import seasons_to_sync
 from stats.services.snapshot_fetch import (
+    ReleaseAsset,
     list_release_assets,
     open_snapshot,
     read_token,
@@ -75,6 +77,12 @@ class Command(FileLoggedCommand):
             "--from URLs and --release (default for --release: DEV_SEED_TOKEN).",
         )
         parser.add_argument(
+            "--all-seasons",
+            action="store_true",
+            help="With --release, seed every season in it instead of only the "
+            "seasons CFBD_BACKFILL_SEASONS selects.",
+        )
+        parser.add_argument(
             "--season",
             type=int,
             help="Default: the snapshot's season. Only valid with one source.",
@@ -106,6 +114,7 @@ class Command(FileLoggedCommand):
         raw_csv = options["csv_locations"]
         csv_locations = [str(x) for x in raw_csv] if isinstance(raw_csv, list) else []
         release = str(options["release"]) if options["release"] else ""
+        all_seasons = bool(options["all_seasons"])
         token_env = str(options["token_env"]) if options["token_env"] else None
         season = options["season"] if isinstance(options["season"], int) else None
         if csv_locations and (release or locations):
@@ -127,7 +136,9 @@ class Command(FileLoggedCommand):
         if configured:
             release = settings.DEV_SEED_RELEASE
         try:
-            reports = self._seed(locations, release, token_env, season, csv_locations)
+            reports = self._seed(
+                locations, release, token_env, season, csv_locations, all_seasons
+            )
         except ExporterImportError as error:
             raise CommandError(str(error)) from error
         except SnapshotError as error:
@@ -137,7 +148,7 @@ class Command(FileLoggedCommand):
                 "Could not use DEV_SEED_RELEASE (%s); seeding the sample", error
             )
             self.stderr.write(f"Release unavailable ({error}); seeding the sample.")
-            reports = self._seed([], "", None, None, [])
+            reports = self._seed([], "", None, None, [], False)
         except SyncAlreadyRunningError as error:
             raise CommandError(str(error)) from error
         self._report(reports)
@@ -149,6 +160,7 @@ class Command(FileLoggedCommand):
         token_env: str | None,
         season: int | None,
         csv_locations: list[str],
+        all_seasons: bool,
     ) -> list[seed_dev_data.SeedReport]:
         """Open every source and replay them; temporary files go away on exit."""
         with ExitStack() as stack:
@@ -164,7 +176,10 @@ class Command(FileLoggedCommand):
                 if token is None and settings.DEV_SEED_TOKEN:
                     token = settings.DEV_SEED_TOKEN
                     register_secret(token)
-                for asset in list_release_assets(release, token=token):
+                assets = list_release_assets(release, token=token)
+                if not all_seasons:
+                    assets = self._limit_to_backfill(assets)
+                for asset in assets:
                     self.stdout.write(f"Fetching {asset.name}")
                     directories.append(
                         stack.enter_context(open_snapshot(asset.url, token=token))
@@ -195,6 +210,25 @@ class Command(FileLoggedCommand):
                 return seed_dev_data.seed_all(directories, on_progress=reporter.update)
             finally:
                 reporter.finish()
+
+    def _limit_to_backfill(self, assets: list[ReleaseAsset]) -> list[ReleaseAsset]:
+        """Keep only the seasons the first sync would load (CFBD_BACKFILL_SEASONS)."""
+        wanted = set(seasons_to_sync())
+        kept = [asset for asset in assets if asset.season in wanted]
+        if not kept:
+            have = ", ".join(str(asset.season) for asset in assets)
+            raise SnapshotError(
+                f"The release has no snapshot for season(s) {sorted(wanted)} "
+                f"(CFBD_BACKFILL_SEASONS); it has {have}. Pass --all-seasons "
+                "to seed them anyway."
+            )
+        skipped = len(assets) - len(kept)
+        if skipped:
+            self.stdout.write(
+                f"Skipping {skipped} older season(s): CFBD_BACKFILL_SEASONS limits "
+                "the seed (use --all-seasons to load them)."
+            )
+        return kept
 
     def _report_import(self, built: BuildResult) -> None:
         """Say what was read from the CSVs and what could not be used."""

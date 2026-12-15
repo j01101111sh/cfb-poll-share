@@ -132,15 +132,16 @@ def test_save_columns_as_a_member(member_page: Page) -> None:
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"cols="))
     _open_columns(page)
-    page.get_by_role("button", name="Save as my default").click()
-    page.wait_for_load_state("networkidle")
+    # Wait for the POST and redirect so the next visit() cannot cancel the save.
+    with page.expect_navigation():
+        page.get_by_role("button", name="Save as my default").click()
     # With no cols in the address, the saved default applies.
     visit(page, "/leaderboards/?category=offense")
     _open_columns(page)
     expect(page.get_by_text("You are seeing your saved default")).to_be_visible()
     # Put things back so later passes start from the default.
-    page.get_by_role("button", name="Clear my default").click()
-    page.wait_for_load_state("networkidle")
+    with page.expect_navigation():
+        page.get_by_role("button", name="Clear my default").click()
 
 
 def test_live_search_as_you_type(page: Page, viewport_name: str) -> None:

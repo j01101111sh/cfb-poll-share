@@ -11,38 +11,38 @@ Include with:
 {% load features %}
 
 {% partialdef share_image %}
-{% feature "share_images" as share_images_on %}
-{% if share_images_on %}
-    <section aria-labelledby="share-image-title"
-             class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4"
-             data-share-image>
-        <h2 id="share-image-title" class="text-lg font-semibold">{{ title|default:"Share as an image" }}</h2>
-        <p class="text-sm text-ink-muted">
-            A picture for a group chat. Save it, then send it from your phone or computer. Only people who can open this page can fetch it.
-        </p>
-        {% if sizes %}
-            <nav aria-label="Image size" class="flex flex-wrap gap-2">
-                {% for label, url, current in sizes %}
-                    <a href="{{ url }}"
-                       class="btn {% if current %}btn-primary{% else %}btn-secondary{% endif %} min-h-11 min-w-11"
-                       {% if current %}aria-current="true"{% endif %}>{{ label }}</a>
-                {% endfor %}
-            </nav>
-        {% endif %}
-        <img src="{{ src }}"
-             alt="{{ alt }}"
-             width="720"
-             height="480"
-             class="h-auto w-full max-w-xl rounded border border-line"
-             data-share-image-preview />
-        <div class="flex flex-wrap gap-2">
-            <a href="{{ src }}{% if '?' in src %}&{% else %}?{% endif %}download=1"
-               download
-               class="btn btn-secondary min-h-11 min-w-11">Download SVG</a>
-            <button type="button"
-                    class="btn btn-primary hidden min-h-11 min-w-11 in-[.js]:inline-flex"
-                    data-share-image-png>Download PNG</button>
-        </div>
-    </section>
-{% endif %}
+    {% feature "share_images" as share_images_on %}
+    {% if share_images_on %}
+        <section aria-labelledby="share-image-title"
+                 class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4"
+                 data-share-image>
+            <h2 id="share-image-title" class="text-lg font-semibold">{{ title|default:"Share as an image" }}</h2>
+            <p class="text-sm text-ink-muted">
+                A picture for a group chat. Save it, then send it from your phone or computer. Only people who can open this page can fetch it.
+            </p>
+            {% if sizes %}
+                <nav aria-label="Image size" class="flex flex-wrap gap-2">
+                    {% for label, url, current in sizes %}
+                        <a href="{{ url }}"
+                           class="btn {% if current %}btn-primary{% else %}btn-secondary{% endif %} min-h-11 min-w-11"
+                           {% if current %}aria-current="true"{% endif %}>{{ label }}</a>
+                    {% endfor %}
+                </nav>
+            {% endif %}
+            <img src="{{ src }}"
+                 alt="{{ alt }}"
+                 width="720"
+                 height="480"
+                 class="h-auto w-full max-w-xl rounded border border-line"
+                 data-share-image-preview />
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ src }}{% if '?' in src %}&{% else %}?{% endif %}download=1"
+                   download
+                   class="btn btn-secondary min-h-11 min-w-11">Download SVG</a>
+                <button type="button"
+                        class="btn btn-primary hidden min-h-11 min-w-11 in-[.js]:inline-flex"
+                        data-share-image-png>Download PNG</button>
+            </div>
+        </section>
+    {% endif %}
 {% endpartialdef %}

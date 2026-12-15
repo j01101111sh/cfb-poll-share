@@ -120,8 +120,10 @@ def test_saved_view_save_list_apply_rename_delete(member_page: Page) -> None:
     visit(page, "/leaderboards/?category=offense&season=2025")
     _open_columns(page)
     page.locator("#saved-view-name").fill(name)
-    page.get_by_role("button", name="Save view").click()
-    page.wait_for_load_state("networkidle")
+    # Wait for the POST and its redirect: a bare networkidle wait can return
+    # before the navigation starts, and the next visit() would cancel the save.
+    with page.expect_navigation():
+        page.get_by_role("button", name="Save view").click()
 
     visit(page, "/leaderboards/views/")
     expect(page.get_by_role("link", name=name)).to_be_visible()
@@ -134,10 +136,10 @@ def test_saved_view_save_list_apply_rename_delete(member_page: Page) -> None:
     visit(page, "/leaderboards/views/")
     renamed = f"{name} renamed"
     page.get_by_label(f"New name for {name}").fill(renamed)
-    page.get_by_role("button", name="Rename").click()
-    page.wait_for_load_state("networkidle")
+    with page.expect_navigation():
+        page.get_by_role("button", name="Rename").click()
     expect(page.get_by_role("link", name=renamed)).to_be_visible()
 
-    page.get_by_role("button", name=f"Delete {renamed}").click()
-    page.wait_for_load_state("networkidle")
+    with page.expect_navigation():
+        page.get_by_role("button", name=f"Delete {renamed}").click()
     expect(page.get_by_role("link", name=renamed)).to_have_count(0)

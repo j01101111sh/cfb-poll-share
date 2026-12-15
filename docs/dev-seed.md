@@ -131,7 +131,7 @@ works. `--release` uses the GitHub API.
    fetched and replayed, oldest season first; other assets are ignored:
 
    ```sh
-   cfbresetdb   # only if the database already has data
+   cfbresetdb   # only if the database already has data; also re-runs first-admin setup
    cfbseed --release <you>/cfb-snapshots@snapshot --token-env MY_TOKEN
    ```
 
@@ -161,6 +161,9 @@ create both in section 4 (a private snapshots repository with a release, and a
 fine-grained token that can read only that repository). If you have not done
 section 4 yet, start there; `gh auth login` replaces the token on your own
 machine.
+
+A release seeds only the seasons `CFBD_BACKFILL_SEASONS` selects (the same ones the
+first sync loads, newest first); pass `--all-seasons` to load every asset.
 
 The release can come from `DEV_SEED_RELEASE` instead of the argument. The token
 is `DEV_SEED_TOKEN` when set, otherwise `gh auth token` (with `GITHUB_TOKEN`
