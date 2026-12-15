@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("stats", "0005_saved_leaderboard_view"),
+        ("stats", "0006_raw_response_failures"),
     ]
 
     operations = [
