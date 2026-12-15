@@ -34,7 +34,8 @@
                         {% if row.links %}
                             <span class="flex flex-wrap gap-x-4">
                                 {% for label, url in row.links %}
-                                    <a href="{{ url }}" class="inline-flex min-h-11 items-center underline">{{ label }}</a>
+                                    <a href="{{ url }}"
+                                       class="inline-flex min-h-11 items-center underline">{{ label }}</a>
                                 {% endfor %}
                             </span>
                         {% endif %}

@@ -114,9 +114,11 @@ def test_dashboard_links_to_checks_with_findings(client: Client) -> None:
 
 @pytest.mark.parametrize("who", ["anonymous", "other"])
 def test_non_staff_get_404(client: Client, who: str) -> None:
-    """Anonymous and ordinary users cannot see the page."""
+    """Anonymous visitors go to login and ordinary users cannot see the page."""
     _checked_run(**{CHECK: 1})
     if who != "anonymous":
         user = UserFactory.create()
         client.login(username=user.username, password=DEFAULT_PASSWORD)
-    assert client.get(URL).status_code == 404
+    response = client.get(URL)
+    # Anonymous visitors are sent to sign in; signed-in non-staff get a 404.
+    assert response.status_code == (302 if who == "anonymous" else 404)
