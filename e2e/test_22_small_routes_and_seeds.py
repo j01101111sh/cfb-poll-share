@@ -71,9 +71,6 @@ def test_legacy_ranking_path(member_page: Page, new_visitor, world: World) -> No
     assert "/accounts/login/" in first.headers["location"]
 
 
-@pytest.mark.xfail(
-    strict=True, reason="#635: the season picker repeats a season once per poll"
-)
 def test_bcs_season_picker_lists_each_season_once(member_page: Page) -> None:
     """The BCS page offers each season one time."""
     visit(member_page, "/rankings/bcs/")
