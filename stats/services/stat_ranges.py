@@ -19,8 +19,9 @@ RANGES: dict[str, tuple[float, float]] = {
     StatUnit.SECONDS: (0, 100_000),
 }
 
-# Season totals share the ``ppa`` unit with per-play averages but are sums over
-# roughly a thousand plays, so they need their own bounds, keyed by stat key.
+# Stats whose natural range differs from their unit's, keyed by stat key: season
+# totals share the ``ppa`` unit with per-play averages but are sums over roughly
+# a thousand plays, and ratings can be negative.
 KEY_RANGES: dict[str, tuple[float, float]] = {
     "team.off_total_ppa": (-5_000, 5_000),
     "team.def_total_ppa": (-5_000, 5_000),
@@ -31,6 +32,9 @@ KEY_RANGES: dict[str, tuple[float, float]] = {
     "team.off_rushing_total_ppa": (-5_000, 5_000),
     "team.def_rushing_total_ppa": (-5_000, 5_000),
     "team.def_passing_downs_total_ppa": (-5_000, 5_000),
+    # SP+ is a margin against an average team, so below-average teams are
+    # negative; the ``points`` unit alone would flag them all.
+    "team.sp_rating": (-100, 100),
 }
 
 
