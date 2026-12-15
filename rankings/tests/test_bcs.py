@@ -261,3 +261,10 @@ def test_page_with_no_polls(client: Client) -> None:
     page = _login(client, UserFactory.create()).get(reverse("rankings:bcs"))
     assert page.status_code == 200
     assert "No polls stored yet" in page.content.decode()
+
+
+def test_season_picker_lists_each_season_once(client: Client, world: World) -> None:
+    """Several poll releases in one season give a single season choice (#635)."""
+    _polls(world, 6, PollType.AP, ("Alpha",))
+    page = _login(client, UserFactory.create()).get(reverse("rankings:bcs"))
+    assert page.context["seasons"] == [world.season.year]
