@@ -15,7 +15,8 @@
                     {% if user.is_authenticated %}
                         {% for section in home.sections %}
                             {% if forloop.first %}
-                                <a href="{{ section.url }}" class="btn btn-secondary">Open {{ section.spec.title|lower }}</a>
+                                <a href="{{ section.url }}"
+                                   class="btn btn-secondary">Open {{ section.spec.title|lower }}</a>
                             {% endif %}
                         {% endfor %}
                     {% else %}
@@ -58,7 +59,6 @@
                             </ul>
                         {% else %}
                             {% include "ui/empty_state.html#empty_state" with empty_title="Nothing pinned yet" empty_message="Use the Pin button on a team page or a model page to follow it here." %}
-
                         {% endif %}
                         <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
                             <div class="flex flex-col gap-3">
@@ -74,7 +74,8 @@
                                                 </p>
                                                 {% for call in game.picks %}
                                                     <p class="text-sm">
-                                                        <a href="{{ call.model_url }}" class="link">{{ call.model_name }}</a>
+                                                        <a href="{{ call.model_url }}"
+                                                           class="link">{{ call.model_name }}</a>
                                                         picks {{ call.pick }}
                                                         {% if call.margin is not None %}by {{ call.margin|floatformat:1 }}{% endif %}
                                                     </p>
@@ -84,7 +85,6 @@
                                     </ul>
                                 {% else %}
                                     {% include "ui/empty_state.html#empty_state" with empty_title="No upcoming games" empty_message="Games for your pinned teams and conferences show up here." %}
-
                                 {% endif %}
                             </div>
                             <div class="flex flex-col gap-6">
@@ -94,7 +94,8 @@
                                         <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
                                             {% for row in fav.own_models %}
                                                 <li class="flex min-h-tap items-center justify-between gap-3 px-4 py-2">
-                                                    <a href="{{ row.url }}" class="link min-w-0 break-words">{{ row.name }}</a>
+                                                    <a href="{{ row.url }}"
+                                                       class="link min-w-0 break-words">{{ row.name }}</a>
                                                     <span class="text-sm text-ink-muted tabular-nums">
                                                         {% if row.graded %}
                                                             {{ row.correct }} of {{ row.graded }} correct · wk {{ row.week }}
@@ -146,7 +147,6 @@
                     </ul>
                 {% else %}
                     {% include "ui/empty_state.html#empty_state" with empty_title="Nothing to open yet" empty_message="Sections appear here as they are switched on." %}
-
                 {% endif %}
             </section>
             <section aria-labelledby="live-heading"
@@ -168,7 +168,6 @@
                            class="btn btn-secondary self-start">Full leaderboards</a>
                     {% else %}
                         {% include "ui/empty_state.html#empty_state" with empty_title="No team stats yet" empty_message="Leaderboards fill in once the first data sync has run." %}
-
                     {% endif %}
                 </div>
                 <div class="flex flex-col gap-3">
@@ -192,7 +191,6 @@
 
                     {% else %}
                         {% include "ui/empty_state.html#empty_state" with empty_title="Sign in to see shared rankings" empty_message="Rankings are shared with members of this instance." empty_action_url=login_url empty_action_label="Sign in" %}
-
                     {% endif %}
                 </div>
             </section>

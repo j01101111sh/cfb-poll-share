@@ -46,7 +46,8 @@
                 <div class="grid gap-3 sm:grid-cols-2">
                     {% for field in form %}
                         <div class="flex flex-col gap-1">
-                            <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                            <label for="{{ field.id_for_label }}"
+                                   class="text-sm font-semibold">{{ field.label }}</label>
                             {{ field }}
                             {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
                             {% for error in field.errors %}<p class="text-sm text-danger">{{ error }}</p>{% endfor %}
@@ -76,7 +77,8 @@
                             <div class="grid gap-3 sm:grid-cols-2">
                                 {% if row.is_stat_rule %}
                                     <div class="flex flex-col gap-1">
-                                        <label for="rule-stat-{{ forloop.counter0 }}" class="text-sm font-semibold">Stat</label>
+                                        <label for="rule-stat-{{ forloop.counter0 }}"
+                                               class="text-sm font-semibold">Stat</label>
                                         <select id="rule-stat-{{ forloop.counter0 }}" name="rule_stat">
                                             <option value="">Choose a stat</option>
                                             {% for stat in stats %}
@@ -119,7 +121,8 @@
                                 {% endif %}
                                 {% if row.kind == "margin_band" %}
                                     <div class="flex flex-col gap-1">
-                                        <label for="rule-min-{{ forloop.counter0 }}" class="text-sm font-semibold">Margin from (at least)</label>
+                                        <label for="rule-min-{{ forloop.counter0 }}"
+                                               class="text-sm font-semibold">Margin from (at least)</label>
                                         <input id="rule-min-{{ forloop.counter0 }}"
                                                type="number"
                                                name="rule_min"
@@ -128,7 +131,8 @@
                                                value="{{ row.raw_min }}" />
                                     </div>
                                     <div class="flex flex-col gap-1">
-                                        <label for="rule-max-{{ forloop.counter0 }}" class="text-sm font-semibold">Margin up to (not including)</label>
+                                        <label for="rule-max-{{ forloop.counter0 }}"
+                                               class="text-sm font-semibold">Margin up to (not including)</label>
                                         <input id="rule-max-{{ forloop.counter0 }}"
                                                type="number"
                                                name="rule_max"

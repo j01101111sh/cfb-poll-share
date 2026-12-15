@@ -10,19 +10,18 @@
 
         <div id="page-search-results" aria-live="polite">
             {% partialdef results inline %}
-            {% if query|length >= 2 %}
-                {% if results.is_empty %}
-                    <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
-                        No teams or players match "{{ query }}".
-                    </p>
-                {% else %}
-                    {% include "stats/search_results.html#result_groups" %}
-
+                {% if query|length >= 2 %}
+                    {% if results.is_empty %}
+                        <p class="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-muted">
+                            No teams or players match "{{ query }}".
+                        </p>
+                    {% else %}
+                        {% include "stats/search_results.html#result_groups" %}
+                    {% endif %}
+                {% elif query %}
+                    <p class="text-sm text-ink-muted">Keep typing: search starts at two letters.</p>
                 {% endif %}
-            {% elif query %}
-                <p class="text-sm text-ink-muted">Keep typing: search starts at two letters.</p>
-            {% endif %}
-        {% endpartialdef %}
+            {% endpartialdef %}
+        </div>
     </div>
-</div>
 {% endblock content %}

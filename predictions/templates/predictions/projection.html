@@ -8,7 +8,8 @@
         <section aria-labelledby="projection-title" class="flex flex-col gap-2">
             <h1 id="projection-title" class="text-2xl font-bold">Rest-of-season projection</h1>
             <p class="text-ink-muted">
-                <a href="{% url 'predictions:model' model.slug %}" class="link-tap">{{ model.name }} v{{ model.version }}</a>
+                <a href="{% url 'predictions:model' model.slug %}"
+                   class="link-tap">{{ model.name }} v{{ model.version }}</a>
                 · {{ season }} season
             </p>
             <p class="text-sm text-ink-muted" role="note">
@@ -78,7 +79,6 @@
             </p>
         {% else %}
             {% include "ui/empty_state.html#empty_state" with empty_title="No projection yet" empty_message="Nothing has been computed for this season. The owner can start a run below." %}
-
         {% endif %}
         {% if is_owner %}
             <form method="post"

@@ -20,7 +20,8 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 
 - [ ] `/` redirects to `/setup/`.
 - [ ] A wrong token is refused. The printed token plus a username and password
-      signs you in, and `/setup/` then answers 404.
+      signs you in and lands on the ops dashboard (`/ops/`), and `/setup/`
+      then answers 404.
 - [ ] Restarting `cfbweb` prints no new token.
 
 ## 2. Accounts, invites and rate limit (E4, #314)

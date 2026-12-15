@@ -8,6 +8,7 @@ from django.contrib.auth import login
 from django.core.exceptions import ValidationError
 from django.http import Http404, HttpRequest, HttpResponse
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.generic import FormView
 
 from accounts.forms.setup import SetupForm
@@ -75,4 +76,5 @@ class SetupView(FormView[SetupForm]):
             form.add_error("password", error)
             return self.form_invalid(form)
         login(self.request, user, backend="django.contrib.auth.backends.ModelBackend")
-        return redirect(settings.LOGIN_REDIRECT_URL)
+        # The new admin's first stop is the ops dashboard, not the home page.
+        return redirect(reverse("core:ops-dashboard"))

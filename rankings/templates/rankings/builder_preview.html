@@ -26,7 +26,8 @@ Context: preview (rankings.services.builder.Preview).
                     <span class="w-8 text-right font-semibold tabular-nums">{{ row.rank }}</span>
                     <span class="flex-1">
                         {{ row.school }}
-                        {% if row.imputed %}<span class="text-xs text-ink-muted" title="Some stats were filled in">*</span>{% endif %}
+                        {% if row.imputed %}<span class="text-xs text-ink-muted"
+                                                  title="Some stats were filled in">*</span>{% endif %}
                     </span>
                     <span class="tabular-nums text-ink-muted">{{ row.composite|floatformat:2 }}</span>
                 </li>
