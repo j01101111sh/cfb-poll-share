@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ detail.label }} · Data quality · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section aria-labelledby="quality-title" class="flex flex-col gap-2">
+            <p class="text-sm">
+                <a href="{% url 'core:ops-dashboard' %}"
+                   class="inline-flex min-h-11 items-center underline">Back to operations</a>
+            </p>
+            <h1 id="quality-title" class="text-2xl font-bold">{{ detail.label }}</h1>
+            <p class="max-w-prose text-ink-muted">{{ detail.description }}</p>
+            <p class="text-sm text-ink-muted">
+                Found after {{ detail.run }} at {{ detail.run.quality_checked_at|date:"M j, H:i" }} UTC.
+                {% if detail.total < 0 %}
+                    This check could not run.
+                {% else %}
+                    {{ detail.total }} issue{{ detail.total|pluralize }} found.
+                    {% if detail.capped %}Only the first {{ detail.page.paginator.count }} are stored.{% endif %}
+                {% endif %}
+            </p>
+        </section>
+        {% if detail.rows %}
+            <ul class="flex flex-col gap-3">
+                {% for row in detail.rows %}
+                    <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-3 text-sm">
+                        <span class="font-semibold">{{ row.finding.subject }}</span>
+                        <span class="text-ink-muted">{{ row.finding.message }}</span>
+                        {% if row.value %}
+                            <span>Value <span class="tabular-nums">{{ row.value }}</span>, allowed {{ row.allowed }}</span>
+                        {% endif %}
+                        {% if row.links %}
+                            <span class="flex flex-wrap gap-x-4">
+                                {% for label, url in row.links %}
+                                    <a href="{{ url }}"
+                                       class="inline-flex min-h-11 items-center underline">{{ label }}</a>
+                                {% endfor %}
+                            </span>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+            {% if detail.page.has_other_pages %}
+                <nav aria-label="Pages" class="flex items-center gap-4 text-sm">
+                    {% if detail.page.has_previous %}
+                        <a href="?run={{ detail.run.pk }}&page={{ detail.page.previous_page_number }}"
+                           class="inline-flex min-h-11 items-center underline">Previous</a>
+                    {% endif %}
+                    <span>Page {{ detail.page.number }} of {{ detail.page.paginator.num_pages }}</span>
+                    {% if detail.page.has_next %}
+                        <a href="?run={{ detail.run.pk }}&page={{ detail.page.next_page_number }}"
+                           class="inline-flex min-h-11 items-center underline">Next</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% else %}
+            <p class="text-sm text-ink-muted">No findings were stored for this check.</p>
+        {% endif %}
+    </div>
+{% endblock content %}

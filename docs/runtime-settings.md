@@ -26,6 +26,7 @@ every setting to the admin.
 | `FORUM_MAX_POSTS_PER_HOUR`          | int    | `10`                         | Forum threads and replies one member may post per hour. See docs/forum.md. |
 | `FORUM_EDIT_WINDOW_MINUTES`         | int    | `30`                         | Minutes after posting that an author may edit their post; `0` is no limit. See docs/forum.md. |
 | `NOTIFICATION_RETENTION_DAYS`       | int    | `90`                         | Days to keep a read notification; unread ones are kept. See docs/notifications.md. |
+| `NOTIFY_SYNC_SCHEDULED_COMPLETIONS` | bool | `false` | Tell staff when a scheduled weekly or game status sync finishes. Manual runs always notify. See docs/notifications.md. |
 | `EXPORT_MAX_PER_USER`               | int    | `20`                         | Exports one member may start per window. See docs/exports.md.        |
 | `EXPORT_WINDOW_MINUTES`             | int    | `10`                         | Minutes in the export counting window.                               |
 | `FEATURE_FORUM`                     | bool   | `true`                       | Turns the forum on or off. See [Feature toggles](#feature-toggles). |
