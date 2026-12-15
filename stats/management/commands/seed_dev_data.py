@@ -3,7 +3,7 @@
 import logging
 import tempfile
 from argparse import ArgumentParser
-from contextlib import ExitStack, nullcontext
+from contextlib import ExitStack
 from pathlib import Path
 from typing import override
 
@@ -30,7 +30,10 @@ from stats.services.snapshot_logos import LOGOS_MANIFEST_NAME, restore_logos
 from stats.services.snapshot_source import SnapshotError
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_registry import registry
-from stats.services.team_logos import pause_logo_downloads
+from stats.services.team_logos import (
+    download_deferred_logos,
+    pause_logo_downloads,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -205,15 +208,24 @@ class Command(FileLoggedCommand):
                         stack.enter_context(open_snapshot(location, auth_env=token_env))
                     )
             reporter = reporter_for(self.stdout)
+            deferred: dict[int, str] = {}
             try:
-                # With a logos archive, restoring it replaces the CDN downloads
-                # the replayed teams sync would otherwise make.
-                with pause_logo_downloads() if logos_url else nullcontext():
+                # With a logos archive, the replayed teams sync defers its CDN
+                # downloads; only teams the archive lacks are fetched afterwards.
+                if logos_url:
+                    with pause_logo_downloads() as deferred:
+                        reports = self._replay(directories, season, reporter)
+                else:
                     reports = self._replay(directories, season, reporter)
             finally:
                 reporter.finish()
             if logos_url:
                 self._restore_logos(stack, logos_url, token_env, token)
+                fetched = download_deferred_logos(deferred)
+                if fetched:
+                    self.stdout.write(
+                        f"Downloaded {fetched} team logos missing from the archive."
+                    )
             return reports
 
     def _replay(

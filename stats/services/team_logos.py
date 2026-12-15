@@ -23,27 +23,52 @@ from stats.models import Team
 logger = logging.getLogger(__name__)
 
 LOGO_DIR = "team-logos"
-# True while a seed that will restore logos from an archive is replaying.
-_downloads_paused: ContextVar[bool] = ContextVar("logo_downloads_paused", default=False)
+# While a seed that will restore logos from an archive replays, this holds the
+# logo URLs the teams sync would have downloaded (cfbd_id -> url).
+_deferred: ContextVar[dict[int, str] | None] = ContextVar(
+    "logo_downloads_deferred", default=None
+)
 
 
 @contextmanager
-def pause_logo_downloads() -> Generator[None]:
-    """Make the teams sync skip logo downloads inside the ``with`` block.
+def pause_logo_downloads() -> Generator[dict[int, str]]:
+    """Make the teams sync defer logo downloads inside the ``with`` block.
 
     Seeding uses it when a logos archive will be restored afterwards, so the
     replayed teams sync does not fetch from the CDN what the archive holds.
+    The yielded dict fills with the URLs that were deferred; pass it to
+    ``download_deferred_logos`` once the archive is restored.
     """
-    token = _downloads_paused.set(True)
+    deferred: dict[int, str] = {}
+    token = _deferred.set(deferred)
     try:
-        yield
+        yield deferred
     finally:
-        _downloads_paused.reset(token)
+        _deferred.reset(token)
 
 
-def logo_downloads_paused() -> bool:
-    """Return whether logo downloads are paused in this context."""
-    return _downloads_paused.get()
+def defer_logo_downloads(urls: dict[int, str]) -> bool:
+    """Record ``urls`` for later when downloads are paused; return whether paused."""
+    deferred = _deferred.get()
+    if deferred is None:
+        return False
+    deferred.update(urls)
+    return True
+
+
+def download_deferred_logos(deferred: dict[int, str]) -> int:
+    """Download the deferred logos of teams still without one; return how many.
+
+    Teams the logos archive restored already have a logo and are skipped, so
+    only teams missing from the archive reach the CDN. Never raises.
+    """
+    saved = 0
+    for team in Team.objects.filter(cfbd_id__in=deferred, logo_path=""):
+        path = download_logo(team, deferred[team.cfbd_id])
+        if path is not None:
+            Team.objects.filter(pk=team.pk).update(logo_path=path)
+            saved += 1
+    return saved
 
 
 # Only plain raster images are accepted. SVG is refused because it can carry

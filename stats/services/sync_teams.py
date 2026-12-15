@@ -17,7 +17,7 @@ from stats.models import Classification, Conference, Season, Team, TeamSeason
 from stats.services.cfbd_client import JSONValue
 from stats.services.diff_upsert import diff_upsert, unique_by_key
 from stats.services.sync_registry import TEAMS, SyncContext, SyncResult, registry
-from stats.services.team_logos import download_logo, logo_downloads_paused
+from stats.services.team_logos import defer_logo_downloads, download_logo
 
 logger = logging.getLogger(__name__)
 
@@ -223,10 +223,10 @@ def _store(
 
 def _download_missing_logos(records: list[TeamRecord]) -> None:
     """Download the logo of every team that has none yet; never raises."""
-    if logo_downloads_paused():
-        logger.info("Logo downloads paused; leaving logos to the logos archive")
-        return
     pending = {r.cfbd_id: r.logo_url for r in records if r.logo_url}
+    if defer_logo_downloads(pending):
+        logger.info("Logo downloads deferred until the logos archive is restored")
+        return
     for team in Team.objects.filter(cfbd_id__in=pending, logo_path=""):
         path = download_logo(team, pending[team.cfbd_id])
         if path is not None:

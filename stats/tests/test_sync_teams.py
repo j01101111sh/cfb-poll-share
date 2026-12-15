@@ -10,10 +10,11 @@ from pytest_django.fixtures import Settings
 from core.tests.support.cfbd_fixtures import JSONValue
 from stats.models import Conference, Season, Team, TeamSeason
 from stats.services import sync_teams as module
+from stats.services import team_logos
 from stats.services.cfbd_client import CfbdClient
 from stats.services.sync_registry import TEAMS, SyncContext, registry
 from stats.services.sync_teams import parse_conferences, parse_teams, sync_teams
-from stats.services.team_logos import pause_logo_downloads
+from stats.services.team_logos import download_deferred_logos, pause_logo_downloads
 from stats.tests.factories import SyncRunFactory, TeamFactory, TeamSeasonFactory
 
 pytestmark = pytest.mark.django_db
@@ -165,17 +166,35 @@ def test_logos_download_once(client: FakeClient, logo_downloads: list[str]) -> N
     assert logo_downloads == []
 
 
-def test_paused_logo_downloads_make_no_requests(
+def test_paused_logo_downloads_are_deferred(
     client: FakeClient, logo_downloads: list[str]
 ) -> None:
-    """Regression: a seed that restores a logos archive must not hit the CDN."""
-    with pause_logo_downloads():
+    """Regression: a seed that restores a logos archive must not hit the CDN first."""
+    with pause_logo_downloads() as deferred:
         _run(client)
     assert logo_downloads == []
     assert Team.objects.get(cfbd_id=101).logo_path == ""
-    # Outside the block the next sync downloads as usual.
-    _run(client)
-    assert logo_downloads != []
+    assert deferred[101] == "https://logos.example.com/101.png"
+
+
+def test_deferred_download_skips_teams_the_archive_restored(
+    client: FakeClient, logo_downloads: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only teams still without a logo after the restore are fetched."""
+    with pause_logo_downloads() as deferred:
+        _run(client)
+    Team.objects.filter(cfbd_id=101).update(logo_path="team-logos/101.png")
+    fetched: list[int] = []
+
+    def fake(team: Team, url: str) -> str:
+        """Pretend the logo was saved."""
+        fetched.append(team.cfbd_id)
+        return f"team-logos/{team.cfbd_id}.png"
+
+    monkeypatch.setattr(team_logos, "download_logo", fake)
+    assert download_deferred_logos(deferred) == len(fetched)
+    assert 101 not in fetched
+    assert {102, 104} <= set(fetched)
 
 
 def test_failed_logo_is_retried_next_sync(
