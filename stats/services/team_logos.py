@@ -5,6 +5,7 @@ fetched by the sync, saved under ``MEDIA_ROOT`` and served by
 ``stats.views.team_logo``. Downloads are not CFBD calls and do not use quota.
 """
 
+import io
 import logging
 import tempfile
 from dataclasses import dataclass
@@ -12,6 +13,7 @@ from pathlib import Path
 
 import httpx
 from django.conf import settings
+from PIL import Image
 
 from stats.models import Team
 
@@ -26,7 +28,19 @@ CONTENT_TYPES: dict[str, str] = {
     "image/webp": ".webp",
     "image/gif": ".gif",
 }
+# Stored logos are at most this big. A larger download is downscaled to fit.
 MAX_LOGO_BYTES = 512 * 1024
+# Hard cap on what is downloaded at all, so a bad URL cannot fill memory.
+MAX_DOWNLOAD_BYTES = 8 * 1024 * 1024
+# Longest edge, in pixels, that a downscaled logo is shrunk toward.
+MAX_LOGO_EDGE = 512
+MIN_LOGO_EDGE = 64
+IMAGE_FORMATS: dict[str, str] = {
+    "image/png": "PNG",
+    "image/jpeg": "JPEG",
+    "image/webp": "WEBP",
+    "image/gif": "GIF",
+}
 TIMEOUT_SECONDS = 15.0
 
 
@@ -43,6 +57,29 @@ def _media_root() -> Path:
     return Path(settings.MEDIA_ROOT).resolve()
 
 
+def _shrink(body: bytes, content_type: str) -> bytes | None:
+    """Return ``body`` re-encoded to fit ``MAX_LOGO_BYTES``, or None if it can't.
+
+    The image is halved in steps from ``MAX_LOGO_EDGE`` until it fits. Any
+    decoding problem (corrupt data, decompression bomb) gives None.
+    """
+    try:
+        with Image.open(io.BytesIO(body)) as image:
+            image.load()
+            edge = MAX_LOGO_EDGE
+            while edge >= MIN_LOGO_EDGE:
+                copy = image.copy()
+                copy.thumbnail((edge, edge))
+                out = io.BytesIO()
+                copy.save(out, format=IMAGE_FORMATS[content_type], optimize=True)
+                if out.tell() <= MAX_LOGO_BYTES:
+                    return out.getvalue()
+                edge //= 2
+    except OSError, ValueError, Image.DecompressionBombError:
+        return None
+    return None
+
+
 def download_logo(
     team: Team, url: str, *, transport: httpx.BaseTransport | None = None
 ) -> str | None:
@@ -50,8 +87,9 @@ def download_logo(
 
     Returns None, after logging, on any failure so one bad logo never fails a
     sync; the next sync tries again because ``Team.logo_path`` stays blank.
-    Only https URLs, known image types and files up to ``MAX_LOGO_BYTES`` are
-    accepted, and redirects are not followed.
+    Only https URLs, known image types and files up to ``MAX_DOWNLOAD_BYTES`` are
+    accepted, and redirects are not followed. A file over ``MAX_LOGO_BYTES`` is
+    downscaled to fit; one that cannot be is skipped (no logo is shown).
     """
     if not url.startswith("https://"):
         logger.warning("Skipping logo for team %s: not an https URL", team.cfbd_id)
@@ -84,14 +122,35 @@ def download_logo(
             body = bytearray()
             for chunk in response.iter_bytes():
                 body.extend(chunk)
-                if len(body) > MAX_LOGO_BYTES:
-                    logger.warning("Logo for team %s is too large", team.cfbd_id)
+                if len(body) > MAX_DOWNLOAD_BYTES:
+                    logger.warning(
+                        "Logo for team %s is over the %d byte download limit",
+                        team.cfbd_id,
+                        MAX_DOWNLOAD_BYTES,
+                    )
                     return None
     except httpx.HTTPError as exc:
         logger.warning(
             "Logo download for team %s failed: %s", team.cfbd_id, type(exc).__name__
         )
         return None
+
+    if len(body) > MAX_LOGO_BYTES:
+        shrunk = _shrink(bytes(body), content_type)
+        if shrunk is None:
+            logger.warning(
+                "Logo for team %s is %d bytes and could not be downscaled",
+                team.cfbd_id,
+                len(body),
+            )
+            return None
+        logger.info(
+            "Downscaled logo for team %s from %d to %d bytes",
+            team.cfbd_id,
+            len(body),
+            len(shrunk),
+        )
+        body = bytearray(shrunk)
 
     relative = f"{LOGO_DIR}/{team.cfbd_id}{extension}"
     directory = _media_root() / LOGO_DIR

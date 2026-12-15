@@ -1,15 +1,23 @@
 """Tests for logo download, storage and the logo view."""
 
+import io
+import secrets
 from pathlib import Path
 
 import httpx
 import pytest
 from django.test import Client
 from django.urls import reverse
+from PIL import Image
 from pytest_django.fixtures import Settings
 
 from accounts.tests.factories import UserFactory
-from stats.services.team_logos import MAX_LOGO_BYTES, download_logo, logo_file
+from stats.services.team_logos import (
+    MAX_DOWNLOAD_BYTES,
+    MAX_LOGO_BYTES,
+    download_logo,
+    logo_file,
+)
 from stats.tests.factories import TeamFactory
 
 pytestmark = pytest.mark.django_db
@@ -53,14 +61,44 @@ def test_download_saves_the_logo_under_media_root(media_root: Path) -> None:
         ("https://logos.example.com/7.svg", _transport(content_type="image/svg+xml")),
         (
             "https://logos.example.com/7.png",
-            _transport(body=b"0" * (MAX_LOGO_BYTES + 1)),
+            _transport(body=b"0" * (MAX_DOWNLOAD_BYTES + 1)),
         ),
     ],
-    ids=["not-https", "http-error", "svg-refused", "too-large"],
+    ids=["not-https", "http-error", "svg-refused", "over-download-cap"],
 )
 def test_download_refuses_bad_logos(url: str, transport: httpx.MockTransport) -> None:
     """Non-https URLs, errors, unsupported types and oversize files give None."""
     assert download_logo(TeamFactory.create(), url, transport=transport) is None
+
+
+def test_download_downscales_an_oversized_logo(media_root: Path) -> None:
+    """A real image over the stored limit is shrunk to fit, not dropped."""
+    # Random noise does not compress, so this PNG is well over the limit.
+    image = Image.frombytes("RGB", (900, 900), secrets.token_bytes(900 * 900 * 3))
+    buffer = io.BytesIO()
+    image.save(buffer, format="PNG")
+    assert MAX_LOGO_BYTES < len(buffer.getvalue()) < MAX_DOWNLOAD_BYTES
+    team = TeamFactory.create(cfbd_id=2166)
+    path = download_logo(
+        team,
+        "https://logos.example.com/2166.png",
+        transport=_transport(body=buffer.getvalue()),
+    )
+    assert path == "team-logos/2166.png"
+    stored = (media_root / path).read_bytes()
+    assert len(stored) <= MAX_LOGO_BYTES
+    with Image.open(io.BytesIO(stored)) as shrunk:
+        assert max(shrunk.size) < 900
+
+
+def test_download_skips_an_oversized_corrupt_logo() -> None:
+    """Oversized bytes that are not an image are skipped, not stored."""
+    result = download_logo(
+        TeamFactory.create(),
+        "https://logos.example.com/1.png",
+        transport=_transport(body=b"0" * (MAX_LOGO_BYTES + 1)),
+    )
+    assert result is None
 
 
 def test_download_survives_a_network_error() -> None:
