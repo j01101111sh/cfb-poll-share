@@ -32,6 +32,7 @@ from core.services import runtime_settings
 from stats.models import ApiCallLog
 from stats.services import cfbd_quota, raw_archive
 from stats.services.cfbd_errors import (
+    CfbdNoContentError,
     CfbdNotConfiguredError,
     CfbdQuotaExhaustedError,
     CfbdRequestError,
@@ -151,6 +152,7 @@ class CfbdClient:
         Raises:
             CfbdQuotaExhaustedError: If the quota is spent, before any request
                 or because this request got a 429.
+            CfbdNoContentError: If CFBD answers 204 (no data for this request).
             CfbdRequestError: On a 4xx, an invalid body or when retries run out.
         """
         query = {k: v for k, v in (params or {}).items() if v is not None}
@@ -230,6 +232,12 @@ class CfbdClient:
             log(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
             raise CfbdRequestError(
                 f"CFBD {endpoint}: HTTP {status}", status_code=status
+            )
+        if status == httpx.codes.NO_CONTENT:
+            # CFBD has nothing for this request (an empty body, not bad JSON).
+            log(ApiCallLog.Outcome.OK)
+            raise CfbdNoContentError(
+                f"CFBD {endpoint}: HTTP 204, no data", status_code=status
             )
         try:
             body = cast("JSONValue", response.json())

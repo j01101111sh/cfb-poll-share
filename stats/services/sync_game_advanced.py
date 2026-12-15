@@ -18,15 +18,22 @@ efficiency rows are replaced as a set whenever it is resynced.
 import logging
 import time
 from collections.abc import Callable
+from datetime import datetime, timedelta
 
 from django.db import transaction
 from django.db.models import QuerySet
 from django.utils import timezone
 
 from core.services import features, runtime_settings
-from stats.models import Classification, Game, StatDefinition, TeamGameStat
+from stats.models import (
+    ApiCallLog,
+    Classification,
+    Game,
+    StatDefinition,
+    TeamGameStat,
+)
 from stats.services.cfbd_client import JSONValue
-from stats.services.cfbd_errors import CfbdQuotaExhaustedError
+from stats.services.cfbd_errors import CfbdNoContentError, CfbdQuotaExhaustedError
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
 from stats.services.game_efficiency import (
     ADVANCED_ENDPOINT,
@@ -74,17 +81,64 @@ def _eligible_games(season: int, week: int | None) -> QuerySet[Game]:
     return games.exclude(team_stats__stat_definition__key=PLAYS[0])
 
 
+# CFBD answers 204 (no data) for some games. A game that did is not asked about
+# again until this long after the empty answer: soon for a game that just
+# finished, since the data may still be coming, rarely for an older one.
+NO_CONTENT_RETRY_RECENT = timedelta(days=7)
+NO_CONTENT_RETRY_OLD = timedelta(days=60)
+RECENT_GAME_AGE = timedelta(days=30)
+
+
+def _empty_answers() -> dict[int, datetime]:
+    """Return when CFBD last answered 204 for each game, within the longest wait.
+
+    One query over the call log, so a long candidate list costs no more.
+    """
+    since = timezone.now() - NO_CONTENT_RETRY_OLD
+    rows = ApiCallLog.objects.filter(
+        endpoint=ADVANCED_ENDPOINT, status_code=204, requested_at__gte=since
+    ).values_list("params", "requested_at")
+    latest: dict[int, datetime] = {}
+    for params, at in rows:
+        game_id = params.get("id") if isinstance(params, dict) else None
+        if isinstance(game_id, int) and at > latest.get(game_id, since):
+            latest[game_id] = at
+    return latest
+
+
+def _waiting(game: Game, empty: dict[int, datetime], now: datetime) -> bool:
+    """Return whether ``game`` got a 204 recently enough to leave it alone."""
+    answered = empty.get(game.cfbd_id)
+    if answered is None:
+        return False
+    recent = game.start_date is None or now - game.start_date < RECENT_GAME_AGE
+    wait = NO_CONTENT_RETRY_RECENT if recent else NO_CONTENT_RETRY_OLD
+    return now - answered < wait
+
+
+def _pending_games(season: int, week: int | None) -> list[Game]:
+    """Return the eligible games not in a 204 wait, oldest first.
+
+    A game CFBD recently answered 204 (no data) for is left out until its wait
+    is over, so it neither costs a call nor uses up the per-run cap.
+    """
+    empty = _empty_answers()
+    now = timezone.now()
+    games = (
+        _eligible_games(season, week)
+        .select_related("home_team_season__team", "away_team_season__team")
+        .distinct()
+        .order_by("start_date", "pk")
+    )
+    return [g for g in games if not _waiting(g, empty, now)]
+
+
 def games_to_sync(context: SyncContext, limit: int) -> list[Game]:
     """Return the FBS-versus-FBS games this run should request, oldest first.
 
-    At most ``limit`` games.
+    At most ``limit`` games; see ``_pending_games``.
     """
-    return list(
-        _eligible_games(context.season, context.week)
-        .select_related("home_team_season__team", "away_team_season__team")
-        .distinct()
-        .order_by("start_date", "pk")[:limit]
-    )
+    return _pending_games(context.season, context.week)[:limit]
 
 
 def estimate_calls(season: int, week: int | None = None) -> int:
@@ -100,7 +154,7 @@ def estimate_calls(season: int, week: int | None = None) -> int:
     limit = runtime_settings.get_int("GAME_EFFICIENCY_MAX_CALLS_PER_RUN")
     if not Game.objects.filter(season_id=season).exists():
         return limit
-    return min(_eligible_games(season, week).distinct().count(), limit)
+    return min(len(_pending_games(season, week)), limit)
 
 
 def _fetch(
@@ -216,7 +270,13 @@ def sync_game_advanced(
     for index, game in enumerate(games):
         if index:
             sleep(CALL_PAUSE_SECONDS)
-        body = _fetch(context, game, sleep)
+        try:
+            body = _fetch(context, game, sleep)
+        except CfbdNoContentError:
+            # CFBD has no advanced box score for this game (yet): not an error.
+            # The 204 is in the call log, which keeps it out of the next runs.
+            logger.info("CFBD has no advanced box score for game %s", game.cfbd_id)
+            continue
         rows = _game_rows(game, body, definitions)
         if not rows:
             continue
