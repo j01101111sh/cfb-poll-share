@@ -60,7 +60,7 @@ def manual_confirmation(season: int, week: int | None) -> Confirmation:
     scope = f"season {season}" + (f" week {week}" if week is not None else "")
     rows = (
         *(
-            ConfirmRow(name, registry.get(name).season_calls)
+            ConfirmRow(name, registry.calls_for(name, season, week))
             for name in registry.names()
         ),
         ConfirmRow("quota snapshot", backfill.SNAPSHOT_CALLS),

@@ -20,6 +20,7 @@ import time
 from collections.abc import Callable
 
 from django.db import transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from core.services import features, runtime_settings
@@ -56,29 +57,50 @@ CALL_PAUSE_SECONDS = 1.0
 MAX_THROTTLE_WAIT_SECONDS = 300.0
 
 
-def games_to_sync(context: SyncContext, limit: int) -> list[Game]:
-    """Return the FBS-versus-FBS games this run should request, oldest first.
+def _eligible_games(season: int, week: int | None) -> QuerySet[Game]:
+    """Return the FBS-versus-FBS games a run for ``season`` would request.
 
     A whole-season run skips games that already have counts; a run narrowed to
-    a week refetches that week. At most ``limit`` games.
+    a week refetches that week.
     """
     games = Game.objects.filter(
-        season_id=context.season,
+        season_id=season,
         completed=True,
         home_team_season__classification=Classification.FBS,
         away_team_season__classification=Classification.FBS,
     )
-    if context.week is not None:
-        games = games.filter(week=context.week)
-    else:
-        games = games.exclude(
-            team_stats__stat_definition__key=PLAYS[0],
-        )
+    if week is not None:
+        return games.filter(week=week)
+    return games.exclude(team_stats__stat_definition__key=PLAYS[0])
+
+
+def games_to_sync(context: SyncContext, limit: int) -> list[Game]:
+    """Return the FBS-versus-FBS games this run should request, oldest first.
+
+    At most ``limit`` games.
+    """
     return list(
-        games.select_related("home_team_season__team", "away_team_season__team")
+        _eligible_games(context.season, context.week)
+        .select_related("home_team_season__team", "away_team_season__team")
         .distinct()
         .order_by("start_date", "pk")[:limit]
     )
+
+
+def estimate_calls(season: int, week: int | None = None) -> int:
+    """Return the calls a run for ``season`` (and ``week``) would make.
+
+    One per eligible game, capped at ``GAME_EFFICIENCY_MAX_CALLS_PER_RUN``, and
+    0 while the feature is off. A season with no games stored yet (a backfill
+    loads them earlier in the same run) is priced at the cap, the most one run
+    can spend.
+    """
+    if not features.is_enabled(FEATURE):
+        return 0
+    limit = runtime_settings.get_int("GAME_EFFICIENCY_MAX_CALLS_PER_RUN")
+    if not Game.objects.filter(season_id=season).exists():
+        return limit
+    return min(_eligible_games(season, week).distinct().count(), limit)
 
 
 def _fetch(
@@ -209,12 +231,14 @@ def sync_game_advanced(
     return SyncResult(rows_upserted=written, weeks=frozenset(weeks))
 
 
-# Calls depend on the feature switch and the per-run cap, so the first-sync and
-# weekly estimates count none; docs/game-efficiency.md states the real cost.
+# Calls depend on the feature switch, the games stored and the per-run cap, so
+# the fixed counts are 0 (first-sync and weekly estimates) and the wizard and
+# backfill plans use ``estimate_calls``; docs/game-efficiency.md has the cost.
 registry.register(
     GAME_ADVANCED,
     sync_game_advanced,
     depends_on=[TEAMS, GAMES, GAME_STATS],
     season_calls=0,
     week_calls=0,
+    estimate=estimate_calls,
 )

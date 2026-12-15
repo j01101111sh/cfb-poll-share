@@ -58,14 +58,19 @@ def estimate_manual_sync(
 ) -> ManualSyncEstimate:
     """Price a sync of ``season`` (one ``week``, or all) against this month's quota.
 
-    Counts each resource's full-season calls plus the quota snapshot after the
+    Counts each resource's full-season calls (or its own estimate, for one that
+    prices itself, like per-game efficiency) plus the quota snapshot after the
     run, since the registry does not know a per-week cost.
     """
     headroom = backfill.quota_headroom()
     return ManualSyncEstimate(
         season=season,
         week=week,
-        calls=sync_registry.season_calls() + backfill.SNAPSHOT_CALLS,
+        calls=sum(
+            sync_registry.calls_for(name, season, week)
+            for name in sync_registry.names()
+        )
+        + backfill.SNAPSHOT_CALLS,
         spendable=headroom.spendable,
         used=headroom.used,
         limit=headroom.limit,

@@ -74,7 +74,9 @@ One `/game/box/advanced` call per game, and **nothing while the switch is off**.
   (a season is ~700 calls, so one season a month at most on the free tier).
 - Registered with `season_calls=0` and `week_calls=0`, because the cost depends on
   the switch and the cap; the first-sync estimate and the weekly projection do not
-  count it. The quota guard still pauses it with the other non-essential syncs.
+  count it. The manual sync and backfill wizards and `cfbd_backfill` price it with
+  `estimate_calls` instead: eligible games, capped at the per-run limit (0 while
+  the switch is off; the cap for a season with no games stored yet). The quota guard still pauses it with the other non-essential syncs.
 
 Page requests never call CFBD.
 
@@ -99,8 +101,8 @@ Seeding replays recorded responses through the same syncs, so the
    `web` and `worker` roles. Leave the cap at 60 to spread a season over about
    a dozen runs instead.
 3. **Load one season.** At `/ops/sync/`, open the backfill wizard, pick the
-   season, tick **only** `game_advanced` and confirm (it shows 0 estimated
-   calls; the real count is the cap). The CLI `cfbd_backfill` cannot do this: it
+   season, tick **only** `game_advanced` and confirm (it estimates one call per
+   game still without counts, up to the cap). The CLI `cfbd_backfill` cannot do this: it
    treats a loaded season as done. Run the wizard again until the run reports
    no rows written: games with counts are skipped, so a rerun costs nothing.
    Every response is archived as it arrives.

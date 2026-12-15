@@ -186,7 +186,7 @@ def build_plan(
             (False, frozenset()) if partial is not None else _finished_state(season)
         )
         costs = tuple(
-            ResourceCost(name, sync_registry.get(name).season_calls, name in finished)
+            ResourceCost(name, sync_registry.calls_for(name, season), name in finished)
             for name in names
         )
         plans.append(SeasonPlan(season=season, loaded=loaded, resources=costs))
