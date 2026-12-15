@@ -67,7 +67,10 @@ cfbup   # one at a time; a second manual run exits with "already running"
 `cfbup` runs [honcho](https://github.com/nickstenning/honcho) on
 `Procfile.dev`, so the logs are interleaved with a `web`, `worker`,
 `scheduler` or `frontend` prefix. The web process migrates, seeds stats, sets
-up the admin and then serves; the setup token (section 4) is on its lines. To
+up the admin and then serves; the setup token (section 4) is on its lines. A
+process that is already running (a Vite watcher or worker you started by hand,
+say) is reported as "already running" and left alone, and `cfbup` starts the
+rest. To
 run one process alone, or in separate terminals, use these instead:
 
 ```sh
