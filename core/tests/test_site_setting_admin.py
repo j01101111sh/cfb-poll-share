@@ -168,3 +168,43 @@ def test_only_authorised_users_reach_the_admin(client: Client, who: str) -> None
     response = client.get(reverse(CHANGELIST))
     assert response.status_code in {302, 403}
     assert b"REGISTRATION_MODE" not in response.content
+
+
+def test_every_editable_setting_links_to_a_form(admin_client: Client) -> None:
+    """Settings with no saved row link to the add form with key and value filled."""
+    html = admin_client.get(reverse(CHANGELIST)).content.decode()
+    add = reverse("admin:core_sitesetting_add")
+    assert f"{add}?key=SYNC_ENABLED&amp;value=" in html
+    assert reverse("admin:core_sitesetting_cfbd_key") in html
+
+
+def test_saved_setting_links_to_its_change_page(admin_client: Client) -> None:
+    """A setting with a saved row links to that row."""
+    row = SiteSettingFactory.create(key="SYNC_ENABLED", value="false")
+    html = admin_client.get(reverse(CHANGELIST)).content.decode()
+    assert reverse("admin:core_sitesetting_change", args=[row.pk]) in html
+
+
+def test_environment_setting_has_no_change_link(
+    admin_client: Client, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A setting the environment sets offers no way to change it."""
+    monkeypatch.setenv("REGISTRATION_MODE", "open")
+    html = admin_client.get(reverse(CHANGELIST)).content.decode()
+    assert "?key=REGISTRATION_MODE" not in html
+
+
+def test_unsaved_default_setting_can_be_added_from_the_link(
+    admin_client: Client,
+) -> None:
+    """The prefilled add form saves a setting that had only its default (#734)."""
+    url = reverse("admin:core_sitesetting_add")
+    form = admin_client.get(f"{url}?key=SYNC_STATUS_INTERVAL_MINUTES&value=30")
+    html = form.content.decode()
+    assert 'value="SYNC_STATUS_INTERVAL_MINUTES" selected' in html
+    assert "30</textarea>" in html
+    response = admin_client.post(
+        url, {"key": "SYNC_STATUS_INTERVAL_MINUTES", "value": "20"}
+    )
+    assert response.status_code == 302
+    assert SiteSetting.objects.get().value == "20"

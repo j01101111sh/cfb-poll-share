@@ -13,6 +13,7 @@
                     <th scope="col">Value</th>
                     <th scope="col">Source</th>
                     <th scope="col">Description</th>
+                    <th scope="col">Change</th>
                 </tr>
             </thead>
             <tbody>
@@ -25,6 +26,9 @@
                             {% if row.read_only %}(read-only here; remove the environment variable to change it){% endif %}
                         </td>
                         <td>{{ row.description }}</td>
+                        <td>
+                            {% if row.edit_url %}<a href="{{ row.edit_url }}">Change<span class="visually-hidden"> {{ row.key }}</span></a>{% endif %}
+                        </td>
                     </tr>
                 {% endfor %}
             </tbody>
