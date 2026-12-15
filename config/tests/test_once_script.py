@@ -34,20 +34,24 @@ def test_reports_a_running_process_instead_of_starting_another(
     """A matching process is reported, not duplicated, and its exit ends the wait."""
     fake = tmp_path / "fake-role"
     shutil.copy(shutil.which("sleep") or "/bin/sleep", fake)
-    running = subprocess.Popen([str(fake), "2"])  # nosec B603  # temp copy of sleep
+    running = subprocess.Popen([str(fake), "60"])  # nosec B603  # temp copy of sleep
     # Reap the process as soon as it exits: a zombie still answers ``kill -0``.
     reaper = threading.Thread(target=running.wait, daemon=True)
     reaper.start()
+    script = subprocess.Popen(  # nosec B603  # fixed script, no user input
+        [str(SCRIPT), r"^\S*fake-role 60$", "echo", "started"],
+        stdout=subprocess.PIPE,
+        text=True,
+    )
     try:
-        result = subprocess.run(  # nosec B603  # fixed script, no user input
-            [str(SCRIPT), r"^\S*fake-role 2$", "echo", "started"],
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=30,
-        )
-    finally:
+        assert script.stdout is not None
+        first_line = script.stdout.readline()
+        running.terminate()
         reaper.join(timeout=30)
-    assert "already running" in result.stdout
-    assert "started" not in result.stdout.replace("already running", "")
-    assert result.returncode == 1
+        output = first_line + script.stdout.read()
+        assert script.wait(timeout=30) == 1
+    finally:
+        running.kill()
+        script.kill()
+    assert "already running" in first_line
+    assert "started" not in output.replace("already running", "")
