@@ -5,7 +5,7 @@ from django.shortcuts import redirect, render
 from django.views import View
 
 from core.forms.manual_sync import ManualSyncForm
-from core.services.ops_sync import manual_confirmation
+from core.services.ops_sync import manual_confirmation, start_blockers
 from core.views.ops_access import StaffOnlyMixin
 from core.views.ops_sync_page import render_sync_page
 from stats.services import manual_sync
@@ -27,11 +27,19 @@ class OpsManualSyncView(StaffOnlyMixin, View):
             return render(
                 request,
                 "core/ops_sync_confirm.html",
-                {"confirmation": confirmation, "action": request.path},
+                {
+                    "confirmation": confirmation,
+                    "action": request.path,
+                    "blockers": start_blockers(),
+                },
             )
         if not confirmation.can_confirm:
             # Re-check on the second step: the quota may have moved since.
             return redirect("core:ops-sync")
+        if start_blockers():
+            # Say so rather than queue a sync nothing will run.
+            # 200, not an error status: the page is the explanation.
+            return render_sync_page(request, status=200)
         try:
             manual_sync.start_manual_sync(season, week)
         except manual_sync.SyncBusyError:

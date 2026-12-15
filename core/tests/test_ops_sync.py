@@ -1,12 +1,16 @@
 """Tests for the staff-only manual sync and backfill wizard pages."""
 
+from collections.abc import Generator
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from django.test import Client
+from django.utils import timezone
 
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
+from core.models import WorkerHeartbeat
 from core.services import runtime_settings
 from core.tests.support.layout import squash
 from stats.models import SyncRun
@@ -21,6 +25,16 @@ POSTS = [
     "/ops/sync/backfill/",
     "/ops/sync/cancel/",
 ]
+
+
+@pytest.fixture(autouse=True)
+def ready_to_sync(monkeypatch: pytest.MonkeyPatch) -> Generator[None]:
+    """Give every test a CFBD key and a live worker, so starts are allowed."""
+    monkeypatch.setenv("CFBD_API_KEY", "test-key")
+    runtime_settings.invalidate_cache()
+    WorkerHeartbeat.objects.create(worker_id="w1", last_run_at=timezone.now())
+    yield
+    runtime_settings.invalidate_cache()
 
 
 def _staff(client: Client) -> Client:
@@ -268,3 +282,50 @@ def test_backfill_with_nothing_ticked_is_rejected(client: Client) -> None:
     response = _staff(client).post("/ops/sync/backfill/", {"seasons": "2024"})
     assert response.status_code == 400
     assert "required" in response.content.decode()
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_start_is_refused_without_a_key_or_worker(
+    client: Client, monkeypatch: pytest.MonkeyPatch, enqueued_tasks: list[Any]
+) -> None:
+    """With no key and no worker heartbeat nothing is queued and the page says why."""
+    monkeypatch.delenv("CFBD_API_KEY")
+    runtime_settings.invalidate_cache()
+    WorkerHeartbeat.objects.all().delete()
+    staff = _staff(client)
+    backfill = {"seasons": "2024", "resources": registry.names(), "confirm": "on"}
+    for path, data in (
+        ("/ops/sync/manual/", {"season": "2025", "confirm": "on"}),
+        ("/ops/sync/backfill/", backfill),
+    ):
+        response = staff.post(path, data)
+        html = squash(response.content.decode())
+        assert response.status_code == 200
+        assert "Syncs cannot start yet" in html
+        assert "No CFBD API key is set" in html
+        assert "No task worker has reported in yet" in html
+    assert enqueued_tasks == []
+    review = staff.post("/ops/sync/manual/", {"season": "2025"})
+    assert review.status_code == 200
+    assert "Syncs cannot start yet" in squash(review.content.decode())
+    assert "Syncs cannot start yet" in staff.get(PAGE).content.decode()
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_start_is_refused_when_the_worker_went_quiet(
+    client: Client, enqueued_tasks: list[Any]
+) -> None:
+    """A stale heartbeat blocks starting, naming how long ago the worker reported."""
+    WorkerHeartbeat.objects.update(last_run_at=timezone.now() - timedelta(hours=1))
+    response = _staff(client).post(
+        "/ops/sync/manual/", {"season": "2025", "confirm": "on"}
+    )
+    assert response.status_code == 200
+    assert "looks stopped" in squash(response.content.decode())
+    assert enqueued_tasks == []
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_page_has_no_warning_when_ready(client: Client) -> None:
+    """With a key and a fresh heartbeat the warning is absent."""
+    assert "Syncs cannot start yet" not in _staff(client).get(PAGE).content.decode()

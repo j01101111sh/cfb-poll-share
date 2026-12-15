@@ -10,7 +10,7 @@ from django.shortcuts import render
 from core.forms.backfill_sync import BackfillSyncForm
 from core.forms.manual_sync import ManualSyncForm
 from core.services.ops_coverage import coverage_grid
-from core.services.ops_sync import NOTICES
+from core.services.ops_sync import NOTICES, start_blockers
 from core.views.htmx_partial import HtmxTemplateView
 from core.views.ops_access import StaffOnlyMixin
 from stats.models import SyncRun
@@ -69,17 +69,20 @@ def running_rows() -> list[RunningRow]:
     ]
 
 
-def render_sync_page(request: HttpRequest, **forms: Form) -> HttpResponse:
+def render_sync_page(
+    request: HttpRequest, *, status: int = 400, **forms: Form
+) -> HttpResponse:
     """Render the page with bound forms (to show their errors) in place of fresh ones."""
     context: dict[str, Any] = {
         "manual_form": ManualSyncForm(),
         "backfill_form": BackfillSyncForm(),
         "notice": "",
+        "blockers": start_blockers(),
         "running": running_rows(),
         "coverage": coverage_grid(),
     }
     context.update(forms)
-    return render(request, "core/ops_sync.html", context, status=400)
+    return render(request, "core/ops_sync.html", context, status=status)
 
 
 class OpsSyncView(StaffOnlyMixin, HtmxTemplateView):
@@ -94,6 +97,7 @@ class OpsSyncView(StaffOnlyMixin, HtmxTemplateView):
         context = super().get_context_data(**kwargs)
         context.setdefault("manual_form", ManualSyncForm())
         context.setdefault("backfill_form", BackfillSyncForm())
+        context["blockers"] = start_blockers()
         context["notice"] = NOTICES.get(str(self.request.GET.get("notice", "")), "")
         context["running"] = running_rows()
         context["coverage"] = coverage_grid()
