@@ -22,6 +22,7 @@ from stats.models import ApiCallLog, CfbdQuotaState
 from stats.services import cfbd_quota
 from stats.services.cfbd_client import CfbdClient, build_client
 from stats.services.cfbd_errors import (
+    CfbdNoContentError,
     CfbdNotConfiguredError,
     CfbdQuotaExhaustedError,
     CfbdRequestError,
@@ -222,6 +223,20 @@ def test_a_body_that_is_not_json_is_logged_and_raises() -> None:
     assert row.outcome == ApiCallLog.Outcome.INVALID_BODY
     assert row.response_bytes == len(b"<html>nope</html>")
     assert len(recorder.requests) == 1
+
+
+def test_a_204_is_no_data_not_an_invalid_body() -> None:
+    """An empty 204 raises CfbdNoContentError, logs OK with status 204, no retry."""
+    recorder = Recorder(httpx.Response(204))
+    sleeps: list[float] = []
+    with _client(recorder, sleeps) as client, pytest.raises(CfbdNoContentError):
+        client.get("/game/box/advanced", {"id": 1})
+
+    row = ApiCallLog.objects.get()
+    assert row.outcome == ApiCallLog.Outcome.OK
+    assert row.status_code == 204
+    assert len(recorder.requests) == 1
+    assert sleeps == []
 
 
 def test_the_key_never_reaches_the_ledger_or_the_logs(

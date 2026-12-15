@@ -35,7 +35,7 @@ from stats.models import (
     TeamGameStat,
 )
 from stats.services.cfbd_client import JSONValue
-from stats.services.cfbd_errors import CfbdRequestError
+from stats.services.cfbd_errors import CfbdNoContentError, CfbdRequestError
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
 from stats.services.game_efficiency import EFFICIENCY_KEYS
 from stats.services.game_stat_sources import (
@@ -407,6 +407,11 @@ def sync_game_stats(context: SyncContext) -> SyncResult:
         try:
             team_body = context.client.get(TEAM_ENDPOINT, params)
             player_body = context.client.get(PLAYER_ENDPOINT, params)
+        except CfbdNoContentError:
+            # CFBD has no box scores for this week: nothing to store, not a failure.
+            logger.info("CFBD has no game stats for %d %s", context.season, unit)
+            context.units.mark_done(GAME_STATS, unit)
+            continue
         except CfbdRequestError as error:
             # A bad week must not stop the others; a resume retries only it.
             context.units.mark_failed(GAME_STATS, unit, str(error))

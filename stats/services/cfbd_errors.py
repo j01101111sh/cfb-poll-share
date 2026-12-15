@@ -29,6 +29,15 @@ class CfbdRequestError(CfbdError):
         self.status_code = status_code
 
 
+class CfbdNoContentError(CfbdRequestError):
+    """CFBD answered HTTP 204: it has no data for this request.
+
+    Not a failure and not worth a retry. The call counts against the quota and
+    is logged as OK with status 204. A subclass of ``CfbdRequestError`` so callers
+    that do not expect it fail as they always did.
+    """
+
+
 class CfbdBudgetPausedError(CfbdError):
     """The monthly budget guard paused this work to save calls for essential syncs."""
 

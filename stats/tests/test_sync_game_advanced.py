@@ -5,13 +5,18 @@ from datetime import timedelta
 from typing import Any, override
 
 import pytest
+import time_machine
 from django.core.cache import caches
 from django.utils import timezone
 
 from core.tests.factories import SiteSettingFactory
 from core.tests.support.cfbd_fixtures import JSONValue
-from stats.models import Classification, Game, Season, TeamGameStat
-from stats.services.cfbd_errors import CfbdQuotaExhaustedError, CfbdRequestError
+from stats.models import ApiCallLog, Classification, Game, Season, TeamGameStat
+from stats.services.cfbd_errors import (
+    CfbdNoContentError,
+    CfbdQuotaExhaustedError,
+    CfbdRequestError,
+)
 from stats.services.game_efficiency import EFFICIENCY_KEYS
 from stats.services.seed_stat_definitions import seed_stat_definitions
 from stats.services.sync_game_advanced import (
@@ -24,6 +29,7 @@ from stats.services.sync_game_stats import GAME_STATS
 from stats.services.sync_registry import GAMES, TEAMS, SyncContext, registry
 from stats.services.sync_units import PartialSyncError, UnitProgress
 from stats.tests.factories import (
+    ApiCallLogFactory,
     GameFactory,
     SeasonFactory,
     StatDefinitionFactory,
@@ -282,6 +288,86 @@ def test_calls_are_paced(client: FakeClient) -> None:
     _setting("FEATURE_GAME_EFFICIENCY", "true")
     _run(client)
     assert SLEPT == [CALL_PAUSE_SECONDS]
+
+
+class NoContentClient:
+    """Answers every request with CFBD's HTTP 204 and logs it as the client does."""
+
+    def __init__(self) -> None:
+        """Start with no calls."""
+        self.calls: list[tuple[str, dict[str, Any] | None]] = []
+
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+        """Record the call, write the 204 log row and raise like the client."""
+        self.calls.append((endpoint, params))
+        ApiCallLogFactory.create(
+            endpoint=endpoint,
+            params=params or {},
+            status_code=204,
+            outcome=ApiCallLog.Outcome.OK,
+            requested_at=timezone.now(),
+        )
+        raise CfbdNoContentError("HTTP 204, no data", status_code=204)
+
+
+def test_a_204_is_skipped_without_error(game: Game) -> None:
+    """A game CFBD has no data for stores nothing and does not fail the run."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    empty = NoContentClient()
+    assert _run(empty) == 0  # ty: ignore[invalid-argument-type]  # test double
+    assert len(empty.calls) == 1
+    assert not TeamGameStat.objects.filter(
+        stat_definition__key__in=EFFICIENCY_KEYS
+    ).exists()
+
+
+def test_a_204_game_waits_before_it_is_asked_again(game: Game) -> None:
+    """A recent game is retried after a week; the next run does not ask again."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    game.start_date = timezone.now() - timedelta(days=3)
+    game.save()
+    empty = NoContentClient()
+    with time_machine.travel(timezone.now(), tick=False) as clock:
+        _run(empty)  # ty: ignore[invalid-argument-type]  # test double
+        _run(empty)  # ty: ignore[invalid-argument-type]  # test double
+        assert len(empty.calls) == 1
+        clock.shift(timedelta(days=8))
+        _run(empty)  # ty: ignore[invalid-argument-type]  # test double
+        assert len(empty.calls) == 2
+
+
+def test_an_old_204_game_waits_longer(game: Game) -> None:
+    """A game from months ago is not asked again after a week, only after 60 days."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    game.start_date = timezone.now() - timedelta(days=120)
+    game.save()
+    empty = NoContentClient()
+    with time_machine.travel(timezone.now(), tick=False) as clock:
+        _run(empty)  # ty: ignore[invalid-argument-type]  # test double
+        clock.shift(timedelta(days=8))
+        _run(empty)  # ty: ignore[invalid-argument-type]  # test double
+        assert len(empty.calls) == 1
+        clock.shift(timedelta(days=60))
+        _run(empty)  # ty: ignore[invalid-argument-type]  # test double
+        assert len(empty.calls) == 2
+
+
+def test_a_204_game_does_not_use_up_the_cap(client: FakeClient) -> None:
+    """Games in their wait are left out before the per-run cap is applied."""
+    seed_stat_definitions()
+    first = _game(7001, "Home State", "Away Tech", week=1)
+    _game(7002, "Home State", "Away Tech", week=2)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _setting("GAME_EFFICIENCY_MAX_CALLS_PER_RUN", "1")
+    ApiCallLogFactory.create(
+        endpoint="/game/box/advanced",
+        params={"id": first.cfbd_id},
+        status_code=204,
+        outcome=ApiCallLog.Outcome.OK,
+        requested_at=timezone.now(),
+    )
+    _run(client)
+    assert client.calls == [("/game/box/advanced", {"id": 7002})]
 
 
 def test_estimate_is_zero_while_the_feature_is_off(game: Game) -> None:
