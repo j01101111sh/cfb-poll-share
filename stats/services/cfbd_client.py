@@ -216,25 +216,32 @@ class CfbdClient:
                 error=error,
             )
 
+        def log_failure(outcome: ApiCallLog.Outcome, error: str = "") -> None:
+            """Write the row, then keep the body so the inspector can show why."""
+            row = log(outcome, error)
+            raw_archive.record_failure(
+                row, query, response.content, response.headers.get("content-type", "")
+            )
+
         if status == httpx.codes.TOO_MANY_REQUESTS:
-            log(ApiCallLog.Outcome.RATE_LIMITED)
+            log_failure(ApiCallLog.Outcome.RATE_LIMITED)
             until = _reset_time(response, requested_at)
             cfbd_quota.mark_exhausted(until, requested_at)
             raise CfbdQuotaExhaustedError(until)
         if status >= httpx.codes.INTERNAL_SERVER_ERROR:
-            log(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
+            log_failure(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
             return CfbdRequestError(
                 f"CFBD {endpoint}: HTTP {status}", status_code=status
             )
         if status >= httpx.codes.BAD_REQUEST:
-            log(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
+            log_failure(ApiCallLog.Outcome.HTTP_ERROR, _error_snippet(response))
             raise CfbdRequestError(
                 f"CFBD {endpoint}: HTTP {status}", status_code=status
             )
         try:
             body = cast("JSONValue", response.json())
         except ValueError:
-            log(ApiCallLog.Outcome.INVALID_BODY, "Body is not valid JSON")
+            log_failure(ApiCallLog.Outcome.INVALID_BODY, "Body is not valid JSON")
             raise CfbdRequestError(
                 f"CFBD {endpoint}: body is not valid JSON", status_code=status
             ) from None

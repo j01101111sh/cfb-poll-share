@@ -37,8 +37,18 @@ describes, so a stat can be re-derived without spending quota.
   also covers a body that returns after a change.)
 - The client writes the row after the ledger row. `raw_archive.record` runs in
   its own savepoint and swallows and logs any error, so a failed archive write
-  never fails the call or the sync. Calls that fail (4xx, 5xx, 429, invalid
-  JSON) are not archived.
+  never fails the call or the sync.
+- **Failed calls.** A call that fails with a body (4xx, 5xx, 429, or a 200 that
+  is not JSON) is archived too, as a `RawResponse` with `ok=False`, its
+  `status_code`, `content_type` and a `truncated` flag. The API call inspector
+  (`/ops/api-calls/`, and a sync run's call page) shows and offers the body. It
+  exists only for diagnosis: `latest`, `ArchiveClient`, snapshots and the size
+  report read `ok=True` rows only. Network errors and empty bodies (an HTTP 204)
+  have nothing to store and get no row; `ApiCallLog.error` still records them.
+  A failed body is cut at 64 KB. It is deleted after `RAW_ERROR_RETENTION_DAYS`
+  (30), past the newest five per endpoint and params, and oldest first when the
+  compressed total passes `RAW_ERROR_ARCHIVE_MAX_MB` (25). The request, and so
+  the API key, is never stored.
 - **Retention** (`stats.prune_raw_archive`, daily at 09:30 UTC, or
   `raw_archive.prune(season)`): the current season keeps every response. Older
   seasons, and calls with no `year` (`/conferences`), keep only the newest

@@ -11,6 +11,7 @@ from django.urls import reverse
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from stats.models import ApiCallLog
+from stats.services import raw_archive
 from stats.tests.factories import (
     ApiCallLogFactory,
     RawBodyFactory,
@@ -153,7 +154,24 @@ def test_detail_of_failed_call_shows_error_and_no_body(client: Client) -> None:
     call = _failed_call()
     html = _staff(client).get(reverse("core:ops-api-call", args=[call.pk])).content
     assert b"gameId is not valid" in html
-    assert b"No response was kept" in html
+    assert b"No response body was kept" in html
+
+
+def test_detail_of_failed_call_shows_the_stored_error_body(client: Client) -> None:
+    """A failed call with an archived body shows it escaped, and offers a text download."""
+    call = _failed_call()
+    raw_archive.record_failure(
+        call, call.params, b"<b>gameId</b> is not valid", "text/html"
+    )
+    staff = _staff(client)
+    html = staff.get(reverse("core:ops-api-call", args=[call.pk])).content.decode()
+    assert "&lt;b&gt;gameId&lt;/b&gt; is not valid" in html
+    assert "never used as data" in html
+    assert "<b>gameId</b>" not in html
+    download = staff.get(reverse("core:ops-api-call-body", args=[call.pk]))
+    assert download["Content-Type"] == "text/plain"
+    assert download["Content-Disposition"].endswith('.txt"')
+    assert download.content == b"<b>gameId</b> is not valid"
 
 
 def test_detail_of_pruned_call_explains_retention(client: Client) -> None:

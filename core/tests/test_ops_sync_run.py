@@ -109,7 +109,7 @@ def test_call_page_without_an_archived_response(client: Client) -> None:
     """A failed call has no body, and says so next to its error text."""
     run, _, bad = _run_with_calls()
     html = _staff(client).get(_urls(run, bad)[1]).content.decode()
-    assert "No response was kept" in html
+    assert "No response body was kept" in html
     assert "gameId is not valid" in html
 
 

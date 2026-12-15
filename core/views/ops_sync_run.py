@@ -37,7 +37,7 @@ class OpsSyncCallView(StaffOnlyMixin, TemplateView):
 
     @override
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
-        """Add the call and, for a successful one, the pretty-printed response."""
+        """Add the call and, the pretty-printed response when one was kept."""
         context = super().get_context_data(**kwargs)
         # Scoping by run keeps a call from showing under a run it did not belong to.
         call = get_object_or_404(
@@ -50,6 +50,7 @@ class OpsSyncCallView(StaffOnlyMixin, TemplateView):
             call=call,
             run=call.sync_run,
             params_text=api_call_preview.format_params(call.params),
+            response=response,
             preview=None
             if response is None
             else api_call_preview.preview_body(response),
