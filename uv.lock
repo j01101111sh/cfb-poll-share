@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -112,13 +112,13 @@ wheels = [
 name = "cfb-poll-share"
 version = "0.1.0"
 source = { virtual = "." }
-default-groups = ["dev", "e2e"]
 dependencies = [
     { name = "cryptography" },
     { name = "django" },
     { name = "django-tasks-db" },
     { name = "gunicorn" },
     { name = "httpx" },
+    { name = "pillow" },
     { name = "psycopg", extra = ["binary"] },
     { name = "python-dotenv" },
     { name = "redis" },
@@ -136,7 +136,6 @@ dev = [
     { name = "factory-boy" },
     { name = "honcho" },
     { name = "hypothesis" },
-    { name = "pillow" },
     { name = "pre-commit" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -168,6 +167,7 @@ requires-dist = [
     { name = "django-tasks-db", specifier = ">=0.13,<0.14" },
     { name = "gunicorn", specifier = ">=27.0.1" },
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "pillow", specifier = ">=13.0.0" },
     { name = "psycopg", extras = ["binary"], specifier = ">=3.3.9" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "redis", specifier = ">=8.2.0" },
@@ -185,7 +185,6 @@ dev = [
     { name = "factory-boy", specifier = ">=3.3.3" },
     { name = "honcho", specifier = ">=2.0.0" },
     { name = "hypothesis", specifier = ">=6.170.28" },
-    { name = "pillow", specifier = ">=13.0.0" },
     { name = "pre-commit", specifier = ">=4.7.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
