@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from accounts.models import NotificationKind
 from accounts.services.notifications import notify_staff
+from core.services import runtime_settings
 from stats.models import ApiCallLog, SyncRun
 from stats.services import quota_monitor
 from stats.services.cfbd_client import ResponseSource, build_client
@@ -53,6 +54,7 @@ def run_sync(
     sync_registry: SyncRegistry = registry,
     client_factory: ClientFactory = _default_client,
     on_update: RunObserver | None = None,
+    scheduled: bool = False,
 ) -> SyncRun:
     """Run the registered resource syncs for a season (and week) once.
 
@@ -69,6 +71,8 @@ def run_sync(
         client_factory: Builds the CFBD client from the run's id.
         on_update: Called with the run when it starts and after each resource,
             for progress display. A failing observer never fails the sync.
+        scheduled: True for a run the scheduler started. Staff are told such a
+            run finished only when ``NOTIFY_SYNC_SCHEDULED_COMPLETIONS`` is on.
 
     Raises:
         SyncAlreadyRunningError: If another sync holds the lock.
@@ -90,6 +94,7 @@ def run_sync(
         _execute(run, order, sync_registry, client_factory, on_update)
     if run.status == SyncRun.Status.SUCCEEDED:
         _announce(run)
+        _alert_completed(run, scheduled=scheduled)
     return run
 
 
@@ -186,6 +191,29 @@ def _alert_failed(run: SyncRun) -> None:
         )
     except Exception:
         logger.warning("Failed-sync alert for run %s failed", run.pk, exc_info=True)
+
+
+def _alert_completed(run: SyncRun, *, scheduled: bool) -> None:
+    """Tell staff a run finished; a failure here never changes the run."""
+    try:
+        if scheduled and not runtime_settings.get_bool(
+            "NOTIFY_SYNC_SCHEDULED_COMPLETIONS"
+        ):
+            return
+        scope = f"{run.season}" if run.week is None else f"{run.season} week {run.week}"
+        findings = sum(count for count in run.quality_summary.values() if count > 0)
+        notify_staff(
+            NotificationKind.SYNC_COMPLETED,
+            title=f"{run.get_kind_display()} sync of {scope} finished",
+            body=(
+                f"{run.rows_upserted} rows written, {run.calls_used} API calls, "
+                f"{findings} data quality findings."
+            ),
+            link=reverse("core:ops-sync-run", args=[run.pk]),
+            dedupe_key=f"sync-completed:{run.pk}",
+        )
+    except Exception:
+        logger.warning("Completed-sync alert for run %s failed", run.pk, exc_info=True)
 
 
 def _notify(on_update: RunObserver | None, run: SyncRun) -> None:

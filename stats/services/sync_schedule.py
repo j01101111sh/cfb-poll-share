@@ -220,6 +220,7 @@ def run_weekly_sync(now: datetime) -> list[SyncRun]:
                 step.season,
                 step.week,
                 resources=step.resources,
+                scheduled=True,
             )
         except SyncAlreadyRunningError:
             logger.info("Weekly sync deferred: another sync is running")
@@ -283,7 +284,15 @@ def run_status_sync(now: datetime) -> list[SyncRun]:
     runs: list[SyncRun] = []
     for season, week in scopes:
         try:
-            runs.append(run_sync(SyncRun.Kind.STATUS, season, week, resources=[GAMES]))
+            runs.append(
+                run_sync(
+                    SyncRun.Kind.STATUS,
+                    season,
+                    week,
+                    resources=[GAMES],
+                    scheduled=True,
+                )
+            )
         except SyncAlreadyRunningError:
             logger.info("Status sync deferred: another sync is running")
             break

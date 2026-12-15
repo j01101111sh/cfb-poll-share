@@ -14,6 +14,7 @@ Signed-in members get an in-app inbox at `/accounts/notifications/`. The bell in
 | Forum post reported | Staff | A member reports a post. The reporter is not told. |
 | CFBD quota warning | Staff | The monthly budget reaches the warning or pause level; once per level per month. |
 | Data sync failed | Staff | A sync run fails (a run staff cancelled does not count). |
+| Data sync finished | Staff | A manual, backfill or re-derive run succeeds. Scheduled weekly and status runs only notify when `NOTIFY_SYNC_SCHEDULED_COMPLETIONS` is on (off by default). The message gives rows written, API calls and data quality findings. |
 | Worker tasks marked failed | Staff | The stale-task sweep marks tasks failed because their worker died. |
 
 You are never notified of your own action.
