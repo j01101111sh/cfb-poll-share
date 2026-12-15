@@ -30,7 +30,8 @@ class Command(BaseCommand):
         """Write one line per season."""
         only = options.get("season")
         seasons = (
-            RawResponse.objects.exclude(season=None)
+            RawResponse.objects.filter(ok=True)
+            .exclude(season=None)
             .values("season")
             .annotate(responses=Count("pk"))
             .order_by("season")

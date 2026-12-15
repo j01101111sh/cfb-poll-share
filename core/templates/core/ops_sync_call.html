@@ -61,8 +61,14 @@
             {% if preview %}
                 <p class="text-sm">
                     <a href="{% url 'core:ops-api-call-body' call.pk %}"
-                       class="underline">Download the full response (JSON)</a>
+                       class="underline">Download the full response ({% if response.ok %}JSON{% else %}text{% endif %})</a>
                 </p>
+                {% if not response.ok %}
+                    <p class="text-sm text-ink-muted">
+                        This is the body CFBD sent with the HTTP {{ response.status_code|default_if_none:"" }} error{% if response.content_type %} ({{ response.content_type }}){% endif %}. It is kept for diagnosis only and is never used as data.
+                        {% if response.truncated %}It was cut at 64 KB.{% endif %}
+                    </p>
+                {% endif %}
                 {% if preview.truncated %}
                     <p class="text-sm text-ink-muted">
                         Showing the first {{ preview.text|length }} of {{ preview.total_chars }} characters.
@@ -75,7 +81,7 @@
                     {% if call.outcome == "ok" %}
                         This call succeeded, but its response is no longer in the archive. Retention keeps only the newest response per endpoint and params for past seasons.
                     {% else %}
-                        No response was kept for this call. Only successful calls are archived.
+                        No response body was kept for this call. Failed calls keep their body only when CFBD sent one, and only for a limited time.
                     {% endif %}
                 </p>
             {% endif %}

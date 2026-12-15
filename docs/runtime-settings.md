@@ -61,6 +61,8 @@ every setting to the admin.
 | `QUOTA_WARN_PERCENT`                | int    | `80`                         | Percent of the quota used at which the guard warns.                  |
 | `QUOTA_PAUSE_PERCENT`               | int    | `95`                         | Percent used at which non-essential syncs pause; the rest is the reserve. |
 | `QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES` | int  | `360`                        | Fewest minutes between post-sync `/info` snapshots.                  |
+| `RAW_ERROR_RETENTION_DAYS`          | int    | `30`                         | Days to keep archived bodies of failed CFBD calls. See docs/cfbd-client.md. |
+| `RAW_ERROR_ARCHIVE_MAX_MB`          | int    | `25`                         | Most MB of failed-call bodies kept; the oldest go first.             |
 
 An invalid environment value stops startup and names the variable. An invalid
 saved value cannot be saved through the admin; if one gets into the database

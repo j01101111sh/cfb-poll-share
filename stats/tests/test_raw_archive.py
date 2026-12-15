@@ -2,6 +2,7 @@
 
 import gzip
 import json
+import secrets
 from datetime import UTC, datetime, timedelta
 from io import StringIO
 
@@ -9,6 +10,7 @@ import httpx
 import pytest
 from django.core.management import call_command
 from django.db import transaction
+from django.utils import timezone
 
 from stats.models import ApiCallLog, RawBody, RawResponse
 from stats.services import raw_archive
@@ -95,20 +97,150 @@ def test_listing_responses_does_not_load_bodies() -> None:
     assert {f.name for f in RawBody._meta.get_fields()} >= {"body_gz"}
 
 
-def test_failed_calls_are_not_archived() -> None:
-    """5xx, 4xx and invalid bodies leave the archive empty."""
-    for response in (
-        httpx.Response(404, content=b"{}"),
-        httpx.Response(200, content=b"not json"),
-    ):
-        client = CfbdClient(
-            api_key="test-key-0123456789",
-            base_url="https://cfbd.test",
-            transport=httpx.MockTransport(lambda _, r=response: r),
-        )
-        with client, pytest.raises(Exception, match="CFBD"):
-            client.get("/games")
+def _failing_client(response: httpx.Response) -> CfbdClient:
+    """Return a client whose every request gets ``response``."""
+    return CfbdClient(
+        api_key="test-key-0123456789",
+        base_url="https://cfbd.test",
+        transport=httpx.MockTransport(lambda _: response),
+        sleep=lambda _: None,
+        max_retries=0,
+    )
+
+
+def _failure(body: bytes = b"bad year") -> RawResponse:
+    """Archive a failed call's body and return its row."""
+    call = ApiCallLogFactory.create(status_code=400, outcome="http_error")
+    row = raw_archive.record_failure(call, {"year": 2026}, body, "text/plain")
+    assert row is not None
+    return row
+
+
+@pytest.mark.parametrize(
+    ("response", "status"),
+    [
+        (httpx.Response(400, content=b'{"error":"bad gameId"}'), 400),
+        (httpx.Response(404, content=b"{}"), 404),
+        (httpx.Response(500, content=b"<html>oops</html>"), 500),
+        (httpx.Response(429, content=b"slow down"), 429),
+        (httpx.Response(200, content=b"not json"), 200),
+    ],
+)
+def test_failed_calls_keep_their_body_as_not_ok(
+    response: httpx.Response, status: int
+) -> None:
+    """A failure with a body is archived with its status and ``ok`` False."""
+    client = _failing_client(response)
+    with client, pytest.raises(Exception, match="CFBD"):
+        client.get("/games", {"year": 2026})
+    row = RawResponse.objects.get()
+    assert (row.ok, row.status_code, row.truncated) == (False, status, False)
+    assert gzip.decompress(bytes(row.body.body_gz)) == response.content
+
+
+def test_a_failed_call_with_no_body_or_no_response_stores_nothing() -> None:
+    """An empty body (HTTP 204) and a network error leave no archive row."""
+    client = _failing_client(httpx.Response(204))
+    with client, pytest.raises(Exception, match="CFBD"):
+        client.get("/games")
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        """Simulate a dropped connection."""
+        raise httpx.ConnectError("down", request=request)
+
+    down = CfbdClient(
+        api_key="test-key-0123456789",
+        base_url="https://cfbd.test",
+        transport=httpx.MockTransport(refuse),
+        sleep=lambda _: None,
+        max_retries=0,
+    )
+    with down, pytest.raises(Exception, match="CFBD"):
+        down.get("/games")
     assert RawResponse.objects.count() == 0
+
+
+def test_identical_failed_bodies_share_one_stored_body() -> None:
+    """Repeating the same error adds rows but one body."""
+    for _ in range(3):
+        _failure()
+    assert RawResponse.objects.count() == 3
+    assert RawBody.objects.count() == 1
+
+
+def test_an_oversized_failed_body_is_cut_and_flagged() -> None:
+    """A body past the cap keeps its first bytes and sets ``truncated``."""
+    big = b"x" * (raw_archive.ERROR_BODY_MAX_BYTES + 10)
+    row = _failure(body=big)
+    assert row.truncated
+    assert row.body.raw_bytes == raw_archive.ERROR_BODY_MAX_BYTES
+
+
+def test_the_api_key_is_never_stored() -> None:
+    """The key travels in a header, so no archive row or body holds it."""
+    client = _failing_client(httpx.Response(400, content=b"bad"))
+    with client, pytest.raises(Exception, match="CFBD"):
+        client.get("/games")
+    assert b"test-key-0123456789" not in bytes(RawBody.objects.get().body_gz)
+    assert "test-key-0123456789" not in str(list(RawResponse.objects.values()))
+
+
+def test_failed_bodies_are_never_read_back_as_data() -> None:
+    """``latest`` and ``ArchiveClient`` ignore a newer failure for the same request."""
+    ok = RawResponseFactory.create()
+    call = ApiCallLogFactory.create(status_code=500, outcome="http_error")
+    raw_archive.record_failure(call, {"year": 2026, "week": 1}, b"[]")
+    failure = RawResponse.objects.get(ok=False)
+    failure.endpoint = "/games"
+    failure.fetched_at = ok.fetched_at + timedelta(days=1)
+    failure.save()
+    assert raw_archive.latest("/games", {"year": 2026, "week": 1}) == ok
+    with pytest.raises(ArchiveMissError):
+        raw_archive.latest("/games", {"year": 2026})
+
+
+def test_failures_are_excluded_from_season_size() -> None:
+    """The size report counts successful bodies only."""
+    _failure()
+    assert raw_archive.season_size(2026) == (0, 0)
+
+
+def test_failure_retention_by_age() -> None:
+    """Failures older than RAW_ERROR_RETENTION_DAYS are pruned; successes stay."""
+    keep = RawResponseFactory.create()
+    old = _failure()
+    old.fetched_at = timezone.now() - timedelta(days=31)
+    old.save()
+    fresh = _failure(body=b"other")
+    raw_archive.prune(2026)
+    assert set(RawResponse.objects.values_list("pk", flat=True)) == {keep.pk, fresh.pk}
+
+
+def test_failure_retention_keeps_the_newest_few_per_request() -> None:
+    """Only the newest five failures of one request survive."""
+    rows = [_failure(body=f"e{i}".encode()) for i in range(7)]
+    for i, row in enumerate(rows):
+        row.fetched_at = timezone.now() - timedelta(hours=7 - i)
+        row.save()
+    raw_archive.prune(2026)
+    kept = set(RawResponse.objects.values_list("pk", flat=True))
+    assert kept == {r.pk for r in rows[2:]}
+    assert RawBody.objects.count() == 5
+
+
+def test_failure_retention_enforces_the_size_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Over RAW_ERROR_ARCHIVE_MAX_MB the oldest failures go first."""
+    monkeypatch.setenv("RAW_ERROR_ARCHIVE_MAX_MB", "1")
+    monkeypatch.setattr(raw_archive, "ERROR_BODY_MAX_BYTES", 700_000)
+    noise = secrets.token_bytes(600_000)  # incompressible, so ~600 KB each
+    rows = [_failure(body=noise[:i] + b"." * 5 + noise[i:]) for i in (1, 2)]
+    for i, row in enumerate(rows):
+        row.fetched_at = timezone.now() - timedelta(hours=2 - i)
+        row.save()
+    raw_archive.prune(2026)
+    assert list(RawResponse.objects.values_list("pk", flat=True)) == [rows[1].pk]
 
 
 def test_a_failed_archive_write_never_fails_the_call(

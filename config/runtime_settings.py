@@ -413,6 +413,23 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "Each snapshot is a billable /info call, so a short interval spends "
         "quota on checking it.",
     ),
+    RuntimeSetting(
+        key="RAW_ERROR_RETENTION_DAYS",
+        kind="int",
+        min_value=1,
+        default=30,
+        description="Days to keep the archived bodies of failed CFBD calls, which "
+        "the API call inspector shows. At most the newest five per request are "
+        "kept in any case.",
+    ),
+    RuntimeSetting(
+        key="RAW_ERROR_ARCHIVE_MAX_MB",
+        kind="int",
+        min_value=1,
+        default=25,
+        description="Most megabytes of failed-call bodies (compressed) to keep. "
+        "Over it, the oldest failures are deleted first.",
+    ),
 )
 
 RUNTIME_SETTINGS_BY_KEY: Mapping[str, RuntimeSetting] = {
