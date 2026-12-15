@@ -146,6 +146,27 @@ def test_the_edit_page_never_shows_the_url_or_secret() -> None:
     assert "token-0123456789" not in html
 
 
+def test_the_edit_form_starts_from_the_saved_values() -> None:
+    """Regression for #628: name, service, events and flags are prefilled."""
+    endpoint = WebhookEndpointFactory.create(
+        name="Ops channel",
+        provider="ntfy",
+        events=["lock_recap"],
+        allow_private=True,
+        enabled=False,
+    )
+    response = _client(staff=True).get(
+        reverse("core:ops-webhook-edit", args=[endpoint.pk])
+    )
+    assert response.context["form"].initial == {
+        "name": "Ops channel",
+        "provider": "ntfy",
+        "events": ["lock_recap"],
+        "allow_private": True,
+        "enabled": False,
+    }
+
+
 def test_editing_keeps_the_url_when_left_blank() -> None:
     """A rename does not lose the saved URL."""
     endpoint = WebhookEndpointFactory.create(name="Old")
