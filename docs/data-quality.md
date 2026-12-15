@@ -28,6 +28,13 @@ season's plays, the latter is negative for below-average teams.
 - The log: one warning per check with the count and the first five subjects.
 - The Data quality panel on `/ops/`, which shows the latest checked run.
 
+Each check with findings links to `/ops/quality/<check>/`, a staff-only page
+(404 for everyone else) that lists every stored finding for the latest checked
+run, 25 to a page. It states the full count from `quality_summary` and says
+when more issues were found than stored. Games and teams a finding names are
+linked, and out-of-range stats show their value and the allowed range. Add
+`?run=<id>` to look at an older checked run.
+
 The checks read the database only and never call CFBD, so they cost no quota.
 
 ## Adding a check

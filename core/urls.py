@@ -11,6 +11,7 @@ from core.views.ops_api_calls import (
     OpsApiCallView,
 )
 from core.views.ops_dashboard import OpsDashboardView, OpsPanelView
+from core.views.ops_quality import OpsQualityView
 from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
 from core.views.ops_sync_manual import OpsManualSyncView
@@ -39,6 +40,7 @@ urlpatterns = [
         OpsApiCallBodyView.as_view(),
         name="ops-api-call-body",
     ),
+    path("ops/quality/<slug:check>/", OpsQualityView.as_view(), name="ops-quality"),
     path("ops/webhooks/", OpsWebhooksView.as_view(), name="ops-webhooks"),
     path("ops/webhooks/new/", OpsWebhookFormView.as_view(), name="ops-webhook-new"),
     path(
