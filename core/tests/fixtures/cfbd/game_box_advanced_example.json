@@ -1,73 +1,125 @@
 {
   "gameInfo": {
-    "homeWinProb": 0.82,
-    "homePoints": 31,
-    "awayPoints": 17
+    "homeTeam": "Home State",
+    "homePoints": 3,
+    "awayTeam": "Away Tech",
+    "awayPoints": 28,
+    "homeWinner": false
   },
   "teams": {
     "ppa": [
       {
         "team": "Home State",
-        "plays": 70,
+        "plays": 55,
         "overall": {
-          "total": 0.35,
-          "quarter1": 0.4
+          "total": -0.5244,
+          "quarter1": -0.561,
+          "quarter2": -0.666,
+          "quarter3": -0.339,
+          "quarter4": 0
         },
         "passing": {
-          "total": 0.5
+          "total": -0.349,
+          "quarter1": -0.634,
+          "quarter2": 0.047,
+          "quarter3": -0.495,
+          "quarter4": 0
         },
         "rushing": {
-          "total": 0.2
-        },
-        "cumulative": {
-          "total": 24.5,
-          "passing": 14.0,
-          "rushing": 10.5
+          "total": -0.606,
+          "quarter1": -0.514,
+          "quarter2": -1.222,
+          "quarter3": 0.037,
+          "quarter4": 0
         }
       },
       {
         "team": "Away Tech",
-        "plays": 60,
+        "plays": 41,
         "overall": {
-          "total": 0.1,
-          "quarter1": 0.0
+          "total": 0.1343,
+          "quarter1": 0.778,
+          "quarter2": -0.207,
+          "quarter3": -0.026,
+          "quarter4": 0
         },
         "passing": {
-          "total": 0.2
+          "total": 0.291,
+          "quarter1": 1.06,
+          "quarter2": -0.244,
+          "quarter3": 0.718,
+          "quarter4": 0
         },
         "rushing": {
-          "total": 0.0
-        },
-        "cumulative": {
-          "total": 6.0,
-          "passing": 4.0,
-          "rushing": 2.0
+          "total": 0.045,
+          "quarter1": 0.037,
+          "quarter2": -0.14,
+          "quarter3": 0.188,
+          "quarter4": 0
         }
+      }
+    ],
+    "havoc": [
+      {
+        "db": 0.109,
+        "team": "Away Tech",
+        "total": 0.309,
+        "frontSeven": 0.2
+      },
+      {
+        "db": 0.146,
+        "team": "Home State",
+        "total": 0.244,
+        "frontSeven": 0.098
       }
     ],
     "successRates": [
       {
         "team": "Home State",
         "overall": {
-          "total": 0.5
-        },
-        "standardDowns": {
-          "total": 0.55
+          "total": 0.218,
+          "quarter1": 0.278,
+          "quarter2": 0.105,
+          "quarter3": 0.278,
+          "quarter4": null
         },
         "passingDowns": {
-          "total": 0.4
+          "total": 0.217,
+          "quarter1": 0.167,
+          "quarter2": 0.125,
+          "quarter3": 0.333,
+          "quarter4": null
+        },
+        "standardDowns": {
+          "total": 0.219,
+          "quarter1": 0.333,
+          "quarter2": 0.091,
+          "quarter3": 0.222,
+          "quarter4": null
         }
       },
       {
         "team": "Away Tech",
         "overall": {
-          "total": 0.4
-        },
-        "standardDowns": {
-          "total": 0.45
+          "total": 0.39,
+          "quarter1": 0.667,
+          "quarter2": 0.235,
+          "quarter3": 0.333,
+          "quarter4": null
         },
         "passingDowns": {
-          "total": 0.3
+          "total": 0.143,
+          "quarter1": 1,
+          "quarter2": 0.125,
+          "quarter3": 0,
+          "quarter4": null
+        },
+        "standardDowns": {
+          "total": 0.519,
+          "quarter1": 0.636,
+          "quarter2": 0.333,
+          "quarter3": 0.571,
+          "quarter4": null
         }
       }
     ],
@@ -75,40 +127,100 @@
       {
         "team": "Home State",
         "overall": {
-          "total": 1.2
+          "total": 0.65,
+          "quarter1": 0.75,
+          "quarter2": -1.41,
+          "quarter3": 1.38,
+          "quarter4": 0
         }
       },
       {
         "team": "Away Tech",
         "overall": {
-          "total": 1.0
+          "total": 1.37,
+          "quarter1": 1.55,
+          "quarter2": 1.28,
+          "quarter3": 1.1,
+          "quarter4": 0
         }
       }
     ],
-    "rushing": [
+    "cumulativePpa": [
       {
         "team": "Home State",
-        "powerSuccess": 0.7,
-        "stuffRate": 0.1
+        "plays": 55,
+        "overall": {
+          "total": -28.8,
+          "quarter1": -10.1,
+          "quarter2": -12.6,
+          "quarter3": -6.1,
+          "quarter4": 0
+        },
+        "passing": {
+          "total": -8,
+          "quarter1": -4.4,
+          "quarter2": 0.4,
+          "quarter3": -4,
+          "quarter4": 0
+        },
+        "rushing": {
+          "total": -17.6,
+          "quarter1": -5.6,
+          "quarter2": -12.2,
+          "quarter3": 0.3,
+          "quarter4": 0
+        }
       },
       {
         "team": "Away Tech",
-        "powerSuccess": 0.5,
-        "stuffRate": 0.2
+        "plays": 41,
+        "overall": {
+          "total": 5.5,
+          "quarter1": 9.3,
+          "quarter2": -3.5,
+          "quarter3": -0.3,
+          "quarter4": 0
+        },
+        "passing": {
+          "total": 5.8,
+          "quarter1": 6.4,
+          "quarter2": -2.7,
+          "quarter3": 2.2,
+          "quarter4": 0
+        },
+        "rushing": {
+          "total": 0.9,
+          "quarter1": 0.2,
+          "quarter2": -0.8,
+          "quarter3": 1.5,
+          "quarter4": 0
+        }
       }
     ],
-    "havoc": [
+    "fieldPosition": [
       {
         "team": "Home State",
-        "total": 0.2,
-        "frontSeven": 0.1,
-        "db": 0.1
+        "averageStart": 76.4,
+        "averageStartingPredictedPoints": 0.96
       },
       {
         "team": "Away Tech",
-        "total": 0.1,
-        "frontSeven": 0.05,
-        "db": 0.05
+        "averageStart": 59.4,
+        "averageStartingPredictedPoints": 1.92
+      }
+    ],
+    "scoringOpportunities": [
+      {
+        "team": "Home State",
+        "points": 3,
+        "opportunities": 5,
+        "pointsPerOpportunity": 0.6
+      },
+      {
+        "team": "Away Tech",
+        "points": 14,
+        "opportunities": 5,
+        "pointsPerOpportunity": 2.8
       }
     ]
   }
