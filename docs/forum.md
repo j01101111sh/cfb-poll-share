@@ -6,7 +6,7 @@ Replies to your thread and reports (for staff) show up as [notifications](notifi
 
 ## What members can do
 
-- Browse categories (General, Rankings, Predictive models and Site feedback are created at startup; staff add, rename and reorder them in the admin).
+- Browse categories (Announcements, General, Rankings, Predictive models and Site feedback are created at startup; staff add, rename and reorder them in the admin).
 - Start a thread and reply. Posts are Markdown, rendered by the safe subset described in [member-written Markdown](markdown-text.md).
 - Attach a thread to a ranking (paste its link), a team, or a game. The ranking page and team profile have a "Discuss in the forum" button that prefills this. A ranking the reader cannot open is never shown as a link.
 - Edit your own post with the Edit button, for `FORUM_EDIT_WINDOW_MINUTES` (30) after sending it. An edited post shows "edited". Staff can open its history and see every earlier version. Staff cannot edit other people's posts, and nobody can edit a hidden post or one in a locked thread.
