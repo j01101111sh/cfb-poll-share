@@ -35,6 +35,7 @@ from stats.models import (
     TeamGameStat,
 )
 from stats.services.cfbd_client import JSONValue
+from stats.services.cfbd_errors import CfbdNoContentError, CfbdRequestError
 from stats.services.diff_upsert import UpsertCounts, diff_upsert, unique_by_key
 from stats.services.game_efficiency import EFFICIENCY_KEYS
 from stats.services.game_stat_sources import (
@@ -53,6 +54,7 @@ from stats.services.sync_registry import (
     SyncResult,
     registry,
 )
+from stats.services.sync_units import PartialSyncError
 
 logger = logging.getLogger(__name__)
 
@@ -397,15 +399,26 @@ def sync_game_stats(context: SyncContext) -> SyncResult:
     weeks: set[int] = set()
     team_tally, player_tally = _Tally(), _Tally()
     for season_type, week in pairs:
+        unit = f"{season_type}:{week}"
+        if context.units.is_done(GAME_STATS, unit):
+            # A resumed run already stored this week.
+            continue
         params = {"year": context.season, "week": week, "seasonType": season_type}
-        team_rows, team_games = _team_rows(
-            context.client.get(TEAM_ENDPOINT, params), games, definitions, team_tally
-        )
+        try:
+            team_body = context.client.get(TEAM_ENDPOINT, params)
+            player_body = context.client.get(PLAYER_ENDPOINT, params)
+        except CfbdNoContentError:
+            # CFBD has no box scores for this week: nothing to store, not a failure.
+            logger.info("CFBD has no game stats for %d %s", context.season, unit)
+            context.units.mark_done(GAME_STATS, unit)
+            continue
+        except CfbdRequestError as error:
+            # A bad week must not stop the others; a resume retries only it.
+            context.units.mark_failed(GAME_STATS, unit, str(error))
+            continue
+        team_rows, team_games = _team_rows(team_body, games, definitions, team_tally)
         values, player_games = _player_values(
-            context.client.get(PLAYER_ENDPOINT, params),
-            games,
-            definitions,
-            player_tally,
+            player_body, games, definitions, player_tally
         )
         with transaction.atomic():
             counts = _replace(TeamGameStat, team_games, team_rows, "team_season")
@@ -425,12 +438,16 @@ def sync_game_stats(context: SyncContext) -> SyncResult:
             player_counts = _replace(
                 PlayerGameStat, player_games, player_rows, "player_season"
             )
+        context.units.mark_done(GAME_STATS, unit)
         changed = counts.written + player_counts.written
         written += changed
         if changed:
             weeks.add(week)
     _log_tally(team_tally, TEAM_ENDPOINT)
     _log_tally(player_tally, PLAYER_ENDPOINT)
+    failed = context.units.failed(GAME_STATS)
+    if failed:
+        raise PartialSyncError(GAME_STATS, failed, len(pairs))
     return SyncResult(rows_upserted=written, weeks=frozenset(weeks))
 
 

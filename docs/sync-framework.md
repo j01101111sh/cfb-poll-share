@@ -39,6 +39,51 @@ run = run_sync(SyncRun.Kind.INCREMENTAL, 2026, week=3)
   first.
 - `calls_used` counts the run's `ApiCallLog` rows.
 
+## Units inside a resource
+
+A resource that loops over many requests reports each one, so a resume repeats
+only what failed. `context.units` (`stats/services/sync_units.py`) keeps two
+fields on the run:
+
+- `completed_units`: `{resource: [unit, ...]}`. A resuming run starts with the
+  finished units of the run it resumes and skips them. A run that follows a
+  success starts every unit over.
+- `failed_units`: `{resource: {unit: error}}`, for this run only.
+
+```python
+for week in weeks:
+    if context.units.is_done(GAME_STATS, week):
+        continue
+    try:
+        body = context.client.get(ENDPOINT, {"week": week})
+    except CfbdRequestError as error:
+        context.units.mark_failed(GAME_STATS, week, str(error))
+        continue
+    ...store...
+    context.units.mark_done(GAME_STATS, week)
+failed = context.units.failed(GAME_STATS)
+if failed:
+    raise PartialSyncError(GAME_STATS, failed, len(weeks))
+```
+
+Only `CfbdRequestError` (a request CFBD refused for good) is a unit failure.
+Quota, budget and configuration errors still stop the whole resource. A unit
+must be safe to repeat. `game_stats` uses one unit per `(season type, week)`
+and `game_advanced` one per game.
+
+`SyncRun.requested_resources` stores the resources a run was asked for (null
+means all), so a restart never widens a partial pick.
+
+## Restarting a failed run
+
+Staff see "Restart this sync" on the run page (`/ops/sync/runs/<id>/`) for a
+failed full, incremental or backfill run that is the latest of its kind,
+season and week. It shows the calls for the unfinished resources, then queues
+`stats.restart_sync`, which calls `run_sync` for the run's own scope and
+resources. Finished resources and units are skipped, so a restart never costs
+more than the original run. A backfill restart covers that one season; the
+backfill wizard resumes the later ones.
+
 ## `sync_completed`
 
 `stats.signals.sync_completed` is sent after a successful run with `run`,

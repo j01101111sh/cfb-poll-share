@@ -64,3 +64,12 @@ response. For an HTTP error the call log keeps the start of CFBD's error message
 The same records are in the admin site (`ApiCallLog`, `RawResponse`, `RawBody`,
 `SyncRun`), with indented params and decoded bodies. The primary nav shows an
 "Operations" link to staff.
+
+## Restarting a failed sync
+
+Open a failed run from the recent runs list and press "Restart this sync". The
+confirmation prices only what is left (resources the run did not finish; weeks
+or games already stored are skipped, so the figure is an upper bound). The
+run page also lists the weeks or games that failed and why. See
+`sync-framework.md` for how units are tracked. Status and re-derive runs have no
+button: status checks repeat on their schedule and a re-derive makes no calls.

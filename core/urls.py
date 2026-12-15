@@ -16,6 +16,7 @@ from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
 from core.views.ops_sync_manual import OpsManualSyncView
 from core.views.ops_sync_page import OpsSyncRunningView, OpsSyncView
+from core.views.ops_sync_restart import OpsSyncRestartView
 from core.views.ops_sync_run import OpsSyncCallView, OpsSyncRunView
 from core.views.ops_webhooks import (
     OpsWebhookDeleteView,
@@ -63,6 +64,11 @@ urlpatterns = [
     path("ops/sync/manual/", OpsManualSyncView.as_view(), name="ops-sync-manual"),
     path("ops/sync/backfill/", OpsBackfillView.as_view(), name="ops-sync-backfill"),
     path("ops/sync/runs/<int:pk>/", OpsSyncRunView.as_view(), name="ops-sync-run"),
+    path(
+        "ops/sync/runs/<int:pk>/restart/",
+        OpsSyncRestartView.as_view(),
+        name="ops-sync-restart",
+    ),
     path(
         "ops/sync/runs/<int:pk>/calls/<int:call_pk>/",
         OpsSyncCallView.as_view(),

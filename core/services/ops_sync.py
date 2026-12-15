@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from core.services import runtime_settings
 from core.services.heartbeat import last_heartbeat_at
+from stats.models import SyncRun
 from stats.services import backfill, manual_sync
 from stats.services.sync_registry import registry
 
@@ -25,6 +26,7 @@ NOTICES = {
     "cancelled": "Cancel requested. The run stops before its next resource.",
     "idle": "Nothing is running.",
     "busy": "A sync is already running. Wait for it or cancel it first.",
+    "restart": "Restart started. Progress shows below.",
 }
 
 
@@ -80,6 +82,32 @@ def manual_confirmation(season: int, week: int | None) -> Confirmation:
             else ""
         ),
         hidden=(("season", str(season)), ("week", "" if week is None else str(week))),
+    )
+
+
+def restart_confirmation(run: SyncRun) -> Confirmation:
+    """Price restarting a failed ``run`` (only what it did not finish)."""
+    estimate = manual_sync.estimate_restart(run)
+    rows = (
+        *(
+            ConfirmRow(name, registry.calls_for(name, run.season, run.week))
+            for name in manual_sync.remaining_resources(run)
+        ),
+        ConfirmRow("quota snapshot", backfill.SNAPSHOT_CALLS),
+    )
+    return Confirmation(
+        heading=f"Restart {run}",
+        rows=rows,
+        total=estimate.calls,
+        used=estimate.used,
+        limit=estimate.limit,
+        spendable=estimate.spendable,
+        fits=estimate.fits,
+        can_confirm=estimate.fits,
+        message=(
+            "Finished resources and finished weeks or games are skipped, so "
+            "this is an upper bound."
+        ),
     )
 
 

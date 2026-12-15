@@ -51,6 +51,13 @@ class SyncRun(models.Model):
     weeks_touched = models.JSONField(default=list, blank=True)
     # Set by staff from the ops page; the orchestrator stops before its next resource.
     cancel_requested = models.BooleanField(default=False)
+    # Units (a week, a game) each resource finished, by resource name. A resumed
+    # run starts with the units of the run it resumes, so it skips them.
+    completed_units = models.JSONField(default=dict, blank=True)
+    # Units that errored in this run: resource name -> {unit: error text}.
+    failed_units = models.JSONField(default=dict, blank=True)
+    # The resources this run was asked to sync; null means every registered one.
+    requested_resources = models.JSONField(null=True, blank=True)
     # When the post-sync data quality checks last ran for this run (E5-17), and
     # how many findings each check made, capped rows or not.
     quality_checked_at = models.DateTimeField(null=True, blank=True)

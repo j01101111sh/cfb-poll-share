@@ -51,12 +51,29 @@
                         {{ run.failed_resource }}
                     </dd>
                 {% endif %}
+                {% for resource, units in run.failed_units.items %}
+                    <dt class="font-semibold">Failed in {{ resource }}</dt>
+                    <dd class="break-words">
+                        {% for unit, message in units.items %}
+                            <span class="block">{{ unit }}: {{ message }}</span>
+                        {% endfor %}
+                    </dd>
+                {% endfor %}
             </dl>
             {% if run.error %}
                 <p role="alert"
                    class="rounded-md border border-l-4 border-line border-l-danger p-3 text-sm break-words">
                     {{ run.error }}
                 </p>
+            {% endif %}
+            {% if restartable %}
+                <form method="post" action="{% url 'core:ops-sync-restart' run.pk %}">
+                    {% csrf_token %}
+                    <p class="max-w-prose text-sm text-ink-muted">
+                        Restarting redoes only what did not finish: the failed resource and any after it, skipping weeks or games already stored.
+                    </p>
+                    <button type="submit" class="btn btn-primary mt-2">Restart this sync</button>
+                </form>
             {% endif %}
         </section>
         <section aria-labelledby="calls-title" class="flex flex-col gap-3">

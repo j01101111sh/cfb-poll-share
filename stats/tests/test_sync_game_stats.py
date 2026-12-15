@@ -3,7 +3,7 @@
 import copy
 import json
 from collections.abc import Callable
-from typing import Any
+from typing import Any, override
 
 import pytest
 
@@ -16,6 +16,7 @@ from stats.models import (
     StatDefinition,
     TeamGameStat,
 )
+from stats.services.cfbd_errors import CfbdNoContentError, CfbdRequestError
 from stats.services.game_stat_sources import (
     IGNORED_PLAYER_GAME_TYPES,
     IGNORED_TEAM_GAME_FIELDS,
@@ -30,6 +31,7 @@ from stats.services.sync_game_stats import (
     sync_game_stats,
 )
 from stats.services.sync_registry import GAMES, PLAYERS, TEAMS, SyncContext, registry
+from stats.services.sync_units import PartialSyncError
 from stats.tests.factories import (
     GameFactory,
     PlayerFactory,
@@ -400,3 +402,84 @@ def test_reports_weeks_touched(game: Game, client: FakeClient) -> None:
     )
     assert sync_game_stats(context).weeks == frozenset({1})
     assert sync_game_stats(context).weeks == frozenset()
+
+
+class WeekFailingClient(FakeClient):
+    """Rejects the team endpoint with an HTTP 400 while ``broken`` is set."""
+
+    broken = True
+
+    @override
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+        """Raise for the team endpoint while broken, else answer normally."""
+        if self.broken and endpoint == "/games/teams":
+            raise CfbdRequestError("HTTP 400", status_code=400)
+        return super().get(endpoint, params)
+
+
+def test_a_failed_week_is_recorded_and_a_resume_skips_finished_weeks(
+    game: Game, client: FakeClient
+) -> None:
+    """A week CFBD rejects fails the resource; the resume repeats only that week."""
+    run = SyncRunFactory.create(season=2025)
+    flaky = WeekFailingClient(
+        client.bodies["/games/teams"], client.bodies["/games/players"]
+    )
+    context = SyncContext(
+        run=run,
+        client=flaky,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    with pytest.raises(PartialSyncError, match="1 of 1 units failed"):
+        sync_game_stats(context)
+    run.refresh_from_db()
+    assert run.failed_units == {GAME_STATS: {"regular:1": "HTTP 400"}}
+    assert not TeamGameStat.objects.exists()
+    flaky.broken = False
+    resumed = SyncRunFactory.create(season=2025, resumed_from=run)
+    again = SyncContext(
+        run=resumed,
+        client=flaky,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    assert sync_game_stats(again).rows_upserted > 0
+    resumed.refresh_from_db()
+    assert resumed.completed_units == {GAME_STATS: ["regular:1"]}
+    # With the week marked done, a third run makes no requests at all.
+    flaky.calls.clear()
+    third = SyncContext(
+        run=resumed,
+        client=flaky,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=1,
+    )
+    sync_game_stats(third)
+    assert flaky.calls == []
+
+
+def test_a_week_cfbd_has_no_data_for_is_done_not_failed(
+    game: Game, client: FakeClient
+) -> None:
+    """An HTTP 204 for a week stores nothing and does not fail the resource."""
+
+    class NoContentClient(FakeClient):
+        """Answers every request with HTTP 204."""
+
+        @override
+        def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+            """Raise the no-content error."""
+            raise CfbdNoContentError("HTTP 204")
+
+    run = SyncRunFactory.create(season=2025)
+    context = SyncContext(
+        run=run,
+        client=NoContentClient({}, {}),  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    assert sync_game_stats(context).rows_upserted == 0
+    run.refresh_from_db()
+    assert run.failed_units == {}
+    assert run.completed_units == {GAME_STATS: ["regular:1"]}

@@ -12,7 +12,11 @@ from django.utils import timezone
 from core.tests.factories import SiteSettingFactory
 from core.tests.support.cfbd_fixtures import JSONValue
 from stats.models import ApiCallLog, Classification, Game, Season, TeamGameStat
-from stats.services.cfbd_errors import CfbdNoContentError, CfbdQuotaExhaustedError
+from stats.services.cfbd_errors import (
+    CfbdNoContentError,
+    CfbdQuotaExhaustedError,
+    CfbdRequestError,
+)
 from stats.services.game_efficiency import EFFICIENCY_KEYS
 from stats.services.seed_stat_definitions import seed_stat_definitions
 from stats.services.sync_game_advanced import (
@@ -23,6 +27,7 @@ from stats.services.sync_game_advanced import (
 )
 from stats.services.sync_game_stats import GAME_STATS
 from stats.services.sync_registry import GAMES, TEAMS, SyncContext, registry
+from stats.services.sync_units import PartialSyncError, UnitProgress
 from stats.tests.factories import (
     ApiCallLogFactory,
     GameFactory,
@@ -398,3 +403,58 @@ def test_estimate_assumes_the_cap_for_a_season_not_loaded_yet() -> None:
     """With no games stored (a backfill loads them first) the cap is the bound."""
     _setting("FEATURE_GAME_EFFICIENCY", "true")
     assert estimate_calls(2019) == 60
+
+
+class FailingClient(FakeClient):
+    """Rejects the box score of the games named in ``bad`` with an HTTP 400."""
+
+    def __init__(self, body: JSONValue, bad: set[int]) -> None:
+        """Remember the body and the game ids CFBD refuses."""
+        super().__init__(body)
+        self.bad = bad
+
+    @override
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> JSONValue:
+        """Raise for a refused game, answer for the rest."""
+        if params is not None and params["id"] in self.bad:
+            self.calls.append((endpoint, params))
+            raise CfbdRequestError("HTTP 400", status_code=400)
+        return super().get(endpoint, params)
+
+
+def test_a_refused_game_does_not_stop_the_others_and_a_resume_retries_it(
+    game: Game, cfbd_fixture: Callable[[str], JSONValue]
+) -> None:
+    """One game CFBD rejects is recorded; the run fails after the rest are stored."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _game(1002, "Other Home", "Other Away", week=2)
+    body = cfbd_fixture("game_box_advanced_example")
+    run = SyncRunFactory.create(season=2025)
+    flaky = FailingClient(body, {1001})
+    context = SyncContext(
+        run=run,
+        client=flaky,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    with pytest.raises(PartialSyncError, match="1 of 2 units failed"):
+        sync_game_advanced(context, sleep=SLEPT.append)
+    run.refresh_from_db()
+    assert run.failed_units == {GAME_ADVANCED: {"1001": "HTTP 400"}}
+    assert run.completed_units == {GAME_ADVANCED: ["1002"]}
+    # The resuming run inherits the finished unit and asks only for 1001.
+    resumed = SyncRunFactory.create(
+        season=2025, completed_units=run.completed_units, resumed_from=run
+    )
+    healthy = FakeClient(body)
+    again = SyncContext(
+        run=resumed,
+        client=healthy,  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    sync_game_advanced(again, sleep=SLEPT.append)
+    assert healthy.calls == [("/game/box/advanced", {"id": 1001})]
+    resumed.refresh_from_db()
+    assert resumed.failed_units == {}
+    assert UnitProgress(resumed).is_done(GAME_ADVANCED, "1001")
