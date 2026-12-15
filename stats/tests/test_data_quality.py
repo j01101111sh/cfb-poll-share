@@ -10,7 +10,8 @@ from stats.models import DataQualityFinding, SyncRun
 from stats.services import data_quality
 from stats.services.data_quality import run_quality_checks
 from stats.services.quality_panel import build_quality_panel
-from stats.services.stat_ranges import out_of_range
+from stats.services.stat_definition_specs import load_specs
+from stats.services.stat_ranges import KEY_RANGES, out_of_range
 from stats.services.sync_orchestrator import run_sync
 from stats.services.sync_registry import SyncRegistry, SyncResult
 from stats.tests.factories import (
@@ -265,3 +266,18 @@ def test_panel_uses_the_latest_checked_run() -> None:
 def test_season_total_ppa_uses_its_own_range(key: str, value: float, bad: bool) -> None:
     """Summed PPA keys allow season-sized values while per-play PPA stays tight."""
     assert out_of_range("ppa", value, key) is bad
+
+
+@pytest.mark.parametrize(
+    ("value", "bad"), [(-5.4, False), (34.2, False), (-250.0, True), (250.0, True)]
+)
+def test_sp_rating_may_be_negative(value: float, bad: bool) -> None:
+    """SP+ is below zero for below-average teams, so its range spans zero."""
+    assert out_of_range("points", value, "team.sp_rating") is bad
+    assert out_of_range("points", -5.4) is True
+
+
+def test_every_key_range_names_a_stat_definition() -> None:
+    """A range keyed by a misspelled or removed stat would never apply."""
+    keys = {spec.key for spec in load_specs()}
+    assert set(KEY_RANGES) <= keys
