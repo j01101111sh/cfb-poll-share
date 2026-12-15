@@ -211,3 +211,15 @@ def seed_player_games() -> int:
     Runs ``seed_player_games_script.py`` after the players exist. Safe to run twice.
     """
     return int(_run_seed(SEED_PLAYER_GAMES_SCRIPT))
+
+
+SEED_EFFICIENCY_SCRIPT = Path(__file__).with_name("seed_efficiency_script.py")
+
+
+def seed_efficiency_counts() -> int:
+    """Add per-game efficiency counts to the sample and return the rows written.
+
+    The sample has box scores only, so this runs ``seed_efficiency_script.py`` in
+    the stack (see that file). Safe to run twice.
+    """
+    return int(_run_seed(SEED_EFFICIENCY_SCRIPT))
