@@ -18,6 +18,7 @@ from predictions.services.access import (
 )
 from predictions.services.season_projection import read_projection
 from predictions.tasks.project_season import project_season
+from stats.models import Season
 from stats.services.season import current_season
 
 logger = logging.getLogger(__name__)
@@ -48,6 +49,7 @@ class ProjectionView(LoginRequiredMixin, TemplateView):
             season=season,
             view=read_projection(model, season),
             is_owner=can_edit_model(self.request.user, model),
+            season_synced=Season.objects.filter(pk=season).exists(),
         )
         return context
 
@@ -61,6 +63,14 @@ class RefreshProjectionView(LoginRequiredMixin, View):
         """Enqueue the task and go back to the page."""
         model = _get_model(str(kwargs["slug"]))
         require_model_edit(request.user, model)
-        project_season.enqueue(model_id=model.pk, season=current_season())
+        season = current_season()
+        # The task needs a Season row; say so now rather than failing in the worker.
+        if not Season.objects.filter(pk=season).exists():
+            messages.error(
+                request,
+                f"Nothing to project: no {season} season data has been synced yet.",
+            )
+            return redirect("predictions:projection", slug=model.slug)
+        project_season.enqueue(model_id=model.pk, season=season)
         messages.info(request, "Projection queued. Reload in a moment.")
         return redirect("predictions:projection", slug=model.slug)
