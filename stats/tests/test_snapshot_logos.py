@@ -13,6 +13,7 @@ from pytest_django.fixtures import Settings
 from stats.management.commands import seed_dev_data as seed_command
 from stats.models import Team
 from stats.services import sync_teams as teams_module
+from stats.services import team_logos
 from stats.services.snapshot_logos import (
     LOGOS_MANIFEST_NAME,
     export_logos,
@@ -39,9 +40,17 @@ def media_root(tmp_path: Path, settings: Settings) -> Path:
 
 
 @pytest.fixture(autouse=True)
-def logo_downloads(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Replace logo downloads (a network call) with a no-op."""
-    monkeypatch.setattr(teams_module, "download_logo", lambda team, url: None)
+def logo_downloads(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Replace logo downloads (a network call) with a recorder that saves nothing."""
+    fetched: list[int] = []
+
+    def fake(team: Team, url: str) -> None:
+        """Record the team whose logo would have been downloaded."""
+        fetched.append(team.cfbd_id)
+
+    monkeypatch.setattr(teams_module, "download_logo", fake)
+    monkeypatch.setattr(team_logos, "download_logo", fake)
+    return fetched
 
 
 @pytest.fixture(autouse=True)
@@ -148,7 +157,9 @@ def _seed(*args: str) -> str:
     return out.getvalue()
 
 
-def test_seeding_with_logos_restores_them(tmp_path: Path) -> None:
+def test_seeding_with_logos_restores_them(
+    tmp_path: Path, logo_downloads: list[int]
+) -> None:
     """--logos copies the archive's images after the seed, with no download."""
     folder = _season_copy(tmp_path, 2025)
     logos = _logos_folder(tmp_path / "logos", {"564521": "logos/564521.png"})
@@ -156,6 +167,8 @@ def test_seeding_with_logos_restores_them(tmp_path: Path) -> None:
     assert "Restored 1 team logos." in output
     team = Team.objects.get(cfbd_id=564521)
     assert team.logo_path == "team-logos/564521.png"
+    # A team the archive covers never reaches the CDN.
+    assert 564521 not in logo_downloads
 
 
 def test_a_release_with_a_logos_asset_restores_it(
