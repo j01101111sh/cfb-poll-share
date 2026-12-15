@@ -8,6 +8,9 @@ fetched by the sync, saved under ``MEDIA_ROOT`` and served by
 import io
 import logging
 import tempfile
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -20,6 +23,29 @@ from stats.models import Team
 logger = logging.getLogger(__name__)
 
 LOGO_DIR = "team-logos"
+# True while a seed that will restore logos from an archive is replaying.
+_downloads_paused: ContextVar[bool] = ContextVar("logo_downloads_paused", default=False)
+
+
+@contextmanager
+def pause_logo_downloads() -> Generator[None]:
+    """Make the teams sync skip logo downloads inside the ``with`` block.
+
+    Seeding uses it when a logos archive will be restored afterwards, so the
+    replayed teams sync does not fetch from the CDN what the archive holds.
+    """
+    token = _downloads_paused.set(True)
+    try:
+        yield
+    finally:
+        _downloads_paused.reset(token)
+
+
+def logo_downloads_paused() -> bool:
+    """Return whether logo downloads are paused in this context."""
+    return _downloads_paused.get()
+
+
 # Only plain raster images are accepted. SVG is refused because it can carry
 # script and would be served from this site's origin.
 CONTENT_TYPES: dict[str, str] = {
