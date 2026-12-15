@@ -20,7 +20,6 @@
             <p class="text-ink-muted">By {{ owner_name }}</p>
             <div>
                 {% include "core/_favorite_button.html" with fav_kind="model" fav_id=model.pk fav_pinned=model_pinned fav_label="model" fav_next=request.path %}
-
             </div>
             <p class="text-sm text-ink-muted">
                 {% if model.visibility == "instance_public" %}
@@ -92,14 +91,17 @@
             </dl>
             {% if pick_count %}
                 <p>
-                    <a href="{% url 'predictions:game-log' model.slug %}" class="link-tap">See every pick in the game log</a>
+                    <a href="{% url 'predictions:game-log' model.slug %}"
+                       class="link-tap">See every pick in the game log</a>
                 </p>
             {% endif %}
             <p>
-                <a href="{% url 'predictions:upcoming' model.slug %}" class="link-tap">See upcoming picks and lock times</a>
+                <a href="{% url 'predictions:upcoming' model.slug %}"
+                   class="link-tap">See upcoming picks and lock times</a>
             </p>
             <p>
-                <a href="{% url 'predictions:projection' model.slug %}" class="link-tap">See the rest-of-season projection</a>
+                <a href="{% url 'predictions:projection' model.slug %}"
+                   class="link-tap">See the rest-of-season projection</a>
             </p>
             <p class="text-sm text-ink-muted">
                 {% if model.is_locked %}
@@ -148,7 +150,6 @@
                         </div>
                         {{ trend.chart|json_script:"accuracy-trend-data" }}
                         {% include "ui/data_table.html#data_table" with table=trend.table %}
-
                     </section>
                     {% include "predictions/_spread_calibration.html" %}
 
@@ -157,7 +158,6 @@
                 {% endif %}
                 <h3 class="text-lg font-semibold">Upcoming picks</h3>
                 {% include "predictions/_upcoming_picks.html#upcoming_picks" %}
-
             </section>
         {% endif %}
         <section aria-labelledby="versions-title" class="flex flex-col gap-3">
@@ -168,7 +168,8 @@
                         {% if version.pk == model.pk %}
                             <strong>v{{ version.version }}</strong> (this page)
                         {% else %}
-                            <a href="{% url 'predictions:model' version.slug %}" class="underline">v{{ version.version }}</a>
+                            <a href="{% url 'predictions:model' version.slug %}"
+                               class="underline">v{{ version.version }}</a>
                         {% endif %}
                         <span class="text-sm text-ink-muted">
                             · made {{ version.created_at|date:"M j, Y" }}
@@ -215,7 +216,8 @@
                     <div class="grid gap-3 sm:grid-cols-2">
                         {% for field in simulate_form %}
                             <div class="flex flex-col gap-1">
-                                <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                                <label for="{{ field.id_for_label }}"
+                                       class="text-sm font-semibold">{{ field.label }}</label>
                                 {{ field }}
                                 {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
                             </div>
@@ -231,7 +233,8 @@
             <h2 id="recipe-title" class="text-xl font-semibold">Recipe</h2>
             {% if source %}
                 <p class="text-sm text-ink-muted">
-                    Copied from <a href="{% url 'rankings:detail' source.slug %}" class="underline">{{ source.title }}</a>
+                    Copied from <a href="{% url 'rankings:detail' source.slug %}"
+                                   class="underline">{{ source.title }}</a>
                     when the model was made.
                 </p>
             {% endif %}
@@ -294,11 +297,9 @@
         {% feature "model_comments" as comments_on %}
         {% if comments_on %}
             {% include "predictions/_comments.html" %}
-
         {% endif %}
         {% if preview %}
             {% include "predictions/_preview.html" %}
-
         {% endif %}
     </div>
 {% endblock content %}

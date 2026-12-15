@@ -76,7 +76,7 @@ log, its CSV export and the fork something to show.
 
 ## Running it in CI
 
-CI runs the two viewport passes as two parallel jobs, `e2e pass (desktop-1280)` and `e2e pass (phone-360)`, each with its own stack, by setting `E2E_VIEWPORTS` to one name from `e2e/support/config.py` (a comma-separated list works too; unset runs both, as locally). A small `e2e` job gathers them so the check name stays stable. The replay harness runs on the desktop job only.
+CI runs each viewport pass as three parallel jobs, `e2e pass (desktop-1280, shard 1/3)` through `e2e pass (phone-360, shard 3/3)`, each with its own stack. `E2E_VIEWPORTS` picks one name from `e2e/support/config.py` (a comma-separated list works too; unset runs both, as locally). `E2E_SHARD=<i>/<n>` runs the i-th of n contiguous slices of the sorted `e2e/test_*.py` modules (unset runs all). Modules build their own state through fixtures, so a slice runs alone; slices are contiguous so a module meant to run last stays in the last shard, and new modules are picked up automatically. A small `e2e` job gathers all six so the check name stays stable. The replay harness runs on the desktop job only.
 
 `.github/scripts/e2e-test-image.sh <image>` starts `compose.yaml` with
 `.github/e2e/compose.override.yaml` (the image under test, no
@@ -116,6 +116,7 @@ The run leaves its admin, friends and rankings in that stack, so use a throwaway
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `E2E_BASE_URL` | `http://localhost:8000` | Must equal the stack's `APP_BASE_URL`. |
+| `E2E_SHARD` | unset | `i/n`: run only slice i of n of the test modules (CI uses `1/3` to `3/3`). Read by `.github/scripts/e2e-test-image.sh`. |
 | `E2E_EXEC` | empty | Words placed before each command run "inside" the stack, such as `docker compose exec -T web`. |
 | `E2E_DATA_DIR` | `/data` | Where the stack keeps `setup_token`. |
 | `E2E_ADMIN_USERNAME`, `E2E_ADMIN_PASSWORD` | `e2e-admin` and a fixed test passphrase | The admin the first test creates. |
