@@ -63,7 +63,7 @@
                             {% endfor %}
                         </ul>
                         <p class="text-sm text-ink-muted">
-                            {{ row.run.calls_used }} calls and {{ row.run.rows_upserted }} rows so far, running for {{ row.run.started_at|timesince }}.
+                            {{ row.progress.calls_made }}{% if row.progress.calls_expected is not None %} of about {{ row.progress.calls_expected }}{% endif %} calls and {{ row.run.rows_upserted }} rows so far, running for {{ row.run.started_at|timesince }}.
                             {% if row.run.cancel_requested %}Stopping after the current resource.{% endif %}
                         </p>
                     </div>

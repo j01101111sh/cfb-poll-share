@@ -15,6 +15,7 @@ from core.views.htmx_partial import HtmxTemplateView
 from core.views.ops_access import StaffOnlyMixin
 from stats.models import SyncRun
 from stats.services import manual_sync
+from stats.services.run_progress import RunProgress, run_progress
 from stats.services.sync_registry import registry
 
 
@@ -35,6 +36,7 @@ class RunningRow:
     done: int
     total: int
     percent: int
+    progress: RunProgress
     resources: tuple[ResourceState, ...]
 
 
@@ -63,6 +65,7 @@ def running_rows() -> list[RunningRow]:
             done=len(run.completed_resources),
             total=total,
             percent=min(100, 100 * len(run.completed_resources) // max(total, 1)),
+            progress=run_progress(run),
             resources=_resource_states(run, names),
         )
         for run in manual_sync.running_runs()

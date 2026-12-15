@@ -16,7 +16,7 @@ from core.services import runtime_settings
 from core.tests.support.layout import squash
 from stats.models import SyncRun
 from stats.services.sync_registry import registry
-from stats.tests.factories import SyncRunFactory
+from stats.tests.factories import ApiCallLogFactory, SyncRunFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -101,6 +101,19 @@ def test_running_panel_shows_progress_and_cancel(client: Client) -> None:
     assert html.startswith('<section id="running"')
     assert f"1 of {len(registry.names())}" in html
     assert "Cancel running sync" in html
+
+
+@pytest.mark.usefixtures("recorded_manifest")
+def test_running_panel_counts_logged_calls_against_an_estimate(client: Client) -> None:
+    """The panel shows calls made so far of the expected total, not the saved 0 (#728)."""
+    run = SyncRunFactory.create(status=SyncRun.Status.RUNNING, calls_used=0)
+    ApiCallLogFactory.create_batch(3, sync_run=run)
+    html = squash(
+        _staff(client)
+        .get("/ops/sync/running/", **{"HTTP_HX_REQUEST_TYPE": "partial"})
+        .content.decode()
+    )
+    assert "3 of about" in html
 
 
 @pytest.mark.usefixtures("recorded_manifest")
