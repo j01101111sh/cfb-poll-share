@@ -32,19 +32,19 @@ def _second_member(new_visitor: Callable[..., Page], world: World, prefix: str) 
 
 
 @pytest.mark.usefixtures("modelled")
-def test_projection_page_and_recompute(member_page: Page, world: World) -> None:
-    """The owner opens the projection page and queues a recompute."""
+def test_projection_page_without_season_data(member_page: Page, world: World) -> None:
+    """The owner opens the projection page and is told an unsynced season has nothing to project."""
     page = member_page
     visit(page, f"/models/{world.model_slug}/projection/")
     expect(
         page.get_by_role("heading", level=1, name="Rest-of-season projection")
     ).to_be_visible()
     expect(page.get_by_text("This is a projection, not a pick.")).to_be_visible()
-    page.get_by_role("button", name="Recompute projection").click()
-    page.wait_for_load_state("networkidle")
-    expect(page.get_by_text("Projection queued.")).to_be_visible()
-    # The table is not checked: the page projects the calendar's current season,
-    # and the sample season is 2025, so there is nothing to simulate.
+    # The page projects the calendar's current season and the sample season is
+    # 2025, so there is nothing to project: say so instead of offering a button
+    # whose task would fail (#619).
+    expect(page.get_by_text("so there is nothing to project")).to_be_visible()
+    expect(page.get_by_role("button", name="Recompute projection")).to_have_count(0)
 
 
 def test_weekly_slate_opens(member_page: Page) -> None:
