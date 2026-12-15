@@ -103,3 +103,14 @@ def test_task_runs_an_incremental_sync(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(manual_sync_task, "run_sync", fake)
     manual_sync_task.run_manual_sync.call(season=2025, week=2)
     assert calls == [(SyncRun.Kind.INCREMENTAL, 2025, 2)]
+
+
+def test_estimate_uses_a_resources_own_pricing() -> None:
+    """A resource with an ``estimate`` is priced for the season and week asked."""
+    reg = SyncRegistry()
+    reg.register("fixed", _ok, season_calls=3)
+    reg.register(
+        "priced", _ok, season_calls=0, estimate=lambda s, w: s - 2020 + (w or 0)
+    )
+    estimate = manual_sync.estimate_manual_sync(2025, 2, reg)
+    assert estimate.calls == 3 + 7 + 1

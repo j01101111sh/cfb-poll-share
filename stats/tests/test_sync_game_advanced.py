@@ -17,6 +17,7 @@ from stats.services.seed_stat_definitions import seed_stat_definitions
 from stats.services.sync_game_advanced import (
     CALL_PAUSE_SECONDS,
     GAME_ADVANCED,
+    estimate_calls,
     sync_game_advanced,
 )
 from stats.services.sync_game_stats import GAME_STATS
@@ -280,3 +281,38 @@ def test_calls_are_paced(client: FakeClient) -> None:
     _setting("FEATURE_GAME_EFFICIENCY", "true")
     _run(client)
     assert SLEPT == [CALL_PAUSE_SECONDS]
+
+
+def test_estimate_is_zero_while_the_feature_is_off(game: Game) -> None:
+    """Nothing is requested with the feature off, so nothing is priced."""
+    assert estimate_calls(2025) == 0
+    assert registry.calls_for(GAME_ADVANCED, 2025) == 0
+
+
+def test_estimate_counts_eligible_games(client: FakeClient) -> None:
+    """One call per FBS-versus-FBS game still lacking counts; FCS games are free."""
+    seed_stat_definitions()
+    _game(4001, "Home State", "Away Tech", week=1)
+    _game(4002, "Home State", "Away Tech", week=2)
+    _game(4003, "Home State", "Away Tech", away_class=Classification.FCS)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    assert estimate_calls(2025) == 2
+    assert estimate_calls(2025, week=1) == 1
+    _run(client)
+    assert estimate_calls(2025) == 0
+
+
+def test_estimate_is_capped_at_the_per_run_limit() -> None:
+    """A season with more games than the cap is priced at the cap."""
+    seed_stat_definitions()
+    for index in range(3):
+        _game(5000 + index, "Home State", "Away Tech", week=index + 1)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    _setting("GAME_EFFICIENCY_MAX_CALLS_PER_RUN", "2")
+    assert estimate_calls(2025) == 2
+
+
+def test_estimate_assumes_the_cap_for_a_season_not_loaded_yet() -> None:
+    """With no games stored (a backfill loads them first) the cap is the bound."""
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    assert estimate_calls(2019) == 60

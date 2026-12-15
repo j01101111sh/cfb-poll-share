@@ -64,6 +64,11 @@ class ResourceSpec:
     # CFBD calls a run narrowed to one regular-season week makes, for the
     # weekly schedule's projection.
     week_calls: int = 1
+    # Prices a run when the cost depends on stored data or settings, so a fixed
+    # count would be wrong. Takes ``(season, week)`` and returns the calls it
+    # would make; ``season_calls`` is then only the fallback for the first-sync
+    # and schedule estimates.
+    estimate: Callable[[int, int | None], int] | None = None
 
 
 class SyncRegistry:
@@ -82,16 +87,25 @@ class SyncRegistry:
         essential: bool = False,
         season_calls: int = 1,
         week_calls: int = 1,
+        estimate: Callable[[int, int | None], int] | None = None,
     ) -> None:
         """Register ``sync`` under ``name``, replacing any earlier one.
 
         ``essential`` keeps the resource running when the budget guard pauses
         the rest; use it only for game-status syncs. ``season_calls`` is the
         number of CFBD calls a full-season run makes, used for call estimates;
-        ``week_calls`` is the same for a run narrowed to one week.
+        ``week_calls`` is the same for a run narrowed to one week. ``estimate``
+        replaces them for a run of a known season (and week) when the real cost
+        depends on data or settings; see ``calls_for``.
         """
         self._specs[name] = ResourceSpec(
-            name, sync, tuple(depends_on), essential, season_calls, week_calls
+            name,
+            sync,
+            tuple(depends_on),
+            essential,
+            season_calls,
+            week_calls,
+            estimate,
         )
 
     def has(self, name: str) -> bool:
@@ -137,6 +151,17 @@ class SyncRegistry:
     def season_calls(self) -> int:
         """Return the CFBD calls one full-season run of every resource makes."""
         return sum(spec.season_calls for spec in self._specs.values())
+
+    def calls_for(self, name: str, season: int, week: int | None = None) -> int:
+        """Return the calls ``name`` makes for ``season`` (and ``week``).
+
+        Uses the resource's own ``estimate`` when it has one, else its fixed
+        ``season_calls``.
+        """
+        spec = self._specs[name]
+        if spec.estimate is not None:
+            return spec.estimate(season, week)
+        return spec.season_calls
 
     def get(self, name: str) -> ResourceSpec:
         """Return the spec for ``name``."""
