@@ -174,6 +174,31 @@ def test_empty_body_stores_nothing(client: FakeClient) -> None:
     assert not TeamRating.objects.exists()
 
 
+def test_empty_list_warning_says_so(
+    client: FakeClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """An empty answer is named as such in the warning."""
+    client.bodies = {key: [] for key in FIXTURES}
+    with caplog.at_level("WARNING"):
+        _run(client, week=2)
+    assert (
+        "/ratings/fpi returned no ratings for 2025: the response is an empty list"
+        in (caplog.text)
+    )
+
+
+def test_unreadable_rows_warning_names_the_fields(
+    client: FakeClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """Rows without the rating field are reported with the keys they do have."""
+    rows: JSONValue = [{"team": "Home State", "score": 3}]
+    client.bodies = dict.fromkeys(FIXTURES, rows)
+    with caplog.at_level("WARNING"):
+        _run(client, week=2)
+    assert "1 rows but none with a team and a numeric 'fpi'" in caplog.text
+    assert "['score', 'team']" in caplog.text
+
+
 def test_available_from_is_when_we_stored_it(client: FakeClient) -> None:
     """A backfilled snapshot is available from now, never from the past."""
     before = datetime.now(UTC)

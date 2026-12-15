@@ -60,6 +60,27 @@ def parse_ratings(payload: JSONValue, endpoint: str, field: str) -> dict[str, fl
     return ratings
 
 
+def describe_empty(payload: JSONValue, field: str) -> str:
+    """Say why a ``/ratings`` body parsed to nothing, for the warning.
+
+    Tells an empty list (CFBD has no rows, or a snapshot did not record the
+    request) from rows that lack a team or a numeric ``field``.
+    """
+    if not isinstance(payload, list):
+        return f"body is {type(payload).__name__}, not a list"
+    if not payload:
+        return (
+            "the response is an empty list (CFBD has no rows yet, or a "
+            "snapshot did not hold this request)"
+        )
+    first = payload[0]
+    keys = sorted(first) if isinstance(first, dict) else type(first).__name__
+    return (
+        f"{len(payload)} rows but none with a team and a numeric {field!r}; "
+        f"the first row has {keys}"
+    )
+
+
 def resolve_release(context: SyncContext) -> Release:
     """Return the week the snapshot is labelled with.
 
@@ -143,7 +164,10 @@ def sync_ratings(context: SyncContext) -> SyncResult:
         ratings = parse_ratings(payload, endpoint, field)
         if not ratings:
             logger.warning(
-                "CFBD %s returned no ratings for %d", endpoint, context.season
+                "CFBD %s returned no ratings for %d: %s",
+                endpoint,
+                context.season,
+                describe_empty(payload, field),
             )
             continue
         written += _store(context, release, system, ratings)
