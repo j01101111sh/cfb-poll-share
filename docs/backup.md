@@ -24,7 +24,7 @@ docker compose --profile backup up -d
 
 The `backup` service takes a backup at once, then one every
 `BACKUP_INTERVAL` seconds (a day by default). Settings go in `.env`; they are
-read by Compose, so they are not in `.env.example`:
+read by Compose, so `.env.example` lists them commented out:
 
 | Variable          | Default   | Meaning                                                                                              |
 | ----------------- | --------- | ---------------------------------------------------------------------------------------------------- |
