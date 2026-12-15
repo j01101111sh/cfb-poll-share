@@ -185,3 +185,21 @@ def test_operations_link_is_for_staff_only(
         client.force_login(UserFactory.create())
     html = squash(client.get("/ui-kit/").content.decode())
     assert ('href="/ops/"' in html) is expected
+
+
+def test_base_help_link_points_at_docs_url_in_footer_and_drawer(
+    rf: RequestFactory, settings: Settings
+) -> None:
+    """The Help link shows in the footer and the nav drawer with ``DOCS_URL``."""
+    settings.DOCS_URL = "https://docs.example.test/"
+    html = render_base(rf)
+    assert html.count("data-help-link") == 2
+    assert 'href="https://docs.example.test/"' in html
+
+
+def test_base_help_link_hidden_when_docs_url_empty(
+    rf: RequestFactory, settings: Settings
+) -> None:
+    """An empty ``DOCS_URL`` removes the Help link."""
+    settings.DOCS_URL = ""
+    assert "data-help-link" not in render_base(rf)

@@ -24,6 +24,13 @@ column in the mobile drawer.
                        {% if item.current %}aria-current="page"{% endif %}>{{ item.label }}</a>
                 </li>
             {% endfor %}
+            {% if docs_url %}
+                <li>
+                    <a href="{{ docs_url }}"
+                       class="flex min-h-tap w-full items-center rounded-md px-3 font-medium text-ink no-underline hover:bg-surface-muted"
+                       data-help-link>Help</a>
+                </li>
+            {% endif %}
         </ul>
     </nav>
 {% endpartialdef %}

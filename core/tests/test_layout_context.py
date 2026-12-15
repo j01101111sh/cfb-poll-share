@@ -48,3 +48,9 @@ def test_layout_context_nav_shows_operations_to_staff_only(rf: RequestFactory) -
     assert "Operations" not in _labels(anonymous)
     assert "Operations" not in _labels(member)
     assert _labels(staff)[-1] == "Operations"
+
+
+def test_layout_context_has_docs_url(rf: RequestFactory, settings: Settings) -> None:
+    """The Help link address comes from the ``DOCS_URL`` setting."""
+    settings.DOCS_URL = "https://docs.example.test/"
+    assert layout(rf.get("/"))["docs_url"] == "https://docs.example.test/"
