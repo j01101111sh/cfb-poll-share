@@ -13,8 +13,8 @@ class QualityPanel:
     """What the latest checked run found."""
 
     run: SyncRun | None
-    # (check label, finding count); -1 means the check itself failed.
-    counts: list[tuple[str, int]]
+    # (check label, finding count, check key); -1 means the check itself failed.
+    counts: list[tuple[str, int, str]]
     findings: list[DataQualityFinding]
     total: int
 
@@ -26,7 +26,7 @@ class QualityPanel:
     @property
     def failed(self) -> bool:
         """Return whether any check could not run."""
-        return any(count < 0 for _, count in self.counts)
+        return any(count < 0 for _, count, _ in self.counts)
 
 
 def build_quality_panel() -> QualityPanel:
@@ -39,7 +39,9 @@ def build_quality_panel() -> QualityPanel:
     summary = {
         str(name): int(count) for name, count in dict(run.quality_summary).items()
     }
-    counts = [(str(labels.get(name, name)), count) for name, count in summary.items()]
+    counts = [
+        (str(labels.get(name, name)), count, name) for name, count in summary.items()
+    ]
     findings = list(DataQualityFinding.objects.filter(sync_run=run)[:PANEL_ROW_LIMIT])
     return QualityPanel(
         run=run,

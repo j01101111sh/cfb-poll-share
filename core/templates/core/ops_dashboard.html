@@ -168,9 +168,16 @@
                         After {{ quality.run }} at {{ quality.run.quality_checked_at|date:"M j, H:i" }} UTC. Findings never block a sync.
                     </p>
                     <ul class="flex flex-col gap-1 text-sm">
-                        {% for label, count in quality.counts %}
+                        {% for label, count, check in quality.counts %}
                             <li class="flex justify-between gap-3">
-                                <span>{{ label }}</span>
+                                <span>
+                                    {% if count > 0 %}
+                                        <a href="{% url 'core:ops-quality' check %}"
+                                           class="inline-flex min-h-11 items-center underline">{{ label }}</a>
+                                    {% else %}
+                                        {{ label }}
+                                    {% endif %}
+                                </span>
                                 <span class="tabular-nums">
                                     {% if count < 0 %}
                                         check failed
@@ -191,7 +198,7 @@
                             {% endfor %}
                         </ul>
                         {% if quality.total > quality.findings|length %}
-                            <p class="text-xs text-ink-muted">Showing the first {{ quality.findings|length }} of {{ quality.total }}.</p>
+                            <p class="text-xs text-ink-muted">Showing the first {{ quality.findings|length }} of {{ quality.total }}. Open a check above to see all of them.</p>
                         {% endif %}
                     {% endif %}
                 {% endif %}
