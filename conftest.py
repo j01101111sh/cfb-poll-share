@@ -45,6 +45,16 @@ def hermetic_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @pytest.fixture(autouse=True)
+def player_stats_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Switch player stats on, since the feature is off by default (#730).
+
+    A test of the default or of the off state overrides it with ``setenv`` or
+    ``delenv`` on ``FEATURE_PLAYER_STATS``.
+    """
+    monkeypatch.setenv("FEATURE_PLAYER_STATS", "true")
+
+
+@pytest.fixture(autouse=True)
 def clear_cache() -> Generator[None]:
     """Empty the cache around every test, so cached pages never leak between them."""
     cache.clear()

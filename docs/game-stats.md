@@ -51,7 +51,14 @@ Two calls per `(season type, week)`: `/games/teams` and `/games/players`.
 Page requests never call CFBD.
 
 The resource is registered with `season_calls=32` for the first-sync estimate
-(E5-13).
+(E5-13). Half of that, 16 calls a season and 1 per week, is `/games/players`.
+
+**Player stats off.** While `FEATURE_PLAYER_STATS` is off (the default) the sync
+fetches only `/games/teams`: **16 calls per season, 1 per week run, about 15 a
+month in season**. It writes no `PlayerGameStat` rows and creates no `Player` or
+`PlayerSeason` rows. Player rows stored earlier are kept. Weeks synced while it
+was off have team stats, so a later whole-season run skips them; run each week
+you want player box scores for as a week run after turning it on.
 
 ## Known limits
 

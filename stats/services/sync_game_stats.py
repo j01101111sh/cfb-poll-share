@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 
 from django.db import transaction
 
+from core.services import features
 from stats.models import (
     Game,
     Player,
@@ -48,6 +49,7 @@ from stats.services.game_stat_sources import (
 )
 from stats.services.sync_registry import (
     GAMES,
+    PLAYER_STATS_FEATURE,
     PLAYERS,
     TEAMS,
     SyncContext,
@@ -388,6 +390,9 @@ def sync_game_stats(context: SyncContext) -> SyncResult:
         )
         return SyncResult()
 
+    # With player stats off the box-score sync makes half its calls: no
+    # /games/players and no player rows.
+    with_players = features.is_enabled(PLAYER_STATS_FEATURE)
     definitions = _definitions()
     games = {
         g.cfbd_id: g
@@ -406,7 +411,9 @@ def sync_game_stats(context: SyncContext) -> SyncResult:
         params = {"year": context.season, "week": week, "seasonType": season_type}
         try:
             team_body = context.client.get(TEAM_ENDPOINT, params)
-            player_body = context.client.get(PLAYER_ENDPOINT, params)
+            player_body = (
+                context.client.get(PLAYER_ENDPOINT, params) if with_players else None
+            )
         except CfbdNoContentError:
             # CFBD has no box scores for this week: nothing to store, not a failure.
             logger.info("CFBD has no game stats for %d %s", context.season, unit)
@@ -417,27 +424,32 @@ def sync_game_stats(context: SyncContext) -> SyncResult:
             context.units.mark_failed(GAME_STATS, unit, str(error))
             continue
         team_rows, team_games = _team_rows(team_body, games, definitions, team_tally)
-        values, player_games = _player_values(
-            player_body, games, definitions, player_tally
-        )
+        values: list[_PlayerValue] = []
+        player_games: set[int] = set()
+        if player_body is not None:
+            values, player_games = _player_values(
+                player_body, games, definitions, player_tally
+            )
         with transaction.atomic():
             counts = _replace(TeamGameStat, team_games, team_rows, "team_season")
-            seasons = _player_seasons(context.season, values)
-            player_rows = unique_by_key(
-                [
-                    PlayerGameStat(
-                        game=v.game,
-                        player_season_id=seasons[(v.cfbd_id, v.team_season_id)],
-                        stat_definition=definitions[v.key],
-                        value=v.value,
-                    )
-                    for v in values
-                ],
-                ["game_id", "player_season_id", "stat_definition_id"],
-            )
-            player_counts = _replace(
-                PlayerGameStat, player_games, player_rows, "player_season"
-            )
+            player_counts = UpsertCounts()
+            if with_players:
+                seasons = _player_seasons(context.season, values)
+                player_rows = unique_by_key(
+                    [
+                        PlayerGameStat(
+                            game=v.game,
+                            player_season_id=seasons[(v.cfbd_id, v.team_season_id)],
+                            stat_definition=definitions[v.key],
+                            value=v.value,
+                        )
+                        for v in values
+                    ],
+                    ["game_id", "player_season_id", "stat_definition_id"],
+                )
+                player_counts = _replace(
+                    PlayerGameStat, player_games, player_rows, "player_season"
+                )
         context.units.mark_done(GAME_STATS, unit)
         changed = counts.written + player_counts.written
         written += changed
@@ -457,4 +469,6 @@ registry.register(
     depends_on=[TEAMS, GAMES, PLAYERS],
     season_calls=32,
     week_calls=2,
+    player_season_calls=16,
+    player_week_calls=1,
 )

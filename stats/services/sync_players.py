@@ -17,10 +17,12 @@ from dataclasses import dataclass
 
 from django.db import transaction
 
+from core.services import features
 from stats.models import Player, PlayerSeason, TeamSeason
 from stats.services.cfbd_client import JSONValue
 from stats.services.diff_upsert import diff_upsert, unique_by_key
 from stats.services.sync_registry import (
+    PLAYER_STATS_FEATURE,
     PLAYERS,
     TEAMS,
     SyncContext,
@@ -191,6 +193,9 @@ def sync_players(context: SyncContext) -> SyncResult:
     season's rosters are already stored, because rosters do not change week to
     week. Needs the season's ``TeamSeason`` rows, so ``teams`` runs first.
     """
+    if not features.is_enabled(PLAYER_STATS_FEATURE):
+        logger.info("Player stats are off; skipping the roster sync")
+        return SyncResult()
     if (
         context.week is not None
         and PlayerSeason.objects.filter(season_id=context.season).exists()
@@ -214,4 +219,10 @@ def sync_players(context: SyncContext) -> SyncResult:
     return SyncResult(rows_upserted=written)
 
 
-registry.register(PLAYERS, sync_players, depends_on=[TEAMS])
+registry.register(
+    PLAYERS,
+    sync_players,
+    depends_on=[TEAMS],
+    player_season_calls=1,
+    player_week_calls=1,
+)

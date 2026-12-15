@@ -483,3 +483,30 @@ def test_a_week_cfbd_has_no_data_for_is_done_not_failed(
     run.refresh_from_db()
     assert run.failed_units == {}
     assert run.completed_units == {GAME_STATS: ["regular:1"]}
+
+
+def test_off_switch_fetches_only_team_stats(
+    game: Game, client: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Off, a week costs one call, and no player, roster or game rows are written."""
+    monkeypatch.setenv("FEATURE_PLAYER_STATS", "false")
+    assert _run(client, week=1) > 0
+    assert client.calls == [
+        ("/games/teams", {"year": 2025, "week": 1, "seasonType": "regular"})
+    ]
+    assert TeamGameStat.objects.exists()
+    assert not PlayerGameStat.objects.exists()
+    assert not Player.objects.exists()
+    assert not PlayerSeason.objects.exists()
+
+
+def test_off_switch_keeps_player_rows_stored_while_on(
+    game: Game, client: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A later run with player stats off leaves the earlier player rows alone."""
+    _run(client, week=1)
+    stored = PlayerGameStat.objects.count()
+    assert stored > 0
+    monkeypatch.setenv("FEATURE_PLAYER_STATS", "false")
+    _run(client, week=1)
+    assert PlayerGameStat.objects.count() == stored

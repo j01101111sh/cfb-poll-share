@@ -145,6 +145,18 @@ FEATURES: tuple[Feature, ...] = (
         setting_key="FEATURE_GAME_EFFICIENCY",
         urls=frozenset(),
     ),
+    # Also stops the sync's player calls; the sync checks it (see sync_registry).
+    Feature(
+        name="player_stats",
+        setting_key="FEATURE_PLAYER_STATS",
+        urls=frozenset(
+            {
+                "stats:player-leaderboards",
+                "stats:player-leaderboard-export",
+                "stats:player-profile",
+            }
+        ),
+    ),
     Feature(
         name="ranking_manual",
         setting_key="FEATURE_RANKING_MANUAL",

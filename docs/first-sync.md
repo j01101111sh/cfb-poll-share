@@ -40,6 +40,10 @@ full-season calls (`registry.register(..., season_calls=N)`, default 1):
 | `team_season_stats` | 2                |
 | quota snapshot      | 1                |
 
+With `FEATURE_PLAYER_STATS` off (the default) the player resources add no calls and
+`game_stats` makes half its calls, so the estimate leaves them out; turning it on
+adds 18 calls per season (roster 1, player season stats 1, player box scores 16).
+
 That is 7 calls for the default single season, about 0.7% of the free 1,000 a
 month. Each extra backfill season adds the same. Register a new resource with
 its real `season_calls` so the estimate stays honest. Page requests never call

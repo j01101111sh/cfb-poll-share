@@ -16,6 +16,7 @@ from django.core.paginator import Page, Paginator
 from django.db.models import Exists, OuterRef
 from django.urls import reverse
 
+from core.services import features
 from core.services.tables import Column, SortDirection, Table, build_table
 from stats.forms.team_leaderboard_filters import TeamLeaderboardFilterForm
 from stats.models import (
@@ -92,13 +93,19 @@ class TeamLeaderboardView:
 
 def _entity_links() -> tuple[TabLink, ...]:
     """Return the links between the team and player boards; teams are current."""
-    return (
-        TabLink(label="Teams", href=reverse("stats:leaderboards"), current=True),
-        TabLink(
-            label="Players", href=reverse("stats:player-leaderboards"), current=False
-        ),
-        TabLink(label="Conferences", href=reverse("stats:conferences"), current=False),
+    links = [TabLink(label="Teams", href=reverse("stats:leaderboards"), current=True)]
+    if features.is_enabled("player_stats"):
+        links.append(
+            TabLink(
+                label="Players",
+                href=reverse("stats:player-leaderboards"),
+                current=False,
+            )
+        )
+    links.append(
+        TabLink(label="Conferences", href=reverse("stats:conferences"), current=False)
     )
+    return tuple(links)
 
 
 def parse_int(value: str | None) -> int | None:

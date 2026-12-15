@@ -23,6 +23,8 @@ call per team (about 130 for FBS). So a full or backfill run costs **1 call per
 season**; a ten-season backfill costs 10 calls. A run narrowed to one week skips
 the sync (zero calls) when that season already has roster rows.
 
+While `FEATURE_PLAYER_STATS` is off (the default) this sync makes no call and writes nothing; rows stored while it was on are kept (docs/runtime-settings.md).
+
 `/stats/player/season` is also season-wide but carries no position, jersey or
 class year, so it cannot replace `/roster`.
 

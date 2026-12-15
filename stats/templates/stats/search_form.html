@@ -11,18 +11,32 @@ Include with:
                      one page a different one (optional)
 {% endcomment %}
 {% partialdef search_form %}
+    {% load features %}
+
+    {% feature "player_stats" as players_on %}
+    {% if players_on %}
+        {% with search_noun="Search teams and players" %}
+            {% include "stats/search_form.html#search_inner" %}
+        {% endwith %}
+    {% else %}
+        {% with search_noun="Search teams" %}
+            {% include "stats/search_form.html#search_inner" %}
+        {% endwith %}
+    {% endif %}
+{% endpartialdef search_form %}
+{% partialdef search_inner %}
     <form action="{% url 'stats:search' %}"
           method="get"
           role="search"
-          aria-label="{{ search_label|default:'Search teams and players' }}"
+          aria-label="{{ search_label|default:search_noun }}"
           class="relative w-full"
           data-search>
-        <label for="{{ search_id }}" class="sr-only">Search teams and players</label>
+        <label for="{{ search_id }}" class="sr-only">{{ search_noun }}</label>
         <input id="{{ search_id }}"
                type="search"
                name="q"
                value="{{ search_value|default:'' }}"
-               placeholder="Search teams and players"
+               placeholder="{{ search_noun }}"
                autocomplete="off"
                role="combobox"
                aria-expanded="false"

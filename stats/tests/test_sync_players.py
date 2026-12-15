@@ -209,3 +209,14 @@ def test_parse_roster_keeps_only_real_class_years(
         [{"id": "1", "firstName": "A", "lastName": "B", "team": "T", "year": year}]
     )
     assert rows[0].class_year == expected
+
+
+def test_off_switch_makes_no_call_and_stores_nothing(
+    client: FakeClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With player stats off the roster sync neither calls CFBD nor writes rows."""
+    monkeypatch.setenv("FEATURE_PLAYER_STATS", "false")
+    assert _run(client) == 0
+    assert client.calls == []
+    assert not Player.objects.exists()
+    assert not PlayerSeason.objects.exists()

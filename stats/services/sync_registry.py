@@ -10,6 +10,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from graphlib import CycleError, TopologicalSorter
 
+from core.services import features
 from stats.models import SyncRun
 from stats.services.cfbd_client import ResponseSource
 from stats.services.sync_units import UnitProgress
@@ -23,6 +24,9 @@ STATS = "stats"
 POLLS = "polls"
 RATINGS = "ratings"
 LINES = "lines"
+
+# The feature that gates player data (#730); see core/services/features.py.
+PLAYER_STATS_FEATURE = "player_stats"
 
 
 @dataclass(frozen=True, slots=True)
@@ -75,6 +79,22 @@ class ResourceSpec:
     # would make; ``season_calls`` is then only the fallback for the first-sync
     # and schedule estimates.
     estimate: Callable[[int, int | None], int] | None = None
+    # The part of ``season_calls`` and ``week_calls`` that only player stats
+    # need. It drops out of every estimate while FEATURE_PLAYER_STATS is off.
+    player_season_calls: int = 0
+    player_week_calls: int = 0
+
+    def effective_season_calls(self) -> int:
+        """Return ``season_calls`` less the player-only calls while they are off."""
+        if features.is_enabled(PLAYER_STATS_FEATURE):
+            return self.season_calls
+        return self.season_calls - self.player_season_calls
+
+    def effective_week_calls(self) -> int:
+        """Return ``week_calls`` less the player-only calls while they are off."""
+        if features.is_enabled(PLAYER_STATS_FEATURE):
+            return self.week_calls
+        return self.week_calls - self.player_week_calls
 
 
 class SyncRegistry:
@@ -94,6 +114,8 @@ class SyncRegistry:
         season_calls: int = 1,
         week_calls: int = 1,
         estimate: Callable[[int, int | None], int] | None = None,
+        player_season_calls: int = 0,
+        player_week_calls: int = 0,
     ) -> None:
         """Register ``sync`` under ``name``, replacing any earlier one.
 
@@ -102,7 +124,9 @@ class SyncRegistry:
         number of CFBD calls a full-season run makes, used for call estimates;
         ``week_calls`` is the same for a run narrowed to one week. ``estimate``
         replaces them for a run of a known season (and week) when the real cost
-        depends on data or settings; see ``calls_for``.
+        depends on data or settings; see ``calls_for``. ``player_season_calls``
+        and ``player_week_calls`` are the share of those counts that only player
+        stats need, left out of estimates while that feature is off.
         """
         self._specs[name] = ResourceSpec(
             name,
@@ -112,6 +136,8 @@ class SyncRegistry:
             season_calls,
             week_calls,
             estimate,
+            player_season_calls,
+            player_week_calls,
         )
 
     def has(self, name: str) -> bool:
@@ -156,7 +182,7 @@ class SyncRegistry:
 
     def season_calls(self) -> int:
         """Return the CFBD calls one full-season run of every resource makes."""
-        return sum(spec.season_calls for spec in self._specs.values())
+        return sum(spec.effective_season_calls() for spec in self._specs.values())
 
     def calls_for(self, name: str, season: int, week: int | None = None) -> int:
         """Return the calls ``name`` makes for ``season`` (and ``week``).
@@ -167,7 +193,7 @@ class SyncRegistry:
         spec = self._specs[name]
         if spec.estimate is not None:
             return spec.estimate(season, week)
-        return spec.season_calls
+        return spec.effective_season_calls()
 
     def get(self, name: str) -> ResourceSpec:
         """Return the spec for ``name``."""

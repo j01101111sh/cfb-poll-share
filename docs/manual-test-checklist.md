@@ -412,9 +412,16 @@ feature page open in a second window. The toggles are `FEATURE_FORUM`,
 
 - [ ] The admin lists every toggle with its source (environment, database or
       default). A value set by an environment variable shows read-only.
-- [ ] Defaults: everything is on except `FEATURE_GAME_EFFICIENCY`. With
+- [ ] Defaults: everything is on except `FEATURE_GAME_EFFICIENCY` and
+      `FEATURE_PLAYER_STATS`. With
       `INSTANCE_PROFILE=public`, webhooks, backtest and simulation default to
       off.
+- [ ] With `FEATURE_PLAYER_STATS` off: `/leaderboards/players/`, its export and a
+      player profile answer 404, the team page has no Players section, the team
+      leaderboard has no Players tab, and search finds only teams. Turn it on and
+      they return, with any player data stored earlier.
+- [ ] With `FEATURE_PLAYER_STATS` off, a sync run makes no `/roster`,
+      `/stats/player/season` or `/games/players` call (check */ops/api-calls/*).
 - [ ] Turn **forum** off: `/forum/` and its pages answer 404, the nav link and
       the "Discuss in the forum" links disappear. Posts are still there when
       you turn it back on.

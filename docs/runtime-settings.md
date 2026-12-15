@@ -45,6 +45,7 @@ every setting to the admin.
 | `FEATURE_RANKING_STAGES` | bool | true | Allows new multi-step rankings. |
 | `FEATURE_RANKING_CONSENSUS` | bool | true | Allows new consensus rankings. |
 | `FEATURE_RANKING_ADJUSTED` | bool | true | Allows starting a hand adjustment of a ranking. |
+| `FEATURE_PLAYER_STATS` | bool | `false` | Loads and shows player stats: rosters, player season and game stats, the player leaderboard, profiles, search results and roster links. See docs/player-sync.md. |
 | `FEATURE_GAME_EFFICIENCY` | bool | `false` | Loads per-game efficiency stats (PPA, success rate, havoc) from CFBD, one call per FBS game. See docs/game-efficiency.md. |
 | `GAME_EFFICIENCY_MAX_CALLS_PER_RUN` | int | `60` | Most CFBD calls one sync run spends on them. |
 | `GAME_EFFICIENCY_CONCURRENCY` | int | `1` | Fetch threads for that sync (1 to 4); same calls, faster backfill. |
@@ -140,6 +141,23 @@ default weighted ranking builder is always on.
 default, because it spends CFBD quota. It owns no pages: off means the sync makes
 no calls. Stored counts are kept and keep working, so turning it off never
 changes a ranking or a locked model (docs/game-efficiency.md).
+
+**Player stats** (`FEATURE_PLAYER_STATS`) is the other toggle that is off by
+default, because it also stops ingestion. Off means:
+
+- The sync skips `players` and `player_season_stats`, and `game_stats` fetches only
+  `/games/teams`. That is 18 fewer CFBD calls a season (roster 1, player season stats
+  1, player box scores 16), and the first-sync, weekly and quota estimates leave
+  them out.
+- The player leaderboard, its export and player profiles return 404. The team
+  page has no roster, the leaderboards have no Players tab, search finds only
+  teams, and saved player views are hidden.
+- **Player data already stored is kept**, nothing is purged, and switching it on
+  again shows it and resumes syncing (docs/game-stats.md says how to fill weeks
+  synced meanwhile). An install that already holds player data therefore sees it
+  hidden after upgrading until the host turns the toggle on.
+
+Rankings and models use team stats only, so they are the same either way.
 
 Predictive models, picks, locking and grading are never switchable.
 

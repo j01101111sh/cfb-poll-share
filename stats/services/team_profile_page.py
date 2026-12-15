@@ -18,6 +18,7 @@ from django.http import Http404
 from django.urls import reverse
 from django.utils.http import urlencode
 
+from core.services import features
 from core.services.tables import Column, Table, build_table
 from stats.models import (
     PlayerSeason,
@@ -421,7 +422,12 @@ def _trend(
 
 
 def _roster(team_season: TeamSeason) -> tuple[tuple[RosterEntry, ...], int]:
-    """Return the season's players (cut at ``MAX_ROSTER``) and how many there are."""
+    """Return the season's players (cut at ``MAX_ROSTER``) and how many there are.
+
+    Empty while player stats are off.
+    """
+    if not features.is_enabled("player_stats"):
+        return (), 0
     seasons = PlayerSeason.objects.filter(team_season=team_season)
     total = seasons.count()
     rows = seasons.select_related("player").order_by("position", "player__name")[

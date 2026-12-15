@@ -183,6 +183,9 @@ def test_filter_adds_no_per_game_queries() -> None:
     """The opponent filter costs the same queries however many games there are."""
     team = _team(_conference(SEC, "SEC"))
     _play(team, _opponent(SEC, "SEC"), 1)
+    # The first page build also loads the runtime settings into the cache (the
+    # player stats toggle); warm it so only per-game queries could differ.
+    _profile(team, "p4")
     with CaptureQueriesContext(connection) as few:
         _profile(team, "p4")
     for week in range(2, 8):

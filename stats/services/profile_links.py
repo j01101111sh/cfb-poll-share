@@ -18,6 +18,7 @@ from django.utils.html import format_html
 from django.utils.http import urlencode
 from django.utils.safestring import SafeString
 
+from core.services import features
 from stats.models import PlayerSeason, TeamSeason
 
 logger = logging.getLogger(__name__)
@@ -44,7 +45,12 @@ def _url(name: str, pk: int) -> str | None:
 
 
 def player_url(player_id: int) -> str | None:
-    """Return the profile URL of a ``Player``, or None until that page exists."""
+    """Return the profile URL of a ``Player``, or None while it is not available.
+
+    The page is missing until it is routed and while player stats are off.
+    """
+    if not features.is_enabled("player_stats"):
+        return None
     return _url(PLAYER_PROFILE, player_id)
 
 
@@ -62,16 +68,14 @@ def player_season_links(player_season_ids: list[int]) -> dict[int, RowLinks]:
 
     One query covers every row, however many there are.
     """
-    if _url(PLAYER_PROFILE, 0) is None and _url(TEAM_PROFILE, 0) is None:
+    if player_url(0) is None and _url(TEAM_PROFILE, 0) is None:
         logger.debug("No profile routes yet; leaderboard rows are not linked")
         return {}
     rows = PlayerSeason.objects.filter(pk__in=player_season_ids).values_list(
         "pk", "player_id", "team_season__team_id"
     )
     return {
-        pk: RowLinks(
-            player=_url(PLAYER_PROFILE, player_id), team=_url(TEAM_PROFILE, team_id)
-        )
+        pk: RowLinks(player=player_url(player_id), team=_url(TEAM_PROFILE, team_id))
         for pk, player_id, team_id in rows
     }
 

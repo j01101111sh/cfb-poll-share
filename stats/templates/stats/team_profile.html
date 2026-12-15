@@ -9,6 +9,7 @@
     {% frontend_entry "frontend/src/chart.ts" %}
 {% endblock head %}
 {% block content %}
+    {% feature "player_stats" as players_on %}
     {% with team=profile.team %}
         <div class="flex flex-col gap-6">
             <header class="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4">
@@ -69,9 +70,11 @@
                 {% endif %}
                 <nav aria-label="Team links">
                     <ul class="flex flex-wrap gap-2">
-                        <li>
-                            <a href="#roster" class="btn btn-secondary">Players</a>
-                        </li>
+                        {% if players_on %}
+                            <li>
+                                <a href="#roster" class="btn btn-secondary">Players</a>
+                            </li>
+                        {% endif %}
                         {% if profile.matchup_href %}
                             <li>
                                 <a href="{{ profile.matchup_href }}"
@@ -223,30 +226,32 @@
                         {% endfor %}
                     </section>
                 {% endif %}
-                <section id="roster"
-                         aria-labelledby="roster-heading"
-                         class="flex flex-col gap-3">
-                    <h2 id="roster-heading" class="text-lg font-semibold">Players</h2>
-                    {% if profile.roster %}
-                        <ul class="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
-                            {% for player in profile.roster %}
-                                <li class="flex min-h-tap items-center gap-2 border-b border-line">
-                                    <span class="w-10 text-sm text-ink-muted">{{ player.position }}</span>
-                                    {% if player.href %}
-                                        <a href="{{ player.href }}" class="link">{{ player.name }}</a>
-                                    {% else %}
-                                        {{ player.name }}
-                                    {% endif %}
-                                </li>
-                            {% endfor %}
-                        </ul>
-                        {% if profile.roster_total > profile.roster|length %}
-                            <p class="text-sm text-ink-muted">Showing {{ profile.roster|length }} of {{ profile.roster_total }} players.</p>
+                {% if players_on %}
+                    <section id="roster"
+                             aria-labelledby="roster-heading"
+                             class="flex flex-col gap-3">
+                        <h2 id="roster-heading" class="text-lg font-semibold">Players</h2>
+                        {% if profile.roster %}
+                            <ul class="grid grid-cols-1 gap-x-4 sm:grid-cols-2 lg:grid-cols-3">
+                                {% for player in profile.roster %}
+                                    <li class="flex min-h-tap items-center gap-2 border-b border-line">
+                                        <span class="w-10 text-sm text-ink-muted">{{ player.position }}</span>
+                                        {% if player.href %}
+                                            <a href="{{ player.href }}" class="link">{{ player.name }}</a>
+                                        {% else %}
+                                            {{ player.name }}
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                            {% if profile.roster_total > profile.roster|length %}
+                                <p class="text-sm text-ink-muted">Showing {{ profile.roster|length }} of {{ profile.roster_total }} players.</p>
+                            {% endif %}
+                        {% else %}
+                            <p class="text-sm text-ink-muted">No players stored for this season.</p>
                         {% endif %}
-                    {% else %}
-                        <p class="text-sm text-ink-muted">No players stored for this season.</p>
-                    {% endif %}
-                </section>
+                    </section>
+                {% endif %}
             {% endif %}
         </div>
     {% endwith %}

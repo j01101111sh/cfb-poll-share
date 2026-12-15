@@ -51,7 +51,7 @@ def switch_off(name: str) -> None:
 
 
 # Opt-in features: they spend CFBD quota, so they start switched off.
-OFF_BY_DEFAULT = {"game_efficiency"}
+OFF_BY_DEFAULT = {"game_efficiency", "player_stats"}
 
 
 def test_every_feature_has_a_bool_setting() -> None:

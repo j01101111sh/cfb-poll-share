@@ -10,6 +10,7 @@ from django.db.models import Q
 from django.urls import NoReverseMatch, reverse
 from django.utils.http import urlencode
 
+from core.services import features
 from stats.models.player import Player
 from stats.models.player_season import PlayerSeason
 from stats.models.team import Team
@@ -141,7 +142,12 @@ def search_teams(query: str, limit: int = DEFAULT_LIMIT) -> tuple[TeamHit, ...]:
 
 
 def search_players(query: str, limit: int = DEFAULT_LIMIT) -> tuple[PlayerHit, ...]:
-    """Return players whose name matches ``query``, best first."""
+    """Return players whose name matches ``query``, best first.
+
+    Always empty while player stats are off.
+    """
+    if not features.is_enabled("player_stats"):
+        return ()
     players = list(
         Player.objects.annotate(score=TrigramWordSimilarity(query, "name"))
         .filter(Q(name__icontains=query) | Q(score__gte=SIMILARITY_THRESHOLD))
