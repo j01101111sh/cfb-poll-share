@@ -8,7 +8,11 @@
         <section aria-labelledby="call-title" class="flex flex-col gap-2">
             <h1 id="call-title" class="text-2xl font-bold">API call: {{ call.endpoint }}</h1>
             <p class="max-w-prose text-ink-muted">
-                <a href="{% url 'core:ops-sync-run' run.pk %}" class="underline">Back to the sync run</a>.
+                {% if run %}
+                    <a href="{% url 'core:ops-sync-run' run.pk %}" class="underline">Back to the sync run</a>
+                    or
+                {% endif %}
+                <a href="{% url 'core:ops-api-calls' %}" class="underline">all API calls</a>.
             </p>
         </section>
         <section aria-labelledby="request-title"
@@ -55,6 +59,10 @@
                  class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
             <h2 id="response-title" class="text-xl font-semibold">Response</h2>
             {% if preview %}
+                <p class="text-sm">
+                    <a href="{% url 'core:ops-api-call-body' call.pk %}"
+                       class="underline">Download the full response (JSON)</a>
+                </p>
                 {% if preview.truncated %}
                     <p class="text-sm text-ink-muted">
                         Showing the first {{ preview.text|length }} of {{ preview.total_chars }} characters.
@@ -63,7 +71,13 @@
                 <pre tabindex="0"
                      class="max-h-[40rem] overflow-auto rounded-md bg-surface-muted p-3 text-xs">{{ preview.text }}</pre>
             {% else %}
-                <p class="text-sm text-ink-muted">No response was kept for this call. Only successful calls are archived.</p>
+                <p class="text-sm text-ink-muted">
+                    {% if call.outcome == "ok" %}
+                        This call succeeded, but its response is no longer in the archive. Retention keeps only the newest response per endpoint and params for past seasons.
+                    {% else %}
+                        No response was kept for this call. Only successful calls are archived.
+                    {% endif %}
+                </p>
             {% endif %}
         </section>
     </div>

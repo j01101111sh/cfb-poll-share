@@ -12,6 +12,7 @@
             <p class="max-w-prose text-ink-muted">
                 Data, quota and background jobs at a glance. Each panel refreshes by itself; times are UTC.
                 <a href="{% url 'core:ops-sync' %}" class="underline">Sync and backfill</a>.
+                <a href="{% url 'core:ops-api-calls' %}" class="underline">API calls</a>.
                 {% feature "webhooks" as webhooks_on %}
                 {% if webhooks_on %}
                     <a href="{% url 'core:ops-webhooks' %}" class="underline">Webhooks</a>.

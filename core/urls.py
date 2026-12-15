@@ -5,6 +5,11 @@ from django.urls import path
 from core.views.favicon import FaviconView
 from core.views.favorite import FavoriteSetView
 from core.views.home import HomeView
+from core.views.ops_api_calls import (
+    OpsApiCallBodyView,
+    OpsApiCallsView,
+    OpsApiCallView,
+)
 from core.views.ops_dashboard import OpsDashboardView, OpsPanelView
 from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
@@ -27,6 +32,13 @@ urlpatterns = [
     path("favorites/", FavoriteSetView.as_view(), name="favorite-set"),
     path("ops/", OpsDashboardView.as_view(), name="ops-dashboard"),
     path("ops/panels/<slug:panel>/", OpsPanelView.as_view(), name="ops-panel"),
+    path("ops/api-calls/", OpsApiCallsView.as_view(), name="ops-api-calls"),
+    path("ops/api-calls/<int:pk>/", OpsApiCallView.as_view(), name="ops-api-call"),
+    path(
+        "ops/api-calls/<int:pk>/body.json",
+        OpsApiCallBodyView.as_view(),
+        name="ops-api-call-body",
+    ),
     path("ops/webhooks/", OpsWebhooksView.as_view(), name="ops-webhooks"),
     path("ops/webhooks/new/", OpsWebhookFormView.as_view(), name="ops-webhook-new"),
     path(
