@@ -39,6 +39,7 @@ Guides for people who sign in to a running site: building rankings, reading lead
 ../ranking-builder
 ../ranking-templates
 ../recipe-json
+../weight-sensitivity
 ../ranking-gallery
 ../ranking-permalinks
 ../ranking-access
