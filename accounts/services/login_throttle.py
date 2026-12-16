@@ -38,9 +38,17 @@ def is_login_blocked(*, ip: str, username: str) -> bool:
     Counters key on what was typed, not on whether the account exists, so the
     answer never hints at which usernames are real.
     """
-    return _ip_limit().is_blocked(ip) or _username_limit().is_blocked(
-        normalize_username(username)
-    )
+    ip_blocked = _ip_limit().is_blocked(ip)
+    user_blocked = _username_limit().is_blocked(normalize_username(username))
+    if ip_blocked or user_blocked:
+        # Never the typed username: it may be a password pasted in the wrong box.
+        logger.warning(
+            "Sign-in refused while locked out: ip=%s ip_locked=%s username_locked=%s",
+            ip,
+            ip_blocked,
+            user_blocked,
+        )
+    return ip_blocked or user_blocked
 
 
 def record_login_failure(*, ip: str, username: str) -> None:
@@ -53,6 +61,15 @@ def record_login_failure(*, ip: str, username: str) -> None:
         ip_total,
         user_total,
     )
+    # A lockout starts on the failure that reaches the limit, so log it once.
+    if ip_total == settings.LOGIN_MAX_FAILURES_PER_IP:
+        logger.warning("Sign-in lockout started: scope=ip ip=%s", ip)
+    if user_total == settings.LOGIN_MAX_FAILURES_PER_USERNAME:
+        logger.warning(
+            "Sign-in lockout started: scope=username ip=%s username_failures=%d",
+            ip,
+            user_total,
+        )
 
 
 def record_login_success(*, username: str) -> None:

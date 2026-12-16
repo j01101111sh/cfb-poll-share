@@ -2,7 +2,11 @@
 
 import logging
 
-from django.contrib.auth.signals import user_logged_in, user_logged_out
+from django.contrib.auth.signals import (
+    user_logged_in,
+    user_logged_out,
+    user_login_failed,
+)
 from django.http import HttpRequest
 
 from accounts.models import User
@@ -33,7 +37,23 @@ def log_logout(
     )
 
 
+def log_login_failed(
+    sender: object,
+    credentials: dict[str, object],
+    request: HttpRequest | None = None,
+    **kwargs: object,
+) -> None:
+    """Log a failed sign-in from any entry point, such as the Django admin.
+
+    ``credentials`` holds the typed username and password, so it is never logged.
+    """
+    logger.warning("Sign-in failed: ip=%s", client_ip(request) if request else "-")
+
+
 def connect_audit_signals() -> None:
     """Attach the receivers once, from ``AccountsConfig.ready``."""
     user_logged_in.connect(log_login, dispatch_uid="accounts.log_login")
     user_logged_out.connect(log_logout, dispatch_uid="accounts.log_logout")
+    user_login_failed.connect(
+        log_login_failed, dispatch_uid="accounts.log_login_failed"
+    )

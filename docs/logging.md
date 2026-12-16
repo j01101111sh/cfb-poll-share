@@ -60,3 +60,14 @@ values.
 
 Redaction is a safety net, not permission to log secrets. Never log them on
 purpose.
+
+## Sign-in events
+
+Sign-ins and sign-outs are logged at INFO with the user id and client IP.
+Failures and lockouts log at WARNING, always with `ip=` and never with the typed
+username or password:
+
+- `Sign-in failed` for any failed sign-in, including the Django admin login.
+- `Sign-in lockout started` once, on the failure that reaches the per-IP or
+  per-username limit (the username limit logs only its failure count).
+- `Sign-in refused while locked out` for each attempt turned away.
