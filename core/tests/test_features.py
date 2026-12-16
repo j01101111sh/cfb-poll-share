@@ -235,6 +235,8 @@ def test_pending_delivery_is_not_sent_while_webhooks_off() -> None:
     [
         ("backtest", "predictions:backtest-start", {"slug": "x"}),
         ("backtest", "predictions:backtest", {"slug": "x", "run_id": "r"}),
+        ("backtest", "predictions:draft-backtest-start", {}),
+        ("backtest", "predictions:draft-backtest", {"run_id": "r"}),
         ("simulation", "predictions:simulate", {"slug": "x"}),
         ("group_poll", "rankings:group_poll", {}),
         ("group_poll", "rankings:group_poll_post", {}),
@@ -309,3 +311,19 @@ def test_backtest_and_simulation_default_off_for_public() -> None:
     assert not features.is_enabled("backtest")
     assert not features.is_enabled("simulation")
     assert features.is_enabled("brackets")
+
+
+def test_builder_hides_the_draft_backtest_when_backtests_are_off(
+    client: Client,
+) -> None:
+    """The builder offers the try-before-save backtest only while backtests are on."""
+    client.force_login(UserFactory.create())
+    url = reverse("rankings:new")
+    assert (
+        reverse("predictions:draft-backtest-start") in client.get(url).content.decode()
+    )
+    switch_off("backtest")
+    assert (
+        reverse("predictions:draft-backtest-start")
+        not in client.get(url).content.decode()
+    )
