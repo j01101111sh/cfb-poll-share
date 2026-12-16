@@ -21,6 +21,7 @@ from config.log_config import (
     build_logging_config,
     parse_log_format,
     parse_log_level,
+    parse_logger_levels,
 )
 from core.log.redaction import register_secret
 from core.middleware.request_id import REQUEST_ID_HEADER
@@ -251,3 +252,67 @@ def test_invalid_log_format_stops_startup() -> None:
     """A bad ``LOG_FORMAT`` stops the settings from loading."""
     with pytest.raises(subprocess.CalledProcessError):
         _first_log_line("config.settings.test", LOG_FORMAT="yaml")
+
+
+def test_parse_logger_levels_reads_a_comma_list() -> None:
+    """Entries are trimmed, levels are upper-cased and blanks are skipped."""
+    assert parse_logger_levels(" stats.sync=debug, django.db.backends = WARNING ,") == {
+        "stats.sync": "DEBUG",
+        "django.db.backends": "WARNING",
+    }
+    assert parse_logger_levels("") == {}
+
+
+@pytest.mark.parametrize(
+    "raw", ["stats.sync", "stats.sync=", "=DEBUG", "stats..sync=DEBUG", "a=LOUD"]
+)
+def test_parse_logger_levels_rejects_bad_entries(raw: str) -> None:
+    """A malformed name, a missing level or an unknown level is an error."""
+    with pytest.raises(ImproperlyConfigured, match="LOG_LEVELS"):
+        parse_logger_levels(raw)
+
+
+def test_logger_levels_are_applied_on_top_of_the_base_level() -> None:
+    """Overrides add loggers and change the level of configured ones."""
+    config = build_logging_config(
+        level="INFO",
+        json_output=False,
+        logger_levels={"stats.sync": "DEBUG", "django": "WARNING"},
+    )
+    assert config["loggers"]["stats.sync"] == {"level": "DEBUG"}
+    # django keeps its handler and its no-propagate rule; only the level moves.
+    assert config["loggers"]["django"]["level"] == "WARNING"
+    assert config["loggers"]["django"]["handlers"] == ["console"]
+    assert config["root"]["level"] == "INFO"
+
+
+def test_log_levels_setting_changes_a_logger_in_a_fresh_process() -> None:
+    """``LOG_LEVELS`` lowers one logger below ``LOG_LEVEL`` at startup."""
+    child_env = {
+        **os.environ,
+        "LOG_LEVEL": "WARNING",
+        "LOG_LEVELS": "stats.sync=DEBUG",
+        "DJANGO_SETTINGS_MODULE": "config.settings.test",
+    }
+    result = subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [
+            sys.executable,
+            "-c",
+            "import django, logging; django.setup(); "
+            "logging.getLogger('stats.sync.games').debug('detail'); "
+            "logging.getLogger('stats.other').debug('hidden')",
+        ],
+        cwd=settings.BASE_DIR,
+        env=child_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "detail" in result.stderr
+    assert "hidden" not in result.stderr
+
+
+def test_invalid_log_levels_stop_startup() -> None:
+    """A bad ``LOG_LEVELS`` entry stops the settings from loading."""
+    with pytest.raises(subprocess.CalledProcessError):
+        _first_log_line("config.settings.test", LOG_LEVELS="stats.sync=LOUD")

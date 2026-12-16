@@ -5,6 +5,7 @@ collect. That handler stamps each record with the request id and masks secrets
 before any formatter sees it, so no logger can bypass either step.
 """
 
+import re
 from typing import Any
 
 from django.core.exceptions import ImproperlyConfigured
@@ -27,6 +28,36 @@ def parse_log_level(raw: str) -> str:
     return level
 
 
+_LOGGER_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
+
+
+def parse_logger_levels(raw: str) -> dict[str, str]:
+    """Return ``{logger name: level}`` from ``stats.sync=DEBUG,django=WARNING``.
+
+    Blank entries are skipped, so an empty value gives no overrides.
+
+    Raises:
+        ImproperlyConfigured: If an entry is not ``name=LEVEL`` with a valid
+            dotted logger name and a standard level.
+    """
+    levels: dict[str, str] = {}
+    for entry in raw.split(","):
+        if not entry.strip():
+            continue
+        name, separator, level = (part.strip() for part in entry.partition("="))
+        if not separator or not _LOGGER_NAME.fullmatch(name):
+            raise ImproperlyConfigured(
+                f"LOG_LEVELS entries must look like logger.name=LEVEL, not {entry!r}"
+            )
+        if level.upper() not in LOG_LEVELS:
+            allowed = ", ".join(LOG_LEVELS)
+            raise ImproperlyConfigured(
+                f"LOG_LEVELS level for {name!r} must be one of {allowed}, not {level!r}"
+            )
+        levels[name] = level.upper()
+    return levels
+
+
 LOG_FORMATS: tuple[str, ...] = ("text", "json")
 
 
@@ -45,14 +76,20 @@ def parse_log_format(raw: str, *, default: str) -> str:
     return value
 
 
-def build_logging_config(*, level: str, json_output: bool) -> dict[str, Any]:
+def build_logging_config(
+    *,
+    level: str,
+    json_output: bool,
+    logger_levels: dict[str, str] | None = None,
+) -> dict[str, Any]:
     """Return a ``LOGGING`` dictConfig.
 
     Args:
         level: The level for the root and ``django`` loggers.
         json_output: Write one JSON object per line instead of plain text.
+        logger_levels: Per-logger levels applied on top of ``level``.
     """
-    return {
+    config: dict[str, Any] = {
         "version": 1,
         "disable_existing_loggers": False,
         "filters": {
@@ -87,3 +124,8 @@ def build_logging_config(*, level: str, json_output: bool) -> dict[str, Any]:
             },
         },
     }
+    for name, logger_level in (logger_levels or {}).items():
+        # A logger configured above keeps its handlers; others just get a level
+        # and propagate to the root's console handler.
+        config["loggers"].setdefault(name, {})["level"] = logger_level
+    return config

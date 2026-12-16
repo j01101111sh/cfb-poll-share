@@ -16,6 +16,10 @@ that the redaction filter sees the rendered message.
 ## Format and level
 
 - `LOG_LEVEL` sets the root and `django` logger levels (default `INFO`).
+- `LOG_LEVELS` sets levels for single loggers on top of `LOG_LEVEL`, as a comma
+  list: `LOG_LEVELS=stats.sync=DEBUG,django.db.backends=WARNING`. A logger
+  and everything under it (`stats.sync.games`) follows its entry. Names and
+  levels are checked at startup, and a bad entry stops the app with a message.
 - `LOG_FORMAT` is `text` or `json`. Left empty it keeps the profile default:
   text in dev and test, JSON in prod. Set it to force JSON in dev or text in
   prod. An unknown value stops startup, like an unknown `LOG_LEVEL`.
