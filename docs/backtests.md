@@ -61,8 +61,9 @@ saved yet:
   of the poll's top 25 are in the recipe's top 25. It is instant and reads
   only the local warehouse.
 - **Backtest the latest season** and **Backtest the last 3 seasons** queue the
-  same leak-free backtest as above, as a background task, and the panel under
-  the preview updates when it finishes. The quick run fits `k` and `sigma` on the
+  same leak-free backtest as above, as a background task, and open a result page
+  that updates itself when it finishes (the buttons post the recipe as a plain
+  form submit; htmx attributes on them broke saving, so there is no in-place panel). The quick run fits `k` and `sigma` on the
   one season before the target; the long run on the two before each target.
   Both are badged "Historical backtest, not a forecast".
 - Nothing is saved: no ranking, picks, grades or model. The recipe travels in
