@@ -33,6 +33,20 @@ that the redaction filter sees the rendered message.
   `logger`, `request_id`, `message`, `exception` and `stack` when present, and
   any scalar `extra=` values.
 
+## Background tasks
+
+Every task run by the worker or the scheduler logs two lines from
+`core/services/task_logging.py` (connected to the `django.tasks` signals, so no
+task opts in):
+
+- `Task started task_id=… task=stats.tasks.sync.run queue=default` at INFO.
+- `Task finished task_id=… task=… status=SUCCESSFUL duration_ms=…` at INFO, or
+  `Task failed task_id=… task=… duration_ms=… error=builtins.RuntimeError` at
+  ERROR. Django's own task logger writes the traceback for a failure.
+
+The `task_id` ties the lines to one run. Arguments are never logged, in case
+they carry secrets.
+
 ## Slow requests and server errors
 
 `RequestSummaryMiddleware` logs one WARNING line per request that takes at
