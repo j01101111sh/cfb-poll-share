@@ -23,6 +23,7 @@ from rankings.views.points import PointsPreviewView, PointsRankingView
 from rankings.views.recipe_export import RankingRecipeView
 from rankings.views.recipe_import import RecipeImportView
 from rankings.views.reddit import RankingRedditView
+from rankings.views.stability import RankingStabilityView
 from rankings.views.stages import StagePreviewView, StageRankingView
 
 app_name = "rankings"
@@ -62,6 +63,7 @@ urlpatterns = [
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("r/<slug:slug>/recipe/", RankingRecipeView.as_view(), name="recipe"),
+    path("r/<slug:slug>/stability/", RankingStabilityView.as_view(), name="stability"),
     path("r/<slug:slug>/image/", RankingImageView.as_view(), name="image"),
     path("r/<slug:slug>/reddit/", RankingRedditView.as_view(), name="reddit"),
     path("group-poll/", GroupPollView.as_view(), name="group_poll"),

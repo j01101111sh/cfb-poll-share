@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Stability · {{ config.title }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <section aria-labelledby="stability-heading" class="flex flex-col gap-2">
+            <h1 id="stability-heading" class="text-2xl font-bold">How stable is this order?</h1>
+            <p class="text-ink-muted">
+                <a href="{% url 'rankings:detail' config.slug %}" class="underline">{{ config.title }}</a>
+            </p>
+        </section>
+        {% if not supported %}
+            <p class="rounded-md border border-dashed border-line px-4 py-6 text-ink-muted">
+                Only rankings built from weighted stats have weights to nudge.
+            </p>
+        {% elif sensitivity %}
+            {% include "rankings/_sensitivity.html" %}
+
+        {% else %}
+            <p class="rounded-md border border-dashed border-line px-4 py-6 text-ink-muted">
+                This ranking has no stats that can be scored yet.
+            </p>
+        {% endif %}
+    </div>
+{% endblock content %}

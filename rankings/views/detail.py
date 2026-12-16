@@ -25,6 +25,7 @@ from rankings.services.ranking_results import (
 from rankings.services.recipe_io import has_recipe
 from rankings.services.results_table import build_results_table
 from rankings.services.share_card import TOP_CHOICES, parse_top, ranking_card
+from rankings.views.stability import supports_sensitivity
 
 
 class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
@@ -77,6 +78,7 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             if can_edit(self.request.user, config) and not config.is_manual
             else None,
             results=results,
+            can_show_stability=supports_sensitivity(config),
             poll_choices=poll_choices(),
             permalink=permalink_url(config, results),
             table=build_results_table(results),
