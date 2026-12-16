@@ -20,7 +20,11 @@ from config.hardening import (
     derive_transport_hardening,
     normalise_admin_url_path,
 )
-from config.log_config import build_logging_config, parse_log_level
+from config.log_config import (
+    build_logging_config,
+    parse_log_format,
+    parse_log_level,
+)
 from config.mail import mailers_from_url
 from config.runtime_settings import register_runtime_settings
 from config.secret_keys import (
@@ -658,8 +662,18 @@ LOG_LEVEL = parse_log_level(
     )
 )
 
-# Plain text here; prod switches to one JSON object per line.
-LOGGING = build_logging_config(level=LOG_LEVEL, json_output=False)
+# Empty means the profile's default: plain text here, JSON in prod. The raw value
+# is kept so the prod settings can apply their own default to it.
+LOG_FORMAT_OVERRIDE = env.get_str(
+    "LOG_FORMAT",
+    default="",
+    description="Console log format: text or json (one JSON object per line). "
+    "Leave empty for the profile default: text in development and tests, "
+    "json in production.",
+)
+LOG_FORMAT = parse_log_format(LOG_FORMAT_OVERRIDE, default="text")
+
+LOGGING = build_logging_config(level=LOG_LEVEL, json_output=LOG_FORMAT == "json")
 
 # Folder for per-run command log files. Only the dev settings set it.
 COMMAND_LOG_DIR: Path | None = None

@@ -16,7 +16,12 @@ from django.core.exceptions import ImproperlyConfigured
 from django.test import Client
 
 from config.env import env
-from config.log_config import LOG_LEVELS, build_logging_config, parse_log_level
+from config.log_config import (
+    LOG_LEVELS,
+    build_logging_config,
+    parse_log_format,
+    parse_log_level,
+)
 from core.log.redaction import register_secret
 from core.middleware.request_id import REQUEST_ID_HEADER
 
@@ -173,3 +178,76 @@ def test_runserver_access_log_skips_successful_health_probes() -> None:
         config["filters"]["skip_health_checks"]["()"]
         == "core.log.filters.HealthCheckAccessFilter"
     )
+
+
+def _first_log_line(settings_module: str, **overrides: str) -> str:
+    """Return the first line a fresh interpreter logs under ``settings_module``."""
+    child_env = {
+        **os.environ,
+        "SECRET_KEY": "test-only-not-secret",  # nosec B105  # dummy test value
+        "APP_BASE_URL": "https://stats.example.com",
+        "DATABASE_URL": "postgres://u:p@db:5432/app",
+        "REDIS_URL": "redis://cache:6379/0",
+        "DJANGO_SETTINGS_MODULE": settings_module,
+        **overrides,
+    }
+    result = subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [
+            sys.executable,
+            "-c",
+            "import django, logging; django.setup(); "
+            "logging.getLogger('stats').warning('ready')",
+        ],
+        cwd=settings.BASE_DIR,
+        env=child_env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return result.stderr.strip().splitlines()[-1]
+
+
+@pytest.mark.parametrize(
+    ("raw", "default", "expected"),
+    [
+        ("", "text", "text"),
+        ("  ", "json", "json"),
+        ("JSON", "text", "json"),
+        (" Text ", "json", "text"),
+    ],
+)
+def test_parse_log_format_uses_the_default_when_empty(
+    raw: str, default: str, expected: str
+) -> None:
+    """An empty value keeps the profile default; others are case-insensitive."""
+    assert parse_log_format(raw, default=default) == expected
+
+
+def test_parse_log_format_rejects_unknown_formats() -> None:
+    """An unknown format fails at startup with a clear message."""
+    with pytest.raises(ImproperlyConfigured, match="LOG_FORMAT"):
+        parse_log_format("yaml", default="text")
+
+
+def test_log_format_is_registered_with_an_empty_default() -> None:
+    """``LOG_FORMAT`` is registered; empty means the profile default."""
+    names = {var.name: var for var in env.variables}
+    assert names["LOG_FORMAT"].default == ""
+
+
+def test_log_format_json_forces_json_outside_prod() -> None:
+    """``LOG_FORMAT=json`` switches the dev and test profiles to JSON lines."""
+    line = _first_log_line("config.settings.test", LOG_FORMAT="json")
+    assert json.loads(line)["message"] == "ready"
+
+
+def test_log_format_text_forces_text_in_prod() -> None:
+    """``LOG_FORMAT=text`` switches prod to plain text lines."""
+    line = _first_log_line("config.settings.prod", LOG_FORMAT="text")
+    assert line.endswith("WARNING [-] stats: ready")
+
+
+def test_invalid_log_format_stops_startup() -> None:
+    """A bad ``LOG_FORMAT`` stops the settings from loading."""
+    with pytest.raises(subprocess.CalledProcessError):
+        _first_log_line("config.settings.test", LOG_FORMAT="yaml")

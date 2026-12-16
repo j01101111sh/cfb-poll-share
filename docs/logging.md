@@ -16,9 +16,12 @@ that the redaction filter sees the rendered message.
 ## Format and level
 
 - `LOG_LEVEL` sets the root and `django` logger levels (default `INFO`).
+- `LOG_FORMAT` is `text` or `json`. Left empty it keeps the profile default:
+  text in dev and test, JSON in prod. Set it to force JSON in dev or text in
+  prod. An unknown value stops startup, like an unknown `LOG_LEVEL`.
 - Dev and test write plain text:
   `2026-12-03 06:19:37,109 WARNING [b7a0875e3fdf8c21] django.request: Not Found: /x/`
-- Prod writes one JSON object per line with `timestamp` (UTC), `level`,
+- JSON (the prod default) writes one JSON object per line with `timestamp` (UTC), `level`,
   `logger`, `request_id`, `message`, `exception` and `stack` when present, and
   any scalar `extra=` values.
 
