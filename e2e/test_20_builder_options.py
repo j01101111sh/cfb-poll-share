@@ -48,7 +48,8 @@ def _saved_slug(page: Page, title: str) -> str:
     """Press Save, wait for the ranking page and return its slug."""
     # DEBUG (flake probe): is the last-N value still in the form just before Save?
     box = page.get_by_label("Each team's last N games")
-    print("PROBE before save:", box.input_value(), page.evaluate("document.querySelectorAll('#builder-form').length"))
+    forms = page.evaluate("document.querySelectorAll('#builder-form').length")
+    print("PROBE before save:", box.input_value(), forms)  # noqa: T201  # temporary probe
     page.get_by_role("button", name="Save ranking").click()
     expect(page).to_have_url(re.compile(r"/r/[\w-]+/$"))
     expect(page.get_by_role("heading", level=1, name=title)).to_be_visible()
