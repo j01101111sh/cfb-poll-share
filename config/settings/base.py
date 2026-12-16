@@ -24,6 +24,7 @@ from config.log_config import (
     build_logging_config,
     parse_log_format,
     parse_log_level,
+    parse_logger_levels,
 )
 from config.mail import mailers_from_url
 from config.runtime_settings import register_runtime_settings
@@ -673,7 +674,21 @@ LOG_FORMAT_OVERRIDE = env.get_str(
 )
 LOG_FORMAT = parse_log_format(LOG_FORMAT_OVERRIDE, default="text")
 
-LOGGING = build_logging_config(level=LOG_LEVEL, json_output=LOG_FORMAT == "json")
+LOG_LEVEL_OVERRIDES = parse_logger_levels(
+    env.get_str(
+        "LOG_LEVELS",
+        default="",
+        description="Per-logger levels applied on top of LOG_LEVEL, as a comma "
+        "list such as stats.sync=DEBUG,django.db.backends=WARNING. Empty "
+        "changes nothing.",
+    )
+)
+
+LOGGING = build_logging_config(
+    level=LOG_LEVEL,
+    json_output=LOG_FORMAT == "json",
+    logger_levels=LOG_LEVEL_OVERRIDES,
+)
 
 # Folder for per-run command log files. Only the dev settings set it.
 COMMAND_LOG_DIR: Path | None = None
