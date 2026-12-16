@@ -20,10 +20,12 @@ def box_scores(seeded_stack: None) -> None:
 
 
 def _empty_the_stat_list(page: Page) -> None:
-    """Remove every stat of the template, one form post at a time."""
-    while page.get_by_role("button", name="Remove").count():
-        page.get_by_role("button", name="Remove").first.click()
-        page.wait_for_load_state("networkidle")
+    """Remove every stat of the template, one swap at a time."""
+    buttons = page.get_by_role("button", name="Remove")
+    while left := buttons.count():
+        buttons.first.click()
+        # The list is swapped in place by htmx, so wait for it to shrink.
+        expect(buttons).to_have_count(left - 1)
 
 
 def _start_game_ranking(page: Page, title: str) -> None:
@@ -35,7 +37,8 @@ def _start_game_ranking(page: Page, title: str) -> None:
     _empty_the_stat_list(page)
     page.get_by_text("Add a stat", exact=True).click()
     page.get_by_role("button", name=re.compile("Rushing yards per game")).first.click()
-    page.wait_for_load_state("networkidle")
+    # The stat list is swapped in place; wait for the new row.
+    expect(page.locator("[data-component-row]")).to_have_count(1)
     page.get_by_label("Title").fill(title)
     page.get_by_label("Season", exact=True).select_option(SEASON)
     page.get_by_label("Cohort").select_option(label="FBS and FCS")

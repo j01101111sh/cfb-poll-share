@@ -37,7 +37,9 @@ the whole form) and the page is not reloaded:
   instead of the page: the stats section (the `stats_section` partial of
   `builder.html`) replaces `#stats-section`, and the preview and a status line
   are swapped out of band. The options above the stats are not touched, so
-  nothing typed there is lost, and the scroll position stays.
+  nothing typed there is lost, and the scroll position stays. The section has
+  `overflow-anchor: none`: without it Chrome's scroll anchoring lost the removed
+  button it was anchored to and jumped to the bottom of the long stat picker.
 - Focus: after an add the new row's weight field gets focus; after a remove the
   section heading does (the server marks the element `data-autofocus`;
   `ranking-builder.ts` focuses it without scrolling). The picker stays open

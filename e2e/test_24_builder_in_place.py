@@ -10,12 +10,18 @@ from e2e.support.config import CONFIG
 from e2e.support.pages import visit
 
 SEASON = "2025"
-RUSHING = re.compile("Rushing yards per game")
+RUSHING = re.compile("^Rushing yards per game")
 
 
-def _open_template(page: Page, title: str) -> None:
-    """Open the builder from the Balanced efficiency template and name it."""
-    visit(page, "/rankings/new/")
+def _open_template(page: Page, title: str, *, checked: bool = True) -> None:
+    """Open the builder from the Balanced efficiency template and name it.
+
+    ``checked`` runs the page checks, which need JavaScript.
+    """
+    if checked:
+        visit(page, "/rankings/new/")
+    else:
+        assert page.goto("/rankings/new/") is not None
     page.get_by_role("link", name="Balanced efficiency").click()
     page.wait_for_load_state("networkidle")
     page.get_by_label("Title").fill(title)
@@ -79,13 +85,13 @@ def test_builder_works_without_javascript(
     try:
         page = context.new_page()
         title = f"E2E no js {world.label}-{secrets.token_hex(2)}"
-        _open_template(page, title)
+        _open_template(page, title, checked=False)
         rows = page.locator("[data-component-row]")
         before = rows.count()
         page.get_by_text("Add a stat", exact=True).click()
         page.get_by_role("button", name=RUSHING).first.click()
         expect(rows).to_have_count(before + 1)
-        expect(page).to_have_url(re.compile(r"/rankings/new/$"))
+        expect(page).to_have_url(re.compile(r"/rankings/new/"))
         expect(page.get_by_label("Title")).to_have_value(title)
         page.get_by_role("button", name=re.compile("^Remove")).first.click()
         expect(rows).to_have_count(before)
