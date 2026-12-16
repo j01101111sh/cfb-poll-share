@@ -75,15 +75,8 @@ def test_builder_works_without_javascript(
     member_page: Page, browser: Browser, world: World
 ) -> None:
     """With JavaScript off the buttons post the whole page and Save still works."""
-    # Same sign-in and viewport as this pass, with scripts turned off.
-    context = browser.new_context(
-        storage_state=member_page.context.storage_state(),
-        viewport=member_page.viewport_size,
-        base_url=CONFIG.base_url,
-        java_script_enabled=False,
-    )
+    page = _new_page(browser, member_page, scripts=False)
     try:
-        page = context.new_page()
         title = f"E2E no js {world.label}-{secrets.token_hex(2)}"
         _open_template(page, title, checked=False)
         rows = page.locator("[data-component-row]")
@@ -97,4 +90,128 @@ def test_builder_works_without_javascript(
         expect(rows).to_have_count(before)
         _save(page, title)
     finally:
-        context.close()
+        page.context.close()
+
+
+def _new_page(browser: Browser, member_page: Page, *, scripts: bool) -> Page:
+    """Open a page signed in like ``member_page``, with scripts on or off."""
+    context = browser.new_context(
+        storage_state=member_page.context.storage_state(),
+        viewport=member_page.viewport_size,
+        base_url=CONFIG.base_url,
+        java_script_enabled=scripts,
+    )
+    return context.new_page()
+
+
+def _start(page: Page, path: str, title: str, *, checked: bool) -> None:
+    """Open a builder page, name the ranking and pick the season."""
+    if checked:
+        visit(page, path)
+    else:
+        assert page.goto(path) is not None
+    page.get_by_label("Title").fill(title)
+    page.get_by_label("Season", exact=True).select_option(SEASON)
+
+
+def test_points_builder_updates_in_place(member_page: Page, world: World) -> None:
+    """Rules are added and removed without a reload, keeping focus and a status."""
+    page = member_page
+    title = f"E2E points in place {world.label}-{secrets.token_hex(2)}"
+    _start(page, "/rankings/new/points/", title, checked=True)
+    rows = page.locator("[data-rule-row]")
+    page.evaluate("window.__builderMarker = 'same page'")
+
+    page.get_by_text("Add a rule", exact=True).click()
+    page.get_by_role("button", name="Win the game").click()
+    expect(rows).to_have_count(1)
+    expect(rows.last.get_by_label("Points earned")).to_be_focused()
+    expect(page.locator("#builder-status")).to_contain_text("Added Win the game")
+    rows.last.get_by_label("Points earned").fill("3")
+    page.get_by_text("Add a rule", exact=True).click()
+    page.get_by_role("button", name="Lose the game").click()
+    expect(rows).to_have_count(2)
+    # Typed values survive the swap, and so does the title outside the section.
+    expect(rows.first.get_by_label("Points earned")).to_have_value("3")
+    expect(page.get_by_label("Title")).to_have_value(title)
+
+    page.get_by_role("button", name=re.compile("^Remove rule 2")).click()
+    expect(rows).to_have_count(1)
+    expect(page.locator("#rules-title")).to_be_focused()
+    expect(page.locator("#builder-status")).to_contain_text("Removed")
+    assert page.evaluate("window.__builderMarker") == "same page"
+    _save(page, title)
+
+
+def test_stages_builder_updates_in_place(member_page: Page, world: World) -> None:
+    """Stages and terms are added and removed without a reload."""
+    page = member_page
+    title = f"E2E stages in place {world.label}-{secrets.token_hex(2)}"
+    _start(page, "/rankings/new/stages/", title, checked=True)
+    rows = page.locator("[data-stage-row]")
+    page.evaluate("window.__builderMarker = 'same page'")
+
+    page.get_by_text("Add a stage", exact=True).click()
+    page.get_by_role("button", name="Formula", exact=True).click()
+    expect(rows).to_have_count(1)
+    expect(rows.last.get_by_label("Name")).to_be_focused()
+    expect(page.locator("#builder-status")).to_contain_text("Added a Formula stage")
+    rows.last.get_by_label("Name").fill("Efficiency")
+    page.get_by_label("Formula", exact=True).fill("yards_per_play * 10")
+
+    page.get_by_text("Add a stage", exact=True).click()
+    page.get_by_role("button", name="Combine earlier stages").click()
+    expect(rows).to_have_count(2)
+    # An extra input on the combining stage, then take it away again.
+    page.get_by_role("button", name="Add an input").click()
+    expect(page.get_by_label("Stage", exact=True)).to_have_count(2)
+    expect(page.get_by_label("Stage", exact=True).last).to_be_focused()
+    page.get_by_role("button", name=re.compile("^Remove term 2")).click()
+    expect(page.get_by_label("Stage", exact=True)).to_have_count(1)
+    expect(page.locator("#stages-title")).to_be_focused()
+    # The first stage's name survived all the swaps.
+    expect(rows.first.get_by_label("Name")).to_have_value("Efficiency")
+
+    page.get_by_label("Stage", exact=True).select_option(index=1)
+    page.get_by_label("Weight").fill("1")
+    expect(page.get_by_text("3 teams ranked")).to_be_visible()
+    assert page.evaluate("window.__builderMarker") == "same page"
+    _save(page, title)
+
+
+def test_points_and_stages_work_without_javascript(
+    member_page: Page, browser: Browser, world: World
+) -> None:
+    """With scripts off the buttons post the whole page and Save still works."""
+    page = _new_page(browser, member_page, scripts=False)
+    try:
+        title = f"E2E points no js {world.label}-{secrets.token_hex(2)}"
+        _start(page, "/rankings/new/points/", title, checked=False)
+        rows = page.locator("[data-rule-row]")
+        page.get_by_text("Add a rule", exact=True).click()
+        page.get_by_role("button", name="Win the game").click()
+        expect(rows).to_have_count(1)
+        page.get_by_label("Points earned").fill("2")
+        page.get_by_text("Add a rule", exact=True).click()
+        page.get_by_role("button", name="Lose the game").click()
+        expect(rows).to_have_count(2)
+        page.get_by_role("button", name=re.compile("^Remove rule 2")).click()
+        expect(rows).to_have_count(1)
+        expect(page.get_by_label("Title")).to_have_value(title)
+        _save(page, title)
+
+        title = f"E2E stages no js {world.label}-{secrets.token_hex(2)}"
+        _start(page, "/rankings/new/stages/", title, checked=False)
+        stages = page.locator("[data-stage-row]")
+        page.get_by_text("Add a stage", exact=True).click()
+        page.get_by_role("button", name="Formula", exact=True).click()
+        expect(stages).to_have_count(1)
+        page.get_by_label("Formula", exact=True).fill("yards_per_play * 10")
+        page.get_by_text("Add a stage", exact=True).click()
+        page.get_by_role("button", name="Combine earlier stages").click()
+        expect(stages).to_have_count(2)
+        page.get_by_label("Stage", exact=True).select_option(index=1)
+        page.get_by_label("Weight").fill("1")
+        _save(page, title)
+    finally:
+        page.context.close()

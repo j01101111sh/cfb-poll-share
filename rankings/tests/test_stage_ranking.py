@@ -1,5 +1,6 @@
 """Tests for multi-step rankings: saving, scoring, builder, permissions, fork, as-of."""
 
+import re
 from collections.abc import Callable, Iterable
 from datetime import timedelta
 from typing import cast
@@ -630,3 +631,59 @@ def test_a_term_reads_a_stat_or_an_earlier_stage_never_both() -> None:
     assert str(stage) == stage.name
     chained = StageTermFactory.build(stage=other, stat=None, input_stage=other)
     assert chained.label == other.name
+
+
+HTMX_HEADERS = {"HX-Request-Type": "partial"}
+
+
+def test_htmx_buttons_return_fragment_with_focus_and_status() -> None:
+    """Htmx edits send the stages section, preview and status, with focus set."""
+    fixture = build_ranking(keys=(POINTS, ALLOWED))
+    client = _login(UserFactory.create())
+    url = "/rankings/new/stages/"
+    base = _form(fixture)
+
+    added = client.post(url, {**base, "add_stage": "formula"}, headers=HTMX_HEADERS)
+    body = added.content.decode()
+    assert "<html" not in body
+    assert "HX-Request-Type" in added["Vary"]
+    assert 'id="stages-section"' in body
+    assert 'id="stages-preview" hx-swap-oob="innerHTML"' in body
+    assert body.count("data-stage-row") == 4
+    assert "Added a " in body.split('id="builder-status"')[1]
+    # The new stage's name field takes focus.
+    assert body.count("data-autofocus") == 1
+    assert "stage-name-3" in body.split("data-autofocus")[0].rsplit("<input", 1)[1]
+
+    term = client.post(url, {**base, "add_term": "0"}, headers=HTMX_HEADERS)
+    tbody = term.content.decode()
+    assert tbody.count("data-autofocus") == 1
+    assert "term-ref-0-1" in tbody.split("data-autofocus")[0].rsplit("<select", 1)[1]
+    assert "Added a term to stage 1." in tbody
+
+    removed = client.post(url, {**base, "remove_stage": "0"}, headers=HTMX_HEADERS)
+    rbody = removed.content.decode()
+    assert rbody.count("data-stage-row") == 2
+    assert "Removed stage 1." in rbody
+    assert "data-autofocus" in rbody.split('id="stages-title"')[1].split(">")[0]
+
+    gone = client.post(url, {**base, "remove_term": "0:0"}, headers=HTMX_HEADERS)
+    assert "Removed term 1 of stage 1." in gone.content.decode()
+    assert RankingConfig.objects.filter(mode=Mode.STAGED).count() == 0
+
+
+def test_stage_buttons_are_submit_buttons_with_htmx_upgrade() -> None:
+    """Add and remove stay real submit buttons that htmx upgrades; Save is first."""
+    fixture = build_ranking(keys=(POINTS, ALLOWED))
+    client = _login(UserFactory.create())
+    body = client.post(
+        "/rankings/new/stages/", {**_form(fixture), "add_stage": "bogus"}
+    )
+    html = body.content.decode()
+    assert "<html" in html
+    for name in ("add_stage", "remove_stage", "add_term", "remove_term"):
+        assert re.search(rf'type="submit"\s+name="{name}"', html), name
+    assert html.count('hx-post="/rankings/new/stages/"') >= 4
+    assert 'hx-sync="#stages-form:replace"' in html
+    form = html.split('id="stages-form"')[1]
+    assert form.index('value="save"') < form.index('name="add_stage"')

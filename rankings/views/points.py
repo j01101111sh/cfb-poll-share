@@ -24,10 +24,12 @@ from rankings.services.points_scheme import (
     row_errors,
     save_points_ranking,
 )
+from rankings.views.htmx_builder import count_words, render_builder
 
 logger = logging.getLogger(__name__)
 
 TEMPLATE = "rankings/points.html"
+UPDATE_TEMPLATE = "rankings/points_update.html"
 
 
 def _saved_rows(config: RankingConfig) -> list[RuleRow]:
@@ -54,8 +56,8 @@ class PointsRankingView(LoginRequiredMixin, View):
     """Create a game-points ranking (no slug) or edit one the member owns (slug).
 
     A POST does one thing, chosen by the button pressed: add a rule or remove a
-    rule (both just draw the page again, so they work without JavaScript), or
-    save. Saving shows the problems or redirects to the ranking's page. Only the
+    rule (both just draw the page again, so they work without JavaScript; htmx
+    swaps in only the rules section and the preview), or save. Saving shows the problems or redirects to the ranking's page. Only the
     owner may edit; staff and other members get 403.
     """
 
@@ -80,8 +82,18 @@ class PointsRankingView(LoginRequiredMixin, View):
         form: PointsRankingForm,
         rows: list[RuleRow],
         errors: list[str] | None = None,
+        *,
+        focus_row: int = -1,
+        focus_heading: bool = False,
+        status: str = "",
     ) -> HttpResponse:
-        """Draw the page with the current rules and a preview of the scheme."""
+        """Draw the page with the current rules and a preview of the scheme.
+
+        When htmx asked for part of the page (an add or remove), only the rules
+        section, the preview and a screen-reader status are drawn. After the
+        swap, focus goes to the points field of rule ``focus_row``, or to the
+        section heading when ``focus_heading`` is set.
+        """
         context: dict[str, Any] = {
             "config": config,
             "form": form,
@@ -94,8 +106,12 @@ class PointsRankingView(LoginRequiredMixin, View):
             "preview": build_points_preview(self._scope(form, config), rows)
             if rows
             else None,
+            "post_url": request.path,
+            "focus_row": focus_row,
+            "focus_heading": focus_heading,
+            "status": status,
         }
-        return render(request, TEMPLATE, context)
+        return render_builder(request, TEMPLATE, UPDATE_TEMPLATE, context)
 
     def _scope(self, form: PointsRankingForm, config: RankingConfig) -> RankingConfig:
         """Return an unsaved config holding the options currently in the form."""
@@ -118,11 +134,19 @@ class PointsRankingView(LoginRequiredMixin, View):
                 # A fresh row has not been typed into, so show no error yet.
                 row.error = ""
                 rows.append(row)
+                status = f"Added {row.kind_label}. {count_words(len(rows), 'rule')}."
+                return self._redraw(
+                    request, config, rows, status=status, focus_row=len(rows) - 1
+                )
             return self._redraw(request, config, rows)
         if removed := request.POST.get("remove_rule", ""):
+            status = ""
             if removed.isdigit() and int(removed) < len(rows):
-                del rows[int(removed)]
-            return self._redraw(request, config, rows)
+                gone = rows.pop(int(removed))
+                status = f"Removed {gone.kind_label}. {count_words(len(rows), 'rule')}."
+            return self._redraw(
+                request, config, rows, status=status, focus_heading=True
+            )
         form = PointsRankingForm(request.POST, instance=config)
         errors = row_errors(rows)
         if not form.is_valid() or errors:
@@ -131,13 +155,28 @@ class PointsRankingView(LoginRequiredMixin, View):
         return HttpResponseRedirect(reverse("rankings:detail", args=[saved.slug]))
 
     def _redraw(
-        self, request: HttpRequest, config: RankingConfig, rows: list[RuleRow]
+        self,
+        request: HttpRequest,
+        config: RankingConfig,
+        rows: list[RuleRow],
+        *,
+        status: str = "",
+        focus_row: int = -1,
+        focus_heading: bool = False,
     ) -> HttpResponse:
         """Draw the form again after an add or remove, keeping what was typed."""
         names = PointsRankingForm.Meta.fields
         initial = {name: request.POST.get(name, "") for name in names}
         form = PointsRankingForm(initial=initial, instance=config)
-        return self._page(request, config, form, rows)
+        return self._page(
+            request,
+            config,
+            form,
+            rows,
+            focus_row=focus_row,
+            focus_heading=focus_heading,
+            status=status,
+        )
 
 
 class PointsPreviewView(LoginRequiredMixin, View):
