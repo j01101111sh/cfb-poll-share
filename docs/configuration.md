@@ -61,6 +61,7 @@ Read once when a process starts. Change one and restart.
 | `SENTRY_DSN` | str (secret) | empty | no | no | Sentry DSN. Setting it turns on error reporting with personal data and secrets scrubbed; nothing is sent while it is empty. |
 | `SETUP_TOKEN_FILE` | bool | `true` | no | no | Also save the first-admin setup token to DATA_DIR/setup_token (mode 0600) so it can be read without the console log. The file is deleted once an admin exists. Set false to keep the token out of the volume. |
 | `SITE_NAME` | str | `CFB Poll Share` | no | no | Display name shown in the page header and title. |
+| `SLOW_REQUEST_SECONDS` | int | `2` | no | no | Log one line for any request that takes at least this many seconds, and for every 5xx response. 0 logs every request. |
 | `TASK_FAILED_RESULTS_KEEP_DAYS` | int | `30` | no | no | Days to keep failed task results before the nightly prune. |
 | `TASK_RESULTS_KEEP_DAYS` | int | `14` | no | no | Days to keep successful task results before the nightly prune. |
 | `TASK_TIMEOUT_DEFAULT_MINUTES` | int | `30` | no | no | Minutes after which a task on the default queue that is still running is marked failed. |

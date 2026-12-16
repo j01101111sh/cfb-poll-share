@@ -282,6 +282,8 @@ MIDDLEWARE = [
     "core.middleware.request_id.RequestIdMiddleware",
     # Second, so probes skip host validation, sessions and auth (see the class).
     "core.middleware.health_checks.HealthCheckMiddleware",
+    # Logs a summary line for slow requests and 5xx responses (see the class).
+    "core.middleware.request_summary.RequestSummaryMiddleware",
     "django.middleware.security.SecurityMiddleware",
     # Serves collected static files straight after the security headers are set.
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -692,6 +694,13 @@ LOG_SQL_REQUESTED = env.get_bool(
 )
 # What is actually on: the dev settings turn this on when it was requested.
 LOG_SQL = False
+
+SLOW_REQUEST_SECONDS = env.get_int(
+    "SLOW_REQUEST_SECONDS",
+    default=2,
+    description="Log one line for any request that takes at least this many "
+    "seconds, and for every 5xx response. 0 logs every request.",
+)
 
 GUNICORN_ACCESS_LOG = env.get_bool(
     "GUNICORN_ACCESS_LOG",
