@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from rankings.models.points_rule import PointsRule
     from rankings.models.ranking_component import RankingComponent
     from rankings.models.ranking_stage import RankingStage
+    from rankings.services.scoring import ScoringComponent
 
 from stats.models import SeasonType
 
@@ -363,6 +364,10 @@ class RankingConfig(models.Model):
     def has_prior(self) -> bool:
         """Return whether the previous season is blended into the stats."""
         return self.prior_mode != PriorMode.OFF
+
+    # Set only on an unsaved draft (rankings.services.draft): the stat rows a
+    # backtest scores in place of saved components. Not a database field.
+    draft_components: tuple[ScoringComponent, ...] | None = None
 
     @property
     def has_game_filter(self) -> bool:

@@ -309,7 +309,12 @@ def score_components(
 
 
 def config_components(config: RankingConfig) -> list[ScoringComponent]:
-    """Return the config's saved components in the shape the engine scores."""
+    """Return the config's saved components in the shape the engine scores.
+
+    An unsaved draft (``rankings.services.draft``) carries its own rows.
+    """
+    if config.draft_components is not None:
+        return list(config.draft_components)
     return [
         ScoringComponent(
             key=row.stat.key,

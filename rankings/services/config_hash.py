@@ -96,7 +96,13 @@ def compute_config_hash(config: RankingConfig) -> str:
     stat key, so their order does not matter.
     """
     components: list[list[str | bool]] = []
-    if not config._state.adding:
+    if config.draft_components is not None:
+        # An unsaved draft: hash its rows so two drafts never share a cache key.
+        components = sorted(
+            [row.key, _weight_text(Decimal(row.weight)), row.higher_is_better]
+            for row in config.draft_components
+        )
+    elif not config._state.adding:
         rows = config.components.select_related("stat")
         components = sorted(
             [row.stat.key, _weight_text(row.weight), row.stat.higher_is_better]

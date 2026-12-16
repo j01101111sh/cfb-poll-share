@@ -17,6 +17,8 @@ from predictions.views.classify import ClassifyRankingView
 from predictions.views.comment_moderate import ModerateCommentView
 from predictions.views.comment_post import PostCommentView
 from predictions.views.comments_toggle import ToggleCommentsView
+from predictions.views.draft_backtest_result import DraftBacktestView
+from predictions.views.draft_backtest_start import StartDraftBacktestView
 from predictions.views.fork import ForkModelView
 from predictions.views.game_log import GameLogView
 from predictions.views.game_log_export import GameLogExportView
@@ -51,6 +53,16 @@ urlpatterns = [
         "rankings/<slug:slug>/backtests/<str:run_id>/",
         BacktestResultView.as_view(),
         name="backtest",
+    ),
+    path(
+        "backtest/draft/",
+        StartDraftBacktestView.as_view(),
+        name="draft-backtest-start",
+    ),
+    path(
+        "backtest/draft/<str:run_id>/",
+        DraftBacktestView.as_view(),
+        name="draft-backtest",
     ),
     path("models/<slug:slug>/", ModelDetailView.as_view(), name="model"),
     path("models/<slug:slug>/image/", ModelImageView.as_view(), name="model-image"),
