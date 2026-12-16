@@ -46,6 +46,7 @@ Read once when a process starts. Change one and restart.
 | `LOGIN_FAILURE_WINDOW_SECONDS` | int | `900` | no | no | Length in seconds of the failed sign-in counting window, and so of a lockout. |
 | `LOGIN_MAX_FAILURES_PER_IP` | int | `20` | no | no | Failed sign-ins allowed per client IP address within the window. |
 | `LOGIN_MAX_FAILURES_PER_USERNAME` | int | `5` | no | no | Failed sign-ins allowed per username within the window before that username is locked out. Counted whether or not the username exists. |
+| `LOG_FORMAT` | str | empty | no | no | Console log format: text or json (one JSON object per line). Leave empty for the profile default: text in development and tests, json in production. |
 | `LOG_LEVEL` | str | `INFO` | no | no | Minimum level written to the console log: DEBUG, INFO, WARNING, ERROR or CRITICAL. |
 | `REDIS_URL` | url (secret) | *(secret)* | yes | no | Redis connection URL for the cache. Required in production. |
 | `SCHEDULER_TICK_SECONDS` | int | `5` | no | no | Seconds the scheduler waits between checks for due recurring jobs. |

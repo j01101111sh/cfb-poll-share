@@ -27,6 +27,24 @@ def parse_log_level(raw: str) -> str:
     return level
 
 
+LOG_FORMATS: tuple[str, ...] = ("text", "json")
+
+
+def parse_log_format(raw: str, *, default: str) -> str:
+    """Return the log format named by ``raw``, or ``default`` when it is empty.
+
+    Raises:
+        ImproperlyConfigured: If ``raw`` is neither ``text`` nor ``json``.
+    """
+    value = raw.strip().lower()
+    if not value:
+        return default
+    if value not in LOG_FORMATS:
+        allowed = ", ".join(LOG_FORMATS)
+        raise ImproperlyConfigured(f"LOG_FORMAT must be one of {allowed}, not {raw!r}")
+    return value
+
+
 def build_logging_config(*, level: str, json_output: bool) -> dict[str, Any]:
     """Return a ``LOGGING`` dictConfig.
 
