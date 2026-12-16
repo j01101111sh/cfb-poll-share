@@ -7,5 +7,7 @@ Context: the builder page's context, plus ``status``.
 {% endcomment %}
 {% include "rankings/builder.html#stats_section" %}
 
-<div id="builder-preview" hx-swap-oob="innerHTML">{% include "rankings/builder.html#preview_body" %}</div>
+<div id="builder-preview" hx-swap-oob="innerHTML">
+    {% include "rankings/builder.html#preview_body" %}
+</div>
 <p id="builder-status" hx-swap-oob="innerHTML">{{ status }}</p>
