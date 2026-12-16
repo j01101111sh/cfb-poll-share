@@ -200,27 +200,19 @@
                             value="1"
                             formaction="{% url 'predictions:draft-backtest-start' %}"
                             formnovalidate
-                            hx-post="{% url 'predictions:draft-backtest-start' %}"
-                            hx-target="#draft-backtest"
-                            hx-swap="innerHTML"
-                            hx-sync="#builder-form:replace"
                             class="btn btn-secondary">Backtest the latest season</button>
                     <button type="submit"
                             name="seasons"
                             value="3"
                             formaction="{% url 'predictions:draft-backtest-start' %}"
                             formnovalidate
-                            hx-post="{% url 'predictions:draft-backtest-start' %}"
-                            hx-target="#draft-backtest"
-                            hx-swap="innerHTML"
-                            hx-sync="#builder-form:replace"
                             class="btn btn-secondary">Backtest the last 3 seasons</button>
-                    {% if config.pk %}
-                        <a href="{% url 'rankings:detail' config.slug %}"
-                           class="btn btn-secondary">Cancel</a>
-                    {% else %}
-                        <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
-                    {% endif %}
+                {% endif %}
+                {% if config.pk %}
+                    <a href="{% url 'rankings:detail' config.slug %}"
+                       class="btn btn-secondary">Cancel</a>
+                {% else %}
+                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
                 {% endif %}
             </div>
         </form>
