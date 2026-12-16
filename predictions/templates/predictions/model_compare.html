@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% load scorecard %}
+
+{% block title %}
+    Compare models · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="compare-title" class="flex flex-col gap-2">
+            <h1 id="compare-title" class="text-2xl font-bold">Compare two models</h1>
+            <p class="text-ink-muted">
+                Two versions of one model start tracking at different times, so the comparison also scores both on the games they both graded.
+            </p>
+        </section>
+        <form method="get" class="grid gap-3 sm:grid-cols-2">
+            <div class="flex flex-col gap-1">
+                <label for="model-a" class="text-sm font-semibold">Model A (link name)</label>
+                <input id="model-a"
+                       name="a"
+                       value="{{ slug_a }}"
+                       class="min-h-tap rounded-md border border-line px-3"
+                       autocomplete="off" />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="model-b" class="text-sm font-semibold">Model B (link name)</label>
+                <input id="model-b"
+                       name="b"
+                       value="{{ slug_b }}"
+                       class="min-h-tap rounded-md border border-line px-3"
+                       autocomplete="off" />
+            </div>
+            <div class="sm:col-span-2">
+                <button type="submit" class="btn btn-primary">Compare</button>
+            </div>
+        </form>
+        {% for label in missing %}
+            <p class="text-danger">No model has the link name given for model {{ label }}.</p>
+        {% endfor %}
+        {% if comparison %}
+            {% with a=comparison.a b=comparison.b ca=comparison.card_a cb=comparison.card_b m=comparison.matched %}
+                <section aria-labelledby="side-title" class="flex flex-col gap-2">
+                    <h2 id="side-title" class="text-xl font-semibold">Scorecards side by side</h2>
+                    <p class="text-sm text-ink-muted">
+                        {% if comparison.season %}Season {{ comparison.season }}.{% else %}All seasons.{% endif %}
+                        Each model on every game it graded, so the sets of games differ.
+                    </p>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <caption class="sr-only">Scorecard of each model</caption>
+                            <thead>
+                                <tr class="text-left text-ink-muted">
+                                    <th scope="col" class="py-1 pr-3">Measure</th>
+                                    <th scope="col" class="py-1 pr-3">
+                                        <a href="{% url 'predictions:model' a.slug %}"
+                                           class="underline">{{ a.name }} v{{ a.version }}</a>
+                                    </th>
+                                    <th scope="col" class="py-1">
+                                        <a href="{% url 'predictions:model' b.slug %}"
+                                           class="underline">{{ b.name }} v{{ b.version }}</a>
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line">
+                                <tr>
+                                    <th scope="row" class="py-1 pr-3 text-left font-normal">Games graded</th>
+                                    <td class="py-1 pr-3 tabular-nums">{{ ca.graded }}</td>
+                                    <td class="py-1 tabular-nums">{{ cb.graded }}</td>
+                                </tr>
+                                <tr>
+                                    <th scope="row" class="py-1 pr-3 text-left font-normal">Straight up</th>
+                                    <td class="py-1 pr-3 tabular-nums">{{ ca.su_rate|pct }}</td>
+                                    <td class="py-1 tabular-nums">{{ cb.su_rate|pct }}</td>
+                                </tr>
+                                {% for base_a, base_b in comparison.baseline_rows %}
+                                    <tr>
+                                        <th scope="row"
+                                            class="py-1 pr-3 text-left font-normal">Against {{ base_a.label }} (matched games)</th>
+                                        <td class="py-1 pr-3 tabular-nums">
+                                            {{ base_a.model_rate|pct }} vs {{ base_a.baseline_rate|pct }} ({{ base_a.n }})
+                                        </td>
+                                        <td class="py-1 tabular-nums">
+                                            {{ base_b.model_rate|pct }} vs {{ base_b.baseline_rate|pct }} ({{ base_b.n }})
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                                {% for metric_a, metric_b in comparison.metric_rows %}
+                                    <tr>
+                                        <th scope="row"
+                                            class="py-1 pr-3 text-left font-normal">{{ metric_a.label }}</th>
+                                        <td class="py-1 pr-3 tabular-nums">{{ metric_a.value|metric }}</td>
+                                        <td class="py-1 tabular-nums">{{ metric_b.value|metric }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section aria-labelledby="matched-title" class="flex flex-col gap-2">
+                    <h2 id="matched-title" class="text-xl font-semibold">On the games both graded</h2>
+                    {% if m.games %}
+                        <p class="text-sm text-ink-muted">
+                            {{ m.games }} game{{ m.games|pluralize }} both models picked and graded: a like-for-like comparison.
+                        </p>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm">
+                                <caption class="sr-only">Both models on the same games</caption>
+                                <thead>
+                                    <tr class="text-left text-ink-muted">
+                                        <th scope="col" class="py-1 pr-3">Measure</th>
+                                        <th scope="col" class="py-1 pr-3">{{ a.name }} v{{ a.version }}</th>
+                                        <th scope="col" class="py-1">{{ b.name }} v{{ b.version }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-line">
+                                    <tr>
+                                        <th scope="row" class="py-1 pr-3 text-left font-normal">Straight up</th>
+                                        <td class="py-1 pr-3 tabular-nums">{{ m.a_rate|pct }} ({{ m.a_correct }})</td>
+                                        <td class="py-1 tabular-nums">{{ m.b_rate|pct }} ({{ m.b_correct }})</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row"
+                                            class="py-1 pr-3 text-left font-normal">Brier score (lower is better)</th>
+                                        <td class="py-1 pr-3 tabular-nums">{{ m.a_brier|metric }}</td>
+                                        <td class="py-1 tabular-nums">{{ m.b_brier|metric }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row"
+                                            class="py-1 pr-3 text-left font-normal">Margin error (points)</th>
+                                        <td class="py-1 pr-3 tabular-nums">{{ m.a_margin_error|floatformat:1|default:"–" }}</td>
+                                        <td class="py-1 tabular-nums">{{ m.b_margin_error|floatformat:1|default:"–" }}</td>
+                                    </tr>
+                                    <tr>
+                                        <th scope="row"
+                                            class="py-1 pr-3 text-left font-normal">Won when they disagreed ({{ m.disagreements }})</th>
+                                        <td class="py-1 pr-3 tabular-nums">{{ m.a_won_disagreements }}</td>
+                                        <td class="py-1 tabular-nums">{{ m.b_won_disagreements }}</td>
+                                    </tr>
+                                    {% if m.vegas_games %}
+                                        <tr>
+                                            <th scope="row" class="py-1 pr-3 text-left font-normal">
+                                                Right where Vegas called the game ({{ m.vegas_games }}; Vegas was right {{ m.vegas_correct }})
+                                            </th>
+                                            <td class="py-1 pr-3 tabular-nums">{{ m.a_vegas_correct }}</td>
+                                            <td class="py-1 tabular-nums">{{ m.b_vegas_correct }}</td>
+                                        </tr>
+                                    {% endif %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="rounded-md border border-dashed border-line px-4 py-6 text-ink-muted">
+                            The two models have no graded game in common yet.
+                        </p>
+                    {% endif %}
+                </section>
+                <section aria-labelledby="diff-title" class="flex flex-col gap-2">
+                    <h2 id="diff-title" class="text-xl font-semibold">What changed in the recipe</h2>
+                    {% if comparison.diff.identical %}
+                        <p>The two recipes are identical.</p>
+                    {% else %}
+                        {% if comparison.diff.components %}
+                            <ul class="flex flex-col gap-1 text-sm">
+                                {% for change in comparison.diff.components %}
+                                    <li>
+                                        <span class="font-semibold">{{ change.stat }}</span>
+                                        {% if change.kind == "added" %}
+                                            added at weight {{ change.after }}
+                                        {% elif change.kind == "removed" %}
+                                            removed (was {{ change.before }})
+                                        {% else %}
+                                            weight {{ change.before }} to {{ change.after }}
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                        {% if comparison.diff.options %}
+                            <ul class="flex flex-col gap-1 text-sm">
+                                {% for change in comparison.diff.options %}
+                                    <li>
+                                        <span class="font-semibold">{{ change.label|capfirst }}</span>: {{ change.before }} to {{ change.after }}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        {% endif %}
+                    {% endif %}
+                    <p class="text-xs text-ink-muted">
+                        Weights and options are the frozen values each model was locked with (A to B).
+                    </p>
+                </section>
+            {% endwith %}
+        {% endif %}
+    </div>
+{% endblock content %}

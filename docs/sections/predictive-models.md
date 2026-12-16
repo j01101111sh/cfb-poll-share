@@ -36,6 +36,7 @@ How models are locked before kickoff, graded, and compared against Vegas and the
 :maxdepth: 1
 
 ../backtests
+../version-comparison
 ../simulation
 ../season-replay
 ../season-projection
