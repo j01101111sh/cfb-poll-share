@@ -3,7 +3,9 @@
  *
  * Each stat row pairs a slider with a number field; this keeps them equal and
  * shows every row's share of the total weight. It also filters the stat picker
- * as the member types. The page works without it: both inputs are real form
+ * as the member types. Adding or removing a stat is swapped in place by htmx;
+ * the buttons are real submit buttons, so without JavaScript they post the
+ * whole page. The page works without it: both inputs are real form
  * fields and the picker lists every stat.
  */
 
@@ -24,6 +26,12 @@ export const ROW_ATTRIBUTE = "data-component-row";
 
 /** Attribute on the picker's search box. */
 export const FILTER_ATTRIBUTE = "data-stat-filter";
+
+/** Attribute the server puts on the element that should take focus after a swap. */
+export const AUTOFOCUS_ATTRIBUTE = "data-autofocus";
+
+/** What the member last typed in the picker's search box. */
+let lastQuery = "";
 
 /**
  * Returns each weight's share of the total, as a percentage.
@@ -102,6 +110,7 @@ export function handleInput(event: Event, root: ParentNode): void {
   if (target.hasAttribute(FILTER_ATTRIBUTE)) {
     // Searching is not a change to the recipe, so keep htmx from previewing.
     event.stopPropagation();
+    lastQuery = target.value;
     filterPicker(root, target.value);
     return;
   }
@@ -139,6 +148,25 @@ export function handleKeydown(event: KeyboardEvent): void {
 }
 
 /**
+ * Settles the page after htmx swaps in a changed stats section.
+ *
+ * The search box is new, so it gets back what was typed and the picker is
+ * filtered again. Focus moves to the element the server marked, without
+ * scrolling, so the member keeps their place.
+ *
+ * @param root - The builder element.
+ */
+export function afterSwap(root: ParentNode): void {
+  const filter = root.querySelector<HTMLInputElement>(`[${FILTER_ATTRIBUTE}]`);
+  if (filter && lastQuery) {
+    filter.value = lastQuery;
+    filterPicker(root, lastQuery);
+  }
+  updatePercents(root);
+  root.querySelector<HTMLElement>(`[${AUTOFOCUS_ATTRIBUTE}]`)?.focus({ preventScroll: true });
+}
+
+/**
  * Wires the builder on the page, if there is one.
  *
  * @param doc - The document to look in. Defaults to the current page.
@@ -151,4 +179,6 @@ export function initRankingBuilder(doc: Document = document): void {
   // Capture phase, so the search box's input never reaches htmx on the form.
   root.addEventListener("input", (event) => handleInput(event, root), true);
   root.addEventListener("keydown", handleKeydown);
+  // On the document: an outerHTML swap may fire the event outside the old node.
+  doc.addEventListener("htmx:after:swap", () => afterSwap(root));
 }

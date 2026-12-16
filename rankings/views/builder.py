@@ -7,9 +7,11 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils.cache import patch_vary_headers
 from django.views import View
 
 from accounts.models import User
+from core.views.htmx_partial import REQUEST_TYPE_HEADER, wants_partial
 from rankings.forms.ranking_builder import RankingBuilderForm
 from rankings.models import RankingConfig
 from rankings.services.access import require_edit
@@ -35,11 +37,17 @@ from rankings.services.ranking_templates import (
 logger = logging.getLogger(__name__)
 
 TEMPLATE = "rankings/builder.html"
+UPDATE_TEMPLATE = "rankings/builder_update.html"
 
 
 def _posted_rows(request: HttpRequest) -> list[ComponentRow]:
     """Return the stat rows in a posted builder form."""
     return parse_rows(request.POST.getlist("stat"), request.POST.getlist("weight"))
+
+
+def _count(rows: list[ComponentRow]) -> str:
+    """Return how many stats there are, worded for the status line."""
+    return f"{len(rows)} stat" + ("" if len(rows) == 1 else "s")
 
 
 def _initial_from_post(request: HttpRequest) -> dict[str, str]:
@@ -74,8 +82,17 @@ class RankingBuilderView(LoginRequiredMixin, View):
         form: RankingBuilderForm,
         rows: list[ComponentRow],
         errors: list[str] | None = None,
+        *,
+        focus: str = "",
+        status: str = "",
     ) -> HttpResponse:
-        """Draw the builder with the preview of the current rows."""
+        """Draw the builder with the preview of the current rows.
+
+        When htmx asked for part of the page (an add or remove), only the stats
+        section, the preview and a screen-reader status are drawn.
+        ``focus`` names the stat key whose weight field, or ``"heading"``,
+        gets keyboard focus after the swap.
+        """
         add_percents(rows)
         preview = build_preview(config, rows) if rows else None
         if preview is not None:
@@ -90,8 +107,16 @@ class RankingBuilderView(LoginRequiredMixin, View):
             "min_weight": MIN_WEIGHT,
             "max_weight": MAX_WEIGHT,
             "preview": preview,
+            "post_url": request.path,
+            "focus": focus,
+            "picker_open": bool(focus) and focus != "heading",
+            "status": status,
         }
-        return render(request, TEMPLATE, context)
+        partial = wants_partial(request)
+        response = render(request, UPDATE_TEMPLATE if partial else TEMPLATE, context)
+        # A cached fragment must never be served as the page on Back.
+        patch_vary_headers(response, (REQUEST_TYPE_HEADER,))
+        return response
 
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Show a blank, template-filled or existing ranking."""
@@ -143,10 +168,14 @@ class RankingBuilderView(LoginRequiredMixin, View):
             rows += [
                 row for row in extra if row.stat.key not in {r.stat.key for r in rows}
             ]
-            return self._redraw(request, config, rows)
+            label = next((r.stat.label for r in extra), added)
+            status = f"Added {label}. {_count(rows)} in the ranking."
+            return self._redraw(request, config, rows, focus=added, status=status)
         if removed := request.POST.get("remove_stat", ""):
+            label = next((r.stat.label for r in rows if r.stat.key == removed), removed)
             rows = [row for row in rows if row.stat.key != removed]
-            return self._redraw(request, config, rows)
+            status = f"Removed {label}. {_count(rows)} in the ranking."
+            return self._redraw(request, config, rows, focus="heading", status=status)
         form = RankingBuilderForm(request.POST, instance=config)
         errors = row_errors(rows)
         if not form.is_valid() or errors:
@@ -155,8 +184,14 @@ class RankingBuilderView(LoginRequiredMixin, View):
         return HttpResponseRedirect(reverse("rankings:detail", args=[saved.slug]))
 
     def _redraw(
-        self, request: HttpRequest, config: RankingConfig, rows: list[ComponentRow]
+        self,
+        request: HttpRequest,
+        config: RankingConfig,
+        rows: list[ComponentRow],
+        *,
+        focus: str,
+        status: str,
     ) -> HttpResponse:
         """Draw the form again after an add or remove, keeping what was typed."""
         form = RankingBuilderForm(initial=_initial_from_post(request), instance=config)
-        return self._page(request, config, form, rows)
+        return self._page(request, config, form, rows, focus=focus, status=status)

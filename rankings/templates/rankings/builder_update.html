@@ -1,0 +1,11 @@
+{% comment %}
+What htmx gets back after adding or removing a stat in the builder: the stats
+section replaces itself, and the preview and the screen-reader status are
+swapped out of band. Without JavaScript the full builder page is used instead.
+
+Context: the builder page's context, plus ``status``.
+{% endcomment %}
+{% include "rankings/builder.html#stats_section" %}
+
+<div id="builder-preview" hx-swap-oob="innerHTML">{% include "rankings/builder.html#preview_body" %}</div>
+<p id="builder-status" hx-swap-oob="innerHTML">{{ status }}</p>
