@@ -1,5 +1,6 @@
 """Tests for the ranking builder: rows, preview, saving and permissions."""
 
+import re
 from decimal import Decimal
 
 import pytest
@@ -332,3 +333,85 @@ def test_preview_reports_problems(client: Client) -> None:
 def test_preview_is_get_forbidden(client: Client) -> None:
     """The preview accepts POST only."""
     assert _login(client).get(PREVIEW).status_code == 405
+
+
+HTMX_HEADERS = {"HX-Request-Type": "partial"}
+
+
+def _htmx_post(client: Client, data: dict[str, object]) -> str:
+    """Post as htmx does for a button swap and return the response body."""
+    response = client.post(NEW, data, headers=HTMX_HEADERS)
+    assert response.status_code == 200
+    assert "HX-Request-Type" in response["Vary"]
+    return response.content.decode()
+
+
+def test_htmx_add_returns_fragment_with_focus_and_status(client: Client) -> None:
+    """An htmx add sends the stats section, the preview and a status, not the page."""
+    stat = StatDefinitionFactory.create(label="Alpha")
+    other = StatDefinitionFactory.create(label="Beta")
+    _login(client)
+    body = _htmx_post(
+        client,
+        {**_options(), "stat": [stat.key], "weight": ["2"], "add_stat": other.key},
+    )
+    assert "<html" not in body
+    assert 'id="stats-section"' in body
+    assert body.count("data-component-row") == 2
+    assert 'id="builder-preview" hx-swap-oob="innerHTML"' in body
+    assert "Added Beta. 2 stats in the ranking." in body
+    # The new row's weight field takes focus, and the picker stays open.
+    assert body.count("data-autofocus") == 1
+    picker = body.split('id="stat-picker"')[1].split(">")[0]
+    assert "open" in picker
+
+
+def test_htmx_remove_focuses_heading_and_announces(client: Client) -> None:
+    """An htmx remove drops the row, announces it and focuses the section heading."""
+    stat = StatDefinitionFactory.create(label="Alpha")
+    other = StatDefinitionFactory.create(label="Beta")
+    _login(client)
+    body = _htmx_post(
+        client,
+        {
+            **_options(),
+            "stat": [stat.key, other.key],
+            "weight": ["2", "1"],
+            "remove_stat": stat.key,
+        },
+    )
+    assert body.count("data-component-row") == 1
+    assert "Removed Alpha. 1 stat in the ranking." in body
+    assert "data-autofocus" in body.split('id="stats-title"')[1].split(">")[0]
+
+
+def test_htmx_add_saves_nothing(client: Client) -> None:
+    """An htmx add never writes a ranking."""
+    stat = StatDefinitionFactory.create()
+    _login(client)
+    _htmx_post(client, {**_options(), "add_stat": stat.key})
+    assert not RankingConfig.objects.exists()
+
+
+def test_plain_add_still_draws_whole_page(client: Client) -> None:
+    """Without htmx the add button posts the full page, as before."""
+    stat = StatDefinitionFactory.create()
+    _login(client)
+    response = client.post(NEW, {**_options(), "add_stat": stat.key})
+    body = response.content.decode()
+    assert "<html" in body
+    assert "hx-swap-oob" not in body
+
+
+def test_builder_buttons_are_real_submits_with_htmx_upgrade(client: Client) -> None:
+    """Add and remove stay submit buttons (no-JS fallback) that htmx upgrades."""
+    stat = StatDefinitionFactory.create()
+    _login(client)
+    body = client.get(NEW).content.decode()
+    assert re.search(r'type="submit"\s+name="add_stat"', body)
+    assert f'hx-post="{NEW}"' in body
+    assert 'hx-sync="#builder-form:replace"' in body
+    # The hidden Save button is still the first submit in the form.
+    form = body.split('id="builder-form"')[1]
+    assert form.index('value="save"') < form.index('name="add_stat"')
+    assert stat.key in body

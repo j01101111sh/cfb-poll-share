@@ -26,6 +26,32 @@ Three buttons post to the same URL:
 A hidden Save button comes first in the form so that pressing Enter in a field
 saves instead of removing a stat.
 
+## Adding and removing in place
+
+The add and remove buttons stay real submit buttons, so without JavaScript they
+post the whole page as above. With JavaScript, htmx upgrades each of them
+(`hx-post` to the same URL, which sends the clicked button's name and value with
+the whole form) and the page is not reloaded:
+
+- The view sees `HX-Request-Type: partial` and returns `builder_update.html`
+  instead of the page: the stats section (the `stats_section` partial of
+  `builder.html`) replaces `#stats-section`, and the preview and a status line
+  are swapped out of band. The options above the stats are not touched, so
+  nothing typed there is lost, and the scroll position stays. The section has
+  `overflow-anchor: none`: without it Chrome's scroll anchoring lost the removed
+  button it was anchored to and jumped to the bottom of the long stat picker.
+- Focus: after an add the new row's weight field gets focus; after a remove the
+  section heading does (the server marks the element `data-autofocus`;
+  `ranking-builder.ts` focuses it without scrolling). The picker stays open
+  after an add, and the search text typed there is put back.
+- Screen readers: `#builder-status` (`role="status"`) says what changed, for
+  example "Added Rushing yards per game. 4 stats in the ranking."
+- `hx-sync="#builder-form:replace"` cancels a preview still in flight, so a late
+  preview of the old recipe cannot overwrite the new one.
+
+Saving is still an ordinary post that redirects, and the other builders
+(formula, game points, stages) are not changed yet.
+
 ## Live preview
 
 The finished ranking is shown on its own page, with each team compared against the AP, Coaches and CFP polls:
@@ -53,5 +79,5 @@ are sent to sign in (`rankings.services.access.require_edit`).
 - `rankings/services/builder.py`: rows, picker groups, preview, save.
 - `rankings/forms/ranking_builder.py`: the options form.
 - `rankings/views/builder.py`, `builder_preview.py`; templates `builder.html`
-  and `builder_preview.html`.
+  `builder_preview.html` and `builder_update.html` (the htmx reply).
 - `frontend/src/ranking-builder.ts`: slider/number sync, shares, picker search.
