@@ -33,6 +33,16 @@ that the redaction filter sees the rendered message.
   `logger`, `request_id`, `message`, `exception` and `stack` when present, and
   any scalar `extra=` values.
 
+## Slow requests and server errors
+
+`RequestSummaryMiddleware` logs one WARNING line per request that takes at
+least `SLOW_REQUEST_SECONDS` (default 2; 0 logs every request) or ends in a
+5xx response:
+`Request GET /leaderboards/ status=200 duration_ms=2412 slow=true`. The request
+id is added like on any line. The query string is left out, health probes are
+answered before the middleware runs, and `/setup/` and `/accounts/invite/` paths
+are never logged here, so a token cannot appear.
+
 ## Gunicorn
 
 `config/gunicorn.py` hands Gunicorn the same `LOGGING` config, so its own
