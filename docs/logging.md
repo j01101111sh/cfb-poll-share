@@ -38,8 +38,14 @@ that the redaction filter sees the rendered message.
 `config/gunicorn.py` hands Gunicorn the same `LOGGING` config, so its own
 messages (worker boot, timeouts, killed or restarted workers) use the console
 handler, formatter and redaction filter like every other line, and are JSON in
-prod. The access log stays off: the `gunicorn.access` logger sits above INFO.
-Django still logs 4xx and 5xx responses.
+prod. The access log is off by default (the `gunicorn.access` logger sits above
+INFO) and Django still logs 4xx and 5xx responses.
+
+Set `GUNICORN_ACCESS_LOG=true` for one line per request, such as
+`172.18.0.1 "GET /rankings/ HTTP/1.1" 200 5123 38ms`. Successful `/healthz` and
+`/readyz` probes are skipped, and invite and setup links are masked by the
+console handler's redaction filter like any other line. It applies to the web
+role only; `runserver` has its own access log.
 
 ## Command log files (dev)
 

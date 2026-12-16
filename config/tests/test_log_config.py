@@ -23,6 +23,7 @@ from config.log_config import (
     parse_log_level,
     parse_logger_levels,
 )
+from core.log.filters import GunicornHealthCheckAccessFilter, SecretRedactionFilter
 from core.log.redaction import register_secret
 from core.middleware.request_id import REQUEST_ID_HEADER
 
@@ -362,3 +363,52 @@ def test_log_sql_defaults_to_off() -> None:
     """Queries are not logged unless asked for."""
     assert settings.LOG_SQL is False
     assert settings.LOG_SQL_REQUESTED is False
+
+
+def _gunicorn_access_record(path: str, status: int) -> logging.LogRecord:
+    """Return a record shaped like one Gunicorn access line."""
+    atoms = {"h": "10.0.0.1", "r": f"GET {path} HTTP/1.1", "U": path, "s": str(status)}
+    return logging.LogRecord(
+        "gunicorn.access", logging.INFO, __file__, 1, "%(r)s %(s)s", atoms, None
+    )
+
+
+def test_gunicorn_access_logger_is_silent_unless_enabled() -> None:
+    """The access logger is above INFO by default and at INFO when enabled."""
+    off = build_logging_config(level="INFO", json_output=False)
+    on = build_logging_config(level="INFO", json_output=False, gunicorn_access=True)
+    assert off["loggers"]["gunicorn.access"]["level"] == "CRITICAL"
+    assert on["loggers"]["gunicorn.access"]["level"] == "INFO"
+
+
+@pytest.mark.parametrize(
+    ("path", "status", "kept"),
+    [
+        ("/healthz", 200, False),
+        ("/readyz", 204, False),
+        ("/readyz", 503, True),
+        ("/rankings/", 200, True),
+    ],
+)
+def test_gunicorn_access_filter_drops_only_successful_probes(
+    path: str, status: int, kept: bool
+) -> None:
+    """Health probes that succeeded are dropped; failures and real pages stay."""
+    log_filter = GunicornHealthCheckAccessFilter()
+    assert log_filter.filter(_gunicorn_access_record(path, status)) is kept
+
+
+def test_gunicorn_access_lines_mask_invite_and_setup_links() -> None:
+    """The redaction filter masks tokens in the request line's arguments."""
+    invite = secrets.token_urlsafe(24)
+    record = _gunicorn_access_record(f"/accounts/invite/{invite}/", 200)
+    SecretRedactionFilter().filter(record)
+    assert invite not in record.getMessage()
+    assert "[REDACTED]" in record.getMessage()
+
+
+def test_gunicorn_access_log_setting_defaults_to_off() -> None:
+    """``GUNICORN_ACCESS_LOG`` is registered and off by default."""
+    variable = next(v for v in env.variables if v.name == "GUNICORN_ACCESS_LOG")
+    assert variable.default is False
+    assert settings.GUNICORN_ACCESS_LOG is False

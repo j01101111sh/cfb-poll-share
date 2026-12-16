@@ -1,7 +1,7 @@
 """Logging filters attached to the console handler and loggers in ``LOGGING``."""
 
 import logging
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import override
 
 from django.http import HttpRequest
@@ -113,3 +113,23 @@ class HealthCheckAccessFilter(logging.Filter):
             return True
         path = parts[1].split("?", 1)[0]
         return path not in HEALTH_CHECK_PATHS
+
+
+class GunicornHealthCheckAccessFilter(logging.Filter):
+    """Drop Gunicorn access lines for health probes that succeeded.
+
+    Gunicorn passes its request fields as one mapping of atoms: ``U`` is the
+    URL path and ``s`` the status code (both strings).
+    """
+
+    @override
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Return False for a successful health probe, True for anything else."""
+        atoms = record.args
+        if not isinstance(atoms, Mapping):
+            return True
+        try:
+            status_code = int(str(atoms["s"]))
+        except KeyError, ValueError:
+            return True
+        return status_code >= 400 or str(atoms.get("U", "")) not in HEALTH_CHECK_PATHS

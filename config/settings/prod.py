@@ -3,7 +3,12 @@
 from config.env import env
 from config.log_config import build_logging_config, parse_log_format
 from config.settings.base import *  # noqa: F403  # settings modules extend base
-from config.settings.base import LOG_FORMAT_OVERRIDE, LOG_LEVEL, LOG_LEVEL_OVERRIDES
+from config.settings.base import (
+    GUNICORN_ACCESS_LOG,
+    LOG_FORMAT_OVERRIDE,
+    LOG_LEVEL,
+    LOG_LEVEL_OVERRIDES,
+)
 
 DEBUG = False
 
@@ -33,6 +38,7 @@ LOGGING = build_logging_config(
     level=LOG_LEVEL,
     json_output=LOG_FORMAT == "json",
     logger_levels=LOG_LEVEL_OVERRIDES,
+    gunicorn_access=GUNICORN_ACCESS_LOG,
 )
 
 # Fail at startup, naming every missing variable, rather than run on dev defaults.

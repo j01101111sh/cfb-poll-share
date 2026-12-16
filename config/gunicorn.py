@@ -18,9 +18,12 @@ workers = int(settings.WEB_CONCURRENCY)
 # it is JSON and passes the redaction filter.
 logconfig_dict = settings.LOGGING
 
-# Access logging stays off (Gunicorn's default, made explicit) so health probes
+# Access logging is off unless GUNICORN_ACCESS_LOG is set, so health probes
 # every 30 seconds do not flood the log. Django still logs 4xx and 5xx responses.
+# The switch lives in the gunicorn.access logger's level (see config/log_config.py),
+# not in ``accesslog``, which would add Gunicorn's own plain-text handler.
 accesslog = None
+access_log_format = '%(h)s "%(r)s" %(s)s %(b)s %(M)sms'  # one compact line
 
 # On SIGTERM (docker stop), Gunicorn stops accepting connections and gives
 # in-flight requests this many seconds to finish before killing its workers.
