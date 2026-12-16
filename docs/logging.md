@@ -20,6 +20,10 @@ that the redaction filter sees the rendered message.
   list: `LOG_LEVELS=stats.sync=DEBUG,django.db.backends=WARNING`. A logger
   and everything under it (`stats.sync.games`) follows its entry. Names and
   levels are checked at startup, and a bad entry stops the app with a message.
+- `LOG_SQL=true` (dev settings only) logs every SQL query through
+  `django.db.backends` at DEBUG, through the same redaction filters. Other
+  settings ignore it and log a warning at startup, because queries can hold
+  personal data. An explicit `LOG_LEVELS` entry for `django.db.backends` wins.
 - `LOG_FORMAT` is `text` or `json`. Left empty it keeps the profile default:
   text in dev and test, JSON in prod. Set it to force JSON in dev or text in
   prod. An unknown value stops startup, like an unknown `LOG_LEVEL`.

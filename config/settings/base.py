@@ -684,6 +684,15 @@ LOG_LEVEL_OVERRIDES = parse_logger_levels(
     )
 )
 
+LOG_SQL_REQUESTED = env.get_bool(
+    "LOG_SQL",
+    default=False,
+    description="Log every SQL query at DEBUG through django.db.backends. Only "
+    "the development settings honour it; elsewhere it is ignored with a warning.",
+)
+# What is actually on: the dev settings turn this on when it was requested.
+LOG_SQL = False
+
 LOGGING = build_logging_config(
     level=LOG_LEVEL,
     json_output=LOG_FORMAT == "json",

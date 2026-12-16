@@ -49,6 +49,7 @@ Read once when a process starts. Change one and restart.
 | `LOG_FORMAT` | str | empty | no | no | Console log format: text or json (one JSON object per line). Leave empty for the profile default: text in development and tests, json in production. |
 | `LOG_LEVEL` | str | `INFO` | no | no | Minimum level written to the console log: DEBUG, INFO, WARNING, ERROR or CRITICAL. |
 | `LOG_LEVELS` | str | empty | no | no | Per-logger levels applied on top of LOG_LEVEL, as a comma list such as stats.sync=DEBUG,django.db.backends=WARNING. Empty changes nothing. |
+| `LOG_SQL` | bool | `false` | no | no | Log every SQL query at DEBUG through django.db.backends. Only the development settings honour it; elsewhere it is ignored with a warning. |
 | `REDIS_URL` | url (secret) | *(secret)* | yes | no | Redis connection URL for the cache. Required in production. |
 | `SCHEDULER_TICK_SECONDS` | int | `5` | no | no | Seconds the scheduler waits between checks for due recurring jobs. |
 | `SECRET_KEY` | str (secret) | *(secret)* | yes | no | Django secret key used for signing. Required in production; when unset, the container generates one on first start and keeps it in DATA_DIR. Changing it logs everyone out. |

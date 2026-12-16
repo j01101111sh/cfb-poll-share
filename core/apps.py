@@ -1,5 +1,6 @@
 """App configuration for the core app."""
 
+import logging
 from typing import override
 
 from django.apps import AppConfig
@@ -8,6 +9,8 @@ from django.tasks.signals import task_finished, task_started
 
 from config.error_reporting import init_error_reporting
 from core.services.task_logging import log_task_finished, log_task_started
+
+logger = logging.getLogger(__name__)
 
 
 class CoreConfig(AppConfig):
@@ -27,6 +30,11 @@ class CoreConfig(AppConfig):
             release=settings.APP_VERSION,
             environment="development" if settings.DEBUG else "production",
         )
+        if settings.LOG_SQL_REQUESTED and not settings.LOG_SQL:
+            logger.warning(
+                "LOG_SQL is ignored outside the development settings, "
+                "because queries can contain personal data."
+            )
         # Imported here because the service imports models, which need loaded apps.
         from core.services.runtime_settings import connect_signals
 

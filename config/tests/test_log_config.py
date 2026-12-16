@@ -316,3 +316,49 @@ def test_invalid_log_levels_stop_startup() -> None:
     """A bad ``LOG_LEVELS`` entry stops the settings from loading."""
     with pytest.raises(subprocess.CalledProcessError):
         _first_log_line("config.settings.test", LOG_LEVELS="stats.sync=LOUD")
+
+
+def _run_with_sql_logging(settings_module: str) -> subprocess.CompletedProcess[str]:
+    """Run one query in a fresh interpreter with ``LOG_SQL=true``."""
+    child_env = {
+        **os.environ,
+        "SECRET_KEY": "test-only-not-secret",  # nosec B105  # dummy test value
+        "APP_BASE_URL": "https://stats.example.com",
+        "REDIS_URL": "redis://cache:6379/0",
+        "LOG_SQL": "true",
+        "DJANGO_SETTINGS_MODULE": settings_module,
+    }
+    return subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [
+            sys.executable,
+            "-c",
+            "import django; django.setup(); "
+            "from django.db import connection; "
+            "connection.cursor().execute('SELECT 1 AS logged_query')",
+        ],
+        cwd=settings.BASE_DIR,
+        env=child_env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def test_log_sql_logs_queries_in_the_dev_settings() -> None:
+    """``LOG_SQL=true`` writes each query to the log under the dev settings."""
+    result = _run_with_sql_logging("config.settings.dev")
+    assert "logged_query" in result.stderr
+    assert "ignored" not in result.stderr
+
+
+def test_log_sql_is_ignored_with_a_warning_outside_dev() -> None:
+    """The test settings do not log queries and say why."""
+    result = _run_with_sql_logging("config.settings.test")
+    assert "logged_query" not in result.stderr
+    assert "LOG_SQL is ignored" in result.stderr
+
+
+def test_log_sql_defaults_to_off() -> None:
+    """Queries are not logged unless asked for."""
+    assert settings.LOG_SQL is False
+    assert settings.LOG_SQL_REQUESTED is False
