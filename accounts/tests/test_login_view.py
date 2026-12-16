@@ -190,3 +190,20 @@ def test_forgot_password_link_depends_on_email_setup(client: Client) -> None:
     assert reverse("accounts:password-reset") not in off
     assert "Ask a site admin" in off
     assert reverse("accounts:password-reset") in on
+
+
+def test_lockout_is_logged_once_with_the_ip_and_without_the_username(
+    client: Client, caplog: pytest.LogCaptureFixture
+) -> None:
+    """The failure that reaches the limit logs one lockout; refusals log too."""
+    user = UserFactory.create()
+    with caplog.at_level(logging.WARNING):
+        for _ in range(5):
+            post_login(client, user.username, new_password())
+        started = [r for r in caplog.records if "lockout started" in r.getMessage()]
+        post_login(client, user.username, DEFAULT_PASSWORD)
+    assert len(started) == 1
+    assert "scope=username" in started[0].getMessage()
+    assert "ip=127.0.0.1" in started[0].getMessage()
+    assert "refused while locked out" in caplog.text
+    assert user.username not in caplog.text
