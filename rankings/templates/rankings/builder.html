@@ -94,7 +94,13 @@
                                 <input type="hidden" name="stat" value="{{ row.stat.key }}" />
                                 <div class="flex items-start justify-between gap-2">
                                     <div>
-                                        <p class="font-semibold">{{ row.stat.label }}</p>
+                                        <p class="font-semibold">
+                                            <a href="{% url 'rankings:stat' row.stat.key %}"
+                                               target="_blank"
+                                               rel="noopener"
+                                               class="underline"
+                                               title="About this stat (opens in a new tab)">{{ row.stat.label }}</a>
+                                        </p>
                                         <p class="text-xs text-ink-muted">
                                             {{ row.stat.get_unit_display }} ·
                                             {% if row.stat.higher_is_better %}
@@ -167,7 +173,9 @@
                                     <legend class="py-1 text-sm font-semibold text-ink-muted">{{ group.label }}</legend>
                                     <ul class="flex flex-col gap-1">
                                         {% for stat in group.stats %}
-                                            <li data-stat-option data-search-text="{{ stat.search_text }}">
+                                            <li class="flex items-stretch gap-1"
+                                                data-stat-option
+                                                data-search-text="{{ stat.search_text }}">
                                                 <button type="submit"
                                                         name="add_stat"
                                                         value="{{ stat.key }}"
@@ -176,10 +184,15 @@
                                                         hx-target="#stats-section"
                                                         hx-swap="outerHTML"
                                                         hx-sync="#builder-form:replace"
-                                                        class="btn btn-secondary w-full !justify-between text-left">
+                                                        class="btn btn-secondary w-full min-w-0 flex-1 !justify-between text-left">
                                                     <span>{{ stat.label }}</span>
                                                     <span class="text-xs font-normal text-ink-muted">{{ stat.unit }} · {{ stat.direction }}</span>
                                                 </button>
+                                                <a href="{% url 'rankings:stat' stat.key %}"
+                                                   target="_blank"
+                                                   rel="noopener"
+                                                   class="btn btn-secondary"
+                                                   aria-label="About {{ stat.label }} (opens in a new tab)">About</a>
                                             </li>
                                         {% endfor %}
                                     </ul>
