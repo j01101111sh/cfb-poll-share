@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     {% if config.pk %}
         Edit {{ config.title }}
@@ -190,32 +192,35 @@
             {% endpartialdef %}
             <div class="flex flex-wrap gap-2">
                 <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
-                {# Posts the unsaved recipe to the try-before-save backtest (#598); works without JS. #}
-                <button type="submit"
-                        name="seasons"
-                        value="1"
-                        formaction="{% url 'predictions:draft-backtest-start' %}"
-                        formnovalidate
-                        hx-post="{% url 'predictions:draft-backtest-start' %}"
-                        hx-target="#draft-backtest"
-                        hx-swap="innerHTML"
-                        hx-sync="#builder-form:replace"
-                        class="btn btn-secondary">Backtest the latest season</button>
-                <button type="submit"
-                        name="seasons"
-                        value="3"
-                        formaction="{% url 'predictions:draft-backtest-start' %}"
-                        formnovalidate
-                        hx-post="{% url 'predictions:draft-backtest-start' %}"
-                        hx-target="#draft-backtest"
-                        hx-swap="innerHTML"
-                        hx-sync="#builder-form:replace"
-                        class="btn btn-secondary">Backtest the last 3 seasons</button>
-                {% if config.pk %}
-                    <a href="{% url 'rankings:detail' config.slug %}"
-                       class="btn btn-secondary">Cancel</a>
-                {% else %}
-                    <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                {% feature "backtest" as backtest_on %}
+                {% if backtest_on %}
+                    {# Posts the unsaved recipe to the try-before-save backtest (#598); works without JS. #}
+                    <button type="submit"
+                            name="seasons"
+                            value="1"
+                            formaction="{% url 'predictions:draft-backtest-start' %}"
+                            formnovalidate
+                            hx-post="{% url 'predictions:draft-backtest-start' %}"
+                            hx-target="#draft-backtest"
+                            hx-swap="innerHTML"
+                            hx-sync="#builder-form:replace"
+                            class="btn btn-secondary">Backtest the latest season</button>
+                    <button type="submit"
+                            name="seasons"
+                            value="3"
+                            formaction="{% url 'predictions:draft-backtest-start' %}"
+                            formnovalidate
+                            hx-post="{% url 'predictions:draft-backtest-start' %}"
+                            hx-target="#draft-backtest"
+                            hx-swap="innerHTML"
+                            hx-sync="#builder-form:replace"
+                            class="btn btn-secondary">Backtest the last 3 seasons</button>
+                    {% if config.pk %}
+                        <a href="{% url 'rankings:detail' config.slug %}"
+                           class="btn btn-secondary">Cancel</a>
+                    {% else %}
+                        <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Cancel</a>
+                    {% endif %}
                 {% endif %}
             </div>
         </form>
@@ -234,13 +239,15 @@
                 {% endpartialdef %}
             </div>
         </section>
-        <section aria-labelledby="draft-backtest-title" class="flex flex-col gap-3">
-            <h2 id="draft-backtest-title" class="text-xl font-semibold">Backtest before you save</h2>
-            <div id="draft-backtest" class="flex flex-col gap-3" aria-live="polite">
-                <p class="text-sm text-ink-muted">
-                    See how this recipe would have forecast past games. It runs in the background and saves nothing.
-                </p>
-            </div>
-        </section>
+        {% if backtest_on %}
+            <section aria-labelledby="draft-backtest-title" class="flex flex-col gap-3">
+                <h2 id="draft-backtest-title" class="text-xl font-semibold">Backtest before you save</h2>
+                <div id="draft-backtest" class="flex flex-col gap-3" aria-live="polite">
+                    <p class="text-sm text-ink-muted">
+                        See how this recipe would have forecast past games. It runs in the background and saves nothing.
+                    </p>
+                </div>
+            </section>
+        {% endif %}
     </div>
 {% endblock content %}
