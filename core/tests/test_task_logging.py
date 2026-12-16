@@ -74,7 +74,7 @@ def test_failed_task_traceback_is_logged(caplog: pytest.LogCaptureFixture) -> No
     tracebacks = [
         record
         for record in caplog.records
-        if record.exc_info and record.exc_info[0] is RuntimeError
+        if isinstance(record.exc_info, tuple) and record.exc_info[0] is RuntimeError
     ]
     assert tracebacks, "no record carried the RuntimeError traceback"
 
