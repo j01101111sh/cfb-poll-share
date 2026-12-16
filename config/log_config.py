@@ -116,6 +116,20 @@ def build_logging_config(
             "django": {"handlers": ["console"], "level": level, "propagate": False},
             # runserver's access log, which includes paths such as invite links.
             # Successful health probes are dropped (see HealthCheckAccessFilter).
+            # Gunicorn's error log (boot, timeouts, killed workers). Without this it
+            # keeps Gunicorn's own plain-text format and skips the filters.
+            "gunicorn.error": {
+                "handlers": ["console"],
+                "level": level,
+                "propagate": False,
+            },
+            # A logconfig_dict makes Gunicorn emit access lines, so the level is
+            # raised above INFO to keep the access log off (see config/gunicorn.py).
+            "gunicorn.access": {
+                "handlers": ["console"],
+                "level": "CRITICAL",
+                "propagate": False,
+            },
             "django.server": {
                 "handlers": ["console"],
                 "filters": ["skip_health_checks"],

@@ -13,6 +13,11 @@ bind = "0.0.0.0:8000"  # nosec B104  # inside the container; Compose decides wha
 
 workers = int(settings.WEB_CONCURRENCY)
 
+# Gunicorn's own error log (worker boot, timeouts, killed workers) goes through
+# the same console handler, filters and formatter as everything else, so in prod
+# it is JSON and passes the redaction filter.
+logconfig_dict = settings.LOGGING
+
 # Access logging stays off (Gunicorn's default, made explicit) so health probes
 # every 30 seconds do not flood the log. Django still logs 4xx and 5xx responses.
 accesslog = None
