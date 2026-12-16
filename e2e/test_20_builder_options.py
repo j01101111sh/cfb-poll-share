@@ -49,6 +49,7 @@ def _install_probe(page: Page) -> None:
     page.evaluate(
         """() => {
         window.__probe = [];
+        window.__probeStart = performance.now();
         const log = (m) => window.__probe.push(Math.round(performance.now()) + ' ' + m);
         const n = document.getElementById('id_last_n_games');
         n.__orig = true;
@@ -60,6 +61,7 @@ def _install_probe(page: Page) -> None:
                 ' sameInput=' + (cur && cur.__orig === true) + ' value=' + (cur && cur.value));
           }
         }).observe(document.body, {childList: true, subtree: true});
+        document.addEventListener('change', (e) => log('change ' + (e.target.name || e.target.id)), true);
         document.addEventListener('reset', () => log('form reset'), true);
         document.addEventListener('input', (e) => log('input ' + (e.target.name || e.target.id) + '=' + e.target.value), true);
         document.addEventListener('htmx:before:request', (e) => log('htmx request'), true);
