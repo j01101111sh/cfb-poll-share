@@ -64,3 +64,26 @@ def test_database_worker_tasks_are_logged_too(
     finished = _messages(caplog)[-1]
     assert f"task_id={result.id}" in finished.getMessage()
     assert "status=SUCCESSFUL" in finished.getMessage()
+
+
+def test_failed_task_traceback_is_logged(caplog: pytest.LogCaptureFixture) -> None:
+    """The failure's traceback reaches the log, from Django's own task logger."""
+    caplog.set_level(logging.INFO)
+    explode.enqueue()
+
+    tracebacks = [
+        record
+        for record in caplog.records
+        if isinstance(record.exc_info, tuple) and record.exc_info[0] is RuntimeError
+    ]
+    assert tracebacks, "no record carried the RuntimeError traceback"
+
+
+def test_task_arguments_are_never_logged(caplog: pytest.LogCaptureFixture) -> None:
+    """Start and finish lines name the task, not its arguments, which may be secrets."""
+    caplog.set_level(logging.INFO, logger=LOGGER)
+    add_numbers.enqueue(123456789, 987654321)
+
+    text = "\n".join(record.getMessage() for record in _messages(caplog))
+    assert "123456789" not in text
+    assert "987654321" not in text
