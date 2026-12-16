@@ -33,6 +33,14 @@ that the redaction filter sees the rendered message.
   `logger`, `request_id`, `message`, `exception` and `stack` when present, and
   any scalar `extra=` values.
 
+## Gunicorn
+
+`config/gunicorn.py` hands Gunicorn the same `LOGGING` config, so its own
+messages (worker boot, timeouts, killed or restarted workers) use the console
+handler, formatter and redaction filter like every other line, and are JSON in
+prod. The access log stays off: the `gunicorn.access` logger sits above INFO.
+Django still logs 4xx and 5xx responses.
+
 ## Command log files (dev)
 
 In dev (`config.settings.dev`), `cfbd_backfill`, `export_cfbd_snapshot` and
