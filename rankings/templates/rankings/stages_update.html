@@ -1,0 +1,14 @@
+{% comment %}
+What htmx gets back after adding or removing a stage or term in the multi-step
+builder: the stages section replaces itself, and the preview and the
+screen-reader status are swapped out of band. Without JavaScript the full page
+is used instead.
+
+Context: the builder page's context, plus ``status``.
+{% endcomment %}
+{% include "rankings/stages.html#stages_section" %}
+
+<div id="stages-preview" hx-swap-oob="innerHTML">
+    {% include "rankings/stages.html#preview_body" %}
+</div>
+<p id="builder-status" hx-swap-oob="innerHTML">{{ status }}</p>

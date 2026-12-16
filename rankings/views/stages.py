@@ -1,6 +1,7 @@
 """Build a multi-step ranking, or change one you own, with a live preview."""
 
 import logging
+from dataclasses import dataclass
 from typing import Any, cast
 
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -29,10 +30,22 @@ from rankings.services.stage_builder import (
     saved_rows,
 )
 from rankings.services.stages import MAX_DEPTH, MAX_STAGES
+from rankings.views.htmx_builder import count_words, render_builder
 
 logger = logging.getLogger(__name__)
 
 TEMPLATE = "rankings/stages.html"
+UPDATE_TEMPLATE = "rankings/stages_update.html"
+
+
+@dataclass
+class _Edit:
+    """What an add or remove button did, for the focus and status after a swap."""
+
+    status: str = ""
+    focus_stage: int = -1
+    focus_term: int = -1
+    focus_heading: bool = False
 
 
 class StageRankingView(LoginRequiredMixin, View):
@@ -65,8 +78,15 @@ class StageRankingView(LoginRequiredMixin, View):
         form: StageRankingForm,
         rows: list[StageRow],
         errors: list[str] | None = None,
+        edit: _Edit | None = None,
     ) -> HttpResponse:
-        """Draw the page with the current stages and a preview of the graph."""
+        """Draw the page with the current stages and a preview of the graph.
+
+        When htmx asked for part of the page (an add or remove), only the stages
+        section, the preview and a screen-reader status are drawn. ``edit``
+        says what was just done, so focus and the status line can follow it.
+        """
+        edit = edit or _Edit()
         preview: Preview | None = None
         if rows and (not form.is_bound or form.is_valid()):
             preview = build_stage_preview(form.instance, rows)
@@ -83,8 +103,13 @@ class StageRankingView(LoginRequiredMixin, View):
             "max_depth": MAX_DEPTH,
             "full": len(rows) >= MAX_STAGES,
             "preview": preview,
+            "post_url": request.path,
+            "focus_stage": edit.focus_stage,
+            "focus_term": edit.focus_term,
+            "focus_heading": edit.focus_heading,
+            "status": edit.status,
         }
-        return render(request, TEMPLATE, context)
+        return render_builder(request, TEMPLATE, UPDATE_TEMPLATE, context)
 
     def get(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Show a blank or an existing multi-step ranking."""
@@ -96,11 +121,11 @@ class StageRankingView(LoginRequiredMixin, View):
         """Add or remove a stage or term, or save the ranking."""
         config = self._config(slug, request)
         rows = parse_stage_rows(request.POST)
-        if self._edit_rows(request, rows):
+        if (edit := self._edit_rows(request, rows)) is not None:
             names = StageRankingForm.Meta.fields
             initial = {name: request.POST.get(name, "") for name in names}
             form = StageRankingForm(initial=initial, instance=config)
-            return self._page(request, config, form, rows)
+            return self._page(request, config, form, rows, edit=edit)
         form = StageRankingForm(request.POST, instance=config)
         _specs, errors = build_specs(rows)
         if not form.is_valid() or errors:
@@ -109,25 +134,53 @@ class StageRankingView(LoginRequiredMixin, View):
         return HttpResponseRedirect(reverse("rankings:detail", args=[saved.slug]))
 
     @staticmethod
-    def _edit_rows(request: HttpRequest, rows: list[StageRow]) -> bool:
-        """Apply an add or remove button to ``rows``; return whether one was pressed."""
+    def _edit_rows(request: HttpRequest, rows: list[StageRow]) -> _Edit | None:
+        """Apply an add or remove button to ``rows``.
+
+        Returns what was done, or None when no such button was pressed.
+        """
         post = request.POST
         if added := post.get("add_stage", ""):
+            edit = _Edit()
             if len(rows) < MAX_STAGES and (row := new_stage(added, len(rows) + 1)):
                 rows.append(row)
-            return True
+                edit = _Edit(
+                    status=f"Added a {row.kind_label} stage. "
+                    f"{count_words(len(rows), 'stage')}.",
+                    focus_stage=len(rows) - 1,
+                )
+            return edit
         if (index := post.get("add_term", "")).isdigit():
-            add_term(rows, int(index))
-            return True
+            stage = int(index)
+            before = len(rows[stage].terms) if stage < len(rows) else 0
+            add_term(rows, stage)
+            terms = len(rows[stage].terms) if stage < len(rows) else 0
+            if terms > before:
+                return _Edit(
+                    status=f"Added a term to stage {stage + 1}. "
+                    f"{count_words(terms, 'term')}.",
+                    focus_stage=stage,
+                    focus_term=terms - 1,
+                )
+            return _Edit()
         if (index := post.get("remove_stage", "")).isdigit():
+            number = int(index) + 1
             remove_stage(rows, int(index))
-            return True
+            return _Edit(
+                status=f"Removed stage {number}. {count_words(len(rows), 'stage')}.",
+                focus_heading=True,
+            )
         if (spot := post.get("remove_term", "")).count(":") == 1:
-            stage, term = spot.split(":")
-            if stage.isdigit() and term.isdigit():
-                remove_term(rows, int(stage), int(term))
-            return True
-        return False
+            stage_text, term_text = spot.split(":")
+            if stage_text.isdigit() and term_text.isdigit():
+                remove_term(rows, int(stage_text), int(term_text))
+                return _Edit(
+                    status=f"Removed term {int(term_text) + 1} of stage "
+                    f"{int(stage_text) + 1}.",
+                    focus_heading=True,
+                )
+            return _Edit()
+        return None
 
 
 class StagePreviewView(LoginRequiredMixin, View):

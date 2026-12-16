@@ -49,8 +49,20 @@ the whole form) and the page is not reloaded:
 - `hx-sync="#builder-form:replace"` cancels a preview still in flight, so a late
   preview of the old recipe cannot overwrite the new one.
 
-Saving is still an ordinary post that redirects, and the other builders
-(formula, game points, stages) are not changed yet.
+Saving is still an ordinary post that redirects. The formula builder has no
+add or remove step, so it is unchanged.
+
+The game-points builder (`docs/game-points-rankings.md`) and the multi-step
+builder (`docs/multi-step-rankings.md`) work the same way, through
+`rankings/views/htmx_builder.py` (`render_builder` chooses the page or the
+fragment). Their sections are `#rules-section` (`points_update.html`) and
+`#stages-section` (`stages_update.html`), with `#points-preview` or
+`#stages-preview` swapped out of band and the same `#builder-status` line.
+Focus after a swap: the new rule's points field, the new stage's name field,
+the new term's select, or the section heading after any remove. Their pickers
+close after an add, since the new row is what the member edits next.
+`initBuilderFocus` in `ranking-builder.ts` does the focusing for all three
+builders.
 
 ## Live preview
 

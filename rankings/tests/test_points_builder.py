@@ -1,5 +1,6 @@
 """Tests for the game-points builder: parsing, editor, preview, permissions, export."""
 
+import re
 from collections.abc import Iterable
 from decimal import Decimal
 from typing import cast
@@ -300,3 +301,65 @@ def test_predictive_snapshot_is_frozen_and_scored_as_of(points_world: World) -> 
     play(points_world, "Charlie", "Alpha", (60, 0), week=2)
     again = score_teams_as_of(model, points_world.season.year, kickoff(2))
     assert again.scores == early.scores
+
+
+HTMX_HEADERS = {"HX-Request-Type": "partial"}
+
+
+def test_htmx_add_rule_returns_fragment_with_focus_and_status(
+    points_world: World,
+) -> None:
+    """An htmx add sends the rules section, preview and status, not the page."""
+    client = _login(UserFactory.create())
+    response = client.post(
+        NEW, {**_post(points_world), "add_rule": "loss"}, headers=HTMX_HEADERS
+    )
+    body = response.content.decode()
+    assert response.status_code == 200
+    assert "HX-Request-Type" in response["Vary"]
+    assert "<html" not in body
+    assert 'id="rules-section"' in body
+    assert body.count('name="rule_kind"') == 4
+    assert 'id="points-preview" hx-swap-oob="innerHTML"' in body
+    assert "Added " in body.split('id="builder-status"')[1]
+    # The new rule's points field takes focus.
+    assert body.count("data-autofocus") == 1
+    assert not RankingConfig.objects.exists()
+
+
+def test_htmx_remove_rule_focuses_heading_and_announces(points_world: World) -> None:
+    """An htmx remove drops the rule, announces it and focuses the heading."""
+    client = _login(UserFactory.create())
+    response = client.post(
+        NEW, {**_post(points_world), "remove_rule": "0"}, headers=HTMX_HEADERS
+    )
+    body = response.content.decode()
+    assert body.count('name="rule_kind"') == 2
+    assert "Removed " in body.split('id="builder-status"')[1]
+    assert "data-autofocus" in body.split('id="rules-title"')[1].split(">")[0]
+
+
+def test_plain_add_rule_still_draws_whole_page(points_world: World) -> None:
+    """Without htmx the add button posts the full page, as before."""
+    client = _login(UserFactory.create())
+    body = client.post(
+        NEW, {**_post(points_world), "add_rule": "loss"}
+    ).content.decode()
+    assert "<html" in body
+    assert "hx-swap-oob" not in body
+
+
+def test_points_buttons_are_submit_buttons_with_htmx_upgrade(
+    points_world: World,
+) -> None:
+    """Add and remove stay real submit buttons that htmx upgrades."""
+    client = _login(UserFactory.create())
+    body = client.post(
+        NEW, {**_post(points_world), "add_rule": "bogus"}
+    ).content.decode()
+    assert re.search(r'type="submit"\s+name="add_rule"', body)
+    assert re.search(r'type="submit"\s+name="remove_rule"', body)
+    assert f'hx-post="{NEW}"' in body
+    assert 'hx-sync="#points-form:replace"' in body
+    form = body.split('id="points-form"')[1]
+    assert form.index('value="save"') < form.index('name="add_rule"')

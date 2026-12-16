@@ -30,6 +30,9 @@ export const FILTER_ATTRIBUTE = "data-stat-filter";
 /** Attribute the server puts on the element that should take focus after a swap. */
 export const AUTOFOCUS_ATTRIBUTE = "data-autofocus";
 
+/** Id of the screen-reader status line that builders with in-place swaps have. */
+export const BUILDER_STATUS_ID = "builder-status";
+
 /** What the member last typed in the picker's search box. */
 let lastQuery = "";
 
@@ -148,11 +151,10 @@ export function handleKeydown(event: KeyboardEvent): void {
 }
 
 /**
- * Settles the page after htmx swaps in a changed stats section.
+ * Settles the stat builder after htmx swaps in a changed stats section.
  *
  * The search box is new, so it gets back what was typed and the picker is
- * filtered again. Focus moves to the element the server marked, without
- * scrolling, so the member keeps their place.
+ * filtered again.
  *
  * @param root - The builder element.
  */
@@ -163,7 +165,22 @@ export function afterSwap(root: ParentNode): void {
     filterPicker(root, lastQuery);
   }
   updatePercents(root);
-  root.querySelector<HTMLElement>(`[${AUTOFOCUS_ATTRIBUTE}]`)?.focus({ preventScroll: true });
+}
+
+/**
+ * Moves focus to the element the server marked after an htmx swap, without
+ * scrolling, so the member keeps their place. Used by every builder whose
+ * add and remove buttons swap in place (stats, game points, stages).
+ *
+ * @param doc - The document to look in. Defaults to the current page.
+ */
+export function initBuilderFocus(doc: Document = document): void {
+  if (!doc.getElementById(BUILDER_STATUS_ID)) {
+    return;
+  }
+  doc.addEventListener("htmx:after:swap", () => {
+    doc.querySelector<HTMLElement>(`[${AUTOFOCUS_ATTRIBUTE}]`)?.focus({ preventScroll: true });
+  });
 }
 
 /**

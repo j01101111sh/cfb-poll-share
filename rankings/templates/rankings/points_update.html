@@ -1,0 +1,13 @@
+{% comment %}
+What htmx gets back after adding or removing a rule in the game-points builder:
+the rules section replaces itself, and the preview and the screen-reader status
+are swapped out of band. Without JavaScript the full page is used instead.
+
+Context: the builder page's context, plus ``status``.
+{% endcomment %}
+{% include "rankings/points.html#rules_section" %}
+
+<div id="points-preview" hx-swap-oob="innerHTML">
+    {% include "rankings/points.html#preview_body" %}
+</div>
+<p id="builder-status" hx-swap-oob="innerHTML">{{ status }}</p>
