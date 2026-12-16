@@ -693,10 +693,18 @@ LOG_SQL_REQUESTED = env.get_bool(
 # What is actually on: the dev settings turn this on when it was requested.
 LOG_SQL = False
 
+GUNICORN_ACCESS_LOG = env.get_bool(
+    "GUNICORN_ACCESS_LOG",
+    default=False,
+    description="Log one line per request from Gunicorn (the web role), without "
+    "health probes and with invite and setup links masked. Off by default.",
+)
+
 LOGGING = build_logging_config(
     level=LOG_LEVEL,
     json_output=LOG_FORMAT == "json",
     logger_levels=LOG_LEVEL_OVERRIDES,
+    gunicorn_access=GUNICORN_ACCESS_LOG,
 )
 
 # Folder for per-run command log files. Only the dev settings set it.

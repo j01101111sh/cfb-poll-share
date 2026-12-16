@@ -42,6 +42,7 @@ Read once when a process starts. Change one and restart.
 | `EXTRA_ALLOWED_HOSTS` | list | empty | no | no | Comma-separated extra host names or IPs (optionally with a port) that also reach the site, such as a LAN IP next to a Tailscale name. |
 | `FIELD_ENCRYPTION_KEY` | str (secret) | empty | no | no | Key that encrypts secrets stored in the database. When unset, the container generates one on first start and keeps it in DATA_DIR. Losing it makes those stored secrets unreadable. |
 | `FRONTEND_MANIFEST_PATH` | str | `static/dist/manifest.json` | no | no | Path of the Vite manifest that the frontend template tags read, relative to the project root unless absolute. |
+| `GUNICORN_ACCESS_LOG` | bool | `false` | no | no | Log one line per request from Gunicorn (the web role), without health probes and with invite and setup links masked. Off by default. |
 | `LOCK_SWEEP_INTERVAL_MINUTES` | int | `5` | no | no | Minutes between sweeps that lock picks for games about to kick off. Shorter sweeps lock closer to the window opening; each sweep reads only the database. The scheduler picks up a changed value on restart. |
 | `LOGIN_FAILURE_WINDOW_SECONDS` | int | `900` | no | no | Length in seconds of the failed sign-in counting window, and so of a lockout. |
 | `LOGIN_MAX_FAILURES_PER_IP` | int | `20` | no | no | Failed sign-ins allowed per client IP address within the window. |

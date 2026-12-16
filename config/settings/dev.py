@@ -8,6 +8,7 @@ from config.settings.base import (
     APP_BASE_URL,
     CSRF_TRUSTED_ORIGINS,
     DATA_DIR,
+    GUNICORN_ACCESS_LOG,
     LOG_FORMAT,
     LOG_LEVEL,
     LOG_LEVEL_OVERRIDES,
@@ -36,4 +37,5 @@ if LOG_SQL:
         level=LOG_LEVEL,
         json_output=LOG_FORMAT == "json",
         logger_levels={"django.db.backends": "DEBUG", **LOG_LEVEL_OVERRIDES},
+        gunicorn_access=GUNICORN_ACCESS_LOG,
     )

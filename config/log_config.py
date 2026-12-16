@@ -81,6 +81,7 @@ def build_logging_config(
     level: str,
     json_output: bool,
     logger_levels: dict[str, str] | None = None,
+    gunicorn_access: bool = False,
 ) -> dict[str, Any]:
     """Return a ``LOGGING`` dictConfig.
 
@@ -88,6 +89,7 @@ def build_logging_config(
         level: The level for the root and ``django`` loggers.
         json_output: Write one JSON object per line instead of plain text.
         logger_levels: Per-logger levels applied on top of ``level``.
+        gunicorn_access: Log Gunicorn's access lines (health probes excepted).
     """
     config: dict[str, Any] = {
         "version": 1,
@@ -96,6 +98,9 @@ def build_logging_config(
             "request_id": {"()": "core.log.filters.RequestIdFilter"},
             "redact_secrets": {"()": "core.log.filters.SecretRedactionFilter"},
             "skip_health_checks": {"()": "core.log.filters.HealthCheckAccessFilter"},
+            "skip_gunicorn_health_checks": {
+                "()": "core.log.filters.GunicornHealthCheckAccessFilter"
+            },
         },
         "formatters": {
             "text": {"format": TEXT_FORMAT},
@@ -124,10 +129,13 @@ def build_logging_config(
                 "propagate": False,
             },
             # A logconfig_dict makes Gunicorn emit access lines, so the level is
-            # raised above INFO to keep the access log off (see config/gunicorn.py).
+            # raised above INFO to keep the access log off unless it is asked
+            # for (GUNICORN_ACCESS_LOG). Request lines hold paths such as invite
+            # links, which the console handler's redaction filter masks.
             "gunicorn.access": {
                 "handlers": ["console"],
-                "level": "CRITICAL",
+                "filters": ["skip_gunicorn_health_checks"],
+                "level": "INFO" if gunicorn_access else "CRITICAL",
                 "propagate": False,
             },
             "django.server": {
