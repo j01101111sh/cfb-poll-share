@@ -231,15 +231,5 @@
                 {% endpartialdef %}
             </div>
         </section>
-        {% if backtest_on %}
-            <section aria-labelledby="draft-backtest-title" class="flex flex-col gap-3">
-                <h2 id="draft-backtest-title" class="text-xl font-semibold">Backtest before you save</h2>
-                <div id="draft-backtest" class="flex flex-col gap-3" aria-live="polite">
-                    <p class="text-sm text-ink-muted">
-                        See how this recipe would have forecast past games. It runs in the background and saves nothing.
-                    </p>
-                </div>
-            </section>
-        {% endif %}
     </div>
 {% endblock content %}
