@@ -19,6 +19,7 @@ from rankings.models import RankingComponent, RankingConfig
 from rankings.services.as_of import split_availability
 from rankings.services.compute import resolve_season, score_components
 from rankings.services.formula import DEFAULT_PREFIX
+from rankings.services.poll_agreement import PollAgreement, poll_agreement
 from rankings.services.scoring import (
     InvalidScoringInputError,
     ScoringComponent,
@@ -113,6 +114,8 @@ class Preview:
     prior_curve: tuple[tuple[int, float], ...] = ()
     # Multi-step rankings only: every stage's best teams, in stage order.
     stages: list[StagePreview] = field(default_factory=list)
+    # Agreement with the newest poll release of the season (#598).
+    agreement: tuple[PollAgreement, ...] = ()
 
 
 def _parse_weight(raw: str) -> tuple[Decimal | None, str]:
@@ -253,6 +256,7 @@ def build_preview(
     except InvalidScoringInputError as error:
         return Preview(problem=str(error))
     preview = to_preview(result, season, limit)
+    preview.agreement = poll_agreement(result, season)
     if left_out:
         preview.warnings.append(
             "Left out (no game-by-game source for the game filters): "

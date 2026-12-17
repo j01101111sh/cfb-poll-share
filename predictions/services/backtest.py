@@ -97,6 +97,17 @@ def loaded_seasons_before(season: int, limit: int = MAX_HISTORY_SEASONS) -> list
     return sorted(years[:limit])
 
 
+def latest_seasons(count: int) -> list[int]:
+    """Return the newest ``count`` seasons with finished games, newest first."""
+    years = (
+        Game.objects.filter(completed=True)
+        .order_by("-season_id")
+        .values_list("season_id", flat=True)
+        .distinct()
+    )
+    return list(years[:count])
+
+
 def has_games(season: int) -> bool:
     """Return True if the warehouse holds finished games for ``season``."""
     return Game.objects.filter(season_id=season, completed=True).exists()

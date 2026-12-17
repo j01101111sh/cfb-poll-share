@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}
+    Backtest of an unsaved ranking · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="draft-title" class="flex flex-col gap-2">
+            <h1 id="draft-title" class="text-2xl font-bold">Backtest of an unsaved ranking</h1>
+            <a href="{% url 'rankings:new' %}" class="underline">Back to the builder</a>
+        </section>
+        {% partialdef draft_backtest_body inline %}
+            <div id="draft-backtest-body"
+                 {% if waiting %} hx-get="{% url 'predictions:draft-backtest' run.run_id %}" hx-trigger="every 3s" hx-swap="outerHTML" {% endif %}
+                 class="flex flex-col gap-4">
+                <p class="inline-flex w-fit rounded-md border border-line px-3 py-1 text-sm font-semibold">
+                    Historical backtest, not a forecast and not on the leaderboard
+                </p>
+                {% if error %}
+                    <p class="rounded-md border border-danger px-4 py-3 text-danger"
+                       role="alert">{{ error }}</p>
+                {% elif waiting %}
+                    <p role="status">
+                        Running on {{ run.seasons }} season{{ run.seasons|pluralize }}. This updates when it finishes
+                        and can take a few minutes. Your recipe is not saved.
+                    </p>
+                {% else %}
+                    {% for report in reports %}
+                        <section aria-label="{{ report.season }} season"
+                                 class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4">
+                            <h3 class="font-semibold">{{ report.season }} season</h3>
+                            <dl class="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                                <div>
+                                    <dt class="text-xs text-ink-muted">Straight up</dt>
+                                    <dd class="text-xl font-semibold">
+                                        {% if report.straight_up.value is not None %}
+                                            {{ report.straight_up.value|floatformat:3 }}
+                                        {% else %}
+                                            –
+                                        {% endif %}
+                                    </dd>
+                                    <dd class="text-xs text-ink-muted">
+                                        {{ report.straight_up.n }} games
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-ink-muted">Brier score</dt>
+                                    <dd class="text-xl font-semibold">
+                                        {% if report.brier.value is not None %}
+                                            {{ report.brier.value|floatformat:3 }}
+                                        {% else %}
+                                            –
+                                        {% endif %}
+                                    </dd>
+                                    <dd class="text-xs text-ink-muted">
+                                        0.25 is a coin flip
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-ink-muted">Log loss</dt>
+                                    <dd class="text-xl font-semibold">
+                                        {% if report.log_loss.value is not None %}
+                                            {{ report.log_loss.value|floatformat:3 }}
+                                        {% else %}
+                                            –
+                                        {% endif %}
+                                    </dd>
+                                    <dd class="text-xs text-ink-muted">
+                                        0.693 is a coin flip
+                                    </dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-ink-muted">Margin error (points)</dt>
+                                    <dd class="text-xl font-semibold">
+                                        {% if report.margin_mae.value is not None %}
+                                            {{ report.margin_mae.value|floatformat:1 }}
+                                        {% else %}
+                                            –
+                                        {% endif %}
+                                    </dd>
+                                </div>
+                            </dl>
+                            <p class="text-xs text-ink-muted">
+                                {{ report.games }} games forecast, {{ report.skipped_games }} skipped (week 1, ties, or a team with no rating yet).
+                                {% if report.params.fitted %}
+                                    Fitted on {{ report.training_games }} games from {{ report.training_seasons|join:", " }}.
+                                {% else %}
+                                    Documented defaults used (too little earlier history to fit).
+                                {% endif %}
+                                {% if report.unavailable %}Left out, no game-level data: {{ report.unavailable|join:", " }}.{% endif %}
+                            </p>
+                        </section>
+                    {% empty %}
+                        <p>No games could be forecast for this recipe.</p>
+                    {% endfor %}
+                    <p class="text-xs text-ink-muted">
+                        Each week was ranked only from games before that week's first kickoff. The result is kept for a day;
+                        nothing is saved to picks, grading or the leaderboard. Against-the-spread accuracy is not shown.
+                    </p>
+                {% endif %}
+            </div>
+        {% endpartialdef %}
+    </div>
+{% endblock content %}

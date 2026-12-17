@@ -97,6 +97,8 @@ FEATURES: tuple[Feature, ...] = (
             {
                 "predictions:backtest-start",
                 "predictions:backtest",
+                "predictions:draft-backtest-start",
+                "predictions:draft-backtest",
             }
         ),
     ),

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load features %}
+
 {% block title %}
     {% if config.pk %}
         Edit {{ config.title }}
@@ -190,6 +192,22 @@
             {% endpartialdef %}
             <div class="flex flex-wrap gap-2">
                 <button type="submit" name="action" value="save" class="btn btn-primary">Save ranking</button>
+                {% feature "backtest" as backtest_on %}
+                {% if backtest_on %}
+                    {# Posts the unsaved recipe to the try-before-save backtest (#598); works without JS. #}
+                    <button type="submit"
+                            name="seasons"
+                            value="1"
+                            formaction="{% url 'predictions:draft-backtest-start' %}"
+                            formnovalidate
+                            class="btn btn-secondary">Backtest the latest season</button>
+                    <button type="submit"
+                            name="seasons"
+                            value="3"
+                            formaction="{% url 'predictions:draft-backtest-start' %}"
+                            formnovalidate
+                            class="btn btn-secondary">Backtest the last 3 seasons</button>
+                {% endif %}
                 {% if config.pk %}
                     <a href="{% url 'rankings:detail' config.slug %}"
                        class="btn btn-secondary">Cancel</a>

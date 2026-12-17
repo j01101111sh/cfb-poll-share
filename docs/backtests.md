@@ -49,3 +49,25 @@ The command makes no CFBD calls. Seasons without finished games are listed
 with their cost from the backfill planner (`cfbd_backfill --seasons ... --dry-run`
 shows the full plan); load them first, then run the backtest.
 Regular-season games only.
+
+## Before you save (#598)
+
+The ranking builder (stat-weight rankings) can evaluate a recipe that is not
+saved yet:
+
+- **Agreement with the polls** sits under the live top 25. It compares the
+  season-to-date order with the newest poll release of the season: the rank
+  correlation over teams both place (1 is identical, 0 unrelated) and how many
+  of the poll's top 25 are in the recipe's top 25. It is instant and reads
+  only the local warehouse.
+- **Backtest the latest season** and **Backtest the last 3 seasons** queue the
+  same leak-free backtest as above, as a background task, and open a result page
+  that updates itself when it finishes (the buttons post the recipe as a plain
+  form submit; htmx attributes on them broke saving, so there is no in-place panel). The quick run fits `k` and `sigma` on the
+  one season before the target; the long run on the two before each target.
+  Both are badged "Historical backtest, not a forecast".
+- Nothing is saved: no ranking, picks, grades or model. The recipe travels in
+  the cached run for a day, and only the member who started it can open it.
+  The caps of saved backtests apply (one at a time, 10 an hour).
+- Not yet shown: against-the-spread accuracy, and the formula, game-points and
+  multi-step builders (only the stat-weight builder has the buttons).

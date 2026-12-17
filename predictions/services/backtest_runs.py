@@ -23,6 +23,7 @@ from predictions.services import backtest
 from predictions.services.backtest import BacktestReport
 from rankings.models import RankingConfig
 from rankings.services.access import Actor, require_edit
+from rankings.services.draft import DraftError, DraftRecipe, build_draft
 from rankings.services.scoring import InvalidScoringInputError
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,9 @@ logger = logging.getLogger(__name__)
 RESULT_TTL_SECONDS = 24 * 3600
 ACTIVE_TTL_SECONDS = 15 * 60
 MAX_RUNS_PER_HOUR = 10
+# Try-before-save runs test the newest season only, or the newest three.
+QUICK_SEASONS = 1
+LONG_SEASONS = 3
 _HOUR = 3600
 
 
@@ -56,6 +60,11 @@ class BacktestRun:
     status: RunStatus
     report: BacktestReport | None = None
     error: str = ""
+    # Try-before-save runs (#598): the unsaved recipe, how many seasons to
+    # test, and one report per season. ``ranking_slug`` is empty for these.
+    draft: DraftRecipe | None = None
+    seasons: int = 1
+    reports: tuple[BacktestReport, ...] = ()
 
 
 def _run_key(run_id: str) -> str:
@@ -125,16 +134,80 @@ def start_backtest(user: Actor, config: RankingConfig, season: int) -> BacktestR
     return run
 
 
+def start_draft_backtest(
+    user_id: int, recipe: DraftRecipe, seasons: int = QUICK_SEASONS
+) -> BacktestRun:
+    """Queue a backtest of an unsaved recipe for a signed-in member (#598).
+
+    ``seasons`` is 1 (the quick default) or ``LONG_SEASONS``. The recipe is
+    checked first, so a bad one never takes the member's run slot. Raises
+    ``BacktestRunError`` on a bad recipe, no data or a cap.
+    """
+    try:
+        config = build_draft(recipe)
+    except DraftError as error:
+        raise BacktestRunError(str(error)) from error
+    targets = draft_seasons(seasons)
+    if not targets:
+        raise BacktestRunError("No season has finished games in the database yet.")
+    if (why := reserve_slot(user_id)) is not None:
+        raise BacktestRunError(why)
+    run = BacktestRun(
+        run_id=secrets.token_urlsafe(12),
+        owner_id=user_id,
+        ranking_slug="",
+        season=targets[0],
+        status=RunStatus.QUEUED,
+        draft=recipe,
+        seasons=len(targets),
+    )
+    _store(run)
+    logger.info("Queued draft backtest %s for %s", run.run_id, config.config_hash)
+    # Imported here: the task module imports this one.
+    from predictions.tasks.run_backtest import run_backtest  # circular import
+
+    run_backtest.enqueue(run_id=run.run_id)
+    return run
+
+
+def draft_seasons(count: int) -> list[int]:
+    """Return the newest ``count`` seasons with finished games, newest first."""
+    return backtest.latest_seasons(count)
+
+
+def _run_draft(run: BacktestRun, recipe: DraftRecipe) -> tuple[BacktestReport, ...]:
+    """Backtest the draft on each target season, newest first.
+
+    Every season is fitted on the one or two seasons before it only, and each
+    week is ranked from games before that week (``backtest.run_backtest``).
+    """
+    config = build_draft(recipe)
+    limit = 1 if run.seasons == QUICK_SEASONS else 2
+    reports: list[BacktestReport] = []
+    for season in draft_seasons(run.seasons):
+        history = backtest.loaded_seasons_before(season, limit)
+        reports.append(backtest.run_backtest(config, season, history=history))
+    return tuple(reports)
+
+
 def execute_run(run_id: str) -> None:
     """Run a queued backtest and store the outcome. Always frees the slot."""
     run = get_run(run_id)
     if run is None or run.status is not RunStatus.QUEUED:
         return
     try:
-        config = RankingConfig.objects.get(slug=run.ranking_slug)
-        report = backtest.run_backtest(config, run.season)
-        done = replace(run, status=RunStatus.DONE, report=report)
-    except (RankingConfig.DoesNotExist, InvalidScoringInputError) as error:
+        if run.draft is not None:
+            reports = _run_draft(run, run.draft)
+            done = replace(run, status=RunStatus.DONE, reports=reports)
+        else:
+            config = RankingConfig.objects.get(slug=run.ranking_slug)
+            report = backtest.run_backtest(config, run.season)
+            done = replace(run, status=RunStatus.DONE, report=report)
+    except (
+        RankingConfig.DoesNotExist,
+        InvalidScoringInputError,
+        DraftError,
+    ) as error:
         logger.info("Backtest %s failed: %s", run_id, error)
         done = replace(
             run,

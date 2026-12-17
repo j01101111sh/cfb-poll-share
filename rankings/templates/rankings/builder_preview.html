@@ -19,6 +19,26 @@ Context: preview (rankings.services.builder.Preview).
             {% endfor %}
         </ul>
     {% endif %}
+    {% if preview.agreement %}
+        <section aria-labelledby="agreement-title" class="flex flex-col gap-1">
+            <h3 id="agreement-title" class="text-sm font-semibold">Agreement with the polls</h3>
+            <ul class="flex flex-col gap-1 text-sm">
+                {% for row in preview.agreement %}
+                    <li class="rounded-md border border-line bg-surface px-3 py-2">
+                        <span class="font-semibold">{{ row.poll }}</span>
+                        <span class="text-ink-muted">({{ row.week_label }})</span>:
+                        {% if row.spearman is not None %}
+                            rank correlation {{ row.spearman|floatformat:2 }} over {{ row.overlap }} teams,
+                        {% endif %}
+                        {{ row.top_overlap }} of the poll's {{ row.top_size }} top teams are in this top 25.
+                    </li>
+                {% endfor %}
+            </ul>
+            <p class="text-xs text-ink-muted">
+                Your season-to-date order against the newest poll release. 1 is identical order, 0 is unrelated.
+            </p>
+        </section>
+    {% endif %}
     {% if preview.rows %}
         <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
             {% for row in preview.rows %}
