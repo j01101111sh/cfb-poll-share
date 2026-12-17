@@ -1,0 +1,68 @@
+{% comment %}
+How stable the top 25 is when each weight is nudged (#597).
+
+Context: sensitivity (rankings.services.sensitivity.SensitivityReport).
+{% endcomment %}
+<section aria-labelledby="sensitivity-title" class="flex flex-col gap-2">
+    <h3 id="sensitivity-title" class="text-sm font-semibold">How stable is this order?</h3>
+    <p class="text-sm text-ink-muted">
+        Each weight was cut and raised by {{ sensitivity.nudge_percent }}% in turn and the teams scored again.
+        {{ sensitivity.summary.Stable }} of the top 25 are stable (never move more than 1 place),
+        {{ sensitivity.summary.Moderate }} moderate (2 to 3 places) and
+        {{ sensitivity.summary.Fragile }} fragile (more than 3).
+    </p>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <caption class="sr-only">Stat influence on the top 25</caption>
+            <thead>
+                <tr class="text-left text-ink-muted">
+                    <th scope="col" class="py-1 pr-3">Stat</th>
+                    <th scope="col" class="py-1 pr-3 text-right">Weight</th>
+                    <th scope="col" class="py-1 pr-3 text-right">Teams moved</th>
+                    <th scope="col" class="py-1 pr-3 text-right">Biggest move</th>
+                    <th scope="col" class="py-1 text-right">Enter the top 25</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                {% for stat in sensitivity.stats %}
+                    <tr>
+                        <th scope="row" class="py-1 pr-3 text-left font-normal">{{ stat.label }}</th>
+                        <td class="py-1 pr-3 text-right tabular-nums">{{ stat.weight_percent|floatformat:0 }}%</td>
+                        <td class="py-1 pr-3 text-right tabular-nums">{{ stat.teams_moved }}</td>
+                        <td class="py-1 pr-3 text-right tabular-nums">{{ stat.max_shift }} place{{ stat.max_shift|pluralize }}</td>
+                        <td class="py-1 text-right tabular-nums">{{ stat.top_changes }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+            <caption class="sr-only">Stability of each top-25 team</caption>
+            <thead>
+                <tr class="text-left text-ink-muted">
+                    <th scope="col" class="py-1 pr-3 text-right">Rank</th>
+                    <th scope="col" class="py-1 pr-3">Team</th>
+                    <th scope="col" class="py-1 pr-3">Stability</th>
+                    <th scope="col" class="py-1">Moves most when</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-line">
+                {% for team in sensitivity.teams %}
+                    <tr>
+                        <td class="py-1 pr-3 text-right tabular-nums">{{ team.rank }}</td>
+                        <th scope="row" class="py-1 pr-3 text-left font-normal">{{ team.team }}</th>
+                        <td class="py-1 pr-3">{{ team.label.value }}</td>
+                        <td class="py-1 text-ink-muted">
+                            {% if team.max_shift %}
+                                {{ team.driver }} {{ team.direction }} 25% (±{{ team.max_shift }})
+                            {% else %}
+                                no nudge moves it
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>

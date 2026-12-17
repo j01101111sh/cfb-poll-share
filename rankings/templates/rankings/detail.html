@@ -311,6 +311,11 @@
                     <p class="text-sm">
                         <a href="{% url 'rankings:compare' %}?a={{ config.slug }}"
                            class="underline">Compare this ranking with another</a>
+                        {% if can_show_stability %}
+                            ·
+                            <a href="{% url 'rankings:stability' config.slug %}"
+                               class="underline">How stable is this order?</a>
+                        {% endif %}
                     </p>
                     {% include "ui/data_table.html#data_table" %}
 

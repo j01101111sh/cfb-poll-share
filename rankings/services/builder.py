@@ -25,6 +25,7 @@ from rankings.services.scoring import (
     ScoringComponent,
     ScoringResult,
 )
+from rankings.services.sensitivity import SensitivityReport, sensitivity_for
 from rankings.services.stat_checks import StatInfo
 from stats.models import StatCategory, StatDefinition, StatEntity, Team
 
@@ -116,6 +117,8 @@ class Preview:
     stages: list[StagePreview] = field(default_factory=list)
     # Agreement with the newest poll release of the season (#598).
     agreement: tuple[PollAgreement, ...] = ()
+    # How much the top 25 moves when each weight is nudged (#597).
+    sensitivity: SensitivityReport | None = None
 
 
 def _parse_weight(raw: str) -> tuple[Decimal | None, str]:
@@ -257,6 +260,7 @@ def build_preview(
         return Preview(problem=str(error))
     preview = to_preview(result, season, limit)
     preview.agreement = poll_agreement(result, season)
+    preview.sensitivity = sensitivity_for(config, components, info)
     if left_out:
         preview.warnings.append(
             "Left out (no game-by-game source for the game filters): "
