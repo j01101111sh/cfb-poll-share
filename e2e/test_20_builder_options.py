@@ -44,8 +44,39 @@ def _start_game_ranking(page: Page, title: str) -> None:
     page.get_by_label("Cohort").select_option(label="FBS and FCS")
 
 
+def _install_probe(page: Page) -> None:
+    """DEBUG (flake probe): log DOM changes that touch the last-N input."""
+    page.evaluate(
+        """() => {
+        window.__probe = [];
+        window.__probeStart = performance.now();
+        const log = (m) => window.__probe.push(Math.round(performance.now()) + ' ' + m);
+        const n = document.getElementById('id_last_n_games');
+        n.__orig = true;
+        new MutationObserver((records) => {
+          for (const r of records) {
+            const cur = document.getElementById('id_last_n_games');
+            log(r.type + ' target=' + (r.target.id || r.target.nodeName) +
+                ' added=' + r.addedNodes.length + ' removed=' + r.removedNodes.length +
+                ' sameInput=' + (cur && cur.__orig === true) + ' value=' + (cur && cur.value));
+          }
+        }).observe(document.body, {childList: true, subtree: true});
+        document.addEventListener('change', (e) => log('change ' + (e.target.name || e.target.id)), true);
+        document.addEventListener('reset', () => log('form reset'), true);
+        document.addEventListener('input', (e) => log('input ' + (e.target.name || e.target.id) + '=' + e.target.value), true);
+        document.addEventListener('htmx:before:request', (e) => log('htmx request'), true);
+        document.addEventListener('htmx:after:swap', (e) => log('htmx swap'), true);
+        window.addEventListener('beforeunload', () => log('unload'));
+    }"""
+    )
+
+
 def _saved_slug(page: Page, title: str) -> str:
     """Press Save, wait for the ranking page and return its slug."""
+    # DEBUG (flake probe): is the last-N value still in the form just before Save?
+    box = page.get_by_label("Each team's last N games")
+    forms = page.evaluate("document.querySelectorAll('#builder-form').length")
+    print("PROBE before save:", box.input_value(), forms)  # noqa: T201  # temporary probe
     page.get_by_role("button", name="Save ranking").click()
     expect(page).to_have_url(re.compile(r"/r/[\w-]+/$"))
     expect(page.get_by_role("heading", level=1, name=title)).to_be_visible()
@@ -59,8 +90,12 @@ def test_last_n_and_recency_preview_save_and_reopen(
     page = member_page
     title = f"E2E recent form {world.label}-{secrets.token_hex(2)}"
     _start_game_ranking(page, title)
+    _install_probe(page)
     page.get_by_label("Each team's last N games").fill("2")
     page.get_by_label("Recency half-life (weeks)").fill("4")
+    page.wait_for_timeout(2000)
+    print("PROBE log:", page.evaluate("window.__probe"))  # noqa: T201  # temporary probe
+    expect(page.get_by_label("Each team's last N games")).to_have_value("2")
     # The live preview ranks the teams that played.
     expect(page.get_by_text(re.compile(r"[1-9]\d* teams? ranked"))).to_be_visible()
     slug = _saved_slug(page, title)
@@ -78,9 +113,13 @@ def test_fbs_only_option_is_saved(member_page: Page, world: World) -> None:
     page = member_page
     title = f"E2E fbs only {world.label}-{secrets.token_hex(2)}"
     _start_game_ranking(page, title)
+    _install_probe(page)
     page.get_by_label("Games against FBS opponents only").check()
     page.get_by_label("Each team's last N games").fill("3")
     page.get_by_label("Reach into last year's games if a team has fewer than N").check()
+    page.wait_for_timeout(2000)
+    print("PROBE log:", page.evaluate("window.__probe"))  # noqa: T201  # temporary probe
+    expect(page.get_by_label("Each team's last N games")).to_have_value("3")
     slug = _saved_slug(page, title)
     visit(page, f"/rankings/{slug}/edit/")
     expect(page.get_by_label("Games against FBS opponents only")).to_be_checked()
