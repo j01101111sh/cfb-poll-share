@@ -170,6 +170,8 @@
                         {% else %}
                             <a href="{% url 'predictions:model' version.slug %}"
                                class="underline">v{{ version.version }}</a>
+                            <a href="{% url 'predictions:model-compare' %}?a={{ model.slug }}&amp;b={{ version.slug }}"
+                               class="text-sm underline">compare with this page</a>
                         {% endif %}
                         <span class="text-sm text-ink-muted">
                             · made {{ version.created_at|date:"M j, Y" }}

@@ -23,6 +23,7 @@ from predictions.views.fork import ForkModelView
 from predictions.views.game_log import GameLogView
 from predictions.views.game_log_export import GameLogExportView
 from predictions.views.leaderboard import LeaderboardView
+from predictions.views.model_compare import ModelCompareView
 from predictions.views.model_detail import ModelDetailView
 from predictions.views.model_image import ModelImageView
 from predictions.views.playoff_field import PlayoffFieldView
@@ -64,6 +65,8 @@ urlpatterns = [
         DraftBacktestView.as_view(),
         name="draft-backtest",
     ),
+    # Before the slug route so "compare" is never read as a model slug.
+    path("models/compare/", ModelCompareView.as_view(), name="model-compare"),
     path("models/<slug:slug>/", ModelDetailView.as_view(), name="model"),
     path("models/<slug:slug>/image/", ModelImageView.as_view(), name="model-image"),
     path("models/<slug:slug>/games/", GameLogView.as_view(), name="game-log"),
