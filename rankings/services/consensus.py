@@ -80,7 +80,8 @@ class SourceRow:
                 return f"poll:{self.poll_type}"
             case SourceKind.RATING:
                 return f"rating:{self.rating_system}"
-        return f"ranking:{self.ranking.slug if self.ranking else ''}"
+            case _:
+                return f"ranking:{self.ranking.slug if self.ranking else ''}"
 
     @property
     def label(self) -> str:
@@ -90,7 +91,8 @@ class SourceRow:
                 return str(PollType(self.poll_type).label)
             case SourceKind.RATING:
                 return str(RatingSystem(self.rating_system).label)
-        return self.ranking.title if self.ranking else "Missing ranking"
+            case _:
+                return self.ranking.title if self.ranking else "Missing ranking"
 
     @property
     def weight_value(self) -> Decimal | None:
