@@ -82,7 +82,8 @@ def _points(method: str, rank: int | None, size: int) -> float:
             return 0.0 if rank is None else float(max(0, BORDA_LADDER + 1 - rank))
         case CombineMethod.NORMALIZED:
             return 0.0 if rank is None else (size - rank + 1) / size
-    raise ValueError(f"Unknown combine method: {method!r}")
+        case _:
+            raise ValueError(f"Unknown combine method: {method!r}")
 
 
 def lower_is_better(method: str) -> bool:

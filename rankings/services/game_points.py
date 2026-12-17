@@ -142,7 +142,8 @@ def rule_applies(rule: RuleSpec, game: TeamGame) -> bool:
             return (
                 mine > theirs if rule.comparison == Comparison.MORE else mine < theirs
             )
-    return False
+        case _:
+            return False
 
 
 def rule_key(index: int) -> str:
