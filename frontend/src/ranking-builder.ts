@@ -179,7 +179,14 @@ export function initBuilderFocus(doc: Document = document): void {
     return;
   }
   doc.addEventListener("htmx:after:swap", () => {
-    doc.querySelector<HTMLElement>(`[${AUTOFOCUS_ATTRIBUTE}]`)?.focus({ preventScroll: true });
+    const target = doc.querySelector<HTMLElement>(`[${AUTOFOCUS_ATTRIBUTE}]`);
+    if (!target) {
+      return;
+    }
+    // The mark is used once. Left in place, the next swap (the live preview
+    // lands while the member is typing) would pull focus out of their field.
+    target.removeAttribute(AUTOFOCUS_ATTRIBUTE);
+    target.focus({ preventScroll: true });
   });
 }
 
