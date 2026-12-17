@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ page.label }} · Stat explorer · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="stat-title" class="flex flex-col gap-2">
+            <h1 id="stat-title" class="text-2xl font-bold">{{ page.label }}</h1>
+            <p class="text-ink-muted">
+                {{ page.unit }} ·
+                {% if page.higher_is_better %}
+                    Higher is better
+                {% else %}
+                    Lower is better
+                {% endif %}
+            </p>
+        </section>
+        <form method="get" class="grid gap-3 sm:grid-cols-4">
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Season
+                <select name="season">
+                    {% for year in seasons %}
+                        <option value="{{ year }}" {% if year == page.season %}selected{% endif %}>{{ year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Teams
+                <select name="cohort">
+                    {% for value, label in cohorts.items %}
+                        <option value="{{ value }}"
+                                {% if value == page.cohort %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                As of week (blank for season to date)
+                <input type="number"
+                       name="week"
+                       min="1"
+                       max="20"
+                       value="{{ page.week|default_if_none:'' }}"
+                       inputmode="numeric" />
+            </label>
+            <div class="flex items-end">
+                <button type="submit" class="btn btn-primary">Show</button>
+            </div>
+        </form>
+        {% if page.problem %}
+            <p class="rounded-md border border-dashed border-line px-4 py-6 text-ink-muted">{{ page.problem }}</p>
+        {% else %}
+            <section aria-labelledby="coverage-title" class="flex flex-col gap-2">
+                <h2 id="coverage-title" class="text-xl font-semibold">Coverage and spread</h2>
+                <dl class="grid grid-cols-2 gap-3 sm:grid-cols-5">
+                    <div class="rounded-lg border border-line bg-surface p-3">
+                        <dt class="text-sm text-ink-muted">Teams with a value</dt>
+                        <dd class="text-xl font-bold tabular-nums">
+                            {{ page.with_value }} of {{ page.cohort_size }}
+                        </dd>
+                    </div>
+                    <div class="rounded-lg border border-line bg-surface p-3">
+                        <dt class="text-sm text-ink-muted">Lowest</dt>
+                        <dd class="text-xl font-bold tabular-nums">
+                            {{ page.low|floatformat:"-2" }}
+                        </dd>
+                    </div>
+                    <div class="rounded-lg border border-line bg-surface p-3">
+                        <dt class="text-sm text-ink-muted">Median</dt>
+                        <dd class="text-xl font-bold tabular-nums">
+                            {{ page.median|floatformat:"-2" }}
+                        </dd>
+                    </div>
+                    <div class="rounded-lg border border-line bg-surface p-3">
+                        <dt class="text-sm text-ink-muted">Mean</dt>
+                        <dd class="text-xl font-bold tabular-nums">
+                            {{ page.mean|floatformat:"-2" }}
+                        </dd>
+                    </div>
+                    <div class="rounded-lg border border-line bg-surface p-3">
+                        <dt class="text-sm text-ink-muted">Highest</dt>
+                        <dd class="text-xl font-bold tabular-nums">
+                            {{ page.high|floatformat:"-2" }}
+                        </dd>
+                    </div>
+                </dl>
+            </section>
+            <section aria-labelledby="dist-title" class="flex flex-col gap-3">
+                <h2 id="dist-title" class="text-xl font-semibold">Distribution</h2>
+                <div class="relative h-56">
+                    <canvas data-chart="stat-distribution"
+                            role="img"
+                            aria-label="How many teams fall in each range of {{ page.label }}. The same numbers are in the table below."></canvas>
+                </div>
+                {{ chart|json_script:"stat-distribution" }}
+                <details>
+                    <summary class="min-h-tap cursor-pointer py-2 text-sm font-semibold">Show the numbers</summary>
+                    <table class="w-full text-sm">
+                        <caption class="sr-only">Teams in each range</caption>
+                        <thead>
+                            <tr class="text-left text-ink-muted">
+                                <th scope="col" class="py-1 pr-3">Range</th>
+                                <th scope="col" class="py-1 text-right">Teams</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-line">
+                            {% for bin in page.bins %}
+                                <tr>
+                                    <th scope="row" class="py-1 pr-3 text-left font-normal">{{ bin.label }}</th>
+                                    <td class="py-1 text-right tabular-nums">{{ bin.count }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+            </section>
+            <section aria-labelledby="teams-title" class="grid gap-4 sm:grid-cols-2">
+                <h2 id="teams-title" class="text-xl font-semibold sm:col-span-2">Best and worst teams</h2>
+                {% for heading, rows in best_and_worst %}
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <caption class="py-1 text-left font-semibold">{{ heading }}</caption>
+                            <thead>
+                                <tr class="text-left text-ink-muted">
+                                    <th scope="col" class="py-1 pr-3 text-right">Rank</th>
+                                    <th scope="col" class="py-1 pr-3">Team</th>
+                                    <th scope="col" class="py-1 text-right">Value</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-line">
+                                {% for row in rows %}
+                                    <tr>
+                                        <td class="py-1 pr-3 text-right tabular-nums">{{ row.rank }}</td>
+                                        <th scope="row" class="py-1 pr-3 text-left font-normal">{{ row.team }}</th>
+                                        <td class="py-1 text-right tabular-nums">{{ row.value|floatformat:"-2" }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endfor %}
+            </section>
+            <section aria-labelledby="polls-title" class="flex flex-col gap-2">
+                <h2 id="polls-title" class="text-xl font-semibold">Agreement with the polls</h2>
+                {% if page.polls %}
+                    <p class="text-sm text-ink-muted">
+                        The order of teams by this stat against the {{ page.poll_label }} poll. 1 is the same order, 0 unrelated, −1 the reverse.
+                    </p>
+                    <ul class="flex flex-col gap-1 text-sm">
+                        {% for row in page.polls %}
+                            <li>
+                                <span class="font-semibold">{{ row.poll }}</span>:
+                                {% if row.spearman is None %}
+                                    not enough teams in common
+                                {% else %}
+                                    {{ row.spearman|floatformat:2 }} over {{ row.teams }} teams
+                                {% endif %}
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-sm text-ink-muted">No poll is stored for this season yet.</p>
+                {% endif %}
+            </section>
+            <section aria-labelledby="corr-title" class="grid gap-4 sm:grid-cols-2">
+                <h2 id="corr-title" class="text-xl font-semibold sm:col-span-2">Stats that move with it</h2>
+                <p class="text-sm text-ink-muted sm:col-span-2">
+                    Pearson correlation over the teams with both values. Stats that are very close to this one count the same thing twice if you rank on both.
+                </p>
+                {% for heading, rows in correlation_lists %}
+                    <div>
+                        <h3 class="py-1 text-sm font-semibold">{{ heading }}</h3>
+                        <ul class="flex flex-col divide-y divide-line text-sm">
+                            {% for row in rows %}
+                                <li class="flex items-center justify-between gap-2 py-1">
+                                    <a href="{% url 'rankings:stat' row.key %}?season={{ page.season }}&amp;cohort={{ page.cohort }}{% if page.week %}&amp;week={{ page.week }}{% endif %}"
+                                       class="min-h-tap inline-flex items-center underline">{{ row.label }}</a>
+                                    <span class="tabular-nums">{{ row.r|floatformat:2 }}</span>
+                                </li>
+                            {% empty %}
+                                <li class="py-1 text-ink-muted">None.</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endfor %}
+            </section>
+        {% endif %}
+    </div>
+{% endblock content %}

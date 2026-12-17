@@ -9,6 +9,8 @@
  */
 
 import {
+  BarController,
+  BarElement,
   CategoryScale,
   Chart,
   Legend,
@@ -20,6 +22,8 @@ import {
 } from "chart.js";
 
 Chart.register(
+  BarController,
+  BarElement,
   CategoryScale,
   Legend,
   LinearScale,
@@ -53,6 +57,8 @@ export interface ChartPayload {
   reverse?: boolean;
   /** Title of the y axis. */
   yTitle?: string;
+  /** Draw bars (a histogram) instead of lines. Lines by default. */
+  kind?: "line" | "bar";
 }
 
 /**
@@ -65,8 +71,9 @@ export function isChartPayload(value: unknown): value is ChartPayload {
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const { labels, series, reverse, yTitle } = value as Record<string, unknown>;
+  const { labels, series, reverse, yTitle, kind } = value as Record<string, unknown>;
   return (
+    (kind === undefined || kind === "line" || kind === "bar") &&
     (reverse === undefined || typeof reverse === "boolean") &&
     (yTitle === undefined || typeof yTitle === "string") &&
     Array.isArray(labels) &&
@@ -99,6 +106,53 @@ export function readColor(token: string, fallback = "#4f46e5"): string {
 }
 
 /**
+ * Draws a bar chart (a histogram): one bar per label, one dataset per series.
+ *
+ * @param canvas - The canvas to draw on.
+ * @param payload - The labels and series to draw.
+ * @param reduceMotion - Whether the reader asked for no animation.
+ * @param text - Colour of axis text.
+ * @param grid - Colour of grid lines.
+ */
+function drawBars(
+  canvas: HTMLCanvasElement,
+  payload: ChartPayload,
+  reduceMotion: boolean,
+  text: string,
+  grid: string,
+): void {
+  new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: payload.labels,
+      datasets: payload.series.map((series, index) => {
+        const color = readColor(SERIES_COLOR_TOKENS[index % SERIES_COLOR_TOKENS.length] ?? "");
+        return { label: series.label, data: series.data, backgroundColor: color };
+      }),
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: reduceMotion ? false : undefined,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: text, maxRotation: 60 }, grid: { color: grid } },
+        y: {
+          beginAtZero: true,
+          ticks: { color: text, precision: 0 },
+          grid: { color: grid },
+          title: {
+            display: payload.yTitle !== undefined,
+            text: payload.yTitle ?? "",
+            color: text,
+          },
+        },
+      },
+    },
+  });
+}
+
+/**
  * Draws one chart on a canvas, replacing any chart already on it.
  *
  * @param canvas - The canvas to draw on.
@@ -109,6 +163,10 @@ export function drawChart(canvas: HTMLCanvasElement, payload: ChartPayload): voi
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const text = readColor("--color-ink-muted", "#555");
   const grid = readColor("--color-line", "#ddd");
+  if (payload.kind === "bar") {
+    drawBars(canvas, payload, reduceMotion, text, grid);
+    return;
+  }
   new Chart(canvas, {
     type: "line",
     data: {

@@ -25,6 +25,7 @@ from rankings.views.recipe_import import RecipeImportView
 from rankings.views.reddit import RankingRedditView
 from rankings.views.stability import RankingStabilityView
 from rankings.views.stages import StagePreviewView, StageRankingView
+from rankings.views.stat_explorer import StatExplorerView
 
 app_name = "rankings"
 
@@ -60,6 +61,7 @@ urlpatterns = [
         StagePreviewView.as_view(),
         name="preview_stages",
     ),
+    path("stat/<str:key>/", StatExplorerView.as_view(), name="stat"),
     path("r/<slug:slug>/", RankingDetailView.as_view(), name="detail"),
     path("r/<slug:slug>/export/", RankingExportView.as_view(), name="export"),
     path("r/<slug:slug>/recipe/", RankingRecipeView.as_view(), name="recipe"),

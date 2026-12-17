@@ -10,7 +10,7 @@ import logging
 from dataclasses import dataclass
 
 from rankings.services.compare import rank_correlation
-from rankings.services.ranking_results import POLL_ORDER, poll_weeks
+from rankings.services.ranking_results import POLL_ORDER, PollWeek, poll_weeks
 from rankings.services.scoring import ScoringResult
 from stats.models import PollEntry, PollType
 
@@ -35,14 +35,8 @@ class PollAgreement:
     top_size: int
 
 
-def poll_agreement(result: ScoringResult, season: int) -> tuple[PollAgreement, ...]:
-    """Return agreement with each poll released in the season's latest poll week."""
-    weeks = poll_weeks(season)
-    if not weeks:
-        return ()
-    week = weeks[-1]
-    own = {score.team_id: score.rank for score in result.scores}
-    own_top = {team for team, rank in own.items() if rank <= TOP_N}
+def poll_ranks(season: int, week: PollWeek) -> dict[str, dict[int, int]]:
+    """Return ``{poll type: {team id: rank}}`` for one poll release week."""
     entries = PollEntry.objects.filter(
         poll__season_id=season,
         poll__season_type=week.season_type,
@@ -51,6 +45,18 @@ def poll_agreement(result: ScoringResult, season: int) -> tuple[PollAgreement, .
     by_poll: dict[str, dict[int, int]] = {}
     for poll_type, team_id, rank in entries:
         by_poll.setdefault(poll_type, {})[team_id] = rank
+    return by_poll
+
+
+def poll_agreement(result: ScoringResult, season: int) -> tuple[PollAgreement, ...]:
+    """Return agreement with each poll released in the season's latest poll week."""
+    weeks = poll_weeks(season)
+    if not weeks:
+        return ()
+    week = weeks[-1]
+    own = {score.team_id: score.rank for score in result.scores}
+    own_top = {team for team, rank in own.items() if rank <= TOP_N}
+    by_poll = poll_ranks(season, week)
     rows: list[PollAgreement] = []
     for poll_type in POLL_ORDER:
         ranks = by_poll.get(poll_type)
