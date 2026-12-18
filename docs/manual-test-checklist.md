@@ -7,7 +7,19 @@ features (forum, comments, favorites, comparisons, simulations, slate, images,
 opponent-adjusted stats, notifications, group poll, webhooks, saved views,
 bracket pool, small leaderboard and team page changes) are in sections 15 to 31.
 Feature toggles and per-game efficiency stats are in sections 32 and 33.
+Sections 35 to 41 cover the later builder, comparison, explorer and logging
+changes. Sections 1 to 4 and 33 need a real CFBD key or real syncs.
 Not covered: the saved column default (#304) and profile links from rows (#303).
+
+**Seeded start.** A new codespace seeds itself on create (`seed_dev_data
+--if-empty`, zero CFBD calls), so most sections below can use the demo content
+instead of building their own. See [`dev-seed.md`](dev-seed.md), section 6.
+Sections that can start from it say **Seeded:** at the top. The accounts sign in
+with the password `demo-pass-2025`: `demo-staff` (staff, not a superuser),
+`demo-ava`, `demo-ben`, `demo-cleo` and `demo-dan` (members). The sample's team
+names, games and numbers are synthetic, and its games are all in the past.
+Anything that needs real teams, real kickoffs or CFBD stays manual and is marked
+**Manual only**.
 
 ## 0. Codespace setup
 
@@ -15,8 +27,18 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 - [ ] Run `cfbup`, then open port 8000. No 400
       or CSRF error (otherwise check `echo $APP_BASE_URL`).
 - [ ] `/healthz` and `/readyz` answer 200.
+- [ ] The seed ran: `/leaderboards/` has data and you can sign in as
+      `demo-ava` / `demo-pass-2025`. If not, run `cfbseed --force`. For a clean
+      start run `cfbresetdb && cfbseed`. `cfbseed --no-community` gives the
+      warehouse alone (use it for sections 1 and 2 if you want an empty site) and
+      `--no-demo-games` leaves the synthetic schedule out. Seeding twice adds
+      nothing.
 
 ## 1. First-admin setup (E4-03)
+
+**Manual only.** The seed makes no superuser, so `/` still redirects to
+`/setup/` on a seeded database (`demo-staff` is staff only). To see it with no
+other users, run `cfbresetdb` and `cfbseed --no-community` first.
 
 - [ ] `/` redirects to `/setup/`.
 - [ ] A wrong token is refused. The printed token plus a username and password
@@ -25,6 +47,11 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 - [ ] Restarting `cfbweb` prints no new token.
 
 ## 2. Accounts, invites and rate limit (E4, #314)
+
+**Seeded:** sign-in, sign-out, password change, the delete-account step and
+the "Former member" check can use `demo-dan` (delete it after, then rerun
+`seed_dev_community` to get it back). Invites and password resets need the
+superuser you made in section 1.
 
 - [ ] Sign in (a wrong password is rejected), sign out (POST only), change
       password at `/accounts/password/change/`.
@@ -72,6 +99,9 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 
 ## 6. Leaderboards, search and columns (E6)
 
+**Seeded:** the sample has few teams, so pagination and the minimum-sample
+check are thin. Use a full snapshot (`cfbseed --release ...`) for those.
+
 - [ ] `/leaderboards/`: switch tabs (offense, defense, special teams,
       efficiency, scoring). Season, conference and division persist.
 - [ ] "Rank by" a derived stat (yards per game) sorts correctly.
@@ -87,13 +117,22 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 
 ## 7. Ranking builder (E7-04, E7-05) 🔍
 
+**Seeded:** `demo-ava` owns weighted rankings to edit, and the starters are in
+`?template=`.
+Adding and removing a stat, and moving a weight, no longer reload the page: see
+section 35.
+
 - [ ] `/rankings/new/` and `?template=` for each starter.
-- [ ] Add and remove stats (full-page submits), weight slider (0.0001 to 100).
+- [ ] Add and remove stats, weight slider (0.0001 to 100). Without JavaScript
+      these are full-page submits.
 - [ ] Preview updates without saving (htmx POST to `/rankings/preview/`).
 - [ ] Enter in a field saves. Check the 360 px layout.
 - [ ] Edit your own ranking (owner only, staff gets 403). It changes in place.
 
 ## 8. Results, poll deltas and as-of weeks (E7-06, #316) 🔍
+
+**Seeded:** open any demo ranking (for example `Ground game and defense`). The
+sample has few polls, so NR and dash cases are easier to hit than with a snapshot.
 
 - [ ] Ranking detail: pick poll (AP, Coaches, CFP) and week.
 - [ ] ▲ means the ranking rates the team higher than the poll. NR means the
@@ -107,6 +146,10 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 
 ## 9. Gallery, forking and visibility (E7-07, E7-09)
 
+**Seeded:** the gallery has public and link-only rankings of every type, a
+fork (`Dan's top ten`) and consensus and adjusted copies. `demo-ben`'s `Offense
+first` is link-only. Staff hiding a ranking needs `demo-staff`.
+
 - [ ] `/rankings/`: anonymous redirects to login. Members see public rankings.
 - [ ] A link-only ranking opens by link but is not in the gallery or search.
 - [ ] Fork someone else's ranking: it starts link-only, credits the original,
@@ -114,6 +157,8 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 - [ ] Staff hides a ranking: everyone but owner and staff gets 403.
 
 ## 10. Permalinks (E7-08) 🔍
+
+**Seeded:** use any demo ranking's `/r/<slug>/`.
 
 - [ ] `/r/<slug>/` is canonical and survives a rename.
 - [ ] `/rankings/<slug>/?week=…` redirects permanently and keeps the query.
@@ -123,8 +168,13 @@ Not covered: the saved column default (#304) and profile links from rows (#303).
 
 ## 11. Predictive models (E8) 🔍
 
-Needs a ranking you own, a synced season with upcoming games, and the worker
-and scheduler running (or `lock_sweep` run by hand).
+**Seeded:** sign in as `demo-ava`. `Ground Game Rater` has v1 locked before the
+season and v2 forked, `Win Ledger` is a second model, `demo-ben`'s `Pace Draft`
+is an unlocked draft, and `demo-cleo`'s `Late Bloomer` missed its first locks.
+The picks, grades, audit log and two lock sweeps are already there. The seeded
+games are in the past, so the countdown and the lock-in-real-time steps are
+**Manual only**: they need a ranking you own, a synced season with upcoming games,
+and the worker and scheduler running (or `lock_sweep` run by hand).
 
 - [ ] On your own ranking, **Make predictive model** opens
       `/rankings/<slug>/make-predictive/`. The preview says **Not locked**.
@@ -141,6 +191,10 @@ and scheduler running (or `lock_sweep` run by hand).
 
 ## 12. Grading and the scorecard (E9, E10) 🔍
 
+**Seeded:** open `Ground Game Rater` as any member. It has graded picks, so the
+tiles, accuracy chart, game log and baselines are all there. Grading after a real
+sync is **Manual only**.
+
 - [ ] After a game finishes and a sync runs, the model page shows SU, close-game
       and Vegas-disagreement tiles beside Vegas, AP and CFP on matched games.
 - [ ] The accuracy chart and the table under it agree. Check it at 360 px.
@@ -151,12 +205,20 @@ and scheduler running (or `lock_sweep` run by hand).
 
 ## 13. Predictive leaderboard (E10-04)
 
+**Seeded:** the leaderboard lists the locked models. `Pace Draft` is a draft and
+`Late Bloomer` has few graded games, so check Provisional with them. Link-only
+models are absent.
+
 - [ ] `/predictions/` needs sign-in. Order by **SU accuracy** and by **SU
       versus Vegas**. Each row shows its matched n.
 - [ ] An owner below the minimum graded games appears under **Provisional**.
 - [ ] A link-only model is absent. Expanding a row lists other versions.
 
 ## 14. Profiles, matchup and exports (E11)
+
+**Seeded:** the sample's team names are synthetic and it has no player stats
+(and `FEATURE_PLAYER_STATS` is off by default). Use a real snapshot for the
+profile and player checks.
 
 - [ ] `/teams/<id>/` and `/players/<id>/`: bars, trend (stat switch works
       without JavaScript), game log, roster links. Player names on leaderboards
@@ -169,7 +231,11 @@ and scheduler running (or `lock_sweep` run by hand).
 
 ## 15. Forum (#479, #541, #542)
 
-Needs two accounts (use a private window for the second) and one staff account.
+**Seeded:** sign in as `demo-ava` and, in a private window, `demo-staff`.
+The forum has the starter categories plus a staff-only one, threads with
+replies, an edited post with history, a locked thread, threads linked to a team,
+a game and a ranking, and a reported post in the staff queue. The posting rate
+limits and the new-account wait still need a fresh account.
 
 - [ ] `/forum/` as anonymous goes to sign-in. As a member it lists the four
       starter categories.
@@ -194,6 +260,10 @@ Needs two accounts (use a private window for the second) and one staff account.
 
 ## 16. Model comments (#480)
 
+**Seeded:** `Ground Game Rater` and `Win Ledger` have comments from several
+members, a reply and a reported comment. Sign in as `demo-ava` (owner) and
+`demo-ben`.
+
 - [ ] On another member's model page, post a comment and a reply. A reply to a
       reply is not offered. HTML shows as text.
 - [ ] As the owner, turn comments off and on. Existing comments stay, and the
@@ -206,6 +276,10 @@ Needs two accounts (use a private window for the second) and one staff account.
 
 ## 17. Favorites and the personal home page (#497)
 
+**Seeded:** the demo members have pinned teams, a conference and a model. Sign in
+as one of them to see Pins, Your models and New from the group. The seeded games
+are past, so Upcoming games stays empty.
+
 - [ ] **Pin team**, **Pin \<conference\>** (team page) and **Pin model**
       (model page). Pinning twice does nothing wrong. Repeat with JS off.
 - [ ] `/` while signed in shows Pins, Upcoming games, Your models and New from
@@ -216,6 +290,9 @@ Needs two accounts (use a private window for the second) and one staff account.
 - [ ] Unpin everything: the plain home page returns. Check at 360 px.
 
 ## 18. Compare two rankings (#493)
+
+**Seeded:** compare `Ground game and defense` with `Offense first`, or with its
+fork `Dan's top ten`.
 
 - [ ] On a ranking page, follow the compare link. `/rankings/compare/` opens
       with `a` filled in.
@@ -229,6 +306,9 @@ Needs two accounts (use a private window for the second) and one staff account.
 
 ## 19. Rest-of-season projection (#502, Monte Carlo)
 
+**Manual only:** the seeded schedule has no games left to play, so a projection
+has nothing to project. Use a real season in progress.
+
 - [ ] On a model page, **See the rest-of-season projection** opens
       `/models/<slug>/projection/`. Before a run, it says nothing is computed.
 - [ ] As the owner, **Recompute projection**. With the worker running it
@@ -238,6 +318,10 @@ Needs two accounts (use a private window for the second) and one staff account.
 - [ ] No pick, grade or lock appears on the model afterwards.
 
 ## 20. Simulate as of a past week and backtests (#521, #500)
+
+**Seeded:** `Ground Game Rater` already has one saved season simulation. Start a
+new one as `demo-ava`. A backtest needs a season with finished games, which the
+seed provides for one season only.
 
 - [ ] Model owner: **Simulate as of a past week**. Week 1 is refused. A valid
       week runs in the background and the page refreshes itself.
@@ -252,11 +336,16 @@ Needs two accounts (use a private window for the second) and one staff account.
 
 ## 21. Scorecard extras (#490)
 
+**Seeded:** `Ground Game Rater` has graded picks.
+
 - [ ] On a model with graded picks, the scorecard shows an against-the-spread
       record, the calibration chart (with its table) and best and worst calls.
 - [ ] Check the chart and table at 360 px.
 
 ## 22. Game page and team profile additions (#557, #550, #552, #556)
+
+**Seeded:** any game works. The forum has threads linked to a game and a team.
+Median and Power 4 checks need a snapshot with real conferences.
 
 - [ ] `/games/<id>/` shows the header, both sides with links, the status, and
       the forum threads you may open. Anonymous sees the game and a sign-in
@@ -285,6 +374,10 @@ Needs two accounts (use a private window for the second) and one staff account.
 
 ## 24. Weekly slate (#491)
 
+**Seeded:** the models' locked picks are in the slate for the seeded weeks.
+`/predictions/week/` redirects only when a game is still to play, so open
+`/predictions/week/<n>/` directly.
+
 - [ ] `/predictions/week/` redirects to the next week with a game to play.
 - [ ] `/predictions/week/<n>/` lists each game with the Vegas favorite,
       home/away vote count, model consensus and each model's locked pick.
@@ -295,6 +388,8 @@ Needs two accounts (use a private window for the second) and one staff account.
       the games that split the models. Check at 360 px.
 
 ## 25. Share images and opponent-adjusted stats (#496, #501)
+
+**Seeded:** a ranking, a scorecard and the demo bracket all have images.
 
 - [ ] On a ranking, a scorecard and a bracket, **Share as an image** shows a
       preview. **Download SVG** works with JS off; **Download PNG** is hidden
@@ -309,7 +404,8 @@ Needs two accounts (use a private window for the second) and one staff account.
 
 ## 26. Notifications (#568)
 
-Needs two accounts and one staff account.
+**Seeded:** the demo accounts are enough for the triggers; the seed itself writes
+no notifications.
 
 - [ ] The header bell links to `/accounts/notifications/` and shows the unread
       count. Anonymous visitors see no bell.
@@ -329,7 +425,9 @@ Needs two accounts and one staff account.
 
 ## 27. Webhooks (#577)
 
-Staff only. Use a throwaway Discord, Slack or ntfy URL.
+Staff only. Use a throwaway Discord, Slack or ntfy URL. **Seeded:** `demo-staff`
+owns a disabled demo endpoint when `FIELD_ENCRYPTION_KEY` is set. Real deliveries
+are **Manual only**.
 
 - [ ] `/ops/webhooks/` is linked from `/ops/`. Non-staff and anonymous visitors
       get 404.
@@ -345,6 +443,10 @@ Staff only. Use a throwaway Discord, Slack or ntfy URL.
 - [ ] An endpoint with no events ticked gets every event.
 
 ## 28. Group Poll (#567)
+
+**Seeded:** a Group Poll release built from three members' ballots exists, so the
+table, voters and post pages can be read straight away. Casting and withdrawing a
+ballot needs a member such as `demo-dan`.
 
 - [ ] **Group Poll** on the rankings gallery opens `/group-poll/`.
 - [ ] `/group-poll/ballot/`: choose one of your own rankings as your ballot.
@@ -363,6 +465,8 @@ Staff only. Use a throwaway Discord, Slack or ntfy URL.
 
 ## 29. Saved leaderboard views (#575)
 
+**Seeded:** the demo members have saved views.
+
 - [ ] On a team or player leaderboard, open **Columns**, set filters and
       columns, and use **Save this view**.
 - [ ] The account menu lists it. Opening it restores the tab, filters and
@@ -374,8 +478,10 @@ Staff only. Use a throwaway Discord, Slack or ntfy URL.
 
 ## 30. Human brackets and the pool (#503)
 
-Needs a playoff field with picks open (before the first kickoff) and a second
-account.
+**Seeded:** `demo-staff` owns a 12-team field with one model bracket and two
+member entries, so the pool, scoring and sharing can be read now. Entering
+picks needs picks to be open (before the first kickoff), which the seeded past
+season is not: that part is **Manual only**.
 
 - [ ] `/brackets/field/<season>/<format>/enter/`: a game opens once its feeder
       games have picks. Save one round, then the next opens.
@@ -484,6 +590,9 @@ CFBD key with spare quota, one synced season and a recorded real response
 
 ## 34. Recipe export and import (#599)
 
+**Seeded:** the demo rankings include a weighted, a formula, a game-points and a
+multi-step ranking to export.
+
 - [ ] On a weighted ranking's page, **Download recipe** saves a `.recipe.json`
       file that opens as readable JSON.
 - [ ] The link is missing on a hand-ordered, consensus or adjusted ranking, and
@@ -495,3 +604,99 @@ CFBD key with spare quota, one synced season and a recorded real response
       and import: the page lists the unknown stat and keeps your text.
 - [ ] A file over 64 KB, or one that is not JSON, is refused with a message.
 - [ ] Check the import page at 360 px.
+
+## 35. Builder without page reloads (#748, #750)
+
+- [ ] In the stat-weight builder, adding or removing a stat, and changing a
+      weight, updates the page in place: no full reload, the scroll position and
+      the other fields stay, and the live top 25 refreshes.
+- [ ] Focus moves to the new row after an add and to the section heading after
+      a remove.
+- [ ] Repeat in the game-points builder (rules) and the multi-step builder
+      (stages, terms). Repeat with JavaScript off: each action is a full-page
+      submit and still works.
+- [ ] Saving still works after in-place edits (Enter in a field, and the Save
+      button).
+- [ ] Check at 360 px.
+
+## 36. Try before you save (#751)
+
+**Seeded:** any member. Start from `/rankings/new/`.
+
+- [ ] Under the live top 25, **Agreement with the polls** shows the rank
+      correlation and how many of the poll's top 25 are in your top 25. It
+      changes as the recipe changes.
+- [ ] **Backtest the latest season** and **Backtest the last 3 seasons** open a
+      result page that updates itself. Both say "Historical backtest, not a
+      forecast". The seed has one season, so the 3-season run may be refused or
+      short: check the message.
+- [ ] Nothing is saved: no ranking, pick, grade or model appears afterwards.
+      Another member cannot open your result. A second start while one runs, and
+      eleven in an hour, are refused.
+- [ ] The buttons are on the stat-weight builder only. A formula, game-points or
+      multi-step builder has none.
+- [ ] With `FEATURE_BACKTEST` off the buttons are gone.
+
+## 37. How stable is this order? (#752)
+
+**Seeded:** `demo-ava`'s `Ground game and defense`.
+
+- [ ] In the builder, "How stable is this order?" appears under the top 25 and
+      updates with the recipe.
+- [ ] `/r/<slug>/stability/`, linked from a saved weighted ranking, lists each top 25
+      team with Stable, Moderate or Fragile and the stat that moves it most.
+- [ ] The per-stat table counts the teams that move and the teams that enter the
+      top 25.
+- [ ] A formula, game-points, multi-step, hand-ordered, consensus or adjusted
+      ranking has no link, and its URL says it does not apply.
+- [ ] With a game filter on, stats with no game-level source are left out.
+
+## 38. Compare two models or versions (#600)
+
+**Seeded:** `Ground Game Rater` v1 and v2, and `Win Ledger`.
+
+- [ ] The Versions list on a model page links to `/models/compare/?a=…&b=…`.
+- [ ] Both scorecards show, the matched-games block lists who won the
+      disagreements, and "What changed in the recipe" lists stats added,
+      removed or re-weighted and every other option that differs.
+- [ ] `?season=` limits both scorecards.
+- [ ] A model you cannot open (link-only, someone else's) is refused. Anonymous
+      visitors go to sign-in.
+- [ ] Check at 360 px.
+
+## 39. Stat explorer (#601)
+
+- [ ] In the builder, a stat's name and its **About** link open
+      `/stat/<key>/` in a new tab, and the builder keeps the recipe in progress.
+      Stat names on a ranking page link there too.
+- [ ] The page shows coverage, a histogram with its table, the best and worst
+      ten, agreement with AP, Coaches and CFP, and the stats that move with it.
+- [ ] `season`, `cohort` (`fbs` or `fbs_fcs`) and `week` change the numbers. A
+      stat with no game-level source says so for `week`.
+- [ ] Anonymous visitors go to sign-in. Check at 360 px.
+
+## 40. BCS comparison, audit log and season replay
+
+- [ ] `/rankings/bcs/`: choose a season, a week and one of your rankings. The
+      page says it is not the official BCS standings, names missing components
+      and shows each delta against the BCS-style order and the final AP.
+- [ ] A model's audit log (see [`audit-log.md`](audit-log.md)) lists its lock,
+      fork and missed-lock events. **Seeded:** `Ground Game Rater` and `Late
+      Bloomer`.
+- [ ] `uv run python manage.py replay_season` finishes with no CFBD calls and
+      refuses to run outside the dev or test settings. It rewrites game rows, so
+      run it on a throwaway database.
+
+## 41. Logging settings (#739 to #747)
+
+**Manual only.** See [`logging.md`](logging.md).
+
+- [ ] `LOG_FORMAT=json` and `text` change the console format. A bad `LOG_LEVELS`
+      entry stops the app at start with a message.
+- [ ] `LOG_LEVELS=stats.sync=DEBUG` raises one logger only.
+- [ ] `LOG_SQL=true` logs queries in the dev settings, and logs a warning and
+      does nothing elsewhere.
+- [ ] `GUNICORN_ACCESS_LOG=true` adds one line per request. A slow request and a
+      5xx each log one summary line. A failed login and a lockout log a line.
+- [ ] A background task run logs its start and end. No secret appears in any
+      log line.
