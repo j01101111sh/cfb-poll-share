@@ -10,6 +10,13 @@ Self-hosted Django app for college football stats, weighted rankings, and pre-ki
 - Never put the product name in package, module, or app names; use `SITE_NAME` only.
 - One multi-stage Docker image runs `web`, `worker`, and `scheduler` via Compose overrides; Node is build-time only (`frontend/` -> `static/dist/`).
 
+## Definition of Done & Data Rules
+
+- Every PR must meet `docs/definition-of-done.md`.
+- `model-integrity`: no post-kickoff information may reach a pick or baseline; locked models are immutable (edits fork); include a no-lookahead test.
+- `quota-impact`: CFBD free tier is 1,000 calls/month; page requests never call CFBD, only background syncs through the single client; state calls per run and per month in the PR.
+- Never commit secrets.
+
 ## Commands
 
 - Full pre-push check: `scripts/check.sh` (runs ruff, ty, pre-commit, check, makemigrations --check, generate_config_reference --check, and quiet pytest)
