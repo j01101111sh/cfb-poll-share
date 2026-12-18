@@ -34,6 +34,9 @@ AMBIENT_ENV_VARS: tuple[str, ...] = (
     "FIELD_ENCRYPTION_KEY",
     "SYNC_ENABLED",
     "CFBD_API_KEY",
+    "APP_BASE_URL",
+    "DEV_SEED_RELEASE",
+    "DEV_SEED_TOKEN",
 )
 
 

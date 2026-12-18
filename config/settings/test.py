@@ -1,8 +1,22 @@
 """Settings for the test suite (pytest uses these)."""
 
+import os
+
 from config.database import pin_host_address
-from config.settings.base import *  # noqa: F403  # settings modules extend base
-from config.settings.base import TASK_QUEUES
+
+# The settings below read these at import, before any fixture runs. A Codespace or
+# dev container sets them for the dev server; the tests assume the defaults.
+for _ambient in (
+    "APP_BASE_URL",
+    "EXTRA_ALLOWED_HOSTS",
+    "DEV_SEED_RELEASE",
+    "DEV_SEED_TOKEN",
+):
+    os.environ.pop(_ambient, None)
+del _ambient
+
+from config.settings.base import *  # noqa: E402, F403  # must follow the env cleanup above
+from config.settings.base import TASK_QUEUES  # noqa: E402  # must follow the env cleanup above
 
 # pytest-socket blocks DNS during tests, and psycopg would otherwise look up the
 # database host on every new connection. Resolve it once, here.
