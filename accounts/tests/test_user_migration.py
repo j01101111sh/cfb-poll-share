@@ -12,7 +12,17 @@ FIRST_USER_MIGRATION = ("accounts", "0001_initial")
 DOMAIN_APPS: tuple[str, ...] = ("core", "accounts", "stats", "rankings", "predictions")
 # Directories that hold third-party or generated code, not ours.
 IGNORED_DIRS: frozenset[str] = frozenset(
-    {".git", ".venv", "venv", "node_modules", "__pycache__", "htmlcov", ".ruff_cache"}
+    {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        "__pycache__",
+        "htmlcov",
+        ".ruff_cache",
+        # Dev container state: the pre-commit cache holds third-party sources.
+        ".data",
+    }
 )
 # Direct references to Django's default user model. Written with escaped dots so
 # that this file does not match its own patterns.

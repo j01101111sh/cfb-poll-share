@@ -185,6 +185,8 @@ configs:
           log "backup failed"
           return 1
         fi
+        # The umask is not enough where a default ACL on /backups overrides it.
+        chmod 600 "$$partial/database.dump" "$$partial/data.tar.gz"
         mv "$$partial" "$$backups/$$name"
         log "saved $$name"
         count=$$(names | wc -l)
