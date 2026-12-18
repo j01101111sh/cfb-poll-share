@@ -57,5 +57,5 @@ test run and the real-device accessibility checks.
   append-only from here on, and downgrades are unsupported (see
   [UPGRADING.md](UPGRADING.md)).
 
-<!-- Add the [0.1.0] and [Unreleased] compare links after the v0.1.0 tag exists;
-until then they would 404. -->
+[Unreleased]: https://github.com/j01101111sh/cfb-poll-share/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/j01101111sh/cfb-poll-share/releases/tag/v0.1.0
