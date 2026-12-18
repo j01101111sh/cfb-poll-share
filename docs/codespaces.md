@@ -154,6 +154,7 @@ hosting: [`dev-seed.md`](dev-seed.md).
 cfbseed                  # the small recorded sample in core/tests/fixtures/cfbd
 cfbseed --force          # again, on a database that already has games
 cfbseed --no-community   # warehouse data only, without demo members and content
+cfbseed --no-demo-games  # demo members and content, but no synthetic games
 cfbseed --release <you>/cfb-snapshots@snapshot   # full per-season snapshots
 ```
 

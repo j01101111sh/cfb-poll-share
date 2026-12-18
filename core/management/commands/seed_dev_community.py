@@ -1,6 +1,7 @@
 """Management command that seeds demo users, rankings, models and forum posts."""
 
 import logging
+from argparse import ArgumentParser
 from typing import override
 
 from django.core.management.base import CommandError
@@ -24,10 +25,21 @@ class Command(FileLoggedCommand):
     )
 
     @override
+    def add_arguments(self, parser: ArgumentParser) -> None:
+        """Add the demo-games opt-out."""
+        parser.add_argument(
+            "--no-demo-games",
+            action="store_true",
+            help="Never add the synthetic schedule and box scores; build only on "
+            "the games already in the database. A season with 40 or more finished "
+            "games never gets them anyway.",
+        )
+
+    @override
     def handle(self, *args: object, **options: object) -> None:
         """Run the seed and print the totals."""
         try:
-            report = seed_community()
+            report = seed_community(demo_games=not options["no_demo_games"])
         except SeedRefusedError as error:
             raise CommandError(str(error)) from error
         except NoDemoSeasonError as error:

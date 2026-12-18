@@ -13,6 +13,10 @@ from pytest_django.fixtures import Settings
 
 from accounts.models import User
 from core.models import Favorite
+from core.services.dev_community.demo_schedule import (
+    BOX_SCORE_KEYS,
+    ID_BASE,
+)
 from core.services.dev_community.demo_season import (
     NoDemoSeasonError,
     pick_season,
@@ -37,9 +41,10 @@ from predictions.models import (
 )
 from predictions.services.audit import all_picks_locked_before_kickoff
 from rankings.models import GroupPollRelease, Mode, RankingConfig, Visibility
-from stats.models import Game, SavedLeaderboardView, TeamGameStat
+from stats.models import BettingLine, Game, SavedLeaderboardView, TeamGameStat
 from stats.services import seed_dev_data
 from stats.services import sync_teams as teams_module
+from stats.tests.factories import GameFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -188,12 +193,56 @@ def test_seeded_models_never_see_the_future(seeded: None) -> None:
     assert bracket.locked_at < bracket.field.lock_at
 
 
-def test_synthetic_box_scores_are_only_written_when_there_are_none(
-    seeded: None,
-) -> None:
-    """The sample gets one synthetic stat; a rerun does not add rows."""
-    keys = set(TeamGameStat.objects.values_list("stat_definition__key", flat=True))
-    assert keys == {"team.rushing_yards"}
+def test_the_demo_schedule_gives_every_team_games_and_box_scores(seeded: None) -> None:
+    """The thin sample gets a schedule where each FBS or FCS team plays weekly."""
+    games = Game.objects.filter(completed=True)
+    assert games.count() >= 90
+    assert (
+        not TeamGameStat.objects.filter(game__in=games)
+        .exclude(stat_definition__key__in=BOX_SCORE_KEYS)
+        .exists()
+    )
+    # Every finished game has a box score for both teams, and the new ones a line.
+    assert games.exclude(team_stats__isnull=False).count() == 0
+    demo = Game.objects.filter(cfbd_id__gte=ID_BASE)
+    assert demo.count() >= 80
+    lined = set(BettingLine.objects.values_list("game_id", flat=True))
+    assert {g.pk for g in demo} <= lined
+    teams = {g.home_team_season_id for g in demo} | {
+        g.away_team_season_id for g in demo
+    }
+    assert len(teams) >= 16
+
+
+def test_the_demo_schedule_is_skipped_for_a_full_season(settings: Settings) -> None:
+    """A season that already has many finished games gets no demo games."""
+    settings.SETTINGS_MODULE = "config.settings.test"
+    call_command("seed_dev_data", "--no-community", stdout=StringIO())
+    season = pick_season()
+    GameFactory.create_batch(
+        45, season_id=season.year, completed=True, home_points=3, away_points=1
+    )
+    call_command("seed_dev_community", stdout=StringIO())
+    assert not Game.objects.filter(cfbd_id__gte=ID_BASE).exists()
+
+
+def test_demo_games_can_be_switched_off(settings: Settings) -> None:
+    """--no-demo-games builds the community on the sample as it is."""
+    settings.SETTINGS_MODULE = "config.settings.test"
+    call_command("seed_dev_data", "--no-demo-games", stdout=StringIO())
+    assert User.objects.filter(username="demo-ava").exists()
+    assert not Game.objects.filter(cfbd_id__gte=ID_BASE).exists()
+    assert Game.objects.count() == 9
+
+
+def test_models_make_real_picks_that_are_graded_right_and_wrong(seeded: None) -> None:
+    """Scoring from box scores gives picks, some correct and some not."""
+    main = PredictiveModel.objects.get(slug="ground-game-rater-v1")
+    picks = Pick.objects.filter(model=main, status="pick")
+    assert picks.count() >= 50
+    graded = GradeResult.objects.filter(pick__model=main)
+    assert graded.filter(su_correct=True).exists()
+    assert graded.filter(su_correct=False).exists()
 
 
 def test_forum_has_threads_an_edit_a_lock_links_and_a_report(seeded: None) -> None:

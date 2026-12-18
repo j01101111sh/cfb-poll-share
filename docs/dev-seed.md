@@ -361,23 +361,39 @@ What you can open:
   saved leaderboard views.
 - **Ops**: two lock sweep runs, one with a failed model.
 
-### What is synthetic on the sample
+### Demo games on the sample, and none on a snapshot
 
-The recorded sample has team season totals and final scores but no per-game box
-scores, and almost no team plays twice. A model scores teams from games before a
-kickoff, so on the sample it could never make a pick. The seed fixes that in two
-labelled ways, only when the season has no real box scores:
+The recorded sample has nine games, no per-game box scores, and almost no team
+plays twice. A model scores teams from games played before a kickoff, so on the
+sample it could never make a pick, a bracket could not score its field, and every
+scorecard would be empty. When the season has fewer than 40 finished games, the
+seed adds a synthetic schedule (`core/services/dev_community/demo_schedule.py`):
 
-1. It writes one synthetic stat, `team.rushing_yards` (100 plus 7 per point
-   scored), for both teams of every finished game, the same recipe as
-   `e2e/support/seed_box_scores_script.py`.
-2. A team a model cannot score yet gets a demo score from its AP rank in the poll
-   in force at pick time (and the bracket's field gets one from the seed). The
-   poll was public before kickoff, so this still obeys the model-integrity rule.
+- Ten more regular-season weeks in which every FBS and FCS team plays, about 90
+  games with final scores, ids from 9,000,000,000 up so they never clash with CFBD's.
+- A pregame betting line for each (provider `Demo Book`), so the Vegas baseline works.
+- A box score (total, rushing and passing yards, rushing attempts, first downs,
+  turnovers, sacks) for every finished game, the sample's nine included.
 
-A snapshot with real box scores uses neither: models score from the stats
-they were built on, and a game whose teams cannot be scored gets a no-pick, as
-in production.
+Team strength comes from a hash of the team id, so stronger teams win more often and
+a model has a real signal to find. Nothing is random: the same database always gets
+the same games, and a rerun adds nothing. The games are fake like the sample's team
+names, and they are written only to dev and test databases.
+
+**With a full snapshot, none of this happens.** A season with 40 or more finished
+games is left alone, so a snapshot (`cfbseed --release ...` or `--from ...`) keeps
+its real games and box scores and the demo members, rankings, models, forum and
+comments are built on top of them. Models then score from the real stats they were
+built on (`team.total_yards`, `team.rushing_yards` and `team.turnovers_lost`, whichever
+the snapshot has per game), and a game whose teams cannot be scored gets a no-pick,
+as in production. To make that explicit, or to build on a thin real season, pass
+`--no-demo-games`:
+
+```sh
+cfbseed --release <you>/cfb-snapshots@snapshot             # community on real games
+cfbseed --release <you>/cfb-snapshots@snapshot --no-demo-games
+dj seed_dev_community --no-demo-games                      # on a database already seeded
+```
 
 ### No lookahead
 
@@ -401,7 +417,8 @@ cutoff and lock is earlier than its game's kickoff and that
 | `cfbseed --release owner/repo@tag` | Every `cfbd-<season>.tar.gz` asset of a release, oldest first |
 | `cfbseed --from-csv SRC` | Folder, `.csv` or `.zip` of CFBD web exporter downloads; repeatable |
 | `cfbseed --no-community` | Seed the warehouse only, without the demo community content |
-| `dj seed_dev_community` | Add the demo community content to a database that has games; safe to repeat |
+| `cfbseed --no-demo-games` | With the community content, never add the synthetic schedule and box scores |
+| `dj seed_dev_community [--no-demo-games]` | Add the demo community content to a database that has games; safe to repeat |
 | `cfbseed --logos SRC` | Restore team logos from a `cfbd-logos.tar.gz` (a release's is used automatically) |
 | `export_cfbd_logos --output X` | Write every downloaded team logo as one `cfbd-logos.tar.gz` |
 | `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; `--output` is a `.tar.gz` path, or a folder that gets `cfbd-<season>.tar.gz` (repeat `--season` for several) |

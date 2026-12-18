@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 from django.db.models import Count
 
-from stats.models import Game, Season, TeamGameStat, TeamSeason
+from stats.models import Game, Season, TeamSeason
 
 # A model is made this long before the season's first kickoff.
 MODEL_LEAD = timedelta(days=7)
@@ -86,18 +86,3 @@ def fbs_team_seasons(season: DemoSeason) -> list[TeamSeason]:
         .select_related("team")
         .order_by("team__school")
     )
-
-
-def has_box_scores(season: DemoSeason) -> bool:
-    """Return whether any game of the season has per-game team stats."""
-    return TeamGameStat.objects.filter(game__season_id=season.year).exists()
-
-
-def has_only_synthetic_box_scores(season: DemoSeason, synthetic_key: str) -> bool:
-    """Return whether the season's only per-game stat is the synthetic one."""
-    keys = set(
-        TeamGameStat.objects.filter(game__season_id=season.year)
-        .values_list("stat_definition__key", flat=True)
-        .distinct()
-    )
-    return keys == {synthetic_key}

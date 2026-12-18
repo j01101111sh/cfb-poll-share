@@ -112,6 +112,12 @@ class Command(FileLoggedCommand):
             "forum) that is added after the warehouse seed.",
         )
         parser.add_argument(
+            "--no-demo-games",
+            action="store_true",
+            help="With the community content, never add its synthetic schedule "
+            "and box scores (a full season never gets them anyway).",
+        )
+        parser.add_argument(
             "--if-empty",
             action="store_true",
             help="Do nothing, successfully, if games already exist (for automation).",
@@ -175,12 +181,12 @@ class Command(FileLoggedCommand):
             raise CommandError(str(error)) from error
         self._report(reports)
         if not options["no_community"]:
-            self._seed_community()
+            self._seed_community(demo_games=not options["no_demo_games"])
 
-    def _seed_community(self) -> None:
+    def _seed_community(self, *, demo_games: bool) -> None:
         """Add the demo community; a failure here never undoes the warehouse seed."""
         try:
-            self.stdout.write(seed_community().summary())
+            self.stdout.write(seed_community(demo_games=demo_games).summary())
         except NoDemoSeasonError as error:
             self.stderr.write(f"Community seed skipped: {error}")
 

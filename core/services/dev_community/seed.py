@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from accounts.models import User
-from core.services.dev_community.box_scores import seed_box_scores
 from core.services.dev_community.brackets import seed_brackets
 from core.services.dev_community.comments import seed_comments
+from core.services.dev_community.demo_schedule import seed_demo_schedule
 from core.services.dev_community.demo_season import pick_season
 from core.services.dev_community.forum import seed_forum
 from core.services.dev_community.member_content import seed_member_content
@@ -49,8 +49,11 @@ class CommunityReport:
         )
 
 
-def seed_community() -> CommunityReport:
+def seed_community(*, demo_games: bool = True) -> CommunityReport:
     """Seed the demo community; running it again changes nothing.
+
+    ``demo_games`` adds the synthetic schedule when the season is the thin
+    sample (never on a full season); turn it off to build on the games as they are.
 
     Raises:
         SeedRefusedError: Outside the dev and test settings.
@@ -59,7 +62,8 @@ def seed_community() -> CommunityReport:
     seed_dev_data.check_allowed(force=True)
     season = pick_season()
     with transaction.atomic():
-        seed_box_scores(season)
+        if demo_games:
+            seed_demo_schedule(season)
         users = seed_users()
         rankings = seed_rankings(season, users)
     models = seed_models(users, rankings, season)

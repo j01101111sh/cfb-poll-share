@@ -19,13 +19,11 @@ from datetime import datetime, timedelta
 from django.db import transaction
 
 from accounts.models import User
-from core.services.dev_community.box_scores import SYNTHETIC_STAT
 from core.services.dev_community.demo_season import (
     MAX_PICK_GAMES,
     MODEL_LEAD,
     PICK_LEAD,
     DemoSeason,
-    has_only_synthetic_box_scores,
     played_games,
 )
 from core.services.dev_community.models_info import (
@@ -44,14 +42,13 @@ from predictions.services.grading_queue import grade_game_ids
 from predictions.services.lock import lock_model
 from predictions.services.lock_sweep import record_missed_locks
 from predictions.services.parameters import parameters_for
-from predictions.services.picks import make_pick, ranks_in_force
+from predictions.services.picks import make_pick
 from predictions.services.season_projection import compute_projection
-from predictions.services.team_scores import TeamScores, score_teams_as_of
+from predictions.services.team_scores import score_teams_as_of
 from predictions.services.tracking import tracks_game
 from rankings.models import RankingConfig, Visibility
 from rankings.services.compute import latest_sync_run_id
-from rankings.services.scoring import TeamScore
-from stats.models import Game, PollType
+from stats.models import Game
 
 logger = logging.getLogger(__name__)
 
@@ -99,49 +96,11 @@ def _batches(games: list[Game]) -> list[tuple[datetime, list[Game]]]:
     return sorted(batches, key=lambda batch: batch[0])
 
 
-def _fill_demo_scores(
-    scores: TeamScores, games: list[Game], moment: datetime
-) -> TeamScores:
-    """Score teams the sample has no history for, from the AP poll in force.
-
-    Only used on the recorded sample, where almost no team has played before
-    its kickoff, so a model could never make a pick. The score is a team's AP
-    rank at ``moment`` (``(26 - rank) / 25``, 0 unranked): the poll was public
-    before kickoff, so nothing from after it reaches the pick. Teams the model
-    scored from real box scores keep their score.
-    """
-    filled = dict(scores.scores)
-    for game in games:
-        ranks = ranks_in_force(game, PollType.AP, moment)
-        for team_season, rank in (
-            (game.home_team_season, ranks.home),
-            (game.away_team_season, ranks.away),
-        ):
-            if team_season.team_id in filled:
-                continue
-            value = (26 - rank) / 25 if rank is not None else 0.0
-            filled[team_season.team_id] = TeamScore(
-                team_id=team_season.team_id,
-                composite=value,
-                rank=rank or 0,
-                contributions={"demo.ap_rank": value},
-            )
-    return TeamScores(
-        cutoff=scores.cutoff,
-        scores=filled,
-        available=scores.available,
-        unavailable=scores.unavailable,
-    )
-
-
-def _pick_games(
-    model: PredictiveModel, season: DemoSeason, games: list[Game], *, demo_fill: bool
-) -> int:
+def _pick_games(model: PredictiveModel, season: DemoSeason, games: list[Game]) -> int:
     """Make a pick for each game the model tracks, one week at a time.
 
     Returns the number of picks made. A game that kicks off at or before the
     pick moment, or that the model already picked or missed, is skipped.
-    ``demo_fill`` scores teams with no history from the AP poll (the sample).
     """
     run_id = latest_sync_run_id(season.year)
     made = 0
@@ -163,8 +122,6 @@ def _pick_games(
             params = parameters_for(model, season.year)
             lock_model(model)
             scores = score_teams_as_of(model, season.year, moment)
-            if demo_fill:
-                scores = _fill_demo_scores(scores, todo, moment)
             for game in todo:
                 make_pick(model, game, scores, params, now=moment, sync_run_id=run_id)
                 made += 1
@@ -192,7 +149,6 @@ def _main_model(
     rankings: RankingSet,
     season: DemoSeason,
     games: list[Game],
-    demo_fill: bool,
 ) -> tuple[PredictiveModel | None, PredictiveModel | None]:
     """Make the pre-season locked model and its v2 fork, both picked."""
     model = _classify(
@@ -202,7 +158,7 @@ def _main_model(
         return None, None
     model.description = "Scores teams on yards and takeaways, locked before kickoff."
     model.save(update_fields=["description"])
-    _pick_games(model, season, games, demo_fill=demo_fill)
+    _pick_games(model, season, games)
     fork = None
     if len(games) >= 4:
         forked_at = games[len(games) // 2].start_date
@@ -214,7 +170,7 @@ def _main_model(
                     description="Version 2: a bigger home-field edge.",
                     hfa_points=3.5,
                 )
-            _pick_games(fork, season, games, demo_fill=demo_fill)
+            _pick_games(fork, season, games)
     return model, fork
 
 
@@ -222,7 +178,6 @@ def _late_model(
     users: dict[str, User],
     season: DemoSeason,
     games: list[Game],
-    demo_fill: bool,
 ) -> PredictiveModel | None:
     """Make a model that missed its first lock windows, then locked later."""
     ranking = RankingConfig.objects.filter(
@@ -237,7 +192,7 @@ def _late_model(
     if third is not None:
         # The sweep ran only now, so the first games' windows closed unpicked.
         record_missed_locks(model, third - PICK_LEAD)
-        _pick_games(model, season, games, demo_fill=demo_fill)
+        _pick_games(model, season, games)
     return model
 
 
@@ -278,16 +233,15 @@ def seed_models(
         for g in played_games(season)
         if g.start_date is not None and g.start_date > season.first_kickoff - PICK_LEAD
     ][:MAX_PICK_GAMES]
-    demo_fill = has_only_synthetic_box_scores(season, SYNTHETIC_STAT)
     with transaction.atomic():
-        out.main, out.fork = _main_model(users, rankings, season, games, demo_fill)
+        out.main, out.fork = _main_model(users, rankings, season, games)
         ledger_ranking = rankings.points_recipe
         out.ledger = _classify(
             users[AVA], ledger_ranking, LEDGER_NAME, season.first_kickoff - MODEL_LEAD
         )
         if out.ledger is not None:
-            _pick_games(out.ledger, season, games, demo_fill=demo_fill)
-        out.late = _late_model(users, season, games, demo_fill)
+            _pick_games(out.ledger, season, games)
+        out.late = _late_model(users, season, games)
         out.draft = _draft_model(users)
     out.all = list(
         PredictiveModel.objects.filter(name__in=MODEL_NAMES).order_by(
