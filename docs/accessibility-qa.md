@@ -68,7 +68,7 @@ Use [accessibility-hands-on.md](accessibility-hands-on.md).
 ## Still to do by hand
 
 Step by step: [accessibility-hands-on.md](accessibility-hands-on.md). These need hardware or a person, so they are not done here. Record each
-finding as a `type:bug` issue; P0 blocks v1.0.
+finding as a `type:bug` issue; P0 blocks 1.0.
 
 - [ ] Screen reader pass (VoiceOver or NVDA): a data table with a drawer
       (leaderboard at 360 px), the nav drawer, the ranking builder (add and

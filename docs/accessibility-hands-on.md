@@ -4,7 +4,7 @@ A script for the parts of the QA pass that need a person, a screen reader or
 real phone. The sandbox already did everything it can (see
 [accessibility-qa.md](accessibility-qa.md)), so this should take about 45
 minutes. Write down anything that fails and file it as a `type:bug` issue; P0
-findings block v1.0. Findings go in [#432](https://github.com/j01101111sh/cfb-poll-share/issues/432).
+findings block 1.0. Findings go in [#432](https://github.com/j01101111sh/cfb-poll-share/issues/432).
 
 ## Before you start
 

@@ -8,7 +8,7 @@
 [![Python 3.14](https://img.shields.io/badge/python-3.14-blue)](pyproject.toml)
 [![Container image](https://img.shields.io/badge/ghcr.io-container%20image-2496ed?logo=docker&logoColor=white)](https://github.com/j01101111sh/cfb-poll-share/pkgs/container/cfb-poll-share)
 
-> **Status: M0 to M5 are feature complete, and the docs, end-to-end tests and accessibility pass have landed.** Everything described under "Features" works on main today. A handful of backlog features (E14) are still in progress, and the v1.0 release is being prepared ([release process](docs/releasing.md)). Work is tracked as GitHub issues (epics E1–E14).
+> **Status: M0 to M5 are feature complete, and the docs, end-to-end tests and accessibility pass have landed.** Everything described under "Features" works on main today. A handful of backlog features (E14) are still in progress, and the 0.1 release is being prepared ([release process](docs/releasing.md)). Work is tracked as GitHub issues (epics E1–E14).
 
 **Documentation:** <https://j01101111sh.github.io/cfb-poll-share/>
 
@@ -117,11 +117,11 @@ These are built: models, locking, grading, baselines, the model scorecard and ac
 ### Still in progress
 - More E14 backlog items, such as grading the BCS comparison and the 24-team playoff format (see #354)
 - Hands-on accessibility checks on real phones and screen readers ([steps](docs/accessibility-hands-on.md))
-- The v1.0 release itself: the changelog and release process are ready, and the tag waits on the open M6 issues
+- The 0.1 release itself: the changelog and release process are ready, and the tag is Josh's to push. 1.0 follows after the manual test run (#590) and the real-device accessibility checks
 
 ## Setup
 
-The published image is not tagged as v1.0 yet, so treat this as the intended setup. It is roughly:
+The published image is not tagged as 0.1.0 yet, so treat this as the intended setup. It is roughly:
 
 ```bash
 # Get compose.yaml from the release, then:
@@ -152,7 +152,7 @@ Open `http://localhost:8000`, claim the admin account, and the first sync starts
 | M3 Rankings | Ranking builder, poll comparisons, sharing | Done |
 | M4 Predictions | Models, pre-kickoff locking, grading, scorecards, model leaderboard | Done |
 | M5 Analytics & ops | Profiles, comparison tool, exports, admin dashboard, backups | Done |
-| M6 v1.0 | Docs, end-to-end and accessibility testing, release | Docs and tests done; release prepared, tag pending |
+| M6 v0.1 | Docs, end-to-end and accessibility testing, first release | Docs and tests done; release prepared, tag pending |
 
 Epic status: E1 to E13 are done apart from the release issue (#208), which is prepared and waits for the tag. E14 is the backlog and never closes.
 
