@@ -92,7 +92,7 @@ def world(viewport_name: str) -> World:
 def seeded_stack() -> None:
     """Load the recorded sample season and its sample players once."""
     logger.info("Seeding the stack from recorded responses")
-    manage("seed_dev_data", "--if-empty")
+    manage("seed_dev_data", "--if-empty", "--no-community")
     seed_sample_players()
 
 

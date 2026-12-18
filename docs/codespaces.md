@@ -32,8 +32,11 @@ password `postgres`, database `cfb`) and `redis:7`. Then it runs:
    Vite watcher that `cfbup` starts on open, and Vite refuses to run two
    builds of one project ("Found another Vite build process").
 4. `manage.py seed_dev_data --if-empty`, which fills an empty database from the
-   recorded CFBD responses with zero API calls (section 5). A failure here is
-   reported and does not stop the codespace from being created.
+   recorded CFBD responses with zero API calls (section 5), then adds demo
+   members, rankings, models and forum posts
+   ([`dev-seed.md`](dev-seed.md), section 6; sign in as `demo-ava` with
+   `demo-pass-2025`). A failure here is reported and does not stop the
+   codespace from being created.
 
 These are already set for you:
 
@@ -150,6 +153,7 @@ hosting: [`dev-seed.md`](dev-seed.md).
 ```sh
 cfbseed                  # the small recorded sample in core/tests/fixtures/cfbd
 cfbseed --force          # again, on a database that already has games
+cfbseed --no-community   # warehouse data only, without demo members and content
 cfbseed --release <you>/cfb-snapshots@snapshot   # full per-season snapshots
 ```
 
@@ -213,7 +217,7 @@ This deletes every synced season, every account and the raw response archive
 
 1. Stop the app (Ctrl-C in the `cfbup` terminal).
 2. Run `cfbresetdb` (drops and recreates `cfb`, migrates, then runs the startup hooks so the first-admin setup token or `ADMIN_USERNAME`/`ADMIN_PASSWORD` admin is ready).
-3. Run `cfbseed` to refill it with zero API calls (section 5), or leave it empty.
+3. Run `cfbseed` to refill it, demo accounts included, with zero API calls (section 5), or leave it empty.
 4. Restart `cfbup` and set up the admin again (section 4).
 
 Redis holds only the cache and login throttles; `redis-cli -h redis flushall`

@@ -63,8 +63,8 @@ it checks that `/setup/` is gone and signs in).
 ## Data
 
 The stack has no CollegeFootballData key and makes no CFBD calls. The suite
-seeds the committed, synthetic 2025 sample (`seed_dev_data`, see
-[dev-seed.md](dev-seed.md)) by running the command in the web container with
+seeds the committed, synthetic 2025 sample (`seed_dev_data --no-community`, see
+[dev-seed.md](dev-seed.md): the demo community content is left out so every test starts from its own accounts) by running the command in the web container with
 `DJANGO_SETTINGS_MODULE=config.settings.dev`, because the seed and replay
 commands refuse to run under the production settings. The sample has no players, so the suite adds four synthetic ones
 (`e2e/support/seed_players_script.py`: two quarterbacks and two running backs

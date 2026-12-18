@@ -304,6 +304,90 @@ to a shared copy; each developer downloads their own. This is our reading of the
 terms, not CFBD's answer. We have not asked CFBD whether exporter output counts
 as API data, so ask them before ever hosting a bundle.
 
+## 6. Demo community content
+
+The warehouse seed fills CFBD data only. A fresh database has no members, rankings,
+models or forum, so every community page would open empty. After the warehouse
+seed, `seed_dev_data` also runs `manage.py seed_dev_community`, which adds demo
+content on top. It makes **zero CFBD calls**, works on the small sample and on a
+full snapshot, and refuses outside `config.settings.dev` and
+`config.settings.test`, the same guard as `seed_dev_data`. A new codespace gets it
+through `seed_dev_data --if-empty`.
+
+```sh
+cfbseed                       # warehouse data, then the demo community
+cfbseed --no-community        # warehouse data only
+dj seed_dev_community         # the community only, on a database that has games
+cfbresetdb && cfbseed         # start over
+```
+
+Running it again changes nothing: every row is found by a stable key (username,
+ranking title, model name, thread title). It picks teams and games that exist in the
+warehouse instead of naming any. Rows are made through the same services the pages
+use (templates, the builders, `make_predictive`, `fork_model`, `make_pick`, grading,
+`create_bracket`), except forum posts and model comments, which are written
+directly because the posting services keep per-member rate limits in the cache.
+
+### Demo accounts
+
+Every account signs in with the password `demo-pass-2025` (fixed and public: the
+accounts exist only in dev and test databases). Their emails are fake
+`@example.invalid` addresses.
+
+| Username | Role | Owns |
+| --- | --- | --- |
+| `demo-staff` | Staff; may manage invites and moderate | The playoff field, the announcement thread, a staff-only category, a disabled demo webhook (when `FIELD_ENCRYPTION_KEY` is set) |
+| `demo-ava` | Member | Models `Ground Game Rater` (v1 locked before the season, v2 a fork) and `Win Ledger`; its model bracket; rankings `Ground game and defense`, `Balanced efficiency`, `Win points` |
+| `demo-ben` | Member | Draft model `Pace Draft`; rankings `Offense first` (link-only), `Recent form`, `Offense then defense` (multi-step), `Ben's ballot` (hand-ordered), an AP and Coaches consensus and its adjusted copy; a hand-made bracket with one upset |
+| `demo-cleo` | Member | Model `Late Bloomer` (missed its first locks); rankings `Defense first`, `Wins and grit` (game points), `Cleo's ballot`, `AP plus Ben's ballot` (consensus) |
+| `demo-dan` | Member | A fork of Ava's ranking, `Dan's top ten`, `Net efficiency` (multi-step); a chalk bracket; comments and forum threads |
+
+What you can open:
+
+- **Rankings gallery**: at least two rankings of every mode (formula, hand-ordered,
+  game points, multi-step), mixed public and link-only, a consensus, an adjusted and a
+  forked ranking, and a Group Poll release built from three members' ballots.
+- **Models**: an unlocked draft, a model locked before the first kickoff with
+  graded picks (scorecard, accuracy chart, game log, baselines), a model with
+  missed locks, a v2 fork for the version comparison, the audit log, and a saved
+  season simulation.
+- **Brackets**: a 12-team field, one model bracket and two member entries.
+- **Forum**: the default categories plus a staff-only one, threads with replies, one
+  edited post (revision history), a locked thread, threads linked to a team, a game and
+  a ranking, and one reported post in the staff queue.
+- **Model comments** on the locked models: from several members, with a reply and a
+  reported comment.
+- **Member content**: pinned teams, a conference and a model (the home page), and
+  saved leaderboard views.
+- **Ops**: two lock sweep runs, one with a failed model.
+
+### What is synthetic on the sample
+
+The recorded sample has team season totals and final scores but no per-game box
+scores, and almost no team plays twice. A model scores teams from games before a
+kickoff, so on the sample it could never make a pick. The seed fixes that in two
+labelled ways, only when the season has no real box scores:
+
+1. It writes one synthetic stat, `team.rushing_yards` (100 plus 7 per point
+   scored), for both teams of every finished game, the same recipe as
+   `e2e/support/seed_box_scores_script.py`.
+2. A team a model cannot score yet gets a demo score from its AP rank in the poll
+   in force at pick time (and the bracket's field gets one from the seed). The
+   poll was public before kickoff, so this still obeys the model-integrity rule.
+
+A snapshot with real box scores uses neither: models score from the stats
+they were built on, and a game whose teams cannot be scored gets a no-pick, as
+in production.
+
+### No lookahead
+
+Seeded models are made, locked and picked with the clock set (`time_machine`) to
+the moment a real lock sweep would have run: a week of lead before the first
+kickoff for the model, and one day before each week's first kickoff for its
+picks. `core/tests/test_dev_community_seed.py` asserts that every pick, snapshot
+cutoff and lock is earlier than its game's kickoff and that
+`all_picks_locked_before_kickoff` holds for every locked model.
+
 ## Reference
 
 | Command | What it does |
@@ -316,6 +400,8 @@ as API data, so ask them before ever hosting a bundle.
 | `cfbseed --from URL --token-env NAME` | Bearer token read from `$NAME` |
 | `cfbseed --release owner/repo@tag` | Every `cfbd-<season>.tar.gz` asset of a release, oldest first |
 | `cfbseed --from-csv SRC` | Folder, `.csv` or `.zip` of CFBD web exporter downloads; repeatable |
+| `cfbseed --no-community` | Seed the warehouse only, without the demo community content |
+| `dj seed_dev_community` | Add the demo community content to a database that has games; safe to repeat |
 | `cfbseed --logos SRC` | Restore team logos from a `cfbd-logos.tar.gz` (a release's is used automatically) |
 | `export_cfbd_logos --output X` | Write every downloaded team logo as one `cfbd-logos.tar.gz` |
 | `export_cfbd_snapshot --season N --output X` | Build a snapshot from the raw archive; `--output` is a `.tar.gz` path, or a folder that gets `cfbd-<season>.tar.gz` (repeat `--season` for several) |

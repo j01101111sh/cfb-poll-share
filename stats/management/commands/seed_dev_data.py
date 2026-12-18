@@ -12,6 +12,8 @@ from django.core.management.base import CommandError
 
 from core.log.command_file import FileLoggedCommand
 from core.log.redaction import register_secret
+from core.services.dev_community.demo_season import NoDemoSeasonError
+from core.services.dev_community.seed import seed_community
 from core.services.progress_bar import ProgressReporter, reporter_for
 from stats.models import Game, SyncRun
 from stats.services import seed_dev_data
@@ -104,6 +106,12 @@ class Command(FileLoggedCommand):
             "--force", action="store_true", help="Seed even if games already exist."
         )
         parser.add_argument(
+            "--no-community",
+            action="store_true",
+            help="Skip the demo community content (members, rankings, models, "
+            "forum) that is added after the warehouse seed.",
+        )
+        parser.add_argument(
             "--if-empty",
             action="store_true",
             help="Do nothing, successfully, if games already exist (for automation).",
@@ -166,6 +174,15 @@ class Command(FileLoggedCommand):
         except SyncAlreadyRunningError as error:
             raise CommandError(str(error)) from error
         self._report(reports)
+        if not options["no_community"]:
+            self._seed_community()
+
+    def _seed_community(self) -> None:
+        """Add the demo community; a failure here never undoes the warehouse seed."""
+        try:
+            self.stdout.write(seed_community().summary())
+        except NoDemoSeasonError as error:
+            self.stderr.write(f"Community seed skipped: {error}")
 
     def _seed(
         self,
