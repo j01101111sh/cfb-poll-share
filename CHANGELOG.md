@@ -7,8 +7,9 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
-First release, planned as 1.0.0. The release PR renames this heading to
-`## [1.0.0] - YYYY-MM-DD`.
+First release, 0.1.0: a preview for early adopters. The release PR renames
+this heading to `## [0.1.0] - YYYY-MM-DD`. 1.0.0 follows after the manual test
+run and the real-device accessibility checks.
 
 ### Added
 - Download a ranking's recipe as JSON and import one by upload or paste, with
@@ -55,5 +56,5 @@ First release, planned as 1.0.0. The release PR renames this heading to
   append-only from here on, and downgrades are unsupported (see
   [UPGRADING.md](UPGRADING.md)).
 
-<!-- The release PR adds the [1.0.0] and [Unreleased] compare links once the
+<!-- The release PR adds the [0.1.0] and [Unreleased] compare links once the
 tag exists; until then they would 404. -->

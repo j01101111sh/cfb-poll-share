@@ -2,7 +2,10 @@
 
 How a release goes from `main` to a published image. Versions follow
 [SemVer](https://semver.org/). Tags are `vMAJOR.MINOR.PATCH`, and
-pre-releases such as `v1.1.0-rc.1` are allowed.
+pre-releases such as `v0.2.0-rc.1` are allowed.
+While the major version is 0 (the current line, starting at `v0.1.0`), minor
+releases may change behaviour and a bare `X` image tag is not published. Move to
+1.0.0 once the manual test run and the real-device accessibility checks are done.
 
 - **Patch** (1.0.1): fixes only, no new settings, safe to upgrade straight to.
 - **Minor** (1.1.0): new features and settings with defaults, migrations that

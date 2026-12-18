@@ -1,6 +1,6 @@
 # Project plan
 
-This is the map of the work from an empty repository to v1.0: what each
+This is the map of the work from an empty repository to the first release (0.1): what each
 milestone delivers, which epics and issues make it up, what depends on what,
 and the order to pick issues up in.
 
@@ -12,7 +12,7 @@ file should be fixed in a small PR.
 Every issue also inherits the [Definition of Done](definition-of-done.md).
 Decisions that later work must follow are recorded in [`adr/`](adr/README.md).
 
-## What v1.0 is
+## What 0.1 is
 
 A self-hosted Django app for college football stats, run with one
 `docker compose up -d`:
@@ -25,7 +25,7 @@ A self-hosted Django app for college football stats, run with one
 All data comes from the CollegeFootballData (CFBD) API into a local
 PostgreSQL warehouse. Background syncs are the only thing that calls CFBD, and
 the default schedule stays well inside the free tier of 1,000 calls a month.
-The target is a v1.0 release before Week 0 of the 2027 season.
+The first release is 0.1.0, a preview for early adopters. A 1.0 release comes later, once the manual test run and the real-device accessibility checks are done, and is tracked in milestone M7.
 
 ## Milestones
 
@@ -40,7 +40,7 @@ closed. Dates are the due dates on the GitHub milestones.
 | [M3 Rankings][M3] | 2027-04-30 | [E7] | Rankings build, warn, compare with polls and share |
 | [M4 Predictions][M4] | 2027-06-30 | [E8], [E9], [E10] | A replay of the 2026 season locks and grades every pick correctly |
 | [M5 Analytics & ops][M5] | 2027-07-31 | [E11], [E12] | Profiles, comparator, exports, ops dashboard and backups done |
-| [M6 v1.0][M6] | 2027-08-20 | [E13] | v1.0 on GHCR with every P0 closed, before 2027 Week 0 (late August) |
+| [M6 v0.1][M6] | 2027-08-20 | [E13] | 0.1.0 on GHCR with every P0 closed |
 
 [E4-01] (the custom user model) sits in M0 even though its epic is in M1,
 because it must be the first migration and [E3-05] depends on it.
@@ -49,7 +49,7 @@ because it must be the first migration and [E3-05] depends on it.
 
 1. Stay in the earliest open milestone.
 2. Take an issue whose "Depends on" issues are all closed.
-3. Prefer P0 over P1, and P1 over P2. P2 issues may slip past v1.0.
+3. Prefer P0 over P1, and P1 over P2. P2 issues may slip past 0.1.
 4. Among those, take the lowest ID, but keep the
    [critical path](#critical-path) moving: a slip there moves the release.
 
@@ -331,13 +331,13 @@ Epic issue: [#102][E12] · Milestone: M5 Analytics & ops
 | [E12-06] | Add opt-in error reporting | XS | P2 |  | [E1-11] |
 | [E12-07] | Show lock sweeps and missed locks on the ops dashboard | S | P1 |  | [E8-05], [E12-01] |
 
-### E13 Documentation, QA & v1.0 release
+### E13 Documentation, QA & first release
 
-Epic issue: [#103][E13] · Milestone: M6 v1.0
+Epic issue: [#103][E13] · Milestone: M6 v0.1
 
 **Goal:** Documented, tested end to end, and released.
 
-**Exit:** A v1.0 tag is published to GHCR with every P0 issue closed and the E2E suite green on both architectures.
+**Exit:** A v0.1.0 tag is published to GHCR with every P0 issue closed and the E2E suite green on both architectures.
 
 | ID | Issue | Size | Priority | Flags | Depends on |
 | --- | --- | --- | --- | --- | --- |
@@ -347,7 +347,7 @@ Epic issue: [#103][E13] · Milestone: M6 v1.0
 | [E13-04] | Build the end-to-end test suite | L | P0 |  | [E2-06], [E9-07], [E10-01] |
 | [E13-05] | Run an accessibility and mobile QA pass | M | P0 | mobile | [E6-05], [E7-04], [E10-03] |
 | [E13-06] | Run performance and query-count checks | S | P1 |  | [E6-07], [E7-10], [E9-07] |
-| [E13-07] | Define the release process and ship v1.0 | S | P0 |  | [E13-01], [E13-04], [E2-05] |
+| [E13-07] | Define the release process and ship 0.1 | S | P0 |  | [E13-01], [E13-04], [E2-05] |
 | [E13-08] | Cover key pages at 360 px in the E2E suite | S | P1 | mobile | [E13-04] |
 | [E13-09] | Fix docs that no longer match main | XS | P2 |  | — |
 | [E13-10] | Add a favicon and web app manifest | S | P2 | mobile | — |
@@ -518,14 +518,14 @@ dependencies come earlier in the list or in an earlier milestone.
 17. [E11-07] Build the home page
 18. [E11-08] Export rankings to Excel and Reddit post format
 
-**M6 v1.0** (11 issues)
+**M6 v0.1** (11 issues)
 
 1. [E13-01] Write the self-hosting guide
 2. [E13-04] Build the end-to-end test suite
 3. [E13-05] Run an accessibility and mobile QA pass
 4. [E13-08] Cover key pages at 360 px in the E2E suite
 5. [E4-09] Rate-limit open signup
-6. [E13-07] Define the release process and ship v1.0
+6. [E13-07] Define the release process and ship 0.1
 7. [E13-02] Generate the configuration reference
 8. [E13-03] Write the user guide
 9. [E13-06] Run performance and query-count checks

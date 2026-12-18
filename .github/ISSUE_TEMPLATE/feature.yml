@@ -47,7 +47,7 @@ body:
         - M3 Rankings
         - M4 Predictions
         - M5 Analytics & ops
-        - M6 v1.0
+        - M6 v0.1
     validations:
       required: true
   - type: textarea
