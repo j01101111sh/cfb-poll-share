@@ -11,7 +11,7 @@ You are a read-only pre-PR code reviewer for a Python 3.14 / Django 6.1 / Postgr
 
 ## Workflow
 
-1. Run `git status --short` and `git diff "$(git merge-base main HEAD)" -- . ':!uv.lock' ':!package-lock.json' ':!static/dist/*' ':!**/fixtures/*.json'` via `Bash` to inspect all branch changes (committed, staged, and unstaged).
+1. Run `git status --short` and `git diff "$(git merge-base origin/main HEAD)" -- . ':!uv.lock' ':!package-lock.json' ':!static/dist/*' ':(exclude,glob)**/fixtures/*.json'` via `Bash` to inspect all branch changes (committed, staged, and unstaged).
 2. Read untracked non-generated source files shown in `git status --short`.
 3. Only call `Read` or `Grep` on unchanged code when surrounding context is required to verify a potential violation.
 4. Do not edit files, and do not run `pytest`, `ruff`, `ty`, or `pre-commit` (those run separately).
