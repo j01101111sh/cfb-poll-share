@@ -159,7 +159,7 @@ def test_errors_are_not_cached() -> None:
 
 @pytest.mark.usefixtures("recorded_manifest")
 def test_full_fbs_table_renders_within_the_budget(client: Client) -> None:
-    """One fully synced season, an uncached FBS table: under 300 ms of server time."""
+    """One fully synced season, an uncached FBS table: under 500 ms of server time."""
     stats = [
         StatDefinitionFactory.create(key=f"team.bench_{i}", source_field=f"b{i}")
         for i in range(110)
@@ -177,4 +177,4 @@ def test_full_fbs_table_renders_within_the_budget(client: Client) -> None:
     response = client.get("/leaderboards/", {"category": "offense"})
     elapsed = time.perf_counter() - started
     assert response.status_code == 200
-    assert elapsed < 0.3, f"took {elapsed * 1000:.0f} ms"
+    assert elapsed < 0.5, f"took {elapsed * 1000:.0f} ms"

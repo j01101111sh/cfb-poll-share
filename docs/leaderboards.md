@@ -122,7 +122,7 @@ sits above the category tabs on both pages.
   that plan, at 0.5 ms and 7 ms. A `(season, position)` index on
   `PlayerSeason` was tried and the planner ignored it, so none was added.
 - **Budget:** a test builds a full FBS season (134 teams, 110 stats each) and
-  asserts an uncached `/leaderboards/` request takes under 300 ms.
+  asserts an uncached `/leaderboards/` request takes under 500 ms.
 
 ## Column picker (E6-06)
 

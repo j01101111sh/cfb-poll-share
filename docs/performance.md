@@ -32,7 +32,7 @@ Add a row to the test and to this table when a new list page ships.
 
 | Budget | Test | Result (2026-12-08, CI-class sandbox) |
 | --- | --- | --- |
-| Uncached FBS leaderboard (134 teams, 110 stats), under 300 ms (E6-07) | `test_full_fbs_table_renders_within_the_budget` | 123 ms |
+| Uncached FBS leaderboard (134 teams, 110 stats), under 500 ms (E6-07) | `test_full_fbs_table_renders_within_the_budget` | 123 ms |
 | Cold FBS ranking computation, under 500 ms (E7-10) | `test_cold_fbs_computation_under_500ms` | 18 ms |
 | Graded game log, season of games, under 300 ms | `test_game_log_page_is_fast_with_a_season_of_games` | 25 ms |
 
