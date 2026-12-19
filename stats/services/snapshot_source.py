@@ -13,7 +13,7 @@ import logging
 from collections.abc import Mapping
 from pathlib import Path
 from types import TracebackType
-from typing import Final, Self, cast
+from typing import ClassVar, Final, Self, cast
 
 from stats.services.cfbd_types import JSONValue, ParamValue
 from stats.services.raw_archive import params_hash
@@ -47,6 +47,9 @@ class SnapshotSource:
     remembered in ``misses``, so a partial snapshot (say, one week of box
     scores) seeds what it has instead of failing the whole run.
     """
+
+    # Reads files, so a sync need not space its requests out for CFBD's rate limit.
+    paces_calls: ClassVar[bool] = False
 
     def __init__(self, directory: Path) -> None:
         """Index the manifest in ``directory``.

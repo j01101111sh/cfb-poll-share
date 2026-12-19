@@ -291,6 +291,24 @@ def test_calls_are_paced(client: FakeClient) -> None:
     assert SLEPT == [CALL_PAUSE_SECONDS]
 
 
+class LocalClient(FakeClient):
+    """A source that reads local files, so it needs no pacing."""
+
+    paces_calls = False
+
+
+def test_a_local_source_is_not_paced(client: FakeClient) -> None:
+    """Reading a snapshot or the archive never waits between games."""
+    seed_stat_definitions()
+    _game(5001, "Home State", "Away Tech", week=1)
+    _game(5002, "Home State", "Away Tech", week=2)
+    _setting("FEATURE_GAME_EFFICIENCY", "true")
+    local = LocalClient(client.body)
+    assert _run(local) > 0
+    assert SLEPT == []
+    assert len(local.calls) == 2
+
+
 class NoContentClient:
     """Answers every request with CFBD's HTTP 204 and logs it as the client does."""
 

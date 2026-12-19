@@ -20,7 +20,7 @@ import logging
 from collections.abc import Mapping
 from datetime import timedelta
 from types import TracebackType
-from typing import Self, cast
+from typing import ClassVar, Self, cast
 
 from django.db import transaction
 from django.db.models import Count, OuterRef, Subquery, Sum
@@ -158,6 +158,9 @@ class ArchiveClient:
     costs zero CFBD calls. Pass it as the ``client_factory`` of ``run_sync``
     (see ``rederive``).
     """
+
+    # Reads the archive, so a sync need not space its requests out for CFBD.
+    paces_calls: ClassVar[bool] = False
 
     def get(
         self, endpoint: str, params: Mapping[str, ParamValue] | None = None
