@@ -21,9 +21,12 @@ def _pyproject() -> dict[str, Any]:
         return tomllib.load(handle)
 
 
-def test_overall_coverage_threshold_is_85() -> None:
-    """Coverage fails below 85% of lines overall."""
-    assert _pyproject()["tool"]["coverage"]["report"]["fail_under"] == 85
+def test_overall_coverage_threshold_is_93_and_counts_branches() -> None:
+    """Coverage fails below 93% overall, branches included, and skips e2e."""
+    coverage = _pyproject()["tool"]["coverage"]
+    assert coverage["report"]["fail_under"] == 93
+    assert coverage["run"]["branch"] is True
+    assert "e2e/*" in coverage["run"]["omit"]
 
 
 def test_services_coverage_threshold_is_90() -> None:

@@ -179,7 +179,9 @@ python_files = [
 [tool.coverage.run]
 core = "ctrace"
 source = ["."]
+branch = true
 omit = [
+    "e2e/*",
     "*/migrations/*",
     "*/tests/*",
     "*/__init__.py",
@@ -197,7 +199,7 @@ plugins = ["django_coverage_plugin"]
 [tool.coverage.report]
 show_missing = true
 skip_covered = false
-fail_under = 85
+fail_under = 93
 exclude_lines = [
     "pragma: no cover",
     "except Exception",
