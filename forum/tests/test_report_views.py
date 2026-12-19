@@ -68,7 +68,7 @@ def test_invalid_report_shows_the_form_again_with_errors(client: Client) -> None
 def test_reporting_your_own_post_is_refused_with_a_message(client: Client) -> None:
     """The service error is shown on the form and nothing is saved."""
     post = _post()
-    client.force_login(post.author)
+    client.force_login(post.author)  # ty: ignore[invalid-argument-type]  # factory sets author
     response = client.post(
         reverse("forum:report_post", args=[post.pk]), {"reason": "spam"}
     )
