@@ -13,6 +13,7 @@ import time_machine
 from django.core.cache import cache
 from pytest_django.fixtures import Settings
 
+from config.runtime_settings import RUNTIME_SETTINGS
 from core.tests.support.cfbd_fixtures import JSONValue, load_cfbd_fixture
 from core.tests.support.clock import DEFAULT_FROZEN_AT, frozen_clock
 from core.tests.support.layout import FRONTEND_MANIFEST
@@ -37,13 +38,19 @@ AMBIENT_ENV_VARS: tuple[str, ...] = (
     "APP_BASE_URL",
     "DEV_SEED_RELEASE",
     "DEV_SEED_TOKEN",
+    "ADMIN_USERNAME",
+    "ADMIN_PASSWORD",
 )
+# Every runtime setting reads the environment before the database, so a value a
+# developer exports (FEATURE_GAME_EFFICIENCY, a call cap) would override what a
+# test saves or expects as the default.
+RUNTIME_SETTING_ENV_VARS: tuple[str, ...] = tuple(s.key for s in RUNTIME_SETTINGS)
 
 
 @pytest.fixture(autouse=True)
 def hermetic_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     """Remove ambient variables, in this process and in child processes it starts."""
-    for name in AMBIENT_ENV_VARS:
+    for name in (*AMBIENT_ENV_VARS, *RUNTIME_SETTING_ENV_VARS):
         monkeypatch.delenv(name, raising=False)
 
 

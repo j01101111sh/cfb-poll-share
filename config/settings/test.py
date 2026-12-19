@@ -11,6 +11,8 @@ for _ambient in (
     "EXTRA_ALLOWED_HOSTS",
     "DEV_SEED_RELEASE",
     "DEV_SEED_TOKEN",
+    "ADMIN_USERNAME",
+    "ADMIN_PASSWORD",
 ):
     os.environ.pop(_ambient, None)
 del _ambient
