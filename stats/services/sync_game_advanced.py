@@ -360,6 +360,15 @@ def _replace(game: Game, rows: list[TeamGameStat]) -> UpsertCounts:
     return UpsertCounts(counts.inserted, counts.updated + len(stale), counts.unchanged)
 
 
+def _paces_calls(client: object) -> bool:
+    """Return whether ``client`` talks to CFBD and so must space its calls.
+
+    A source that reads local files (a snapshot or the raw archive) says
+    ``paces_calls = False``. Anything else is treated as the live client.
+    """
+    return getattr(client, "paces_calls", True) is not False
+
+
 def _fetched(
     context: SyncContext,
     games: list[Game],
@@ -367,10 +376,18 @@ def _fetched(
 ) -> Iterator[tuple[Game, Fetched]]:
     """Yield each game with its fetch result, serially or on a worker pool.
 
+    A local source (see ``_paces_calls``) is read one game after another with no
+    pause: there is no rate limit to respect, and a pause of
+    ``CALL_PAUSE_SECONDS`` per game made a seeded season take many minutes.
+
     ``GAME_EFFICIENCY_CONCURRENCY`` of 1 is the serial run: one call at a time
     on this thread, ``CALL_PAUSE_SECONDS`` apart. More runs that many threads
     behind a shared ``_Pacer``, so the call starts stay that far apart.
     """
+    if not _paces_calls(context.client):
+        for game in games:
+            yield game, _try_fetch(context, game, sleep)
+        return
     workers = min(
         runtime_settings.get_int("GAME_EFFICIENCY_CONCURRENCY"), len(games) or 1
     )
