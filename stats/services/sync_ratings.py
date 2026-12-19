@@ -29,6 +29,9 @@ from stats.services.sync_team_season_stats import _number, _rows, _team_season_i
 
 logger = logging.getLogger(__name__)
 
+# CFBD's pseudo-team row holding the national averages, not a team's rating.
+NATIONAL_AVERAGES = "nationalaverages"
+
 # One endpoint per system, and the field that holds the rating in its rows.
 ENDPOINTS: dict[RatingSystem, tuple[str, str]] = {
     RatingSystem.SP: ("/ratings/sp", "rating"),
@@ -114,6 +117,9 @@ def _store(
     now = timezone.now()
     rows: list[TeamRating] = []
     for school, value in ratings.items():
+        if school.lower() == NATIONAL_AVERAGES:
+            logger.info("Skipping the national averages row (%s)", system)
+            continue
         team_season_id = names.get(school.lower())
         if team_season_id is None:
             logger.warning(

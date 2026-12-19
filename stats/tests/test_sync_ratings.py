@@ -114,6 +114,31 @@ def test_unmatched_team_is_skipped(client: FakeClient) -> None:
     assert TeamRating.objects.filter(system=RatingSystem.FPI).count() == 2
 
 
+def test_national_averages_row_is_skipped_without_a_warning(
+    client: FakeClient, caplog: pytest.LogCaptureFixture
+) -> None:
+    """CFBD's nationalAverages pseudo-team is logged at info; real unknowns warn."""
+    sp = client.bodies["/ratings/sp"]
+    assert isinstance(sp, list)
+    client.bodies["/ratings/sp"] = [
+        *sp,
+        {"team": "nationalAverages", "rating": 0.0},
+        {"team": "Nowhere State", "rating": 1.0},
+    ]
+    with caplog.at_level("INFO"):
+        _run(client, week=1)
+    assert "Skipping the national averages row (sp)" in caplog.text
+    assert not [
+        r
+        for r in caplog.records
+        if r.levelname == "WARNING" and "nationalAverages" in r.getMessage()
+    ]
+    assert "'Nowhere State'" in caplog.text
+    assert not TeamRating.objects.filter(
+        team_season__team__school__iexact="nationalAverages"
+    ).exists()
+
+
 def test_snapshot_is_write_once(client: FakeClient) -> None:
     """A rerun in the same week keeps the first value and first_seen_at."""
     _run(client, week=3)
