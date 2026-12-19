@@ -16,7 +16,9 @@ settings module is `config.settings.test` and nothing else needs configuring.
   PostgreSQL still works because the test settings resolve the database host
   once while loading (`config.database.pin_host_address`) and hand libpq the
   address as `hostaddr`.
-- **Coverage.** The run fails below 85% of lines overall
+- **Coverage.** Coverage counts branches as well as lines
+  (`[tool.coverage.run] branch`), and the `e2e/` suite is omitted because pytest
+  does not run it. The run fails below 93% overall
   (`[tool.coverage.report] fail_under`) or below 90% of lines in any
   `services/` package (`services_cov_fail_under`, checked by
   `core/tests/support/coverage_gate.py` after pytest-cov saves its data).
