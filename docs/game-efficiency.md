@@ -89,7 +89,9 @@ Page requests never call CFBD.
 
 Seeding replays recorded responses through the same syncs, so the
 `/game/box/advanced` responses must be **in the snapshot** and the switch must be
-**on while seeding**. To add them to snapshots you already built
+**on while seeding**. A seed reads those files without the one-second pause
+between games that a live sync keeps for CFBD's rate limit (and ignores
+`GAME_EFFICIENCY_CONCURRENCY`), so loading a season takes seconds, not minutes. To add them to snapshots you already built
 (`docs/dev-seed.md`, sections 3 and 4):
 
 1. **Pick the month.** One season is about 700 calls and the free tier is
