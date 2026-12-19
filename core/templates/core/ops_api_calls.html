@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load ops_nav %}
+
 {% block title %}
     API calls · Operations · {{ site_name }}
 {% endblock title %}
@@ -9,8 +11,8 @@
             <h1 id="calls-title" class="text-2xl font-bold">API calls</h1>
             <p class="max-w-prose text-ink-muted">
                 Every request sent to CFBD, newest first, with the response it got back. This page reads the local log and never calls CFBD.
-                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>.
             </p>
+            {% ops_nav %}
         </section>
         <section aria-label="Filters and results">
             {% include "ui/filter_bar.html#filter_bar" %}

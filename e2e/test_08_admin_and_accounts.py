@@ -19,6 +19,11 @@ def test_staff_open_the_ops_pages(page: Page) -> None:
     sign_in(page, CONFIG.admin_username, CONFIG.admin_password)
     visit(page, "/ops/")
     visit(page, "/ops/sync/")
+    visit(page, "/ops/quality/")
+    nav = page.get_by_role("navigation", name="Operations sections")
+    expect(nav.get_by_role("link", name="Data quality")).to_have_attribute(
+        "aria-current", "page"
+    )
 
 
 @pytest.mark.one_viewport

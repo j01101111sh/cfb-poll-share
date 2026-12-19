@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load ops_nav %}
+
 {% block title %}
     {{ scope }} · Sync run · {{ site_name }}
 {% endblock title %}
@@ -7,11 +9,7 @@
     <div class="flex flex-col gap-6">
         <section aria-labelledby="run-title" class="flex flex-col gap-2">
             <h1 id="run-title" class="text-2xl font-bold">Sync run: {{ scope }}</h1>
-            <p class="max-w-prose text-ink-muted">
-                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>
-                or
-                <a href="{% url 'core:ops-sync' %}" class="underline">sync and backfill</a>.
-            </p>
+            {% ops_nav %}
         </section>
         <section aria-labelledby="summary-title"
                  class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">

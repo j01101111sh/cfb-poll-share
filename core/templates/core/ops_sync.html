@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load ops_nav %}
+
 {% block title %}
     Sync and backfill · {{ site_name }}
 {% endblock title %}
@@ -9,8 +11,8 @@
             <h1 id="sync-title" class="text-2xl font-bold">Sync and backfill</h1>
             <p class="max-w-prose text-ink-muted">
                 Every action shows its CFBD call estimate first and needs your confirmation. Nothing here runs without it.
-                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>.
             </p>
+            {% ops_nav %}
             {% if blockers %}
                 <div role="alert"
                      class="rounded-md border border-l-4 border-line border-l-danger p-3 text-sm">
