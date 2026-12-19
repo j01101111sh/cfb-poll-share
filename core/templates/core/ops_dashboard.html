@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% load features %}
+{% load ops_nav %}
 
 {% block title %}
     Operations · {{ site_name }}
@@ -11,13 +11,8 @@
             <h1 id="ops-title" class="text-2xl font-bold">Operations</h1>
             <p class="max-w-prose text-ink-muted">
                 Data, quota and background jobs at a glance. Each panel refreshes by itself; times are UTC.
-                <a href="{% url 'core:ops-sync' %}" class="underline">Sync and backfill</a>.
-                <a href="{% url 'core:ops-api-calls' %}" class="underline">API calls</a>.
-                {% feature "webhooks" as webhooks_on %}
-                {% if webhooks_on %}
-                    <a href="{% url 'core:ops-webhooks' %}" class="underline">Webhooks</a>.
-                {% endif %}
             </p>
+            {% ops_nav %}
         </section>
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
             {% partialdef quota_panel inline %}

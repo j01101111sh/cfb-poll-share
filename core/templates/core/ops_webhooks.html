@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load ops_nav %}
+
 {% block title %}
     Webhooks · {{ site_name }}
 {% endblock title %}
@@ -9,8 +11,8 @@
             <h1 id="webhooks-title" class="text-2xl font-bold">Webhooks</h1>
             <p class="max-w-prose text-ink-muted">
                 Post ops alerts and weekend recaps to Discord, Slack, ntfy or any URL that takes JSON. Each URL is stored encrypted and is never shown again.
-                <a href="{% url 'core:ops-dashboard' %}" class="underline">Back to operations</a>.
             </p>
+            {% ops_nav %}
             <div>
                 <a href="{% url 'core:ops-webhook-new' %}" class="btn btn-primary">Add an endpoint</a>
             </div>

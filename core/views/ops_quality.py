@@ -7,6 +7,7 @@ from django.views.generic import TemplateView
 
 from core.services import ops_quality
 from core.views.ops_access import StaffOnlyMixin
+from core.views.ops_dashboard import OpsDashboardView
 from stats.models import SyncRun
 
 
@@ -41,3 +42,14 @@ class OpsQualityView(StaffOnlyMixin, TemplateView):
             check, run, int(page) if page.isdigit() else 1
         )
         return context
+
+
+class OpsQualityIndexView(OpsDashboardView):
+    """Show the data quality panel on its own page, the Data quality tab."""
+
+    template_name = "core/ops_quality_index.html"
+
+    @override
+    def get_panels(self) -> tuple[str, ...]:
+        """Return only the quality panel."""
+        return ("quality",)

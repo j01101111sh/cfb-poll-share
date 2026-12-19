@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 
+{% load ops_nav %}
+
 {% block title %}
     {{ call.endpoint }} · API call · {{ site_name }}
 {% endblock title %}
 {% block content %}
     <div class="flex flex-col gap-6">
         <section aria-labelledby="call-title" class="flex flex-col gap-2">
+            {% ops_nav %}
             <h1 id="call-title" class="text-2xl font-bold">API call: {{ call.endpoint }}</h1>
             <p class="max-w-prose text-ink-muted">
                 {% if run %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% load ops_nav %}
+
+{% block title %}
+    Data quality · Operations · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-6">
+        <section aria-labelledby="ops-title" class="flex flex-col gap-2">
+            <h1 id="ops-title" class="text-2xl font-bold">Operations</h1>
+            {% ops_nav %}
+        </section>
+        {% include "core/ops_dashboard.html#quality_panel" %}
+    </div>
+{% endblock content %}

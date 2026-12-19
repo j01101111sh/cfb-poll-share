@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 
+{% load ops_nav %}
+
 {% block title %}
     {% if endpoint %}
         Edit
@@ -10,6 +12,7 @@
 {% endblock title %}
 {% block content %}
     <section class="mx-auto flex w-full max-w-xl flex-col gap-4">
+        {% ops_nav %}
         <h1 class="text-2xl font-bold">
             {% if endpoint %}
                 Edit {{ endpoint.name }}

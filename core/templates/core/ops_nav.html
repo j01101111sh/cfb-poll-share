@@ -1,0 +1,11 @@
+<nav aria-label="Operations sections" class="-mb-2 border-b border-line">
+    <ul class="flex gap-1 overflow-x-auto">
+        {% for tab in ops_tabs %}
+            <li class="shrink-0">
+                <a href="{{ tab.url }}"
+                   class="inline-flex min-h-tap items-center border-b-2 px-3 text-sm font-medium no-underline {% if tab.current %}border-brand text-ink{% else %}border-transparent text-ink-muted hover:text-ink{% endif %}"
+                   {% if tab.current %}aria-current="page"{% endif %}>{{ tab.label }}</a>
+            </li>
+        {% endfor %}
+    </ul>
+</nav>

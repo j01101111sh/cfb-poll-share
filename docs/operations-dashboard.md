@@ -17,9 +17,17 @@ The page never calls CFBD. It reads `QuotaSnapshot`, `ApiCallLog`, `SyncRun`,
 `ScheduleState`, `WorkerHeartbeat`, `DataQualityFinding`, `LockSweepRun` and
 `MissedLock`.
 
+## Sub navigation
+
+Every ops page shows the same sub nav under the title: Overview (`/ops/`), Sync and backfill (`/ops/sync/`),
+API calls (`/ops/api-calls/`), Data quality (`/ops/quality/`) and Webhooks (`/ops/webhooks/`, hidden when the `webhooks`
+feature is off). Detail pages (a sync run, an API call, one quality check, the webhook form) keep their section's tab
+marked with `aria-current="page"`. The nav scrolls sideways on a phone. A new ops URL must be added to a tab in
+`core/services/ops_nav.py`; a test fails otherwise.
+
 ## API call inspector
 
-`/ops/api-calls/` (staff only, linked from the dashboard) lists every logged
+`/ops/api-calls/` (staff only, the API calls tab of the sub nav) lists every logged
 CFBD request, newest first, 50 to a page. Filters: endpoint (contains), outcome
 (any, any failure, or one outcome), season (the `year` param), sync run id, and
 a UTC date range. Each row opens `/ops/api-calls/<id>/`, which shows the
