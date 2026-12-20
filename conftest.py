@@ -4,6 +4,7 @@ See ``docs/testing.md`` for how the suite is set up: PostgreSQL, no network,
 factories, recorded CFBD responses, the frozen clock and task backends.
 """
 
+import logging
 from collections.abc import Callable, Generator
 from datetime import datetime
 from typing import Any
@@ -62,6 +63,25 @@ def player_stats_on(monkeypatch: pytest.MonkeyPatch) -> None:
     ``delenv`` on ``FEATURE_PLAYER_STATS``.
     """
     monkeypatch.setenv("FEATURE_PLAYER_STATS", "true")
+
+
+@pytest.fixture(autouse=True)
+def restore_task_loggers() -> Generator[None]:
+    """Undo the logger levels and handlers ``db_worker`` sets on its loggers.
+
+    ``db_worker`` sets ``django.tasks`` to CRITICAL at verbosity 0 and never
+    resets it, which silences that logger for every later test in the process.
+    """
+    names = ("django.tasks", "django_tasks_db")
+    saved = {
+        name: (logging.getLogger(name).level, list(logging.getLogger(name).handlers))
+        for name in names
+    }
+    yield
+    for name, (level, handlers) in saved.items():
+        target = logging.getLogger(name)
+        target.setLevel(level)
+        target.handlers[:] = handlers
 
 
 @pytest.fixture(autouse=True)
