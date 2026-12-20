@@ -1,5 +1,6 @@
 """Tests for the weekly slate service and page (#491)."""
 
+import re
 from datetime import UTC, datetime
 from decimal import Decimal
 
@@ -212,3 +213,222 @@ def test_week_now_redirects_to_a_week() -> None:
     response = client.get(reverse("predictions:week-now") + "?season=2025")
     assert response.status_code == 302
     assert response["Location"].startswith("/predictions/week/")
+
+
+def _page(viewer: User | None = None, week: int = 2, query: str = "") -> str:
+    """Render the slate page as plain text with whitespace collapsed."""
+    client = Client()
+    _login(client, viewer or UserFactory.create())
+    url = reverse("predictions:week", kwargs={"week": week})
+    response = client.get(f"{url}?season=2025{query}")
+    assert response.status_code == 200
+    text = re.sub(r"<[^>]+>", " ", response.content.decode())
+    return re.sub(r"\s+", " ", text)
+
+
+def test_template_header_counts_games_and_finals() -> None:
+    """The header shows the week, the season and pluralized game counts."""
+    game = _game()
+    _game(season=game.season, completed=True, home_points=3, away_points=0)
+    text = _page()
+    assert "Week 2 slate" in text
+    assert "2025 · Regular season" in text
+    assert "2 games, 1 final." in text
+
+
+def test_template_singular_game_count() -> None:
+    """One game reads "1 game", not "1 games"."""
+    _game()
+    assert "1 game, 0 final." in _page()
+
+
+def test_template_final_score_and_kickoff() -> None:
+    """A final game shows its score; an unplayed one shows its kickoff."""
+    game = _game(completed=True, home_points=30, away_points=20)
+    _game(season=game.season)
+    text = _page()
+    assert "Final: 20\u201330" in text
+    assert "Sep 6, 19:30" in text
+
+
+@pytest.mark.parametrize(
+    ("spread", "expected"),
+    [
+        (Decimal("-7.0"), "favored (-7.00 home spread)"),
+        (Decimal("3.5"), "favored (3.50 home spread)"),
+        (Decimal("0.0"), "pick'em"),
+        (None, "no line"),
+    ],
+)
+def test_template_vegas_line_wording(spread: Decimal | None, expected: str) -> None:
+    """The Vegas line reads favored, pick'em or no line."""
+    game = _game()
+    if spread is not None:
+        BettingLineFactory.create(game=game, spread=spread, fetched_at=NOW)
+    assert expected in _page()
+
+
+def test_template_names_the_favorite() -> None:
+    """The favorite is the home team for a negative spread, else the away team."""
+    home_fav = _game()
+    BettingLineFactory.create(game=home_fav, spread=Decimal("-7.0"), fetched_at=NOW)
+    away_fav = _game(season=home_fav.season)
+    BettingLineFactory.create(game=away_fav, spread=Decimal("4.0"), fetched_at=NOW)
+    text = _page()
+    assert f"{home_fav.home_team_season.team} favored (-7.00" in text
+    assert f"{away_fav.away_team_season.team} favored (4.00" in text
+
+
+def test_template_no_locked_picks_message() -> None:
+    """A game with no locked pick says so and lists no models."""
+    _game()
+    _model()
+    text = _page()
+    assert "no locked picks yet" in text
+    assert "Disagreement" not in text
+
+
+@pytest.mark.parametrize(
+    ("picks", "expected"),
+    [
+        ((True, True, False), "2 home, 1 away (consensus {home})"),
+        ((False, False, True), "1 home, 2 away (consensus {away})"),
+        ((True, False), "1 home, 1 away (tied)"),
+    ],
+)
+def test_template_consensus_wording(picks: tuple[bool, ...], expected: str) -> None:
+    """The vote count and consensus (or a tie) are spelled out."""
+    game = _game()
+    for pick_home in picks:
+        PickFactory.create(model=_model(), game=game, pick_home=pick_home)
+    expected = expected.format(
+        home=game.home_team_season.team, away=game.away_team_season.team
+    )
+    assert expected in _page()
+
+
+def test_template_disagreement_wording() -> None:
+    """The disagreement line names a split, a Vegas break, or both."""
+    split = _game()
+    for pick_home in (True, False):
+        PickFactory.create(model=_model(), game=split, pick_home=pick_home)
+    text = _page()
+    assert "Disagreement: models split" in text
+    assert "and picks go against Vegas" not in text
+    BettingLineFactory.create(game=split, spread=Decimal("-7.0"), fetched_at=NOW)
+    assert "models split and picks go against Vegas" in _page()
+
+
+def test_template_vegas_dissent_without_split() -> None:
+    """Unanimous picks against the favorite flag Vegas only, not a split."""
+    game = _game()
+    BettingLineFactory.create(game=game, spread=Decimal("-7.0"), fetched_at=NOW)
+    PickFactory.create(model=_model(), game=game, pick_home=False)
+    text = _page()
+    assert "Disagreement: picks go against Vegas" in text
+    assert "Disagreement: models split" not in text
+
+
+def test_template_pick_line_shows_model_margin_and_link() -> None:
+    """Each pick names the model, its team, the margin and links to the model."""
+    game = _game()
+    model = _model()
+    PickFactory.create(model=model, game=game, pick_home=True, margin=6.5)
+    client = Client()
+    _login(client, UserFactory.create())
+    html = client.get(
+        reverse("predictions:week", kwargs={"week": 2}) + "?season=2025"
+    ).content.decode()
+    assert reverse("predictions:model", kwargs={"slug": model.slug}) in html
+    text = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+    assert f"{model.name} v{model.version} picks {game.home_team_season.team}" in text
+    assert "(home margin 6.5)" in text
+
+
+def test_template_marks_right_and_wrong_picks() -> None:
+    """Graded picks are tagged Right or Wrong; ungraded ones carry no tag."""
+    final = _game(completed=True, home_points=30, away_points=20)
+    PickFactory.create(model=_model(), game=final, pick_home=True)
+    PickFactory.create(model=_model(), game=final, pick_home=False)
+    text = _page()
+    assert "· Right" in text
+    assert "· Wrong" in text
+    other = _game(season=final.season, week=3)
+    PickFactory.create(model=_model(), game=other)
+    future = _page(week=3)
+    assert "Right" not in future
+    assert "Wrong" not in future
+
+
+def test_template_recap_and_swing_section() -> None:
+    """The recap lists each model's record and the games that swung."""
+    game = _game(completed=True, home_points=30, away_points=20)
+    right, wrong = _model(), _model()
+    PickFactory.create(model=right, game=game, pick_home=True)
+    PickFactory.create(model=wrong, game=game, pick_home=False)
+    text = _page()
+    assert "Recap" in text
+    assert f"{right.name} v{right.version} : 1\u20130" in text
+    assert f"{wrong.name} v{wrong.version} : 0\u20131" in text
+    assert "Results that swung the standings" in text
+    assert "some models were right and some were wrong." in text
+
+
+def test_template_no_recap_before_games_finish() -> None:
+    """With nothing final there is no recap section."""
+    game = _game()
+    PickFactory.create(model=_model(), game=game)
+    text = _page()
+    assert "Recap" not in text
+    assert "swung the standings" not in text
+
+
+def test_template_recap_without_swing_omits_swing_heading() -> None:
+    """When every model got the result right there is no swing list."""
+    game = _game(completed=True, home_points=30, away_points=20)
+    PickFactory.create(model=_model(), game=game, pick_home=True)
+    text = _page()
+    assert "Recap" in text
+    assert "swung the standings" not in text
+
+
+def test_template_empty_week_message() -> None:
+    """A week with no games says so."""
+    assert "No games for this week." in _page(week=9)
+
+
+def test_template_empty_disagreements_message() -> None:
+    """The disagreements view with nothing to show explains why."""
+    game = _game()
+    PickFactory.create(model=_model(), game=game, pick_home=True)
+    text = _page(query="&view=disagreements")
+    assert "No game this week has a disagreement among the locked picks." in text
+    assert "No games for this week." not in text
+
+
+def test_template_week_navigation_links() -> None:
+    """Previous and next links appear only where a neighbouring week exists."""
+    game = _game()
+    _game(season=game.season, week=1)
+    _game(season=game.season, week=3)
+    middle = _page(week=2)
+    assert "Previous week" in middle
+    assert "Next week" in middle
+    assert "Previous week" not in _page(week=1)
+    assert "Next week" not in _page(week=3)
+
+
+def test_template_navigation_keeps_filters() -> None:
+    """Week links carry the season, part and view in their query string."""
+    game = _game()
+    _game(season=game.season, week=3)
+    client = Client()
+    _login(client, UserFactory.create())
+    html = client.get(
+        reverse("predictions:week", kwargs={"week": 2})
+        + "?season=2025&part=regular&view=disagreements"
+    ).content.decode()
+    assert (
+        reverse("predictions:week", kwargs={"week": 3})
+        + "?season=2025&amp;part=regular&amp;view=disagreements"
+    ) in html
