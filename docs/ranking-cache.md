@@ -33,4 +33,4 @@ See `docs/ranking-as-of.md` for rankings as of a past week.
 ## Performance
 
 A cold FBS computation with 10 stats and 134 teams is tested to finish in under
-500 ms (`test_cold_fbs_computation_under_500ms`).
+1 s (`test_cold_fbs_computation_under_one_second`).
