@@ -17,7 +17,7 @@ from accounts.models import NotificationKind
 from accounts.services.notifications import notify_staff
 from core.services import runtime_settings
 from stats.models import ApiCallLog, SyncRun
-from stats.services import quota_monitor
+from stats.services import quota_monitor, sync_log
 from stats.services.cfbd_client import ResponseSource, build_client
 from stats.services.data_quality import run_quality_checks
 from stats.services.sync_lock import sync_lock
@@ -149,7 +149,8 @@ def _execute(
                 # Re-deriving reads the archive and makes no CFBD calls.
                 if run.kind != SyncRun.Kind.REDERIVE:
                     quota_monitor.ensure_budget(essential=spec.essential)
-                result = spec.sync(context)
+                with sync_log.resource_scope(run.season, name):
+                    result = spec.sync(context)
                 run.failed_resource = ""
                 run.rows_upserted += result.rows_upserted
                 weeks |= result.weeks
@@ -157,6 +158,13 @@ def _execute(
                 run.weeks_touched = sorted(weeks)
                 _save(run)
                 _notify(on_update, run)
+                sync_log.log_resource_done(
+                    run.pk,
+                    run.season,
+                    name,
+                    len(run.completed_resources),
+                    len(order),
+                )
     except SyncCancelledError:
         # Not a failure of any resource, so nothing is named as failed; a later
         # run of the same scope resumes after the resources that finished.
