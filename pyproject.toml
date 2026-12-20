@@ -193,6 +193,9 @@ omit = [
     ".venv/*",
     "requirements.txt",
     "config/settings/*",
+    ".data/*",
+    "node_modules/*",
+    "*/node_modules/*",
 ]
 plugins = ["django_coverage_plugin"]
 
