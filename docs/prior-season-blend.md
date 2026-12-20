@@ -8,7 +8,7 @@ option is off by default; existing rankings are unchanged.
 Code: `rankings/services/prior_blend.py` (pure blend math), used by
 `build_matrix` (`rankings/services/compute.py`) for season-to-date rankings and
 by `build_as_of_matrix` (`rankings/services/as_of.py`) for a past week.
-Migration: `rankings/0009_prior_season_blend` (three columns on `RankingConfig`).
+Migration: `rankings/0001_initial` (three columns on `RankingConfig`).
 No CFBD calls: it reads the stats already in the warehouse.
 
 ## The option

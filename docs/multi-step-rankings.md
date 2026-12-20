@@ -103,7 +103,7 @@ unchanged.
 
 ## Data and quota
 
-`RankingStage` and `StageTerm` (migration `rankings/0008_multi_step_rankings`),
+`RankingStage` and `StageTerm` (in `rankings/0001_initial`),
 plus `RankingConfig.stage_pass` and the `staged` mode. A term names either a stat
 or an earlier stage (a database check keeps it to exactly one). Nothing calls
 CFBD, so the quota impact is none.

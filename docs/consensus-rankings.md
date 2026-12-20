@@ -77,6 +77,6 @@ sources, enforces access and stores the result.
 
 ## Data and quota
 
-`ConsensusSource` rows (migration `rankings/0005_consensus_rankings`), plus
+`ConsensusSource` rows (in `rankings/0001_initial`), plus
 `RankingConfig.combine_method` and `unranked_rule`. Nothing calls CFBD, so the
 quota impact is none.

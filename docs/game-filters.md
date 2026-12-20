@@ -6,7 +6,7 @@ unchanged.
 
 Code: `rankings/services/game_filter.py` (the setting and the window rule),
 loaded by `build_as_of_matrix` in `rankings/services/as_of.py`. Migration:
-`rankings/0010_game_filters` (three columns on `RankingConfig`). No CFBD calls:
+`rankings/0001_initial` (three columns on `RankingConfig`). No CFBD calls:
 it reads the box scores already in the warehouse.
 
 ## The options

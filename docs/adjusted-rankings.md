@@ -34,7 +34,7 @@ special cases.
 
 The results table adds **Computed** (with "pinned" where it applies) and
 **Moved** (▲2, ▼1, = or —, with spoken text) columns next to the usual poll
-columns. Moved is computed rank minus final rank. `migrations/rankings/0004_adjusted_rankings`.
+columns. Moved is computed rank minus final rank. `rankings/0001_initial`.
 
 ## Decisions
 
