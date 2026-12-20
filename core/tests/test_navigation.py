@@ -1,6 +1,7 @@
 """Tests for the primary navigation service."""
 
 import pytest
+from django.urls import reverse
 
 from core.services.navigation import PRIMARY_NAV, NavEntry, build_nav, is_current
 
@@ -60,11 +61,23 @@ def test_staff_only_entries_need_staff() -> None:
     assert [item.label for item in staff] == ["UI kit", "Admin"]
 
 
-def test_operations_link_is_the_last_staff_entry() -> None:
-    """The primary nav ends with the staff-only Operations link."""
-    last = PRIMARY_NAV[-1]
-    assert (last.label, last.url_name, last.staff_only) == (
+def test_operations_link_is_followed_by_the_admin_site_link() -> None:
+    """The primary nav ends with the staff-only Operations and Admin site links."""
+    operations, admin_site = PRIMARY_NAV[-2:]
+    assert (operations.label, operations.url_name, operations.staff_only) == (
         "Operations",
         "core:ops-dashboard",
         True,
     )
+    assert (admin_site.label, admin_site.url_name) == ("Admin site", "admin:index")
+    assert admin_site.staff_only
+    assert admin_site.external
+
+
+@pytest.mark.django_db
+def test_admin_site_link_follows_admin_url_path() -> None:
+    """The admin link resolves by URL name, so a custom ADMIN_URL_PATH works."""
+    labels = {i.label: i for i in build_nav("/", is_staff=True)}
+    assert labels["Admin site"].url == reverse("admin:index")
+    assert labels["Admin site"].external
+    assert "Admin site" not in {i.label for i in build_nav("/")}

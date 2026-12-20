@@ -47,7 +47,9 @@ def test_layout_context_nav_shows_operations_to_staff_only(rf: RequestFactory) -
     member.user = UserFactory.create()
     assert "Operations" not in _labels(anonymous)
     assert "Operations" not in _labels(member)
-    assert _labels(staff)[-1] == "Operations"
+    assert "Admin site" not in _labels(anonymous)
+    assert "Admin site" not in _labels(member)
+    assert _labels(staff)[-2:] == ["Operations", "Admin site"]
 
 
 def test_layout_context_has_docs_url(rf: RequestFactory, settings: Settings) -> None:
