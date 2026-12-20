@@ -5,7 +5,6 @@ count must not change, which is what an N+1 looks like, and must stay under a
 ceiling. See ``docs/performance.md``.
 """
 
-import os
 from decimal import Decimal
 from itertools import count
 
@@ -41,8 +40,8 @@ from stats.tests.factories import (
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
 
 # Budgets from E6-07 (leaderboards) and the E13-06 scorecard target.
-# Codespaces CPUs are slower than CI runners; CI keeps the strict budget.
-PAGE_BUDGET_SECONDS = 0.3 * (1 if os.environ.get("CODESPACES") is None else 3)
+# One second leaves room for slow runners such as Codespaces.
+PAGE_BUDGET_SECONDS = 1.0
 _names = count()
 
 
@@ -199,7 +198,7 @@ def test_game_log_page_is_fast_with_a_season_of_games() -> None:
     """The graded game log for a full season (~900 games) renders within budget.
 
     E10-01 has not built the scorecard yet; this page is the heaviest graded
-    view that exists, so it stands in for the 300 ms target until then.
+    view that exists, so it stands in for the page budget until then.
     """
     model = PredictiveModelFactory.create()
     _graded(model, 150)

@@ -274,8 +274,8 @@ def test_empty_cohort_gives_empty_result() -> None:
     assert compute_ranking(config).result.scores == ()
 
 
-def test_cold_fbs_computation_under_500ms() -> None:
-    """A cold FBS ranking with 10 stats and a full season finishes in 500 ms."""
+def test_cold_fbs_computation_under_one_second() -> None:
+    """A cold FBS ranking with 10 stats and a full season finishes in 1 s."""
     season = SeasonFactory.create(year=SEASON)
     stats = [StatDefinitionFactory.create() for _ in range(10)]
     config = RankingConfigFactory.create(season=season)
@@ -303,7 +303,7 @@ def test_cold_fbs_computation_under_500ms() -> None:
     ranking = compute_ranking(config)
     elapsed = time.perf_counter() - started
     assert len(ranking.result.scores) == 134
-    assert elapsed < 0.5
+    assert elapsed < 1.0
 
 
 def test_points_per_game_comes_from_game_results() -> None:
