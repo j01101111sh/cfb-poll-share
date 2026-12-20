@@ -237,3 +237,4 @@ setup_token
 # Browser test output (e2e/)
 e2e-results/
 e2e-logs/
+.DS_Store
