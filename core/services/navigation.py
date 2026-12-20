@@ -20,6 +20,8 @@ class NavEntry:
     feature: str = ""
     # Shown to active staff only.
     staff_only: bool = False
+    # Leaves the htmx-boosted site, such as the Django admin.
+    external: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -29,6 +31,7 @@ class NavItem:
     label: str
     url: str
     current: bool
+    external: bool = False
 
 
 # The site's top-level sections, in display order. A section whose page has
@@ -40,6 +43,9 @@ PRIMARY_NAV: tuple[NavEntry, ...] = (
     NavEntry(label="Predictions", url_name="predictions:index"),
     NavEntry(label="Forum", url_name="forum:index", feature="forum"),
     NavEntry(label="Operations", url_name="core:ops-dashboard", staff_only=True),
+    NavEntry(
+        label="Admin site", url_name="admin:index", staff_only=True, external=True
+    ),
 )
 
 
@@ -75,5 +81,12 @@ def build_nav(
         except NoReverseMatch:
             logger.debug("Skipping nav entry %s: no URL yet", entry.url_name)
             continue
-        items.append(NavItem(label=entry.label, url=url, current=is_current(url, path)))
+        items.append(
+            NavItem(
+                label=entry.label,
+                url=url,
+                current=is_current(url, path),
+                external=entry.external,
+            )
+        )
     return items
