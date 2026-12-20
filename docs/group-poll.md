@@ -51,5 +51,5 @@ cannot break the table or ping anyone.
 
 ## Data
 
-`rankings/0012_group_poll` adds `Ballot`, `GroupPollRelease`, `GroupPollBallot`,
+`rankings/0001_initial` adds `Ballot`, `GroupPollRelease`, `GroupPollBallot`,
 `GroupPollPick` and `GroupPollEntry`. Nothing calls CFBD.

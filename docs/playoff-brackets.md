@@ -59,7 +59,7 @@ the file never changes a bracket that exists.
   game between two field teams has already kicked off, in case the kickoff was
   entered late. The clock is read again inside the transaction.
 - Locked rows are immutable: `Bracket` and `BracketPick` refuse changes in
-  Python, and database triggers (migration `0011`) refuse them in raw SQL.
+  Python, and database triggers (in `predictions/0001_initial`) refuse them in raw SQL.
   Only the name and visibility change. A rebuild before the kickoff is the next
   version (`parent` is set); the first stays on record.
 
@@ -119,7 +119,7 @@ Pages: `/brackets/entries/<slug>/` (an entry) and its `settings/`. No CFBD calls
 
 ## Migration
 
-`predictions/0011_playoff_brackets` adds `PlayoffField`, `PlayoffSeed`,
+`predictions/0001_initial` adds `PlayoffField`, `PlayoffSeed`,
 `Bracket` and `BracketPick`, plus the immutability triggers.
 
-`predictions/0014_human_brackets` adds `HumanBracket` and `HumanBracketPick`.
+The same migration adds `HumanBracket` and `HumanBracketPick`.

@@ -22,7 +22,7 @@ is stored as a plain id so deleting a user never rewrites a row.
 - `save()` on a saved row, `delete()`, and queryset `update()`/`delete()` raise
   `AuditLogImmutableError`.
 - The admin has no add, change or delete permission.
-- A PostgreSQL trigger (migration 0010) rejects any `UPDATE` or `DELETE`, even
+- A PostgreSQL trigger (in `predictions/0001_initial`) rejects any `UPDATE` or `DELETE`, even
   raw SQL. (`TRUNCATE` is not blocked; it is only for test cleanup.)
 
 ## Scorecard claim

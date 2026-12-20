@@ -7,6 +7,12 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- Every app's migration history is squashed into one `0001_initial`, with the
+  same schema. A database created by 0.1.0 will not migrate: reset it (drop the
+  volumes with `docker compose down -v`) and start again. See
+  [docs/migrations.md](docs/migrations.md).
+
 ## [0.1.0] - 2026-12-18
 
 First release: a preview for early adopters. 1.0.0 follows after the manual

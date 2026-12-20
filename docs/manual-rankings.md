@@ -56,7 +56,7 @@ is required (1 to 20).
 
 ## Data and quota
 
-New tables and columns (migration `rankings/0003_manual_rankings`):
+New tables and columns (in `rankings/0001_initial`):
 `RankingConfig.mode`, `week_season_type`, `week` and `ManualRankingEntry`
 (`config`, `team`, `position`, `note`). No CFBD calls: the page reads stored
 teams and polls only.

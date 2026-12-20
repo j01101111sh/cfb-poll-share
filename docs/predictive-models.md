@@ -45,7 +45,7 @@ the recipe (`config_snapshot`, `config_hash`), `hfa_points`, `k`, `sigma` and
 
 - `PredictiveModel.save()` raises `ModelLockedError` (a `ValidationError`) if
   any of them differ from the stored row.
-- A PostgreSQL trigger (`predictions_locked_model_guard`, migration 0003)
+- A PostgreSQL trigger (`predictions_locked_model_guard`, `predictions/0001_initial`)
   rejects the same changes, so a bulk `QuerySet.update()` cannot bypass the rule.
 - Name, description and visibility stay editable. The admin makes the frozen
   fields read-only on a locked model.

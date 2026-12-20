@@ -6,7 +6,7 @@ existing ranking is unchanged.
 
 Code: `rankings/services/as_of.py` (`recency_weight`, `games_played_by_team`),
 `score_recency_config` in `rankings/services/compute.py`.
-Migration: `rankings/0011_recency_weighting` (one nullable column on
+Migration: `rankings/0001_initial` (one nullable column on
 `RankingConfig`). No CFBD calls.
 
 ## The option
