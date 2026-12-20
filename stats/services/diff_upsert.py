@@ -11,6 +11,8 @@ from dataclasses import dataclass
 
 from django.db import models
 
+from stats.services.sync_log import current_scope
+
 logger = logging.getLogger(__name__)
 
 
@@ -81,12 +83,14 @@ def diff_upsert[M: models.Model](
         updated=len(updated),
         unchanged=len(incoming) - len(changed),
     )
+    scope = current_scope()
     logger.info(
-        "%s upsert: %d inserted, %d updated, %d unchanged",
+        "%s upsert: %d inserted, %d updated, %d unchanged%s",
         model.__name__,
         counts.inserted,
         counts.updated,
         counts.unchanged,
+        f" [{scope}]" if scope else "",
     )
     return counts
 

@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from core.services import runtime_settings
 from stats.models import SyncRun
-from stats.services import backfill
+from stats.services import backfill, sync_log
 from stats.services.cfbd_client import CfbdClient
 from stats.services.sync_orchestrator import run_sync as real_run_sync
 from stats.services.sync_registry import (
@@ -410,3 +410,52 @@ def test_foreground_command_prints_plain_lines_when_not_a_terminal(
     assert "\r" not in text
     assert "\x1b" not in text
     assert "Backfill finished." in text
+
+
+def test_run_backfill_logs_season_and_resource_progress(
+    small_registry: SyncRegistry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A plain log shows each season's position and each finished resource."""
+    caplog.set_level("INFO")
+    backfill.run_backfill([2023, 2024, 2025])
+    lines = [record.getMessage() for record in caplog.records]
+    assert "Backfill: season 2025 (1 of 3) started" in lines
+    assert "Backfill: season 2025 (1 of 3) finished" in lines
+    assert "Backfill: season 2023 (3 of 3) started" in lines
+    done = [line for line in lines if line.startswith("Backfill 2024 (2 of 3): ")]
+    assert done[0].startswith("Backfill 2024 (2 of 3): teams done, 1 of 2 resources (")
+    assert "elapsed" in done[0]
+    assert done[1].startswith("Backfill 2024 (2 of 3): games done, 2 of 2 resources")
+    assert not any("\x1b" in line or "\r" in line for line in lines)
+
+
+def test_run_backfill_logs_skipped_loaded_season(
+    small_registry: SyncRegistry, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A season that is already loaded is named in the log, not silently passed."""
+    SyncRunFactory.create(season=2024, kind=SyncRun.Kind.FULL)
+    caplog.set_level("INFO")
+    backfill.run_backfill([2024])
+    assert "Backfill: season 2024 (1 of 1) already loaded, skipped" in caplog.messages
+
+
+def test_season_scope_logs_stopped_not_finished_on_error(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A season that raises is logged as stopped, never as finished."""
+    caplog.set_level("INFO")
+    tracker = sync_log.PlanTracker("Backfill", 2)
+    with pytest.raises(RuntimeError), tracker.season_scope(2025, 1):
+        raise RuntimeError("boom")
+    assert "Backfill: season 2025 (1 of 2) stopped" in caplog.messages
+    assert "Backfill: season 2025 (1 of 2) finished" not in caplog.messages
+
+
+def test_timing_ignores_skipped_seasons() -> None:
+    """Skipped seasons are not counted as work done when estimating time left."""
+    now = [0.0]
+    tracker = sync_log.PlanTracker("Backfill", 3, clock=lambda: now[0])
+    tracker.index, tracker.skipped = 2, 1
+    now[0] = 10.0
+    # Two seasons of 4 resources run, 2 are done: 10s elapsed, 2 of 8 done.
+    assert tracker.timing(2, 4) == "elapsed 10s, about 30s left"

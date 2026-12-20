@@ -17,7 +17,7 @@ from django.utils import timezone
 
 from core.services import runtime_settings
 from stats.models import SyncRun
-from stats.services import quota_monitor
+from stats.services import quota_monitor, sync_log
 from stats.services.season import current_season
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_orchestrator import run_sync
@@ -227,10 +227,19 @@ def run_backfill(
     partial = _is_partial(resources, registry)
     kind = SyncRun.Kind.INCREMENTAL if partial is not None else SyncRun.Kind.BACKFILL
     result = BackfillResult()
-    for season in sorted(set(seasons), reverse=True):
+    ordered = sorted(set(seasons), reverse=True)
+    tracker = sync_log.PlanTracker("Backfill", len(ordered))
+    for index, season in enumerate(ordered, start=1):
         plan = build_plan([season], resources=partial)
         if plan.seasons[0].loaded:
             result.skipped_loaded.append(season)
+            tracker.skipped += 1
+            logger.info(
+                "Backfill: season %d (%d of %d) already loaded, skipped",
+                season,
+                index,
+                len(ordered),
+            )
             continue
         if not plan.fits:
             result.stopped = (
@@ -240,7 +249,8 @@ def run_backfill(
             logger.warning("Backfill stopped: %s", result.stopped)
             break
         try:
-            run = run_sync(kind, season, resources=partial, on_update=on_update)
+            with tracker.season_scope(season, index):
+                run = run_sync(kind, season, resources=partial, on_update=on_update)
         except SyncAlreadyRunningError:
             result.stopped = "Another sync is running; try again when it finishes"
             logger.info("Backfill deferred: another sync is running")

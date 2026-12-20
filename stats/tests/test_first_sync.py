@@ -190,3 +190,18 @@ def test_task_is_scheduled_every_five_minutes() -> None:
     assert jobs["stats.first_sync"].task is first_sync_task
     assert jobs["stats.weekly_sync"].task is weekly_sync_task
     assert jobs["stats.status_sync"].task is status_sync_task
+
+
+def test_first_sync_logs_each_season_position(
+    with_key: None,
+    fake_runs: list[tuple[SyncRun.Kind, int]],
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The log says which season of the plan is starting and finishing."""
+    monkeypatch.setenv("CFBD_BACKFILL_SEASONS", "2")
+    runtime_settings.invalidate_cache()
+    caplog.set_level("INFO")
+    first_sync.start_first_sync_if_due(TODAY)
+    assert "First sync: season 2026 (1 of 2) started" in caplog.messages
+    assert "First sync: season 2025 (2 of 2) finished" in caplog.messages

@@ -11,6 +11,7 @@ from datetime import date
 
 from core.services import runtime_settings
 from stats.models import SyncRun
+from stats.services import sync_log
 from stats.services.season import current_season
 from stats.services.sync_lock import SyncAlreadyRunningError
 from stats.services.sync_orchestrator import run_sync
@@ -62,10 +63,12 @@ def start_first_sync_if_due(today: date | None = None) -> list[SyncRun]:
         estimate_calls(len(seasons)),
     )
     runs: list[SyncRun] = []
+    tracker = sync_log.PlanTracker("First sync", len(seasons))
     for index, season in enumerate(seasons):
         kind = SyncRun.Kind.FULL if index == 0 else SyncRun.Kind.BACKFILL
         try:
-            run = run_sync(kind, season)
+            with tracker.season_scope(season, index + 1):
+                run = run_sync(kind, season)
         except SyncAlreadyRunningError:
             logger.info("First sync deferred: another sync is running")
             break
