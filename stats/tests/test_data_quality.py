@@ -277,6 +277,47 @@ def test_sp_rating_may_be_negative(value: float, bad: bool) -> None:
     assert out_of_range("points", -5.4) is True
 
 
+@pytest.mark.parametrize(
+    ("key", "value", "bad"),
+    [
+        ("team.off_points_per_opportunity", 4.6, False),
+        ("team.def_points_per_opportunity", 8.5, True),
+        ("player.kicking_points", 157, False),
+        ("player.kicking_points", 250, True),
+        ("team.kicking_points", 190, False),
+        ("team.kicking_points", 300, True),
+        ("team.off_line_yards", 2.9, False),
+        ("team.off_line_yards", 290, True),
+        ("player.yards_per_punt", 44.1, False),
+        ("player.yards_per_punt", 4410, True),
+        ("player.rushing_yards_per_carry", -2.0, False),
+        ("player.rushing_yards_per_carry", 600, True),
+        ("player.rushing_long", 99, False),
+        ("player.rushing_long", 180, True),
+        ("player.field_goal_long", 62, False),
+        ("player.punt_return_long", -1, True),
+    ],
+)
+def test_tightened_key_ranges(key: str, value: float, bad: bool) -> None:
+    """Per-stat ranges catch slips that the wide unit range lets through."""
+    unit = {spec.key: spec.unit for spec in load_specs()}[key]
+    assert out_of_range(unit, value, key) is bad
+
+
+@pytest.mark.parametrize(
+    ("unit", "value", "bad"),
+    [
+        ("count", 1_200, False),
+        ("count", 50_000, True),
+        ("seconds", 55_000, False),
+        ("seconds", 90_000, True),
+    ],
+)
+def test_count_and_seconds_unit_ranges(unit: str, value: float, bad: bool) -> None:
+    """Season counts and possession time stay below the tightened ceilings."""
+    assert out_of_range(unit, value) is bad
+
+
 def test_every_key_range_names_a_stat_definition() -> None:
     """A range keyed by a misspelled or removed stat would never apply."""
     keys = {spec.key for spec in load_specs()}

@@ -34,61 +34,61 @@ runs it with `--check`.
 
 | Stat key | Label | Unit | Low | High | Range from |
 | --- | --- | --- | ---: | ---: | --- |
-| `player.defensive_tds` | Defensive touchdowns | count | 0 | 100,000 | unit default |
-| `player.extra_points_attempted` | Extra points attempted | count | 0 | 100,000 | unit default |
-| `player.extra_points_made` | Extra points made | count | 0 | 100,000 | unit default |
-| `player.field_goal_long` | Longest field goal | yards | -1,000 | 25,000 | unit default |
+| `player.defensive_tds` | Defensive touchdowns | count | 0 | 10,000 | unit default |
+| `player.extra_points_attempted` | Extra points attempted | count | 0 | 10,000 | unit default |
+| `player.extra_points_made` | Extra points made | count | 0 | 10,000 | unit default |
+| `player.field_goal_long` | Longest field goal | yards | 0 | 100 | key override |
 | `player.field_goal_pct` | Field goal percentage | fraction | 0 | 1 | unit default |
-| `player.field_goals_attempted` | Field goals attempted | count | 0 | 100,000 | unit default |
-| `player.field_goals_made` | Field goals made | count | 0 | 100,000 | unit default |
-| `player.fumbles` | Fumbles | count | 0 | 100,000 | unit default |
-| `player.fumbles_lost` | Fumbles lost | count | 0 | 100,000 | unit default |
-| `player.fumbles_recovered` | Fumbles recovered | count | 0 | 100,000 | unit default |
-| `player.games_played` | Games played | count | 0 | 100,000 | unit default |
-| `player.interception_return_average` | Yards per interception return | yards | -1,000 | 25,000 | unit default |
-| `player.interception_return_tds` | Interception return touchdowns | count | 0 | 100,000 | unit default |
+| `player.field_goals_attempted` | Field goals attempted | count | 0 | 10,000 | unit default |
+| `player.field_goals_made` | Field goals made | count | 0 | 10,000 | unit default |
+| `player.fumbles` | Fumbles | count | 0 | 10,000 | unit default |
+| `player.fumbles_lost` | Fumbles lost | count | 0 | 10,000 | unit default |
+| `player.fumbles_recovered` | Fumbles recovered | count | 0 | 10,000 | unit default |
+| `player.games_played` | Games played | count | 0 | 10,000 | unit default |
+| `player.interception_return_average` | Yards per interception return | yards | -100 | 100 | key override |
+| `player.interception_return_tds` | Interception return touchdowns | count | 0 | 10,000 | unit default |
 | `player.interception_return_yards` | Interception return yards | yards | -1,000 | 25,000 | unit default |
-| `player.interceptions` | Interceptions made | count | 0 | 100,000 | unit default |
-| `player.kick_return_average` | Yards per kick return | yards | -1,000 | 25,000 | unit default |
-| `player.kick_return_long` | Longest kick return | yards | -1,000 | 25,000 | unit default |
-| `player.kick_return_tds` | Kick return touchdowns | count | 0 | 100,000 | unit default |
+| `player.interceptions` | Interceptions made | count | 0 | 10,000 | unit default |
+| `player.kick_return_average` | Yards per kick return | yards | -100 | 100 | key override |
+| `player.kick_return_long` | Longest kick return | yards | 0 | 100 | key override |
+| `player.kick_return_tds` | Kick return touchdowns | count | 0 | 10,000 | unit default |
 | `player.kick_return_yards` | Kick return yards | yards | -1,000 | 25,000 | unit default |
-| `player.kick_returns` | Kick returns | count | 0 | 100,000 | unit default |
-| `player.kicking_points` | Kicking points | points | 0 | 3,000 | unit default |
-| `player.passes_defended` | Passes defended | count | 0 | 100,000 | unit default |
-| `player.passing_attempts` | Pass attempts | count | 0 | 100,000 | unit default |
+| `player.kick_returns` | Kick returns | count | 0 | 10,000 | unit default |
+| `player.kicking_points` | Kicking points | points | 0 | 200 | key override |
+| `player.passes_defended` | Passes defended | count | 0 | 10,000 | unit default |
+| `player.passing_attempts` | Pass attempts | count | 0 | 10,000 | unit default |
 | `player.passing_completion_pct` | Completion percentage | fraction | 0 | 1 | unit default |
-| `player.passing_completions` | Pass completions | count | 0 | 100,000 | unit default |
-| `player.passing_interceptions` | Interceptions thrown | count | 0 | 100,000 | unit default |
-| `player.passing_tds` | Passing touchdowns | count | 0 | 100,000 | unit default |
+| `player.passing_completions` | Pass completions | count | 0 | 10,000 | unit default |
+| `player.passing_interceptions` | Interceptions thrown | count | 0 | 10,000 | unit default |
+| `player.passing_tds` | Passing touchdowns | count | 0 | 10,000 | unit default |
 | `player.passing_yards` | Passing yards | yards | -1,000 | 25,000 | unit default |
-| `player.passing_yards_per_attempt` | Yards per attempt | yards | -1,000 | 25,000 | unit default |
-| `player.punt_return_average` | Yards per punt return | yards | -1,000 | 25,000 | unit default |
-| `player.punt_return_long` | Longest punt return | yards | -1,000 | 25,000 | unit default |
-| `player.punt_return_tds` | Punt return touchdowns | count | 0 | 100,000 | unit default |
+| `player.passing_yards_per_attempt` | Yards per attempt | yards | -100 | 100 | key override |
+| `player.punt_return_average` | Yards per punt return | yards | -100 | 100 | key override |
+| `player.punt_return_long` | Longest punt return | yards | 0 | 100 | key override |
+| `player.punt_return_tds` | Punt return touchdowns | count | 0 | 10,000 | unit default |
 | `player.punt_return_yards` | Punt return yards | yards | -1,000 | 25,000 | unit default |
-| `player.punt_returns` | Punt returns | count | 0 | 100,000 | unit default |
-| `player.punt_touchbacks` | Punt touchbacks | count | 0 | 100,000 | unit default |
-| `player.punting_long` | Longest punt | yards | -1,000 | 25,000 | unit default |
+| `player.punt_returns` | Punt returns | count | 0 | 10,000 | unit default |
+| `player.punt_touchbacks` | Punt touchbacks | count | 0 | 10,000 | unit default |
+| `player.punting_long` | Longest punt | yards | 0 | 100 | key override |
 | `player.punting_yards` | Punting yards | yards | -1,000 | 25,000 | unit default |
-| `player.punts` | Punts | count | 0 | 100,000 | unit default |
-| `player.punts_inside_20` | Punts inside the 20 | count | 0 | 100,000 | unit default |
-| `player.qb_hurries` | Quarterback hurries | count | 0 | 100,000 | unit default |
-| `player.receiving_long` | Longest reception | yards | -1,000 | 25,000 | unit default |
-| `player.receiving_receptions` | Receptions | count | 0 | 100,000 | unit default |
-| `player.receiving_tds` | Receiving touchdowns | count | 0 | 100,000 | unit default |
+| `player.punts` | Punts | count | 0 | 10,000 | unit default |
+| `player.punts_inside_20` | Punts inside the 20 | count | 0 | 10,000 | unit default |
+| `player.qb_hurries` | Quarterback hurries | count | 0 | 10,000 | unit default |
+| `player.receiving_long` | Longest reception | yards | 0 | 100 | key override |
+| `player.receiving_receptions` | Receptions | count | 0 | 10,000 | unit default |
+| `player.receiving_tds` | Receiving touchdowns | count | 0 | 10,000 | unit default |
 | `player.receiving_yards` | Receiving yards | yards | -1,000 | 25,000 | unit default |
-| `player.receiving_yards_per_reception` | Yards per reception | yards | -1,000 | 25,000 | unit default |
-| `player.rushing_carries` | Rushing attempts | count | 0 | 100,000 | unit default |
-| `player.rushing_long` | Longest rush | yards | -1,000 | 25,000 | unit default |
-| `player.rushing_tds` | Rushing touchdowns | count | 0 | 100,000 | unit default |
+| `player.receiving_yards_per_reception` | Yards per reception | yards | -100 | 100 | key override |
+| `player.rushing_carries` | Rushing attempts | count | 0 | 10,000 | unit default |
+| `player.rushing_long` | Longest rush | yards | 0 | 100 | key override |
+| `player.rushing_tds` | Rushing touchdowns | count | 0 | 10,000 | unit default |
 | `player.rushing_yards` | Rushing yards | yards | -1,000 | 25,000 | unit default |
-| `player.rushing_yards_per_carry` | Yards per carry | yards | -1,000 | 25,000 | unit default |
-| `player.sacks` | Sacks | count | 0 | 100,000 | unit default |
-| `player.solo_tackles` | Solo tackles | count | 0 | 100,000 | unit default |
-| `player.tackles` | Total tackles | count | 0 | 100,000 | unit default |
-| `player.tackles_for_loss` | Tackles for loss | count | 0 | 100,000 | unit default |
-| `player.yards_per_punt` | Yards per punt | yards | -1,000 | 25,000 | unit default |
+| `player.rushing_yards_per_carry` | Yards per carry | yards | -100 | 100 | key override |
+| `player.sacks` | Sacks | count | 0 | 10,000 | unit default |
+| `player.solo_tackles` | Solo tackles | count | 0 | 10,000 | unit default |
+| `player.tackles` | Total tackles | count | 0 | 10,000 | unit default |
+| `player.tackles_for_loss` | Tackles for loss | count | 0 | 10,000 | unit default |
+| `player.yards_per_punt` | Yards per punt | yards | 0 | 100 | key override |
 | `team.adj_passing_yards_against` | Adjusted passing yards against | yards | -1,000 | 25,000 | unit default |
 | `team.adj_passing_yards_for` | Adjusted passing yards for | yards | -1,000 | 25,000 | unit default |
 | `team.adj_points_against` | Adjusted points against | points | 0 | 3,000 | unit default |
@@ -98,41 +98,41 @@ runs it with `--check`.
 | `team.adj_yards_against` | Adjusted total yards against | yards | -1,000 | 25,000 | unit default |
 | `team.adj_yards_for` | Adjusted total yards for | yards | -1,000 | 25,000 | unit default |
 | `team.conference_strength` | Conference strength | fraction | 0 | 1 | unit default |
-| `team.def_avg_field_position` | Average opponent starting field position | yards | -1,000 | 25,000 | unit default |
+| `team.def_avg_field_position` | Average opponent starting field position | yards | 0 | 100 | key override |
 | `team.def_avg_predicted_points` | Average predicted points of starting field position allowed | ppa | -5 | 5 | unit default |
-| `team.def_drives` | Drives (defense) | count | 0 | 100,000 | unit default |
+| `team.def_drives` | Drives (defense) | count | 0 | 10,000 | unit default |
 | `team.def_explosiveness` | Explosiveness allowed | ppa | -5 | 5 | unit default |
 | `team.def_havoc_db` | Defensive-back havoc rate | fraction | 0 | 1 | unit default |
-| `team.def_havoc_db_events` | Defensive-back havoc plays created | count | 0 | 100,000 | unit default |
-| `team.def_havoc_events` | Havoc plays created | count | 0 | 100,000 | unit default |
+| `team.def_havoc_db_events` | Defensive-back havoc plays created | count | 0 | 10,000 | unit default |
+| `team.def_havoc_events` | Havoc plays created | count | 0 | 10,000 | unit default |
 | `team.def_havoc_front_seven` | Front-seven havoc rate | fraction | 0 | 1 | unit default |
-| `team.def_havoc_front_seven_events` | Front-seven havoc plays created | count | 0 | 100,000 | unit default |
+| `team.def_havoc_front_seven_events` | Front-seven havoc plays created | count | 0 | 10,000 | unit default |
 | `team.def_havoc_total` | Havoc rate | fraction | 0 | 1 | unit default |
-| `team.def_line_yards` | Line yards per rush allowed | yards | -1,000 | 25,000 | unit default |
+| `team.def_line_yards` | Line yards per rush allowed | yards | 0 | 100 | key override |
 | `team.def_line_yards_total` | Total line yards allowed | yards | -1,000 | 25,000 | unit default |
-| `team.def_open_field_yards` | Open-field yards per rush allowed | yards | -1,000 | 25,000 | unit default |
+| `team.def_open_field_yards` | Open-field yards per rush allowed | yards | 0 | 100 | key override |
 | `team.def_open_field_yards_total` | Total open-field yards allowed | yards | -1,000 | 25,000 | unit default |
 | `team.def_passing_downs_explosiveness` | Passing-downs explosiveness allowed | ppa | -5 | 5 | unit default |
 | `team.def_passing_downs_ppa` | Passing-downs PPA allowed | ppa | -5 | 5 | unit default |
 | `team.def_passing_downs_rate` | Passing-downs share of plays faced | fraction | 0 | 1 | unit default |
 | `team.def_passing_downs_success_rate` | Passing-downs success rate allowed | fraction | 0 | 1 | unit default |
-| `team.def_passing_downs_total_ppa` | Total passing-downs PPA allowed | ppa | -5,000 | 5,000 | key override |
+| `team.def_passing_downs_total_ppa` | Total passing-downs PPA allowed | ppa | -2,000 | 2,000 | key override |
 | `team.def_passing_explosiveness` | Passing explosiveness allowed | ppa | -5 | 5 | unit default |
 | `team.def_passing_plays_rate` | Pass share of plays faced | fraction | 0 | 1 | unit default |
 | `team.def_passing_ppa` | Passing PPA allowed | ppa | -5 | 5 | unit default |
 | `team.def_passing_success_rate` | Passing success rate allowed | fraction | 0 | 1 | unit default |
-| `team.def_passing_total_ppa` | Total passing PPA allowed | ppa | -5,000 | 5,000 | key override |
-| `team.def_plays` | Plays (defense) | count | 0 | 100,000 | unit default |
-| `team.def_points_per_opportunity` | Points per scoring opportunity allowed | points | 0 | 3,000 | unit default |
+| `team.def_passing_total_ppa` | Total passing PPA allowed | ppa | -2,000 | 2,000 | key override |
+| `team.def_plays` | Plays (defense) | count | 0 | 10,000 | unit default |
+| `team.def_points_per_opportunity` | Points per scoring opportunity allowed | points | 0 | 8 | key override |
 | `team.def_power_success` | Power success rate allowed | fraction | 0 | 1 | unit default |
 | `team.def_ppa` | PPA per play allowed | ppa | -5 | 5 | unit default |
 | `team.def_rushing_explosiveness` | Rushing explosiveness allowed | ppa | -5 | 5 | unit default |
 | `team.def_rushing_plays_rate` | Rush share of plays faced | fraction | 0 | 1 | unit default |
 | `team.def_rushing_ppa` | Rushing PPA allowed | ppa | -5 | 5 | unit default |
 | `team.def_rushing_success_rate` | Rushing success rate allowed | fraction | 0 | 1 | unit default |
-| `team.def_rushing_total_ppa` | Total rushing PPA allowed | ppa | -5,000 | 5,000 | key override |
-| `team.def_scoring_opportunities` | Scoring opportunities allowed | count | 0 | 100,000 | unit default |
-| `team.def_second_level_yards` | Second-level yards per rush allowed | yards | -1,000 | 25,000 | unit default |
+| `team.def_rushing_total_ppa` | Total rushing PPA allowed | ppa | -2,000 | 2,000 | key override |
+| `team.def_scoring_opportunities` | Scoring opportunities allowed | count | 0 | 10,000 | unit default |
+| `team.def_second_level_yards` | Second-level yards per rush allowed | yards | 0 | 100 | key override |
 | `team.def_second_level_yards_total` | Total second-level yards allowed | yards | -1,000 | 25,000 | unit default |
 | `team.def_standard_downs_explosiveness` | Standard-downs explosiveness allowed | ppa | -5 | 5 | unit default |
 | `team.def_standard_downs_ppa` | Standard-downs PPA allowed | ppa | -5 | 5 | unit default |
@@ -140,28 +140,28 @@ runs it with `--check`.
 | `team.def_standard_downs_success_rate` | Standard-downs success rate allowed | fraction | 0 | 1 | unit default |
 | `team.def_stuff_rate` | Stuff rate (defense) | fraction | 0 | 1 | unit default |
 | `team.def_success_rate` | Success rate allowed | fraction | 0 | 1 | unit default |
-| `team.def_successful_plays` | Successful plays allowed | count | 0 | 100,000 | unit default |
-| `team.def_successful_ppa` | PPA on successful plays allowed | ppa | -5,000 | 5,000 | key override |
-| `team.def_total_ppa` | Total PPA allowed | ppa | -5,000 | 5,000 | key override |
-| `team.defensive_tds` | Defensive touchdowns | count | 0 | 100,000 | unit default |
-| `team.first_downs` | First downs | count | 0 | 100,000 | unit default |
-| `team.first_downs_allowed` | First downs allowed | count | 0 | 100,000 | unit default |
-| `team.fourth_down_conversions` | Fourth-down conversions | count | 0 | 100,000 | unit default |
-| `team.fourth_downs` | Fourth-down attempts | count | 0 | 100,000 | unit default |
-| `team.fumbles` | Fumbles | count | 0 | 100,000 | unit default |
-| `team.fumbles_lost` | Fumbles lost | count | 0 | 100,000 | unit default |
-| `team.fumbles_recovered` | Fumbles recovered | count | 0 | 100,000 | unit default |
-| `team.games` | Games played | count | 0 | 100,000 | unit default |
+| `team.def_successful_plays` | Successful plays allowed | count | 0 | 10,000 | unit default |
+| `team.def_successful_ppa` | PPA on successful plays allowed | ppa | -2,000 | 2,000 | key override |
+| `team.def_total_ppa` | Total PPA allowed | ppa | -2,000 | 2,000 | key override |
+| `team.defensive_tds` | Defensive touchdowns | count | 0 | 10,000 | unit default |
+| `team.first_downs` | First downs | count | 0 | 10,000 | unit default |
+| `team.first_downs_allowed` | First downs allowed | count | 0 | 10,000 | unit default |
+| `team.fourth_down_conversions` | Fourth-down conversions | count | 0 | 10,000 | unit default |
+| `team.fourth_downs` | Fourth-down attempts | count | 0 | 10,000 | unit default |
+| `team.fumbles` | Fumbles | count | 0 | 10,000 | unit default |
+| `team.fumbles_lost` | Fumbles lost | count | 0 | 10,000 | unit default |
+| `team.fumbles_recovered` | Fumbles recovered | count | 0 | 10,000 | unit default |
+| `team.games` | Games played | count | 0 | 10,000 | unit default |
 | `team.interception_return_yards` | Interception return yards | yards | -1,000 | 25,000 | unit default |
-| `team.interception_tds` | Interception return touchdowns | count | 0 | 100,000 | unit default |
-| `team.interceptions` | Interceptions made | count | 0 | 100,000 | unit default |
-| `team.interceptions_thrown` | Interceptions thrown | count | 0 | 100,000 | unit default |
+| `team.interception_tds` | Interception return touchdowns | count | 0 | 10,000 | unit default |
+| `team.interceptions` | Interceptions made | count | 0 | 10,000 | unit default |
+| `team.interceptions_thrown` | Interceptions thrown | count | 0 | 10,000 | unit default |
 | `team.kick_return_average` | Yards per kick return | yards | -1,000 | 25,000 | unit default |
-| `team.kick_return_tds` | Kick return touchdowns | count | 0 | 100,000 | unit default |
+| `team.kick_return_tds` | Kick return touchdowns | count | 0 | 10,000 | unit default |
 | `team.kick_return_yards` | Kick return yards | yards | -1,000 | 25,000 | unit default |
-| `team.kick_returns` | Kick returns | count | 0 | 100,000 | unit default |
-| `team.kicking_points` | Kicking points | points | 0 | 3,000 | unit default |
-| `team.losses` | Losses | count | 0 | 100,000 | unit default |
+| `team.kick_returns` | Kick returns | count | 0 | 10,000 | unit default |
+| `team.kicking_points` | Kicking points | points | 0 | 250 | key override |
+| `team.losses` | Losses | count | 0 | 10,000 | unit default |
 | `team.net_avg_field_position` | Net average field position | yards | -1,000 | 25,000 | unit default |
 | `team.net_explosiveness` | Net explosiveness | ppa | -5 | 5 | unit default |
 | `team.net_havoc` | Net havoc rate | fraction | 0 | 1 | unit default |
@@ -186,19 +186,19 @@ runs it with `--check`.
 | `team.net_stuff_rate` | Net stuff rate | fraction | 0 | 1 | unit default |
 | `team.net_success_rate` | Net success rate | fraction | 0 | 1 | unit default |
 | `team.net_yards_per_play` | Net yards per play | yards | -1,000 | 25,000 | unit default |
-| `team.off_avg_field_position` | Average starting field position | yards | -1,000 | 25,000 | unit default |
+| `team.off_avg_field_position` | Average starting field position | yards | 0 | 100 | key override |
 | `team.off_avg_predicted_points` | Average predicted points of starting field position | ppa | -5 | 5 | unit default |
-| `team.off_drives` | Drives (offense) | count | 0 | 100,000 | unit default |
+| `team.off_drives` | Drives (offense) | count | 0 | 10,000 | unit default |
 | `team.off_explosiveness` | Explosiveness | ppa | -5 | 5 | unit default |
 | `team.off_havoc_db` | Defensive-back havoc rate allowed | fraction | 0 | 1 | unit default |
-| `team.off_havoc_db_events` | Defensive-back havoc plays allowed | count | 0 | 100,000 | unit default |
-| `team.off_havoc_events` | Havoc plays allowed | count | 0 | 100,000 | unit default |
+| `team.off_havoc_db_events` | Defensive-back havoc plays allowed | count | 0 | 10,000 | unit default |
+| `team.off_havoc_events` | Havoc plays allowed | count | 0 | 10,000 | unit default |
 | `team.off_havoc_front_seven` | Front-seven havoc rate allowed | fraction | 0 | 1 | unit default |
-| `team.off_havoc_front_seven_events` | Front-seven havoc plays allowed | count | 0 | 100,000 | unit default |
+| `team.off_havoc_front_seven_events` | Front-seven havoc plays allowed | count | 0 | 10,000 | unit default |
 | `team.off_havoc_total` | Havoc rate allowed | fraction | 0 | 1 | unit default |
-| `team.off_line_yards` | Line yards per rush | yards | -1,000 | 25,000 | unit default |
+| `team.off_line_yards` | Line yards per rush | yards | 0 | 100 | key override |
 | `team.off_line_yards_total` | Total line yards | yards | -1,000 | 25,000 | unit default |
-| `team.off_open_field_yards` | Open-field yards per rush | yards | -1,000 | 25,000 | unit default |
+| `team.off_open_field_yards` | Open-field yards per rush | yards | 0 | 100 | key override |
 | `team.off_open_field_yards_total` | Total open-field yards | yards | -1,000 | 25,000 | unit default |
 | `team.off_passing_downs_explosiveness` | Passing-downs explosiveness | ppa | -5 | 5 | unit default |
 | `team.off_passing_downs_ppa` | Passing-downs PPA | ppa | -5 | 5 | unit default |
@@ -208,18 +208,18 @@ runs it with `--check`.
 | `team.off_passing_plays_rate` | Pass share of plays | fraction | 0 | 1 | unit default |
 | `team.off_passing_ppa` | Passing PPA | ppa | -5 | 5 | unit default |
 | `team.off_passing_success_rate` | Passing success rate | fraction | 0 | 1 | unit default |
-| `team.off_passing_total_ppa` | Total passing PPA | ppa | -5,000 | 5,000 | key override |
-| `team.off_plays` | Plays (offense) | count | 0 | 100,000 | unit default |
-| `team.off_points_per_opportunity` | Points per scoring opportunity | points | 0 | 3,000 | unit default |
+| `team.off_passing_total_ppa` | Total passing PPA | ppa | -2,000 | 2,000 | key override |
+| `team.off_plays` | Plays (offense) | count | 0 | 10,000 | unit default |
+| `team.off_points_per_opportunity` | Points per scoring opportunity | points | 0 | 8 | key override |
 | `team.off_power_success` | Power success rate | fraction | 0 | 1 | unit default |
 | `team.off_ppa` | PPA per play | ppa | -5 | 5 | unit default |
 | `team.off_rushing_explosiveness` | Rushing explosiveness | ppa | -5 | 5 | unit default |
 | `team.off_rushing_plays_rate` | Rush share of plays | fraction | 0 | 1 | unit default |
 | `team.off_rushing_ppa` | Rushing PPA | ppa | -5 | 5 | unit default |
 | `team.off_rushing_success_rate` | Rushing success rate | fraction | 0 | 1 | unit default |
-| `team.off_rushing_total_ppa` | Total rushing PPA | ppa | -5,000 | 5,000 | key override |
-| `team.off_scoring_opportunities` | Scoring opportunities | count | 0 | 100,000 | unit default |
-| `team.off_second_level_yards` | Second-level yards per rush | yards | -1,000 | 25,000 | unit default |
+| `team.off_rushing_total_ppa` | Total rushing PPA | ppa | -2,000 | 2,000 | key override |
+| `team.off_scoring_opportunities` | Scoring opportunities | count | 0 | 10,000 | unit default |
+| `team.off_second_level_yards` | Second-level yards per rush | yards | 0 | 100 | key override |
 | `team.off_second_level_yards_total` | Total second-level yards | yards | -1,000 | 25,000 | unit default |
 | `team.off_standard_downs_explosiveness` | Standard-downs explosiveness | ppa | -5 | 5 | unit default |
 | `team.off_standard_downs_ppa` | Standard-downs PPA | ppa | -5 | 5 | unit default |
@@ -227,82 +227,82 @@ runs it with `--check`.
 | `team.off_standard_downs_success_rate` | Standard-downs success rate | fraction | 0 | 1 | unit default |
 | `team.off_stuff_rate` | Stuffed rate (offense) | fraction | 0 | 1 | unit default |
 | `team.off_success_rate` | Success rate | fraction | 0 | 1 | unit default |
-| `team.off_successful_plays` | Successful plays (offense) | count | 0 | 100,000 | unit default |
-| `team.off_successful_ppa` | PPA on successful plays (offense) | ppa | -5,000 | 5,000 | key override |
-| `team.off_total_ppa` | Total PPA | ppa | -5,000 | 5,000 | key override |
-| `team.opp_fourth_down_conversions` | Opponent fourth-down conversions | count | 0 | 100,000 | unit default |
-| `team.opp_fourth_downs` | Opponent fourth-down attempts | count | 0 | 100,000 | unit default |
-| `team.opp_fumbles_lost` | Opponent fumbles lost | count | 0 | 100,000 | unit default |
-| `team.opp_fumbles_recovered` | Opponent fumbles recovered | count | 0 | 100,000 | unit default |
+| `team.off_successful_plays` | Successful plays (offense) | count | 0 | 10,000 | unit default |
+| `team.off_successful_ppa` | PPA on successful plays (offense) | ppa | -2,000 | 2,000 | key override |
+| `team.off_total_ppa` | Total PPA | ppa | -2,000 | 2,000 | key override |
+| `team.opp_fourth_down_conversions` | Opponent fourth-down conversions | count | 0 | 10,000 | unit default |
+| `team.opp_fourth_downs` | Opponent fourth-down attempts | count | 0 | 10,000 | unit default |
+| `team.opp_fumbles_lost` | Opponent fumbles lost | count | 0 | 10,000 | unit default |
+| `team.opp_fumbles_recovered` | Opponent fumbles recovered | count | 0 | 10,000 | unit default |
 | `team.opp_interception_return_yards` | Opponent interception return yards | yards | -1,000 | 25,000 | unit default |
-| `team.opp_interception_tds` | Opponent interception return touchdowns | count | 0 | 100,000 | unit default |
-| `team.opp_interceptions` | Opponent interceptions made | count | 0 | 100,000 | unit default |
-| `team.opp_interceptions_thrown` | Opponent interceptions thrown | count | 0 | 100,000 | unit default |
-| `team.opp_kick_return_tds` | Opponent kick return touchdowns | count | 0 | 100,000 | unit default |
+| `team.opp_interception_tds` | Opponent interception return touchdowns | count | 0 | 10,000 | unit default |
+| `team.opp_interceptions` | Opponent interceptions made | count | 0 | 10,000 | unit default |
+| `team.opp_interceptions_thrown` | Opponent interceptions thrown | count | 0 | 10,000 | unit default |
+| `team.opp_kick_return_tds` | Opponent kick return touchdowns | count | 0 | 10,000 | unit default |
 | `team.opp_kick_return_yards` | Opponent kick return yards | yards | -1,000 | 25,000 | unit default |
-| `team.opp_kick_returns` | Opponent kick returns | count | 0 | 100,000 | unit default |
-| `team.opp_pass_attempts` | Opponent pass attempts | count | 0 | 100,000 | unit default |
-| `team.opp_pass_completions` | Opponent pass completions | count | 0 | 100,000 | unit default |
-| `team.opp_penalties` | Opponent penalties | count | 0 | 100,000 | unit default |
+| `team.opp_kick_returns` | Opponent kick returns | count | 0 | 10,000 | unit default |
+| `team.opp_pass_attempts` | Opponent pass attempts | count | 0 | 10,000 | unit default |
+| `team.opp_pass_completions` | Opponent pass completions | count | 0 | 10,000 | unit default |
+| `team.opp_penalties` | Opponent penalties | count | 0 | 10,000 | unit default |
 | `team.opp_penalty_yards` | Opponent penalty yards | yards | -1,000 | 25,000 | unit default |
-| `team.opp_possession_time` | Opponent time of possession | seconds | 0 | 100,000 | unit default |
-| `team.opp_punt_return_tds` | Opponent punt return touchdowns | count | 0 | 100,000 | unit default |
+| `team.opp_possession_time` | Opponent time of possession | seconds | 0 | 70,000 | unit default |
+| `team.opp_punt_return_tds` | Opponent punt return touchdowns | count | 0 | 10,000 | unit default |
 | `team.opp_punt_return_yards` | Opponent punt return yards | yards | -1,000 | 25,000 | unit default |
-| `team.opp_punt_returns` | Opponent punt returns | count | 0 | 100,000 | unit default |
-| `team.opp_rushing_attempts` | Opponent rushing attempts | count | 0 | 100,000 | unit default |
-| `team.opp_tackles_for_loss` | Opponent tackles for loss | count | 0 | 100,000 | unit default |
-| `team.opp_third_down_conversions` | Opponent third-down conversions | count | 0 | 100,000 | unit default |
-| `team.opp_third_downs` | Opponent third-down attempts | count | 0 | 100,000 | unit default |
-| `team.opp_turnovers_lost` | Opponent turnovers lost | count | 0 | 100,000 | unit default |
-| `team.pass_attempts` | Pass attempts | count | 0 | 100,000 | unit default |
-| `team.pass_completions` | Pass completions | count | 0 | 100,000 | unit default |
-| `team.passes_deflected` | Passes deflected | count | 0 | 100,000 | unit default |
-| `team.passing_tds` | Passing touchdowns | count | 0 | 100,000 | unit default |
-| `team.passing_tds_allowed` | Passing touchdowns allowed | count | 0 | 100,000 | unit default |
+| `team.opp_punt_returns` | Opponent punt returns | count | 0 | 10,000 | unit default |
+| `team.opp_rushing_attempts` | Opponent rushing attempts | count | 0 | 10,000 | unit default |
+| `team.opp_tackles_for_loss` | Opponent tackles for loss | count | 0 | 10,000 | unit default |
+| `team.opp_third_down_conversions` | Opponent third-down conversions | count | 0 | 10,000 | unit default |
+| `team.opp_third_downs` | Opponent third-down attempts | count | 0 | 10,000 | unit default |
+| `team.opp_turnovers_lost` | Opponent turnovers lost | count | 0 | 10,000 | unit default |
+| `team.pass_attempts` | Pass attempts | count | 0 | 10,000 | unit default |
+| `team.pass_completions` | Pass completions | count | 0 | 10,000 | unit default |
+| `team.passes_deflected` | Passes deflected | count | 0 | 10,000 | unit default |
+| `team.passing_tds` | Passing touchdowns | count | 0 | 10,000 | unit default |
+| `team.passing_tds_allowed` | Passing touchdowns allowed | count | 0 | 10,000 | unit default |
 | `team.passing_yards` | Net passing yards | yards | -1,000 | 25,000 | unit default |
 | `team.passing_yards_allowed` | Net passing yards allowed | yards | -1,000 | 25,000 | unit default |
 | `team.passing_yards_allowed_per_game` | Passing yards allowed per game | yards | -1,000 | 25,000 | unit default |
 | `team.passing_yards_per_game` | Passing yards per game | yards | -1,000 | 25,000 | unit default |
-| `team.penalties` | Penalties | count | 0 | 100,000 | unit default |
+| `team.penalties` | Penalties | count | 0 | 10,000 | unit default |
 | `team.penalty_yards` | Penalty yards | yards | -1,000 | 25,000 | unit default |
 | `team.penalty_yards_per_game` | Penalty yards per game | yards | -1,000 | 25,000 | unit default |
 | `team.points_allowed_per_game` | Points allowed per game | points | 0 | 3,000 | unit default |
 | `team.points_per_game` | Points per game | points | 0 | 3,000 | unit default |
-| `team.possession_time` | Time of possession | seconds | 0 | 100,000 | unit default |
+| `team.possession_time` | Time of possession | seconds | 0 | 70,000 | unit default |
 | `team.punt_return_average` | Yards per punt return | yards | -1,000 | 25,000 | unit default |
-| `team.punt_return_tds` | Punt return touchdowns | count | 0 | 100,000 | unit default |
+| `team.punt_return_tds` | Punt return touchdowns | count | 0 | 10,000 | unit default |
 | `team.punt_return_yards` | Punt return yards | yards | -1,000 | 25,000 | unit default |
-| `team.punt_returns` | Punt returns | count | 0 | 100,000 | unit default |
-| `team.qb_hurries` | Quarterback hurries | count | 0 | 100,000 | unit default |
-| `team.rushing_attempts` | Rushing attempts | count | 0 | 100,000 | unit default |
-| `team.rushing_tds` | Rushing touchdowns | count | 0 | 100,000 | unit default |
-| `team.rushing_tds_allowed` | Rushing touchdowns allowed | count | 0 | 100,000 | unit default |
+| `team.punt_returns` | Punt returns | count | 0 | 10,000 | unit default |
+| `team.qb_hurries` | Quarterback hurries | count | 0 | 10,000 | unit default |
+| `team.rushing_attempts` | Rushing attempts | count | 0 | 10,000 | unit default |
+| `team.rushing_tds` | Rushing touchdowns | count | 0 | 10,000 | unit default |
+| `team.rushing_tds_allowed` | Rushing touchdowns allowed | count | 0 | 10,000 | unit default |
 | `team.rushing_yards` | Rushing yards | yards | -1,000 | 25,000 | unit default |
 | `team.rushing_yards_allowed` | Rushing yards allowed | yards | -1,000 | 25,000 | unit default |
 | `team.rushing_yards_allowed_per_game` | Rushing yards allowed per game | yards | -1,000 | 25,000 | unit default |
 | `team.rushing_yards_per_game` | Rushing yards per game | yards | -1,000 | 25,000 | unit default |
-| `team.sacks` | Sacks made | count | 0 | 100,000 | unit default |
-| `team.sacks_allowed` | Sacks allowed | count | 0 | 100,000 | unit default |
-| `team.sacks_per_game` | Sacks per game | count | 0 | 100,000 | unit default |
+| `team.sacks` | Sacks made | count | 0 | 10,000 | unit default |
+| `team.sacks_allowed` | Sacks allowed | count | 0 | 10,000 | unit default |
+| `team.sacks_per_game` | Sacks per game | count | 0 | 10,000 | unit default |
 | `team.scoring_margin` | Scoring margin per game | points | 0 | 3,000 | unit default |
 | `team.sp_rating` | SP+ rating | points | -100 | 100 | key override |
 | `team.strength_of_record` | Strength of record | fraction | 0 | 1 | unit default |
 | `team.strength_of_schedule` | Strength of schedule | fraction | 0 | 1 | unit default |
-| `team.tackles` | Total tackles | count | 0 | 100,000 | unit default |
-| `team.tackles_for_loss` | Tackles for loss | count | 0 | 100,000 | unit default |
-| `team.takeaways` | Takeaways | count | 0 | 100,000 | unit default |
-| `team.third_down_conversions` | Third-down conversions | count | 0 | 100,000 | unit default |
+| `team.tackles` | Total tackles | count | 0 | 10,000 | unit default |
+| `team.tackles_for_loss` | Tackles for loss | count | 0 | 10,000 | unit default |
+| `team.takeaways` | Takeaways | count | 0 | 10,000 | unit default |
+| `team.third_down_conversions` | Third-down conversions | count | 0 | 10,000 | unit default |
 | `team.third_down_rate` | Third-down conversion rate | fraction | 0 | 1 | unit default |
-| `team.third_downs` | Third-down attempts | count | 0 | 100,000 | unit default |
+| `team.third_downs` | Third-down attempts | count | 0 | 10,000 | unit default |
 | `team.total_yards` | Total yards | yards | -1,000 | 25,000 | unit default |
 | `team.total_yards_allowed` | Total yards allowed | yards | -1,000 | 25,000 | unit default |
 | `team.total_yards_allowed_per_game` | Total yards allowed per game | yards | -1,000 | 25,000 | unit default |
 | `team.total_yards_per_game` | Total yards per game | yards | -1,000 | 25,000 | unit default |
-| `team.turnover_margin` | Turnover margin | count | 0 | 100,000 | unit default |
-| `team.turnover_margin_per_game` | Turnover margin per game | count | 0 | 100,000 | unit default |
-| `team.turnovers_lost` | Turnovers lost | count | 0 | 100,000 | unit default |
+| `team.turnover_margin` | Turnover margin | count | 0 | 10,000 | unit default |
+| `team.turnover_margin_per_game` | Turnover margin per game | count | 0 | 10,000 | unit default |
+| `team.turnovers_lost` | Turnovers lost | count | 0 | 10,000 | unit default |
 | `team.win_pct` | Win percentage | fraction | 0 | 1 | unit default |
-| `team.wins` | Wins | count | 0 | 100,000 | unit default |
+| `team.wins` | Wins | count | 0 | 10,000 | unit default |
 | `team.yards_per_play` | Yards per play | yards | -1,000 | 25,000 | unit default |
 | `team.yards_per_play_allowed` | Yards per play allowed | yards | -1,000 | 25,000 | unit default |
 
