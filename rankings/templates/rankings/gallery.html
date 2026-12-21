@@ -137,6 +137,14 @@
                         </p>
                     </section>
                 {% else %}
+                    {% include "ui/filter_bar.html#filter_bar" with filter_form=form reset_href="?tab="|add:tab %}
+
+                    {% if filtered %}
+                        <p class="mb-4 text-sm text-ink-muted">
+                            {{ total }} ranking{{ total|pluralize }} match.
+                            <a href="?tab={{ tab }}" class="underline">Clear search and filters</a>
+                        </p>
+                    {% endif %}
                     {% if tab == "all" %}
                         <nav aria-label="Sort rankings" class="mb-4 flex flex-wrap gap-2">
                             {% for value, label in sorts %}
@@ -193,6 +201,9 @@
                             {% endfor %}
                         </ul>
                         {% include "ui/pagination.html#pagination" %}
+
+                    {% elif filtered %}
+                        {% include "ui/empty_state.html#empty_state" with empty_title="No rankings match" empty_message="Try a different search, or clear the filters." %}
 
                     {% elif tab == "mine" %}
                         {% include "ui/empty_state.html#empty_state" with empty_title="You have no rankings yet" empty_message="Build one and it shows up here, including ones only people with the link can open." empty_action_url="/rankings/new/" empty_action_label="New ranking" %}

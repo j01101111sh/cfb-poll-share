@@ -9,11 +9,12 @@ import logging
 from collections import defaultdict
 from dataclasses import dataclass, field
 
-from django.db.models import Sum
+from django.db.models import Q, QuerySet, Sum
 
 from core.services import runtime_settings
 from predictions.models import ModelSeasonSummary, PredictiveModel
-from rankings.models import Visibility
+from rankings.models import RankingConfig, Visibility
+from rankings.services.gallery_filter import RankingKind, kind_q
 
 logger = logging.getLogger(__name__)
 
@@ -25,6 +26,49 @@ SORT_CHOICES: list[tuple[str, str]] = [
     (SORT_SU, "SU accuracy"),
     (SORT_VS_VEGAS, "SU versus Vegas"),
 ]
+STATUS_ACTIVE = "active"
+STATUS_RETIRED = "retired"
+STATUS_CHOICES: list[tuple[str, str]] = [
+    (STATUS_ACTIVE, "Active"),
+    (STATUS_RETIRED, "Retired"),
+]
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class BoardFilters:
+    """Narrowing the leaderboard: all parts are optional.
+
+    ``kind`` is the kind of ranking the model was made from; models carry no
+    kind of their own.
+    """
+
+    query: str = ""
+    kind: RankingKind | None = None
+    status: str = ""
+
+    @property
+    def active(self) -> bool:
+        """Return whether any search or filter narrows the board."""
+        return bool(self.query or self.kind or self.status)
+
+    def narrow(self, models: QuerySet[PredictiveModel]) -> QuerySet[PredictiveModel]:
+        """Return ``models`` limited to the ones that match."""
+        text = self.query.strip()
+        if text:
+            models = models.filter(
+                Q(name__icontains=text)
+                | Q(owner__display_name__icontains=text)
+                | Q(owner__username__icontains=text)
+            )
+        if self.kind is not None:
+            models = models.filter(
+                source_ranking__in=RankingConfig.objects.filter(kind_q(self.kind))
+            )
+        if self.status == STATUS_RETIRED:
+            models = models.filter(retired_at__isnull=False)
+        elif self.status == STATUS_ACTIVE:
+            models = models.filter(retired_at__isnull=True)
+        return models
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -134,8 +178,8 @@ def _owner_name(model: PredictiveModel) -> str:
     return str(model.owner) if model.owner is not None else "Former member"
 
 
-def _records(season: str) -> list[ModelRecord]:
-    """Return a record per public model with graded games in ``season``."""
+def _records(season: str, filters: BoardFilters) -> list[ModelRecord]:
+    """Return a record per public model with graded games in ``season`` that match ``filters``."""
     summaries = ModelSeasonSummary.objects.filter(
         model__visibility=Visibility.INSTANCE_PUBLIC
     )
@@ -156,7 +200,9 @@ def _records(season: str) -> list[ModelRecord]:
         )
         if row["n_graded"]
     }
-    models = PredictiveModel.objects.filter(pk__in=totals).select_related("owner")
+    models = filters.narrow(
+        PredictiveModel.objects.filter(pk__in=totals).select_related("owner")
+    )
     return [
         ModelRecord(
             model=m,
@@ -195,10 +241,13 @@ def _rows(records: list[ModelRecord], sort: str) -> list[OwnerRow]:
     ]
 
 
-def build_leaderboard(season: str, sort: str = SORT_SU) -> Leaderboard:
+def build_leaderboard(
+    season: str, sort: str = SORT_SU, filters: BoardFilters | None = None
+) -> Leaderboard:
     """Build the leaderboard for ``season`` (a year, or ``ALL_SEASONS``).
 
     ``sort`` picks the ordering: SU accuracy, or SU versus Vegas (E10-05).
+    ``filters`` keeps only matching models, so ranks are among the matches.
 
     A model qualifies with at least ``min_graded()`` graded games. An owner is
     ranked by their best qualifying model; an owner with none appears in the
@@ -206,7 +255,7 @@ def build_leaderboard(season: str, sort: str = SORT_SU) -> Leaderboard:
     mixed across the two lists.
     """
     threshold = min_graded()
-    records = _records(season)
+    records = _records(season, filters or BoardFilters())
     qualifying = [r for r in records if r.graded >= threshold]
     qualifying_owners = {r.model.owner_id for r in qualifying if r.model.owner_id}
     provisional = [

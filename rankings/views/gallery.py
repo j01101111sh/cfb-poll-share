@@ -6,6 +6,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
 
 from core.views.htmx_partial import HtmxTemplateView
+from rankings.forms.gallery_filter import GalleryFilterForm
 from rankings.services.gallery import (
     GallerySort,
     GalleryTab,
@@ -17,6 +18,7 @@ from rankings.services.gallery import (
     parse_sort,
     parse_tab,
 )
+from rankings.services.gallery_filter import apply_filters
 
 PAGE_SIZE = 20
 
@@ -52,12 +54,21 @@ class RankingGalleryView(LoginRequiredMixin, HtmxTemplateView):
             )
             return context
         sort = parse_sort(self.request.GET.get("sort"))
-        queryset = (
+        form = GalleryFilterForm(
+            {**self.request.GET.dict(), "tab": tab.value, "sort": sort.value}
+        )
+        filters = form.filters()
+        queryset = apply_filters(
             owned_queryset(user)
             if tab is GalleryTab.MINE
-            else gallery_queryset(user, sort)
+            else gallery_queryset(user, sort),
+            filters,
+            viewer_id=getattr(user, "pk", None),
         )
         page = Paginator(queryset, PAGE_SIZE).get_page(self.request.GET.get("page"))
+        context["form"] = form
+        context["filtered"] = filters.active
+        context["total"] = page.paginator.count
         context["page_obj"] = page
         context["entries"] = [build_entry(user, c) for c in page]
         context["sort"] = sort.value
