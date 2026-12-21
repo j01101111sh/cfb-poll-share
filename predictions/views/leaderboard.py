@@ -8,6 +8,7 @@ from core.views.htmx_partial import HtmxTemplateView
 from predictions.forms.leaderboard import LeaderboardFilterForm
 from predictions.services.leaderboard import (
     SORT_SU,
+    BoardFilters,
     build_leaderboard,
     default_season,
     season_choices,
@@ -34,13 +35,26 @@ class LeaderboardView(LoginRequiredMixin, HtmxTemplateView):
         valid = is_valid and "season" in self.request.GET
         season = str(form.cleaned_data["season"]) if valid else default_season()
         sort = str(form.cleaned_data["sort"] or SORT_SU) if is_valid else SORT_SU
+        filters = form.board_filters() if is_valid else BoardFilters()
         if not valid:
             form = LeaderboardFilterForm(
-                {"season": season, "sort": sort}, season_choices=choices
+                {**self.request.GET.dict(), "season": season, "sort": sort},
+                season_choices=choices,
             )
         context.update(
             form=form,
-            board=build_leaderboard(season, sort),
+            filtered=filters.active,
+            empty_ranked=(
+                "No ranked model matches."
+                if filters.active
+                else "No model has enough graded games yet."
+            ),
+            empty_provisional=(
+                "No provisional model matches."
+                if filters.active
+                else "No provisional models."
+            ),
+            board=build_leaderboard(season, sort, filters),
             season_label=dict(choices).get(season, "All seasons"),
         )
         return context
