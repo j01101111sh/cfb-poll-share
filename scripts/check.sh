@@ -2,9 +2,13 @@
 set -u
 
 run_frontend=false
-if [[ "${1:-}" == "--frontend" ]]; then
-  run_frontend=true
-fi
+run_full=false
+for arg in "$@"; do
+  case "$arg" in
+    --frontend) run_frontend=true ;;
+    --full) run_full=true ;;
+  esac
+done
 
 tmpdir="$(mktemp -d)"
 trap 'rm -rf "$tmpdir"' EXIT
@@ -33,7 +37,13 @@ run_step "pre-commit" uv run pre-commit run --all-files
 run_step "django check" uv run python manage.py check
 run_step "migrations check" uv run python manage.py makemigrations --check --dry-run
 run_step "config reference" uv run python manage.py generate_config_reference --check
-run_step "pytest" uv run pytest -q --tb=short
+if [[ "$run_full" == true ]]; then
+  # Everything, with the coverage gates; this is what CI runs.
+  run_step "pytest (full, coverage gates)" uv run pytest -q --tb=short
+else
+  # Skips the slow seed tests, which also means no coverage gate; CI enforces it.
+  run_step "pytest (not slow, no coverage gate)" uv run pytest -q --tb=short --no-cov -m "not slow"
+fi
 
 if [[ "$run_frontend" == true ]]; then
   run_step "npm typecheck" npm run typecheck

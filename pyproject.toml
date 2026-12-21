@@ -172,6 +172,9 @@ addopts = "--ignore=e2e --ds=config.settings.test --reuse-db -n auto --dist load
 # (see core/tests/support/coverage_gate.py).
 services_cov_include = "*/services/*"
 services_cov_fail_under = "90"
+markers = [
+    "slow: seed tests that take 10 seconds or more each; scripts/check.sh skips them, CI runs them",
+]
 python_files = [
     "test_*.py",
 ]

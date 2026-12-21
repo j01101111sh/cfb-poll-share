@@ -19,7 +19,7 @@ Self-hosted Django app for college football stats, weighted rankings, and pre-ki
 
 ## Commands
 
-- Full pre-push check: `scripts/check.sh` (runs ruff, ty, pre-commit, check, makemigrations --check, generate_config_reference --check, and quiet pytest)
+- Full pre-push check: `scripts/check.sh` (runs ruff, ty, pre-commit, check, makemigrations --check, generate_config_reference --check, and quiet pytest without the `slow` seed tests and coverage gates; add `--full` for the whole suite with coverage gates, as CI runs it)
 - Subset tests: `uv run pytest -q --tb=short --no-cov <path>` (full `pytest` enforces coverage gates)
 - Dev stack: `docker compose -f compose.yaml -f compose.dev.yaml up`
 - Sync deps: `uv sync`

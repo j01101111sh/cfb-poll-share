@@ -23,7 +23,7 @@ from stats.services.snapshot_source import SnapshotError
 from stats.tests.factories import TeamFactory
 from stats.tests.test_seed_dev_data import _season_copy
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.slow]
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 32
 
