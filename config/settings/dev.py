@@ -18,12 +18,18 @@ from config.settings.base import (
 DEBUG = True
 
 # Always serve the usual local names, plus the hosts APP_BASE_URL derives.
-ALLOWED_HOSTS = list(dict.fromkeys([*ALLOWED_HOSTS, "localhost", "127.0.0.1", "[::1]"]))
+# ``.github.dev`` covers every Codespaces forwarded address (``*.app.github.dev``).
+ALLOWED_HOSTS = list(
+    dict.fromkeys([*ALLOWED_HOSTS, "localhost", "127.0.0.1", "[::1]", ".github.dev"])
+)
 
 # Port forwarding (Codespaces, dev containers, tunnels) can present the request as
 # localhost over either scheme, so trust those origins too. Dev only: prod keeps
 # exactly the origins APP_BASE_URL derives.
-CSRF_TRUSTED_ORIGINS = dev_trusted_origins(CSRF_TRUSTED_ORIGINS, APP_BASE_URL)
+CSRF_TRUSTED_ORIGINS = [
+    *dev_trusted_origins(CSRF_TRUSTED_ORIGINS, APP_BASE_URL),
+    "https://*.github.dev",
+]
 
 # Backfill, export and seed commands also write their log to a file per run here
 # (see docs/logging.md). Unset in base and prod, which log to the console only.

@@ -104,6 +104,13 @@ def test_dev_settings_trust_localhost_origins_on_both_schemes() -> None:
     assert "https://[::1]:8000" in dev.CSRF_TRUSTED_ORIGINS
 
 
+def test_dev_settings_trust_any_codespaces_address() -> None:
+    """Dev trusts every ``*.github.dev`` address, whatever APP_BASE_URL says."""
+    dev = importlib.import_module("config.settings.dev")
+    assert "https://*.github.dev" in dev.CSRF_TRUSTED_ORIGINS
+    assert ".github.dev" in dev.ALLOWED_HOSTS
+
+
 def test_dev_trusted_origins_keep_base_origin_and_port() -> None:
     """The dev helper keeps the derived origin and uses the base URL's port."""
     from config.base_url import dev_trusted_origins
