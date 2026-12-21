@@ -82,13 +82,14 @@ def grade_games(game_ids: Iterable[int]) -> int:
     return len(grade_game_ids(game_ids))
 
 
-def grade_game_ids(game_ids: Iterable[int]) -> list[int]:
+def grade_game_ids(game_ids: Iterable[int], *, refresh: bool = True) -> list[int]:
     """Grade each game that still needs it; return the ids that were graded.
 
     Each game is graded in its own transaction under an advisory lock, so two
     tasks never grade the same game at once: the second skips it. The hash is
     rechecked under the lock, so a game the first task already graded is not
-    graded again.
+    graded again. With ``refresh`` off the result summaries are left for the
+    caller to rebuild (see :func:`grade_game`).
     """
     graded: list[int] = []
     for game_id in game_ids:
@@ -107,6 +108,6 @@ def grade_game_ids(game_ids: Iterable[int]) -> list[int]:
             existing = getattr(game, "graded_score", None)
             if existing is not None and existing.score_hash == current:
                 continue
-            grade_game(game, current)
+            grade_game(game, current, refresh=refresh)
             graded.append(game_id)
     return graded

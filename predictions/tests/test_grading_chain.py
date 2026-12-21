@@ -6,11 +6,12 @@ from unittest.mock import patch
 import pytest
 from django.db import close_old_connections, connection, transaction
 
-from predictions.models import GradedScore, Pick
+from predictions.models import GradedScore, ModelWeekSummary, Pick
 from predictions.receivers import enqueue_grading
 from predictions.services import grading_queue
 from predictions.services.grading_queue import (
     games_needing_grading,
+    grade_game_ids,
     grade_games,
 )
 from predictions.services.score_hash import final_score_hash
@@ -94,6 +95,17 @@ def test_graded_game_is_not_selected_again() -> None:
     assert grade_games([game.pk]) == 1
     assert games_needing_grading(game.season_id, [game.week]) == []
     assert grade_games([game.pk]) == 0
+
+
+def test_refresh_can_be_left_to_the_caller() -> None:
+    """With ``refresh`` off a game is graded but its summaries are not written."""
+    game = _final_game()
+    assert grade_game_ids([game.pk], refresh=False) == [game.pk]
+    assert GradedScore.objects.filter(game=game).exists()
+    assert not ModelWeekSummary.objects.exists()
+    other = _final_game()
+    assert grade_game_ids([other.pk]) == [other.pk]
+    assert ModelWeekSummary.objects.exists()
 
 
 def test_changed_score_is_selected_and_regraded() -> None:
