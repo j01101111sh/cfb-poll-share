@@ -19,14 +19,12 @@ from accounts.services.notifications import notify_staff
 from core.services import runtime_settings
 from stats.models import ApiCallLog, QuotaSnapshot, SyncRun
 from stats.services import cfbd_quota
-from stats.services.cfbd_client import JSONValue, ResponseSource
+from stats.services.cfbd_client import JSONValue, ResponseSource, build_client
 from stats.services.cfbd_errors import CfbdBudgetPausedError
 
 logger = logging.getLogger(__name__)
 
 INFO_ENDPOINT = "/info"
-# A snapshot at most this old satisfies the daily check.
-DAILY_INTERVAL = timedelta(hours=24)
 
 # The /info field names are not confirmed against a live response (E5-11 records
 # one), so each value is looked up under every plausible name.
@@ -160,7 +158,7 @@ def _reconcile(snapshot: QuotaSnapshot) -> None:
         )
 
 
-def snapshot_is_due(now: datetime, *, min_interval: timedelta = DAILY_INTERVAL) -> bool:
+def snapshot_is_due(now: datetime, *, min_interval: timedelta) -> bool:
     """Return whether no snapshot was taken within ``min_interval`` of ``now``."""
     latest = QuotaSnapshot.objects.first()
     return latest is None or now - latest.taken_at >= min_interval
@@ -180,11 +178,53 @@ def snapshot_after_sync(client: ResponseSource, run: SyncRun) -> QuotaSnapshot |
     return take_snapshot(client, QuotaSnapshot.Source.SYNC, sync_run=run)
 
 
-def snapshot_daily(client: ResponseSource) -> QuotaSnapshot | None:
-    """Take a snapshot unless one is under a day old. Returns ``None`` when skipped."""
-    if not snapshot_is_due(timezone.now()):
+def refresh_interval() -> timedelta:
+    """Return how old the latest snapshot may get, from ``QUOTA_REFRESH_INTERVAL_DAYS``."""
+    return timedelta(days=runtime_settings.get_int("QUOTA_REFRESH_INTERVAL_DAYS"))
+
+
+def snapshot_scheduled(client: ResponseSource) -> QuotaSnapshot | None:
+    """Take a snapshot unless one is newer than the refresh interval.
+
+    Returns ``None`` when skipped.
+    """
+    if not snapshot_is_due(timezone.now(), min_interval=refresh_interval()):
         return None
     return take_snapshot(client, QuotaSnapshot.Source.DAILY)
+
+
+def snapshot_now(client: ResponseSource) -> QuotaSnapshot:
+    """Take a snapshot right away, whatever the interval and ``SYNC_ENABLED``.
+
+    Raises:
+        CfbdError: If the call fails; nothing is stored.
+    """
+    return take_snapshot(client, QuotaSnapshot.Source.MANUAL)
+
+
+def check_quota_now() -> QuotaSnapshot:
+    """Take a manual snapshot with a fresh client, for the operations page.
+
+    Costs one call and is never retried.
+
+    Raises:
+        CfbdError: If no key is set, or the call fails; nothing is stored.
+    """
+    with build_client(max_retries=0) as client:
+        return snapshot_now(client)
+
+
+def check_on_creation_is_due() -> bool:
+    """Return whether the one-time check on key creation should run now.
+
+    It needs the setting on, a key, and no ``/info`` call ever made, so a key
+    that fails is tried once and never retried by the 5 minute poll.
+    """
+    if not runtime_settings.get_bool("QUOTA_CHECK_ON_CREATE"):
+        return False
+    if not runtime_settings.get_str("CFBD_API_KEY"):
+        return False
+    return not ApiCallLog.objects.filter(endpoint=INFO_ENDPOINT).exists()
 
 
 def budget_status(now: datetime) -> BudgetStatus:

@@ -12,6 +12,7 @@ from core.views.ops_api_calls import (
 )
 from core.views.ops_dashboard import OpsDashboardView, OpsPanelView
 from core.views.ops_quality import OpsQualityIndexView, OpsQualityView
+from core.views.ops_quota_check import OpsQuotaCheckView
 from core.views.ops_sync_backfill import OpsBackfillView
 from core.views.ops_sync_cancel import OpsSyncCancelView
 from core.views.ops_sync_manual import OpsManualSyncView
@@ -34,6 +35,7 @@ urlpatterns = [
     path("favorites/", FavoriteSetView.as_view(), name="favorite-set"),
     path("ops/", OpsDashboardView.as_view(), name="ops-dashboard"),
     path("ops/panels/<slug:panel>/", OpsPanelView.as_view(), name="ops-panel"),
+    path("ops/quota/check/", OpsQuotaCheckView.as_view(), name="ops-quota-check"),
     path("ops/api-calls/", OpsApiCallsView.as_view(), name="ops-api-calls"),
     path("ops/api-calls/<int:pk>/", OpsApiCallView.as_view(), name="ops-api-call"),
     path(

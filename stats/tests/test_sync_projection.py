@@ -14,7 +14,11 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture(autouse=True)
 def clean_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """Start without environment overrides and drop cached settings after."""
-    for key in ("SYNC_STATUS_INTERVAL_MINUTES", "QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES"):
+    for key in (
+        "SYNC_STATUS_INTERVAL_MINUTES",
+        "QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES",
+        "QUOTA_REFRESH_INTERVAL_DAYS",
+    ):
         monkeypatch.delenv(key, raising=False)
     runtime_settings.invalidate_cache()
     yield
@@ -37,6 +41,16 @@ def test_default_schedule_projects_under_sixty_percent() -> None:
         projection.weekly_calls + projection.status_calls + projection.snapshot_calls
     )
     assert projection.percent < 60
+
+
+def test_longer_refresh_interval_costs_fewer_snapshots(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A daily refresh costs more snapshot calls than the weekly default."""
+    default = project_schedule(1000)
+    monkeypatch.setenv("QUOTA_REFRESH_INTERVAL_DAYS", "1")
+    runtime_settings.invalidate_cache()
+    assert project_schedule(1000).snapshot_calls > default.snapshot_calls
 
 
 def test_shorter_status_interval_costs_more(monkeypatch: pytest.MonkeyPatch) -> None:

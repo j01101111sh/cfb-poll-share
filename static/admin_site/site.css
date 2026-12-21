@@ -1,0 +1,154 @@
+/* Admin theme: maps the site's design tokens onto Django admin's variables. */
+:root {
+  --primary: oklch(0.42 0.13 255);
+  --secondary: oklch(0.36 0.12 255);
+  --accent: oklch(0.52 0.12 70);
+  --primary-fg: oklch(0.99 0 0);
+  --body-fg: oklch(0.22 0.02 260);
+  --body-bg: oklch(0.985 0.002 250);
+  --body-quiet-color: oklch(0.45 0.02 260);
+  --body-loud-color: oklch(0.15 0.02 260);
+  --header-color: oklch(0.99 0 0);
+  --header-branding-color: oklch(0.99 0 0);
+  --header-bg: oklch(0.42 0.13 255);
+  --header-link-color: oklch(0.99 0 0);
+  --breadcrumbs-fg: oklch(0.94 0.03 255);
+  --breadcrumbs-link-fg: oklch(0.99 0 0);
+  --breadcrumbs-bg: oklch(0.36 0.12 255);
+  --link-fg: oklch(0.42 0.13 255);
+  --link-hover-color: oklch(0.32 0.13 255);
+  --link-selected-fg: oklch(0.42 0.13 255);
+  --hairline-color: oklch(0.88 0.01 260);
+  --border-color: oklch(0.88 0.01 260);
+  --darkened-bg: oklch(0.965 0.004 250);
+  --selected-bg: oklch(0.94 0.03 255);
+  --selected-row: oklch(0.94 0.03 255);
+  --button-fg: oklch(0.99 0 0);
+  --button-bg: oklch(0.42 0.13 255);
+  --button-hover-bg: oklch(0.36 0.12 255);
+  --default-button-bg: oklch(0.36 0.12 255);
+  --default-button-hover-bg: oklch(0.3 0.12 255);
+  --close-button-bg: oklch(0.45 0.02 260);
+  --close-button-hover-bg: oklch(0.35 0.02 260);
+  --object-tools-fg: oklch(0.99 0 0);
+  --object-tools-bg: oklch(0.45 0.02 260);
+  --object-tools-hover-bg: oklch(0.35 0.02 260);
+  --error-fg: oklch(0.52 0.19 25);
+  --message-success-bg: oklch(0.94 0.05 150);
+  --message-warning-bg: oklch(0.95 0.06 80);
+  --message-error-bg: oklch(0.94 0.04 25);
+  --font-family-primary: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-family-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --primary: oklch(0.3 0.05 255);
+    --secondary: oklch(0.25 0.014 260);
+    --accent: oklch(0.8 0.13 80);
+    --primary-fg: oklch(0.95 0.005 260);
+    --body-fg: oklch(0.95 0.005 260);
+    --body-bg: oklch(0.17 0.01 260);
+    --body-quiet-color: oklch(0.74 0.015 260);
+    --body-loud-color: oklch(1 0 0);
+    --header-color: oklch(0.95 0.005 260);
+    --header-branding-color: oklch(0.95 0.005 260);
+    --header-bg: oklch(0.21 0.012 260);
+    --header-link-color: oklch(0.95 0.005 260);
+    --breadcrumbs-fg: oklch(0.74 0.015 260);
+    --breadcrumbs-link-fg: oklch(0.95 0.005 260);
+    --breadcrumbs-bg: oklch(0.25 0.014 260);
+    --link-fg: oklch(0.72 0.12 255);
+    --link-hover-color: oklch(0.82 0.1 255);
+    --link-selected-fg: oklch(0.72 0.12 255);
+    --hairline-color: oklch(0.34 0.015 260);
+    --border-color: oklch(0.34 0.015 260);
+    --darkened-bg: oklch(0.25 0.014 260);
+    --selected-bg: oklch(0.3 0.05 255);
+    --selected-row: oklch(0.3 0.05 255);
+    --button-fg: oklch(0.18 0.02 260);
+    --button-bg: oklch(0.72 0.12 255);
+    --button-hover-bg: oklch(0.78 0.14 255);
+    --default-button-bg: oklch(0.72 0.12 255);
+    --default-button-hover-bg: oklch(0.78 0.14 255);
+    --error-fg: oklch(0.72 0.16 25);
+    --message-success-bg: oklch(0.28 0.05 150);
+    --message-warning-bg: oklch(0.3 0.05 80);
+    --message-error-bg: oklch(0.28 0.06 25);
+  }
+}
+
+:root[data-theme="dark"] {
+  --primary: oklch(0.3 0.05 255);
+  --secondary: oklch(0.25 0.014 260);
+  --accent: oklch(0.8 0.13 80);
+  --primary-fg: oklch(0.95 0.005 260);
+  --body-fg: oklch(0.95 0.005 260);
+  --body-bg: oklch(0.17 0.01 260);
+  --body-quiet-color: oklch(0.74 0.015 260);
+  --body-loud-color: oklch(1 0 0);
+  --header-color: oklch(0.95 0.005 260);
+  --header-branding-color: oklch(0.95 0.005 260);
+  --header-bg: oklch(0.21 0.012 260);
+  --header-link-color: oklch(0.95 0.005 260);
+  --breadcrumbs-fg: oklch(0.74 0.015 260);
+  --breadcrumbs-link-fg: oklch(0.95 0.005 260);
+  --breadcrumbs-bg: oklch(0.25 0.014 260);
+  --link-fg: oklch(0.72 0.12 255);
+  --link-hover-color: oklch(0.82 0.1 255);
+  --link-selected-fg: oklch(0.72 0.12 255);
+  --hairline-color: oklch(0.34 0.015 260);
+  --border-color: oklch(0.34 0.015 260);
+  --darkened-bg: oklch(0.25 0.014 260);
+  --selected-bg: oklch(0.3 0.05 255);
+  --selected-row: oklch(0.3 0.05 255);
+  --button-fg: oklch(0.18 0.02 260);
+  --button-bg: oklch(0.72 0.12 255);
+  --button-hover-bg: oklch(0.78 0.14 255);
+  --default-button-bg: oklch(0.72 0.12 255);
+  --default-button-hover-bg: oklch(0.78 0.14 255);
+  --error-fg: oklch(0.72 0.16 25);
+  --message-success-bg: oklch(0.28 0.05 150);
+  --message-warning-bg: oklch(0.3 0.05 80);
+  --message-error-bg: oklch(0.28 0.06 25);
+}
+
+#site-name a {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+#header {
+  box-shadow: 0 1px 0 var(--hairline-color);
+}
+
+.site-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.site-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding-inline: 0.5rem;
+  color: var(--header-link-color);
+}
+
+.module h2,
+.module caption,
+.inline-group h2 {
+  font-weight: 600;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid oklch(0.6 0.19 255);
+  outline-offset: 2px;
+}

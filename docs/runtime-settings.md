@@ -64,6 +64,8 @@ every setting to the admin.
 | `QUOTA_WARN_PERCENT`                | int    | `80`                         | Percent of the quota used at which the guard warns.                  |
 | `QUOTA_PAUSE_PERCENT`               | int    | `95`                         | Percent used at which non-essential syncs pause; the rest is the reserve. |
 | `QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES` | int  | `360`                        | Fewest minutes between post-sync `/info` snapshots.                  |
+| `QUOTA_REFRESH_INTERVAL_DAYS`       | int    | `7`                          | Days between scheduled quota refreshes (needs `SYNC_ENABLED`).       |
+| `QUOTA_CHECK_ON_CREATE`             | bool   | `false`                      | Check the quota once when a key is first set, even with syncs off.   |
 | `RAW_ERROR_RETENTION_DAYS`          | int    | `30`                         | Days to keep archived bodies of failed CFBD calls. See docs/cfbd-client.md. |
 | `RAW_ERROR_ARCHIVE_MAX_MB`          | int    | `25`                         | Most MB of failed-call bodies kept; the oldest go first.             |
 
