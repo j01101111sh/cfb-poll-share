@@ -71,10 +71,11 @@ def test_legacy_ranking_path(member_page: Page, new_visitor, world: World) -> No
     assert "/accounts/login/" in first.headers["location"]
 
 
-def test_bcs_season_picker_lists_each_season_once(member_page: Page) -> None:
-    """The BCS page offers each season one time."""
+def test_bcs_hides_the_season_picker_with_one_season(member_page: Page) -> None:
+    """The sample has one season, so the BCS page shows no season picker (#819)."""
     visit(member_page, "/rankings/bcs/")
-    expect(member_page.locator("select[name=season] option")).to_have_count(1)
+    expect(member_page.locator("select[name=season]")).to_have_count(0)
+    expect(member_page.locator("select[name=week]")).to_have_count(1)
 
 
 def test_bcs_uses_computer_ratings(member_page: Page) -> None:
