@@ -65,8 +65,8 @@ def normalise_host(hostname: str) -> str:
     return host
 
 
+# Port ``runserver`` listens on in development (Procfile.dev, compose.dev).
 _DEV_SERVER_PORT = 8000
-"""Port ``runserver`` listens on in development (Procfile.dev, compose.dev)."""
 
 
 def _origin(scheme: str, host: str, port: int | None) -> str:
