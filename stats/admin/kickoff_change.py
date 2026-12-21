@@ -2,12 +2,15 @@
 
 from django.contrib import admin
 
+from core.admin.read_only import ReadOnlyModelAdmin
 from stats.models import KickoffChange
 
 
 @admin.register(KickoffChange)
-class KickoffChangeAdmin(admin.ModelAdmin[KickoffChange]):
+class KickoffChangeAdmin(ReadOnlyModelAdmin[KickoffChange]):
     """Browse KickoffChange rows in the admin."""
+
+    allow_delete = True
 
     list_display = (
         "id",

@@ -1,9 +1,6 @@
 """Tests for locking, editing and forking predictive models."""
 
-from datetime import timedelta
-
 import pytest
-from django.contrib import admin
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.test import Client
@@ -201,40 +198,22 @@ def test_fork_requires_lock_and_owner() -> None:
         fork_model(UserFactory.create(), locked)
 
 
-def test_admin_freezes_locked_fields() -> None:
-    """The admin makes frozen fields read-only on a locked model only."""
-    model_admin = admin.site._registry[PredictiveModel]
-    request = type("R", (), {})()
-    locked = _locked()
-    open_model = PredictiveModelFactory.create()
-    assert "hfa_points" in model_admin.get_readonly_fields(request, locked)  # ty: ignore[invalid-argument-type]  # stub request
-    assert "hfa_points" not in model_admin.get_readonly_fields(request, open_model)  # ty: ignore[invalid-argument-type]  # stub request
-
-
-def test_admin_post_cannot_change_locked_model() -> None:
-    """A staff member's admin POST edits the name but not the frozen HFA."""
+def test_admin_cannot_change_or_add_a_model() -> None:
+    """Admin is view-only for models: a locked model's POST is refused (#829)."""
     staff = UserFactory.create(is_staff=True, is_superuser=True)
     client = Client()
     client.login(username=staff.get_username(), password=DEFAULT_PASSWORD)
     model = _locked()
     url = reverse("admin:predictions_predictivemodel_change", args=[model.pk])
-    response = client.post(
-        url,
-        {
-            "owner": model.owner_id,
-            "name": "Admin name",
-            "description": "",
-            "base_slug": model.base_slug,
-            "version": model.version,
-            "hfa_points": "9",
-            "visibility": model.visibility,
-        },
+    assert (
+        client.post(url, {"name": "Admin name", "hfa_points": "9"}).status_code == 403
     )
-    assert response.status_code == 302
+    assert (
+        client.get(reverse("admin:predictions_predictivemodel_add")).status_code == 403
+    )
     model.refresh_from_db()
-    assert model.name == "Admin name"
+    assert model.name != "Admin name"
     assert model.hfa_points == 2.5
-    assert model.created_at < timezone.now() + timedelta(seconds=1)
 
 
 def test_pick_generation_locks_the_model_and_freezes_parameters() -> None:

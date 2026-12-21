@@ -12,6 +12,7 @@ from accounts.models import User
 class UserAdmin(DjangoUserAdmin):
     """Django's user admin, plus the display name and who invited the user."""
 
+    writable_reason = "Staff manage accounts: flags, groups, display name."
     fieldsets = (
         *(DjangoUserAdmin.fieldsets or ()),
         ("Membership", {"fields": ("display_name", "time_zone", "invited_by")}),
