@@ -12,11 +12,19 @@ through the CFBD client, so it is a logged, billable call.
 - After each sync run, unless a snapshot is newer than
   `QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES` (default 6 hours). A failed snapshot
   never changes the run.
-- `stats.snapshot_quota`, daily at 08:00 UTC, when none is under 24 hours old
-  and `SYNC_ENABLED` is on.
+- `stats.snapshot_quota`, daily at 08:00 UTC, when the latest snapshot is older
+  than `QUOTA_REFRESH_INTERVAL_DAYS` (default 7) and `SYNC_ENABLED` is on. It
+  costs about 4 to 5 calls a month at the default.
+- `stats.check_quota_on_create`, every 5 minutes, only when
+  `QUOTA_CHECK_ON_CREATE` is on (default off): one snapshot the first time a
+  key exists and no `/info` call was ever made. It ignores `SYNC_ENABLED`, and a
+  failed call is not retried.
+- The **Check quota now** button on the operations page (staff only, POST):
+  one call, any time, ignoring the interval and `SYNC_ENABLED`.
 
-Worst case is about 4 snapshot calls a day (about 120 a month); typical use is
-1 to 2 a day.
+Worst case is about 4 post-sync snapshot calls a day (about 120 a month);
+typical use is 1 to 2 a day in season. Off-season, with no syncs, the weekly
+refresh is about 4 to 5 calls a month.
 
 ## Reconciliation
 

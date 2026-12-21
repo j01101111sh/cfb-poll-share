@@ -1,4 +1,4 @@
-"""Task that records the CFBD quota once a day."""
+"""Task that refreshes the CFBD quota snapshot when it is out of date."""
 
 import logging
 
@@ -13,9 +13,13 @@ logger = logging.getLogger(__name__)
 
 @task()
 def snapshot_quota() -> None:
-    """Take a quota snapshot unless syncs are off or one is under a day old."""
+    """Take a quota snapshot unless syncs are off or the latest one is fresh.
+
+    The job runs daily but only calls CFBD once the latest snapshot is older
+    than ``QUOTA_REFRESH_INTERVAL_DAYS``.
+    """
     if not runtime_settings.get_bool("SYNC_ENABLED"):
         logger.info("Skipping the quota snapshot: syncs are turned off")
         return
     with build_client() as client:
-        quota_monitor.snapshot_daily(client)
+        quota_monitor.snapshot_scheduled(client)
