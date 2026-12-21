@@ -70,6 +70,8 @@ class TabLink:
     label: str
     href: str
     current: bool
+    # True for a link to a full page, which must not be swapped into the board.
+    plain: bool = False
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -103,7 +105,12 @@ def _entity_links() -> tuple[TabLink, ...]:
             )
         )
     links.append(
-        TabLink(label="Conferences", href=reverse("stats:conferences"), current=False)
+        TabLink(
+            label="Conferences",
+            href=reverse("stats:conferences"),
+            current=False,
+            plain=True,
+        )
     )
     return tuple(links)
 

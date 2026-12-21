@@ -65,6 +65,13 @@ def test_full_page_has_tabs_headers_and_aria_sort(client: Client) -> None:
     assert 'hx-push-url:inherited="true"' in html
 
 
+def test_conferences_tab_is_not_boosted(client: Client) -> None:
+    """The Conferences tab navigates normally instead of swapping a full page (#811)."""
+    _data()
+    html = squash(client.get(URL).content.decode())
+    assert '<a href="/conferences/" hx-boost="false"' in html
+
+
 def test_htmx_request_gets_only_the_region_and_vary(client: Client) -> None:
     """A partial request skips the page shell and varies the cache on the header."""
     _data()
