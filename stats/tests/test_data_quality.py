@@ -320,6 +320,63 @@ def test_count_and_seconds_unit_ranges(unit: str, value: float, bad: bool) -> No
     assert out_of_range(unit, value) is bad
 
 
+@pytest.mark.parametrize(
+    ("key", "value", "bad"),
+    [
+        ("player.passing_yards", 4_500, False),
+        ("player.passing_yards", 45_000, True),
+        ("player.rushing_yards", -12, False),
+        ("player.passing_tds", 48, False),
+        ("player.passing_tds", 480, True),
+        ("player.tackles", 150, False),
+        ("player.tackles", 1_200, True),
+        ("player.field_goals_made", 28, False),
+        ("player.field_goals_made", 280, True),
+        ("player.fumbles_lost", 9, False),
+        ("player.fumbles_lost", 90, True),
+        ("team.games", 15, False),
+        ("team.games", 45, True),
+        ("team.off_plays", 1_050, False),
+        ("team.off_plays", 3_100, True),
+        ("team.possession_time", 33_000, False),
+        ("team.possession_time", 66_000, True),
+        ("team.off_ppa", 0.31, False),
+        ("team.def_passing_ppa", 3.1, True),
+        ("team.off_explosiveness", 1.3, False),
+        ("team.off_explosiveness", -0.2, True),
+        ("team.off_avg_predicted_points", 2.4, False),
+        ("team.off_avg_field_position", 68.0, False),
+        ("team.off_avg_field_position", 29.0, True),
+        ("team.def_line_yards", 2.9, False),
+        ("team.def_line_yards", 7.5, True),
+        ("player.field_goal_long", 77, True),
+        ("team.off_avg_field_position", 45, False),
+        ("team.off_avg_field_position", 90, False),
+        ("team.def_avg_field_position", 91, True),
+        ("team.off_open_field_yards", 1.6, False),
+        ("team.off_open_field_yards", 16, True),
+        ("team.def_second_level_yards", 1.0, False),
+        ("team.def_second_level_yards", 6.5, True),
+    ],
+)
+def test_grouped_key_ranges(key: str, value: float, bad: bool) -> None:
+    """Family ranges flag duplicated or mixed-up values and accept real seasons."""
+    unit = {spec.key: spec.unit for spec in load_specs()}[key]
+    assert out_of_range(unit, value, key) is bad
+
+
+def test_every_stored_count_yard_and_ppa_stat_has_a_key_range() -> None:
+    """A stored stat left on its unit default would pass a duplicated value."""
+    unbounded = [
+        spec.key
+        for spec in load_specs()
+        if not spec.is_derived
+        and spec.unit in {"count", "yards", "ppa", "seconds"}
+        and spec.key not in KEY_RANGES
+    ]
+    assert unbounded == []
+
+
 def test_every_key_range_names_a_stat_definition() -> None:
     """A range keyed by a misspelled or removed stat would never apply."""
     keys = {spec.key for spec in load_specs()}
