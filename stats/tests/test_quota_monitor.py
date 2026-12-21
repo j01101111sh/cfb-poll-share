@@ -25,6 +25,7 @@ from stats.services.sync_registry import (
     SyncRegistry,
     SyncResult,
 )
+from stats.tasks.check_quota_on_create import check_quota_on_create
 from stats.tasks.snapshot_quota import snapshot_quota
 from stats.tests.factories import (
     ApiCallLogFactory,
@@ -71,6 +72,12 @@ def _log_calls(count: int, at: datetime = NOW) -> None:
 def _set(key: str, value: str) -> None:
     """Save a runtime setting row and drop the cache."""
     SiteSetting.objects.create(key=key, value=value)
+    invalidate_cache()
+
+
+def _set_key(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give the site a CFBD key through the environment and drop the cache."""
+    monkeypatch.setenv("CFBD_API_KEY", "test-key-0123456789")
     invalidate_cache()
 
 
@@ -218,12 +225,91 @@ def test_snapshot_after_sync_is_rate_limited() -> None:
 
 
 @time_machine.travel(NOW, tick=False)
-def test_daily_snapshot_only_when_none_in_a_day() -> None:
-    """The daily check skips when a snapshot is under 24 hours old."""
-    QuotaSnapshotFactory(taken_at=NOW - timedelta(hours=23))
-    assert quota_monitor.snapshot_daily(_client(INFO)) is None
-    QuotaSnapshot.objects.update(taken_at=NOW - timedelta(hours=25))
-    assert quota_monitor.snapshot_daily(_client(INFO)) is not None
+def test_scheduled_snapshot_waits_for_the_default_week() -> None:
+    """With the default 7 days, a snapshot 6 days old is fresh and 8 days is not."""
+    QuotaSnapshotFactory(taken_at=NOW - timedelta(days=6))
+    assert quota_monitor.snapshot_scheduled(_client(INFO)) is None
+    QuotaSnapshot.objects.update(taken_at=NOW - timedelta(days=8))
+    assert quota_monitor.snapshot_scheduled(_client(INFO)) is not None
+
+
+@time_machine.travel(NOW, tick=False)
+def test_scheduled_snapshot_follows_the_refresh_interval_setting() -> None:
+    """A shorter ``QUOTA_REFRESH_INTERVAL_DAYS`` makes a 2 day old snapshot stale."""
+    QuotaSnapshotFactory(taken_at=NOW - timedelta(days=2))
+    assert quota_monitor.snapshot_scheduled(_client(INFO)) is None
+    _set("QUOTA_REFRESH_INTERVAL_DAYS", "1")
+    assert quota_monitor.snapshot_scheduled(_client(INFO)) is not None
+
+
+def test_snapshot_now_ignores_a_fresh_snapshot() -> None:
+    """A manual check takes a snapshot even when the latest one is new."""
+    QuotaSnapshotFactory(taken_at=datetime.now(UTC))
+    snapshot = quota_monitor.snapshot_now(_client(INFO))
+    assert snapshot.source == QuotaSnapshot.Source.MANUAL
+    assert QuotaSnapshot.objects.count() == 2
+
+
+def test_creation_check_is_off_by_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without the setting a key alone does not make the creation check due."""
+    _set_key(monkeypatch)
+    assert not quota_monitor.check_on_creation_is_due()
+
+
+def test_creation_check_needs_a_key_and_no_earlier_info_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """It is due once, for a key, until any ``/info`` call has been logged."""
+    monkeypatch.delenv("CFBD_API_KEY", raising=False)
+    _set("QUOTA_CHECK_ON_CREATE", "true")
+    assert not quota_monitor.check_on_creation_is_due()
+    _set_key(monkeypatch)
+    assert quota_monitor.check_on_creation_is_due()
+    ApiCallLogFactory(endpoint="/info")
+    assert not quota_monitor.check_on_creation_is_due()
+
+
+def test_creation_task_snapshots_even_when_sync_is_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The creation check ignores ``SYNC_ENABLED`` and stores a manual snapshot."""
+    _set("QUOTA_CHECK_ON_CREATE", "true")
+    _set_key(monkeypatch)
+    _set("SYNC_ENABLED", "false")
+    monkeypatch.setattr(
+        "stats.services.quota_monitor.build_client",
+        lambda max_retries=None: _client(INFO),
+    )
+    check_quota_on_create.call()
+    assert QuotaSnapshot.objects.get().source == QuotaSnapshot.Source.MANUAL
+
+
+def test_creation_task_does_nothing_when_not_due(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With the setting off the task never builds a client."""
+
+    def boom(max_retries: int | None = None) -> None:
+        """Fail if called."""
+        raise AssertionError("client built")
+
+    monkeypatch.setattr("stats.services.quota_monitor.build_client", boom)
+    check_quota_on_create.call()
+    assert not QuotaSnapshot.objects.exists()
+
+
+def test_creation_task_swallows_a_failed_call(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A refused key is logged, stores nothing and does not raise."""
+    _set("QUOTA_CHECK_ON_CREATE", "true")
+    _set_key(monkeypatch)
+    monkeypatch.setattr(
+        "stats.services.quota_monitor.build_client",
+        lambda max_retries=None: _client({}, status=401),
+    )
+    check_quota_on_create.call()
+    assert not QuotaSnapshot.objects.exists()
 
 
 def _registry(calls: list[str]) -> SyncRegistry:
@@ -321,7 +407,7 @@ def test_snapshot_task_skips_when_sync_disabled(
 def test_snapshot_task_takes_a_daily_snapshot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The task stores a daily snapshot through the client."""
+    """The task stores a scheduled snapshot through the client."""
     monkeypatch.setattr(
         "stats.tasks.snapshot_quota.build_client", lambda: _client(INFO)
     )

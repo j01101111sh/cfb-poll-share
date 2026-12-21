@@ -3,6 +3,7 @@
 from datetime import time, timedelta
 
 from core.services.schedules import Daily, Every, RecurringJob
+from stats.tasks.check_quota_on_create import check_quota_on_create
 from stats.tasks.first_sync import first_sync
 from stats.tasks.prune_raw_archive import prune_raw_archive
 from stats.tasks.snapshot_quota import snapshot_quota
@@ -19,6 +20,13 @@ RECURRING_JOBS: tuple[RecurringJob, ...] = (
         name="stats.snapshot_quota",
         task=snapshot_quota,
         schedule=Daily(time(8, 0), "UTC"),
+    ),
+    RecurringJob(
+        name="stats.check_quota_on_create",
+        task=check_quota_on_create,
+        # Costs nothing unless QUOTA_CHECK_ON_CREATE is on and no /info call was
+        # ever made, so it can poll for a new key like first_sync.
+        schedule=Every(timedelta(minutes=5)),
     ),
     RecurringJob(
         name="stats.first_sync",

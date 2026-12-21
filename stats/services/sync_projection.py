@@ -70,11 +70,13 @@ def project_schedule(
     """Project a peak in-season month against a monthly ``limit``.
 
     Counts the weekly syncs, the game-day status syncs (one call each) and the
-    quota snapshots: one a day from the daily task, plus the post-sync ones, at
-    most one per snapshot interval on each active day.
+    quota snapshots: one per ``QUOTA_REFRESH_INTERVAL_DAYS`` from the scheduled
+    task, plus the post-sync ones, at most one per snapshot interval on each
+    active day.
     """
     interval = runtime_settings.get_int("SYNC_STATUS_INTERVAL_MINUTES")
     snapshot_interval = runtime_settings.get_int("QUOTA_SNAPSHOT_MIN_INTERVAL_MINUTES")
+    refresh_days = runtime_settings.get_int("QUOTA_REFRESH_INTERVAL_DAYS")
     weekly = calls_per_weekly_sync(sync_registry) * WEEKS_PER_MONTH
     status_runs_per_week = ceil(GAME_HOURS_PER_WEEK * 60 / interval)
     status = status_runs_per_week * WEEKS_PER_MONTH
@@ -86,6 +88,6 @@ def project_schedule(
     return ScheduleProjection(
         weekly_calls=round(weekly),
         status_calls=round(status),
-        snapshot_calls=round(DAYS_PER_MONTH + post_sync),
+        snapshot_calls=round(DAYS_PER_MONTH / refresh_days + post_sync),
         limit=limit,
     )
