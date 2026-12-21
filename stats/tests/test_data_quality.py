@@ -295,7 +295,9 @@ def test_sp_rating_may_be_negative(value: float, bad: bool) -> None:
         ("player.rushing_long", 99, False),
         ("player.rushing_long", 180, True),
         ("player.field_goal_long", 62, False),
-        ("player.punt_return_long", -1, True),
+        ("player.punt_return_long", -3, False),
+        ("player.punt_return_long", -60, True),
+        ("player.punting_long", -1, True),
     ],
 )
 def test_tightened_key_ranges(key: str, value: float, bad: bool) -> None:

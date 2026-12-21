@@ -26,8 +26,10 @@ _TOTAL_PPA_RANGE = (-2_000.0, 2_000.0)
 # a player's average can dip below zero on a handful of plays.
 _TEAM_YARDS_AVERAGE_RANGE = (0.0, 100.0)
 _PLAYER_YARDS_AVERAGE_RANGE = (-100.0, 100.0)
-# No single play goes further than the length of the field.
-_LONGEST_PLAY_RANGE = (0.0, 100.0)
+# No single play goes further than the length of the field. A player whose only
+# touches lose yards has a negative longest play, so the floor is below zero.
+_LONGEST_PLAY_RANGE = (-40.0, 100.0)
+_LONGEST_KICK_RANGE = (0.0, 100.0)
 
 # Stats whose natural range differs from their unit's, keyed by stat key. The
 # ranges are generous: they catch parsing slips, not a record-setting season.
@@ -71,8 +73,8 @@ KEY_RANGES: dict[str, tuple[float, float]] = {
     # Longest play of a season.
     "player.rushing_long": _LONGEST_PLAY_RANGE,
     "player.receiving_long": _LONGEST_PLAY_RANGE,
-    "player.field_goal_long": _LONGEST_PLAY_RANGE,
-    "player.punting_long": _LONGEST_PLAY_RANGE,
+    "player.field_goal_long": _LONGEST_KICK_RANGE,
+    "player.punting_long": _LONGEST_KICK_RANGE,
     "player.kick_return_long": _LONGEST_PLAY_RANGE,
     "player.punt_return_long": _LONGEST_PLAY_RANGE,
 }

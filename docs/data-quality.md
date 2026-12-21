@@ -50,7 +50,7 @@ runs it with `--check`.
 | `player.interception_return_yards` | Interception return yards | yards | -1,000 | 25,000 | unit default |
 | `player.interceptions` | Interceptions made | count | 0 | 10,000 | unit default |
 | `player.kick_return_average` | Yards per kick return | yards | -100 | 100 | key override |
-| `player.kick_return_long` | Longest kick return | yards | 0 | 100 | key override |
+| `player.kick_return_long` | Longest kick return | yards | -40 | 100 | key override |
 | `player.kick_return_tds` | Kick return touchdowns | count | 0 | 10,000 | unit default |
 | `player.kick_return_yards` | Kick return yards | yards | -1,000 | 25,000 | unit default |
 | `player.kick_returns` | Kick returns | count | 0 | 10,000 | unit default |
@@ -64,7 +64,7 @@ runs it with `--check`.
 | `player.passing_yards` | Passing yards | yards | -1,000 | 25,000 | unit default |
 | `player.passing_yards_per_attempt` | Yards per attempt | yards | -100 | 100 | key override |
 | `player.punt_return_average` | Yards per punt return | yards | -100 | 100 | key override |
-| `player.punt_return_long` | Longest punt return | yards | 0 | 100 | key override |
+| `player.punt_return_long` | Longest punt return | yards | -40 | 100 | key override |
 | `player.punt_return_tds` | Punt return touchdowns | count | 0 | 10,000 | unit default |
 | `player.punt_return_yards` | Punt return yards | yards | -1,000 | 25,000 | unit default |
 | `player.punt_returns` | Punt returns | count | 0 | 10,000 | unit default |
@@ -74,13 +74,13 @@ runs it with `--check`.
 | `player.punts` | Punts | count | 0 | 10,000 | unit default |
 | `player.punts_inside_20` | Punts inside the 20 | count | 0 | 10,000 | unit default |
 | `player.qb_hurries` | Quarterback hurries | count | 0 | 10,000 | unit default |
-| `player.receiving_long` | Longest reception | yards | 0 | 100 | key override |
+| `player.receiving_long` | Longest reception | yards | -40 | 100 | key override |
 | `player.receiving_receptions` | Receptions | count | 0 | 10,000 | unit default |
 | `player.receiving_tds` | Receiving touchdowns | count | 0 | 10,000 | unit default |
 | `player.receiving_yards` | Receiving yards | yards | -1,000 | 25,000 | unit default |
 | `player.receiving_yards_per_reception` | Yards per reception | yards | -100 | 100 | key override |
 | `player.rushing_carries` | Rushing attempts | count | 0 | 10,000 | unit default |
-| `player.rushing_long` | Longest rush | yards | 0 | 100 | key override |
+| `player.rushing_long` | Longest rush | yards | -40 | 100 | key override |
 | `player.rushing_tds` | Rushing touchdowns | count | 0 | 10,000 | unit default |
 | `player.rushing_yards` | Rushing yards | yards | -1,000 | 25,000 | unit default |
 | `player.rushing_yards_per_carry` | Yards per carry | yards | -100 | 100 | key override |
