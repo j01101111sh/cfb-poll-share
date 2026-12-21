@@ -404,6 +404,21 @@ picks. `core/tests/test_dev_community_seed.py` asserts that every pick, snapshot
 cutoff and lock is earlier than its game's kickoff and that
 `all_picks_locked_before_kickoff` holds for every locked model.
 
+## 7. Synthetic efficiency counts
+
+The recorded sample has no `/game/box/advanced` data, so the per-game efficiency
+counts of [game efficiency](game-efficiency.md) would be empty. The last step of
+`seed_dev_data` (after the community seed, so the demo games are covered) writes
+`team.off_plays`, `team.off_successful_plays` and `team.off_total_ppa` for every
+completed game in the database, from `stats/services/seed_game_efficiency.py`. The
+numbers are deterministic and made up. Zero CFBD calls, zero per month.
+
+A game that already has any of the three counts is skipped, so counts from a real
+`game_advanced` sync or a snapshot are never overwritten, and a second run writes
+nothing. `cfbseed --no-efficiency` leaves the step out (the e2e stack does, to see
+the empty state first). A database seeded earlier can run
+`dj shell < e2e/support/seed_efficiency_script.py`.
+
 ## Reference
 
 | Command | What it does |
@@ -418,6 +433,7 @@ cutoff and lock is earlier than its game's kickoff and that
 | `cfbseed --from-csv SRC` | Folder, `.csv` or `.zip` of CFBD web exporter downloads; repeatable |
 | `cfbseed --no-community` | Seed the warehouse only, without the demo community content |
 | `cfbseed --no-demo-games` | With the community content, never add the synthetic schedule and box scores |
+| `cfbseed --no-efficiency` | Skip the synthetic per-game efficiency counts (section 7) |
 | `dj seed_dev_community [--no-demo-games]` | Add the demo community content to a database that has games; safe to repeat |
 | `cfbseed --logos SRC` | Restore team logos from a `cfbd-logos.tar.gz` (a release's is used automatically) |
 | `export_cfbd_logos --output X` | Write every downloaded team logo as one `cfbd-logos.tar.gz` |

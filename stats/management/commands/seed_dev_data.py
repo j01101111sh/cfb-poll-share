@@ -21,6 +21,7 @@ from stats.services.exporter_import.build import BuildResult, build_snapshots
 from stats.services.exporter_import.errors import ExporterImportError
 from stats.services.exporter_import.reader import open_sources, read_files
 from stats.services.first_sync import seasons_to_sync
+from stats.services.seed_game_efficiency import seed_game_efficiency
 from stats.services.snapshot_fetch import (
     ReleaseAsset,
     find_logos_asset_url,
@@ -118,6 +119,12 @@ class Command(FileLoggedCommand):
             "and box scores (a full season never gets them anyway).",
         )
         parser.add_argument(
+            "--no-efficiency",
+            action="store_true",
+            help="Skip the synthetic per-game efficiency counts (plays, successful "
+            "plays, total PPA) that are added last to games that have none.",
+        )
+        parser.add_argument(
             "--if-empty",
             action="store_true",
             help="Do nothing, successfully, if games already exist (for automation).",
@@ -182,6 +189,9 @@ class Command(FileLoggedCommand):
         self._report(reports)
         if not options["no_community"]:
             self._seed_community(demo_games=not options["no_demo_games"])
+        if not options["no_efficiency"]:
+            written = seed_game_efficiency()
+            self.stdout.write(f"Efficiency seed: {written} synthetic rows written.")
 
     def _seed_community(self, *, demo_games: bool) -> None:
         """Add the demo community; a failure here never undoes the warehouse seed."""
