@@ -1,12 +1,13 @@
 """A member builds the other ranking types: points, stages, consensus, adjusted, BCS."""
 
 import re
+from urllib.parse import urlsplit
 
 import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
-from e2e.support.pages import visit
+from e2e.support.pages import open_more_menu, visit
 
 SEASON = "2025"
 
@@ -137,6 +138,7 @@ def test_adjust_a_ranking_by_hand(member_page: Page, world: World) -> None:
     """Copy a ranking, move and pin a team with a note, save, and see it marked."""
     page = member_page
     visit(page, f"/r/{world.ranking_slug}/")
+    open_more_menu(page)
     page.get_by_role("button", name="Adjust by hand").click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/rankings/[\w-]+/adjust/$"))
@@ -158,6 +160,7 @@ def test_adjust_a_ranking_by_hand(member_page: Page, world: World) -> None:
     page.get_by_role("button", name="Save adjustments").click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/r/[\w-]+/$"))
+    visit(page, f"{urlsplit(page.url).path}?tab=recipe")
     expect(page.get_by_text("Human-adjusted").first).to_be_visible()
 
 
@@ -173,6 +176,7 @@ def test_adjust_failure_page(member_page: Page, world: World) -> None:
     page.get_by_role("button", name="Save ranking").click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/r/[\w-]+/$"))
+    open_more_menu(page)
     page.get_by_role("button", name="Adjust by hand").click()
     page.wait_for_load_state("networkidle")
     expect(page.get_by_role("heading", level=1, name="Cannot adjust")).to_be_visible()

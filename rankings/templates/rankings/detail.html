@@ -32,325 +32,367 @@
             {% if config.hidden_by_staff %}
                 <p class="font-semibold text-danger">Hidden by staff: only its owner and staff can open this.</p>
             {% endif %}
-        </section>
-        <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
-            <h2 id="recipe-title" class="text-xl font-semibold">
-                {% if config.is_consensus %}
-                    Consensus
-                {% elif config.is_adjusted %}
-                    Human-adjusted
-                {% elif config.is_manual %}
-                    Hand-ordered
-                {% elif config.is_points %}
-                    Game points
-                {% elif config.is_staged %}
-                    Multi-step
+            <div class="flex flex-wrap items-start gap-2">
+                {% if is_owner %}
+                    <a href="{% url config.editor_route config.slug %}"
+                       class="btn btn-primary">Edit this ranking</a>
                 {% else %}
-                    Recipe
+                    <form method="post" action="{% url 'rankings:fork' config.slug %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Fork this ranking</button>
+                    </form>
                 {% endif %}
-            </h2>
-            {% if config.is_consensus %}
-                <p class="text-sm text-ink-muted">
-                    Merged from the sources below when its owner last saved it ({{ config.updated_at|date:"M j, Y" }}); it does not follow them afterwards. {{ consensus_summary }}
-                    It cannot be made predictive.
-                </p>
+                <details class="relative">
+                    <summary class="btn btn-secondary cursor-pointer list-none">More</summary>
+                    <div class="absolute z-10 mt-1 flex min-w-56 flex-col gap-2 rounded-lg border border-line bg-surface p-2 shadow-lg">
+                        {% if has_recipe %}
+                            <a href="{% url 'rankings:recipe' config.slug %}"
+                               download
+                               class="btn btn-secondary">Download recipe</a>
+                        {% endif %}
+                        {% feature "ranking_adjusted" as adjusted_on %}
+                        {% if adjusted_on %}
+                            <form method="post" action="{% url 'rankings:adjust_start' config.slug %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="week" value="{{ results.selected_week.key }}" />
+                                <button type="submit" class="btn btn-secondary w-full">Adjust by hand</button>
+                            </form>
+                        {% endif %}
+                        {% feature "forum" as forum_on %}
+                        {% if forum_on %}
+                            <a href="{% url 'forum:new_thread' 'rankings' %}?ranking={{ config.slug|urlencode }}"
+                               class="btn btn-secondary">Discuss in the forum</a>
+                        {% endif %}
+                        {% if is_owner and not config.is_manual %}
+                            <a href="{% url 'predictions:classify' config.slug %}"
+                               class="btn btn-secondary">Make predictive model</a>
+                        {% endif %}
+                        <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Back to the gallery</a>
+                    </div>
+                </details>
+            </div>
+        </section>
+        <nav aria-label="Ranking views"
+             class="flex flex-wrap gap-x-5 border-b border-line">
+            {% for value, label, href in tabs %}
+                <a href="{{ href }}"
+                   {% if tab == value %}aria-current="page"{% endif %}
+                   class="inline-flex min-h-tap items-center border-b-[3px] {% if tab == value %}border-brand font-bold text-ink{% else %}border-transparent text-ink-muted{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% if tab == "recipe" %}
+            <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
+                <h2 id="recipe-title" class="text-xl font-semibold">
+                    {% if config.is_consensus %}
+                        Consensus
+                    {% elif config.is_adjusted %}
+                        Human-adjusted
+                    {% elif config.is_manual %}
+                        Hand-ordered
+                    {% elif config.is_points %}
+                        Game points
+                    {% elif config.is_staged %}
+                        Multi-step
+                    {% else %}
+                        Recipe
+                    {% endif %}
+                </h2>
+                {% if config.is_consensus %}
+                    <p class="text-sm text-ink-muted">
+                        Merged from the sources below when its owner last saved it ({{ config.updated_at|date:"M j, Y" }}); it does not follow them afterwards. {{ consensus_summary }}
+                        It cannot be made predictive.
+                    </p>
+                    <ul class="flex flex-col gap-1">
+                        {% for source in consensus_sources %}
+                            <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
+                                <span>
+                                    {% if source.source %}
+                                        <a class="underline"
+                                           href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
+                                    {% else %}
+                                        {{ source.label }}
+                                    {% endif %}
+                                </span>
+                                <span class="tabular-nums">× {{ source.weight|floatformat:"-3" }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% elif config.is_adjusted %}
+                    <p class="text-sm text-ink-muted">
+                        Computed by <a class="underline"
+                                       href="{% url 'rankings:detail' config.adjusted_from.slug %}">{{ config.adjusted_from.title }}</a>, then adjusted by its owner for {{ results.selected_week.label }}. The Computed and Moved columns show the human effect.
+                        {% if config.max_move %}A team could move at most {{ config.max_move }} places.{% endif %}
+                        It cannot be made predictive: a hand-adjusted order cannot be shown to ignore results that came after it was written.
+                    </p>
+                {% elif config.is_points %}
+                    <p class="text-sm text-ink-muted">
+                        Each team earns points in every completed game from the rules below, and is ranked by its
+                        {{ config.get_aggregation_display|lower }}.
+                    </p>
+                {% elif config.is_staged %}
+                    <p class="text-sm text-ink-muted">
+                        Built in steps: each stage below ranks every team on its own, and the last stage combines them using each earlier stage's
+                        {% if config.stage_pass == "score" %}
+                            standardized score.
+                        {% else %}
+                            rank.
+                        {% endif %}
+                    </p>
+                {% elif config.is_manual %}
+                    <p class="text-sm text-ink-muted">
+                        The owner ordered these teams by hand for {{ results.selected_week.label }}. There is no formula, so it cannot be made predictive.
+                    </p>
+                {% endif %}
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                    <div>
+                        <dt class="text-xs text-ink-muted">Cohort</dt>
+                        <dd>
+                            {{ config.get_cohort_display }}
+                            {% if config.conference %}: {{ config.conference }}{% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Season</dt>
+                        <dd>
+                            {{ config.season|default:"Current season" }}
+                        </dd>
+                    </div>
+                    {% if not config.is_manual and not config.is_points %}
+                        {% if not config.is_algebraic %}
+                            <div>
+                                <dt class="text-xs text-ink-muted">Normalization</dt>
+                                <dd>
+                                    {{ config.get_normalization_display }}
+                                </dd>
+                            </div>
+                        {% endif %}
+                        {% if config.is_staged %}
+                            <div>
+                                <dt class="text-xs text-ink-muted">Passed between stages</dt>
+                                <dd>
+                                    {{ config.get_stage_pass_display }}
+                                </dd>
+                            </div>
+                        {% endif %}
+                        <div>
+                            <dt class="text-xs text-ink-muted">Missing values</dt>
+                            <dd>
+                                {{ config.get_missing_policy_display }}
+                            </dd>
+                        </div>
+                    {% endif %}
+                </dl>
                 <ul class="flex flex-col gap-1">
-                    {% for source in consensus_sources %}
+                    {% for component in components %}
                         <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
-                            <span>
-                                {% if source.source %}
-                                    <a class="underline"
-                                       href="{% url 'rankings:detail' source.source.slug %}">{{ source.label }}</a>
-                                {% else %}
-                                    {{ source.label }}
-                                {% endif %}
-                            </span>
-                            <span class="tabular-nums">× {{ source.weight|floatformat:"-3" }}</span>
+                            <a href="{% url 'rankings:stat' component.stat.key %}"
+                               class="underline">{{ component.stat.label }}</a>
+                            <span class="tabular-nums">× {{ component.weight|floatformat:"-4" }}</span>
+                        </li>
+                    {% empty %}
+                        {% if config.is_algebraic %}
+                            <li class="flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2">
+                                <span class="text-xs text-ink-muted">Formula</span>
+                                <code class="break-words text-sm" data-formula>{{ config.formula }}</code>
+                            </li>
+                        {% elif not config.is_manual and not config.is_points and not config.is_staged %}
+                            <li class="text-ink-muted">No stats yet.</li>
+                        {% endif %}
+                    {% endfor %}
+                    {% for stage in stage_list %}
+                        <li class="flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2">
+                            <span class="font-semibold">{{ forloop.counter }}. {{ stage.name }}</span>
+                            {% if stage.formula %}<code class="break-words text-sm">{{ stage.formula }}</code>{% endif %}
+                            {% for term in stage.terms.all %}
+                                <span class="flex justify-between gap-4 text-sm">
+                                    <span>
+                                        {% if term.stat %}
+                                            {{ term.stat.label }}
+                                        {% else %}
+                                            {{ term.input_stage.name }}
+                                        {% endif %}
+                                    </span>
+                                    <span class="tabular-nums">× {{ term.weight|floatformat:"-4" }}</span>
+                                </span>
+                            {% endfor %}
+                        </li>
+                    {% endfor %}
+                    {% for rule in rules %}
+                        <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
+                            <span>{{ rule.description }}</span>
+                            <span class="tabular-nums">{{ rule.points|floatformat:"-2" }}</span>
                         </li>
                     {% endfor %}
                 </ul>
-            {% elif config.is_adjusted %}
-                <p class="text-sm text-ink-muted">
-                    Computed by <a class="underline"
-                                   href="{% url 'rankings:detail' config.adjusted_from.slug %}">{{ config.adjusted_from.title }}</a>, then adjusted by its owner for {{ results.selected_week.label }}. The Computed and Moved columns show the human effect.
-                    {% if config.max_move %}A team could move at most {{ config.max_move }} places.{% endif %}
-                    It cannot be made predictive: a hand-adjusted order cannot be shown to ignore results that came after it was written.
-                </p>
-            {% elif config.is_points %}
-                <p class="text-sm text-ink-muted">
-                    Each team earns points in every completed game from the rules below, and is ranked by its
-                    {{ config.get_aggregation_display|lower }}.
-                </p>
-            {% elif config.is_staged %}
-                <p class="text-sm text-ink-muted">
-                    Built in steps: each stage below ranks every team on its own, and the last stage combines them using each earlier stage's
-                    {% if config.stage_pass == "score" %}
-                        standardized score.
-                    {% else %}
-                        rank.
-                    {% endif %}
-                </p>
-            {% elif config.is_manual %}
-                <p class="text-sm text-ink-muted">
-                    The owner ordered these teams by hand for {{ results.selected_week.label }}. There is no formula, so it cannot be made predictive.
-                </p>
-            {% endif %}
-            <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
-                <div>
-                    <dt class="text-xs text-ink-muted">Cohort</dt>
-                    <dd>
-                        {{ config.get_cohort_display }}
-                        {% if config.conference %}: {{ config.conference }}{% endif %}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-muted">Season</dt>
-                    <dd>
-                        {{ config.season|default:"Current season" }}
-                    </dd>
-                </div>
-                {% if not config.is_manual and not config.is_points %}
-                    {% if not config.is_algebraic %}
-                        <div>
-                            <dt class="text-xs text-ink-muted">Normalization</dt>
-                            <dd>
-                                {{ config.get_normalization_display }}
-                            </dd>
-                        </div>
-                    {% endif %}
-                    {% if config.is_staged %}
-                        <div>
-                            <dt class="text-xs text-ink-muted">Passed between stages</dt>
-                            <dd>
-                                {{ config.get_stage_pass_display }}
-                            </dd>
-                        </div>
-                    {% endif %}
-                    <div>
-                        <dt class="text-xs text-ink-muted">Missing values</dt>
-                        <dd>
-                            {{ config.get_missing_policy_display }}
-                        </dd>
-                    </div>
-                {% endif %}
-            </dl>
-            <ul class="flex flex-col gap-1">
-                {% for component in components %}
-                    <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
-                        <a href="{% url 'rankings:stat' component.stat.key %}"
-                           class="underline">{{ component.stat.label }}</a>
-                        <span class="tabular-nums">× {{ component.weight|floatformat:"-4" }}</span>
-                    </li>
-                {% empty %}
-                    {% if config.is_algebraic %}
-                        <li class="flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2">
-                            <span class="text-xs text-ink-muted">Formula</span>
-                            <code class="break-words text-sm" data-formula>{{ config.formula }}</code>
-                        </li>
-                    {% elif not config.is_manual and not config.is_points and not config.is_staged %}
-                        <li class="text-ink-muted">No stats yet.</li>
-                    {% endif %}
-                {% endfor %}
-                {% for stage in stage_list %}
-                    <li class="flex flex-col gap-1 rounded-md border border-line bg-surface px-3 py-2">
-                        <span class="font-semibold">{{ forloop.counter }}. {{ stage.name }}</span>
-                        {% if stage.formula %}<code class="break-words text-sm">{{ stage.formula }}</code>{% endif %}
-                        {% for term in stage.terms.all %}
-                            <span class="flex justify-between gap-4 text-sm">
-                                <span>
-                                    {% if term.stat %}
-                                        {{ term.stat.label }}
+            </section>
+        {% endif %}
+        {% if tab == "results" %}
+            <section aria-labelledby="results-title" class="flex flex-col gap-3">
+                <h2 id="results-title" class="text-xl font-semibold">Results</h2>
+                <div id="ranking-results" aria-live="polite" class="flex flex-col gap-4">
+                    {% partialdef results inline %}
+                        {% if results.has_polls %}
+                            <form method="get"
+                                  action="{% url 'rankings:detail' slug=config.slug %}"
+                                  class="flex flex-col gap-2 sm:flex-row sm:items-end"
+                                  hx-get="{% url 'rankings:detail' slug=config.slug %}"
+                                  hx-trigger="change"
+                                  hx-target="#ranking-results"
+                                  hx-swap="innerHTML"
+                                  hx-push-url="true">
+                                <div class="flex flex-col gap-1 sm:w-48">
+                                    <label for="ranking-poll" class="text-sm font-semibold">Poll</label>
+                                    <select id="ranking-poll" name="poll">
+                                        <option value="">All polls</option>
+                                        {% for value, label in poll_choices %}
+                                            <option value="{{ value }}"
+                                                    {% if value == results.selected_poll %}selected{% endif %}>
+                                                {{ label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="flex flex-col gap-1 sm:w-64">
+                                    <label for="ranking-week"
+                                           class="text-sm font-semibold">Compare with polls from</label>
+                                    <select id="ranking-week" name="week">
+                                        {% for week in results.weeks %}
+                                            <option value="{{ week.key }}"
+                                                    {% if week == results.selected_week %}selected{% endif %}>
+                                                {{ week.label }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-secondary in-[.js]:hidden">Show</button>
+                            </form>
+                            {% if results.selected_week %}
+                                <p class="text-sm text-ink-muted">
+                                    {% if results.selected_week.poll_names %}
+                                        {{ results.selected_week.label }} polls: {{ results.selected_week.poll_names|join:", " }}.
                                     {% else %}
-                                        {{ term.input_stage.name }}
+                                        No poll was released in {{ results.selected_week.label }}.
                                     {% endif %}
-                                </span>
-                                <span class="tabular-nums">× {{ term.weight|floatformat:"-4" }}</span>
-                            </span>
-                        {% endfor %}
-                    </li>
-                {% endfor %}
-                {% for rule in rules %}
-                    <li class="flex justify-between gap-4 rounded-md border border-line bg-surface px-3 py-2">
-                        <span>{{ rule.description }}</span>
-                        <span class="tabular-nums">{{ rule.points|floatformat:"-2" }}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-        <section aria-labelledby="results-title" class="flex flex-col gap-3">
-            <h2 id="results-title" class="text-xl font-semibold">Results</h2>
-            <div id="ranking-results" aria-live="polite" class="flex flex-col gap-4">
-                {% partialdef results inline %}
-                    {% if results.has_polls %}
-                        <form method="get"
-                              action="{% url 'rankings:detail' slug=config.slug %}"
-                              class="flex flex-col gap-2 sm:flex-row sm:items-end"
-                              hx-get="{% url 'rankings:detail' slug=config.slug %}"
-                              hx-trigger="change"
-                              hx-target="#ranking-results"
-                              hx-swap="innerHTML"
-                              hx-push-url="true">
-                            <div class="flex flex-col gap-1 sm:w-48">
-                                <label for="ranking-poll" class="text-sm font-semibold">Poll</label>
-                                <select id="ranking-poll" name="poll">
-                                    <option value="">All polls</option>
-                                    {% for value, label in poll_choices %}
-                                        <option value="{{ value }}"
-                                                {% if value == results.selected_poll %}selected{% endif %}>
-                                            {{ label }}
-                                        </option>
+                                    {% for column in results.poll_columns %}
+                                        {% if not column.released %}{{ column.name }} was not released this week.{% endif %}
                                     {% endfor %}
-                                </select>
-                            </div>
-                            <div class="flex flex-col gap-1 sm:w-64">
-                                <label for="ranking-week" class="text-sm font-semibold">Compare with polls from</label>
-                                <select id="ranking-week" name="week">
-                                    {% for week in results.weeks %}
-                                        <option value="{{ week.key }}"
-                                                {% if week == results.selected_week %}selected{% endif %}>
-                                            {{ week.label }}
-                                        </option>
-                                    {% endfor %}
-                                </select>
-                            </div>
-                            <button type="submit" class="btn btn-secondary in-[.js]:hidden">Show</button>
-                        </form>
-                        {% if results.selected_week %}
-                            <p class="text-sm text-ink-muted">
-                                {% if results.selected_week.poll_names %}
-                                    {{ results.selected_week.label }} polls: {{ results.selected_week.poll_names|join:", " }}.
-                                {% else %}
-                                    No poll was released in {{ results.selected_week.label }}.
-                                {% endif %}
-                                {% for column in results.poll_columns %}
-                                    {% if not column.released %}{{ column.name }} was not released this week.{% endif %}
-                                {% endfor %}
-                            </p>
-                        {% else %}
-                            <p class="text-sm text-ink-muted">This poll has no release in {{ results.season }} yet.</p>
-                        {% endif %}
-                    {% else %}
-                        <p class="text-sm text-ink-muted">
-                            No polls are stored for {{ results.season }} yet, so there is nothing to compare with.
-                        </p>
-                    {% endif %}
-                    {% if results.as_of and results.as_of.to_date %}
-                        <p class="text-sm text-ink-muted">
-                            Ranked season to date from game box scores ({{ results.as_of.games_counted }} game{{ results.as_of.games_counted|pluralize }} counted).
-                        </p>
-                        {% if not results.as_of.has_games %}
-                            <p class="text-sm text-warning">No games with box scores have been played yet, so no team can be ranked.</p>
-                        {% endif %}
-                        {% if results.as_of.unavailable %}
-                            <p class="text-sm text-warning">
-                                Not available with a game filter, so left out of this ranking:
-                                {{ results.as_of.unavailable|join:", " }}.
-                            </p>
-                        {% endif %}
-                    {% elif results.as_of %}
-                        <p class="text-sm text-ink-muted">
-                            Ranked as of {{ results.as_of.week_label }}, using only games played before
-                            {% if results.as_of.cutoff %}
-                                {{ results.as_of.cutoff|date:"M j, Y" }}
+                                </p>
                             {% else %}
-                                that week
+                                <p class="text-sm text-ink-muted">This poll has no release in {{ results.season }} yet.</p>
                             {% endif %}
-                            ({{ results.as_of.games_counted }} game{{ results.as_of.games_counted|pluralize }} counted).
-                        </p>
-                        {% if results.as_of.cutoff is None %}
-                            <p class="text-sm text-warning">No game this week has a start date, so there is nothing to rank as of this week.</p>
-                        {% elif not results.as_of.has_games %}
-                            <p class="text-sm text-warning">
-                                No games with box scores were played before this week yet, so no team can be ranked.
-                            </p>
-                        {% endif %}
-                        {% if results.as_of.unavailable %}
-                            <p class="text-sm text-warning">
-                                Not available as of a past week, so left out of this ranking:
-                                {{ results.as_of.unavailable|join:", " }}. Season stats are never used for an earlier week.
-                            </p>
-                        {% endif %}
-                    {% else %}
-                        <p class="text-sm text-ink-muted">{{ results.basis }}</p>
-                    {% endif %}
-                    {% if results.filter_note %}<p class="text-sm text-ink-muted">{{ results.filter_note }}</p>{% endif %}
-                    <p class="text-sm text-ink-muted">
-                        ▲3 means this ranking puts a team 3 places above the poll, ▼5 five places below, and NR means the poll did not rank it.
-                    </p>
-                    {% if results.rating_columns %}
-                        <p class="text-sm text-ink-muted">
-                            Computer ratings are for comparison only and never change this ranking. Each is ranked by its
-                            value, using the latest snapshot we stored by {{ results.selected_week.label }}:
-                            {{ results.rating_columns|join:", " }}.
-                            Open a row's details to see each rating's rank and value.
-                        </p>
-                    {% endif %}
-                    {% for warning in results.warnings %}<p class="text-sm text-warning">{{ warning }}</p>{% endfor %}
-                    {% if results.excluded_count %}
-                        <p class="text-sm text-ink-muted">
-                            {{ results.excluded_count }} team{{ results.excluded_count|pluralize }} left out for missing stats.
-                        </p>
-                    {% endif %}
-                    <div class="flex flex-col gap-1">
-                        <label for="ranking-permalink" class="text-sm font-semibold">Link to this view</label>
-                        <div class="flex flex-col gap-2 sm:flex-row">
-                            <input id="ranking-permalink"
-                                   type="text"
-                                   readonly
-                                   value="{{ permalink }}"
-                                   class="font-mono text-base"
-                                   autocomplete="off" />
-                            <button type="button"
-                                    class="btn btn-primary hidden in-[.js]:inline-flex"
-                                    data-copy-target="ranking-permalink"
-                                    data-copied-label="Copied">Copy link</button>
-                        </div>
-                    </div>
-                    {% include "ui/export_links.html#export_links" with links=export_links %}
-                    {% include "ui/share_image.html#share_image" with src=share_src alt=share_alt sizes=share_sizes %}
-
-                    <p class="text-sm">
-                        <a href="{% url 'rankings:compare' %}?a={{ config.slug }}"
-                           class="underline">Compare this ranking with another</a>
-                        {% if can_show_stability %}
-                            ·
-                            <a href="{% url 'rankings:stability' config.slug %}"
-                               class="underline">How stable is this order?</a>
-                        {% endif %}
-                    </p>
-                    {% include "ui/data_table.html#data_table" %}
-
-                    {% if results.stages %}
-                        <div class="flex flex-col gap-3" data-stage-results>
-                            <h3 class="text-lg font-semibold">Stage by stage</h3>
+                        {% else %}
                             <p class="text-sm text-ink-muted">
-                                Each stage's best teams, before they are combined. A stage's score is its own and not comparable with another stage's.
+                                No polls are stored for {{ results.season }} yet, so there is nothing to compare with.
                             </p>
-                            <div class="grid gap-3 sm:grid-cols-2">
-                                {% for stage in results.stages %}
-                                    <section class="flex flex-col gap-1" aria-label="Stage {{ stage.name }}">
-                                        <h4 class="font-semibold">
-                                            {{ stage.name }}
-                                            <span class="text-sm font-normal text-ink-muted">{{ stage.count }} team{{ stage.count|pluralize }}</span>
-                                        </h4>
-                                        <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
-                                            {% for place, school, score in stage.rows %}
-                                                <li class="flex min-h-tap items-center gap-3 px-3 py-1">
-                                                    <span class="w-6 text-right font-semibold tabular-nums">{{ place }}</span>
-                                                    <span class="flex-1">{{ school }}</span>
-                                                    <span class="tabular-nums text-ink-muted">{{ score|floatformat:2 }}</span>
-                                                </li>
-                                            {% endfor %}
-                                        </ol>
-                                    </section>
-                                {% endfor %}
+                        {% endif %}
+                        {% if results.as_of and results.as_of.to_date %}
+                            <p class="text-sm text-ink-muted">
+                                Ranked season to date from game box scores ({{ results.as_of.games_counted }} game{{ results.as_of.games_counted|pluralize }} counted).
+                            </p>
+                            {% if not results.as_of.has_games %}
+                                <p class="text-sm text-warning">No games with box scores have been played yet, so no team can be ranked.</p>
+                            {% endif %}
+                            {% if results.as_of.unavailable %}
+                                <p class="text-sm text-warning">
+                                    Not available with a game filter, so left out of this ranking:
+                                    {{ results.as_of.unavailable|join:", " }}.
+                                </p>
+                            {% endif %}
+                        {% elif results.as_of %}
+                            <p class="text-sm text-ink-muted">
+                                Ranked as of {{ results.as_of.week_label }}, using only games played before
+                                {% if results.as_of.cutoff %}
+                                    {{ results.as_of.cutoff|date:"M j, Y" }}
+                                {% else %}
+                                    that week
+                                {% endif %}
+                                ({{ results.as_of.games_counted }} game{{ results.as_of.games_counted|pluralize }} counted).
+                            </p>
+                            {% if results.as_of.cutoff is None %}
+                                <p class="text-sm text-warning">No game this week has a start date, so there is nothing to rank as of this week.</p>
+                            {% elif not results.as_of.has_games %}
+                                <p class="text-sm text-warning">
+                                    No games with box scores were played before this week yet, so no team can be ranked.
+                                </p>
+                            {% endif %}
+                            {% if results.as_of.unavailable %}
+                                <p class="text-sm text-warning">
+                                    Not available as of a past week, so left out of this ranking:
+                                    {{ results.as_of.unavailable|join:", " }}. Season stats are never used for an earlier week.
+                                </p>
+                            {% endif %}
+                        {% else %}
+                            <p class="text-sm text-ink-muted">{{ results.basis }}</p>
+                        {% endif %}
+                        {% if results.filter_note %}<p class="text-sm text-ink-muted">{{ results.filter_note }}</p>{% endif %}
+                        <p class="text-sm text-ink-muted">
+                            ▲3 means this ranking puts a team 3 places above the poll, ▼5 five places below, and NR means the poll did not rank it.
+                        </p>
+                        {% if results.rating_columns %}
+                            <p class="text-sm text-ink-muted">
+                                Computer ratings are for comparison only and never change this ranking. Each is ranked by its
+                                value, using the latest snapshot we stored by {{ results.selected_week.label }}:
+                                {{ results.rating_columns|join:", " }}.
+                                Open a row's details to see each rating's rank and value.
+                            </p>
+                        {% endif %}
+                        {% for warning in results.warnings %}<p class="text-sm text-warning">{{ warning }}</p>{% endfor %}
+                        {% if results.excluded_count %}
+                            <p class="text-sm text-ink-muted">
+                                {{ results.excluded_count }} team{{ results.excluded_count|pluralize }} left out for missing stats.
+                            </p>
+                        {% endif %}
+                        <div class="flex flex-col gap-1">
+                            <label for="ranking-permalink" class="text-sm font-semibold">Link to this view</label>
+                            <div class="flex flex-col gap-2 sm:flex-row">
+                                <input id="ranking-permalink"
+                                       type="text"
+                                       readonly
+                                       value="{{ permalink }}"
+                                       class="font-mono text-base"
+                                       autocomplete="off" />
+                                <button type="button"
+                                        class="btn btn-primary hidden in-[.js]:inline-flex"
+                                        data-copy-target="ranking-permalink"
+                                        data-copied-label="Copied">Copy link</button>
                             </div>
                         </div>
-                    {% endif %}
-                {% endpartialdef %}
-            </div>
-        </section>
-        {% if source_models %}
+                        {% include "ui/export_links.html#export_links" with links=export_links %}
+                        {% include "ui/share_image.html#share_image" with src=share_src alt=share_alt sizes=share_sizes %}
+                        {% include "ui/data_table.html#data_table" %}
+
+                        {% if results.stages %}
+                            <div class="flex flex-col gap-3" data-stage-results>
+                                <h3 class="text-lg font-semibold">Stage by stage</h3>
+                                <p class="text-sm text-ink-muted">
+                                    Each stage's best teams, before they are combined. A stage's score is its own and not comparable with another stage's.
+                                </p>
+                                <div class="grid gap-3 sm:grid-cols-2">
+                                    {% for stage in results.stages %}
+                                        <section class="flex flex-col gap-1" aria-label="Stage {{ stage.name }}">
+                                            <h4 class="font-semibold">
+                                                {{ stage.name }}
+                                                <span class="text-sm font-normal text-ink-muted">{{ stage.count }} team{{ stage.count|pluralize }}</span>
+                                            </h4>
+                                            <ol class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+                                                {% for place, school, score in stage.rows %}
+                                                    <li class="flex min-h-tap items-center gap-3 px-3 py-1">
+                                                        <span class="w-6 text-right font-semibold tabular-nums">{{ place }}</span>
+                                                        <span class="flex-1">{{ school }}</span>
+                                                        <span class="tabular-nums text-ink-muted">{{ score|floatformat:2 }}</span>
+                                                    </li>
+                                                {% endfor %}
+                                            </ol>
+                                        </section>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        {% endif %}
+                    {% endpartialdef %}
+                </div>
+            </section>
+        {% endif %}
+        {% if tab == "models" %}
             <section aria-labelledby="models-title" class="flex flex-col gap-3">
                 <h2 id="models-title" class="text-xl font-semibold">Models built from this ranking</h2>
                 <ul class="flex flex-col gap-1">
@@ -366,65 +408,45 @@
                 </ul>
             </section>
         {% endif %}
-        {% feature "backtest" as backtest_on %}
-        {% if backtest_on and backtest_form %}
-            <section aria-labelledby="backtest-form-title" class="flex flex-col gap-3">
-                <h2 id="backtest-form-title" class="text-xl font-semibold">Backtest on a past season</h2>
-                <p class="text-sm text-ink-muted">
-                    See how this recipe would have forecast a finished season, using only games before each week.
-                    A backtest is not on the leaderboard and never becomes a pick.
+        {% if tab == "tools" %}
+            <section aria-labelledby="tools-title" class="flex flex-col gap-3">
+                <h2 id="tools-title" class="text-xl font-semibold">Tools</h2>
+                <p class="text-sm">
+                    <a href="{% url 'rankings:compare' %}?a={{ config.slug }}"
+                       class="underline">Compare this ranking with another</a>
+                    {% if can_show_stability %}
+                        ·
+                        <a href="{% url 'rankings:stability' config.slug %}"
+                           class="underline">How stable is this order?</a>
+                    {% endif %}
                 </p>
-                <form method="post"
-                      action="{% url 'predictions:backtest-start' config.slug %}"
-                      class="flex flex-col gap-3">
-                    {% csrf_token %}
-                    {% for field in backtest_form %}
-                        <div class="flex flex-col gap-1">
-                            <label for="{{ field.id_for_label }}"
-                                   class="text-sm font-semibold">{{ field.label }}</label>
-                            {{ field }}
-                            {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
-                        </div>
-                    {% endfor %}
-                    <div>
-                        <button type="submit" class="btn btn-secondary">Run backtest</button>
-                    </div>
-                </form>
             </section>
+            {% feature "backtest" as backtest_on %}
+            {% if backtest_on and backtest_form %}
+                <section aria-labelledby="backtest-form-title" class="flex flex-col gap-3">
+                    <h2 id="backtest-form-title" class="text-xl font-semibold">Backtest on a past season</h2>
+                    <p class="text-sm text-ink-muted">
+                        See how this recipe would have forecast a finished season, using only games before each week.
+                        A backtest is not on the leaderboard and never becomes a pick.
+                    </p>
+                    <form method="post"
+                          action="{% url 'predictions:backtest-start' config.slug %}"
+                          class="flex flex-col gap-3">
+                        {% csrf_token %}
+                        {% for field in backtest_form %}
+                            <div class="flex flex-col gap-1">
+                                <label for="{{ field.id_for_label }}"
+                                       class="text-sm font-semibold">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                            </div>
+                        {% endfor %}
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Run backtest</button>
+                        </div>
+                    </form>
+                </section>
+            {% endif %}
         {% endif %}
-        <div class="flex flex-wrap gap-2">
-            {% if is_owner %}
-                <a href="{% url config.editor_route config.slug %}"
-                   class="btn btn-primary">Edit this ranking</a>
-            {% else %}
-                <form method="post" action="{% url 'rankings:fork' config.slug %}">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-primary">Fork this ranking</button>
-                </form>
-            {% endif %}
-            {% if has_recipe %}
-                <a href="{% url 'rankings:recipe' config.slug %}"
-                   download
-                   class="btn btn-secondary">Download recipe</a>
-            {% endif %}
-            {% feature "ranking_adjusted" as adjusted_on %}
-            {% if adjusted_on %}
-                <form method="post" action="{% url 'rankings:adjust_start' config.slug %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="week" value="{{ results.selected_week.key }}" />
-                    <button type="submit" class="btn btn-secondary">Adjust by hand</button>
-                </form>
-            {% endif %}
-            {% feature "forum" as forum_on %}
-            {% if forum_on %}
-                <a href="{% url 'forum:new_thread' 'rankings' %}?ranking={{ config.slug|urlencode }}"
-                   class="btn btn-secondary">Discuss in the forum</a>
-            {% endif %}
-            {% if is_owner and not config.is_manual %}
-                <a href="{% url 'predictions:classify' config.slug %}"
-                   class="btn btn-secondary">Make predictive model</a>
-            {% endif %}
-            <a href="{% url 'rankings:index' %}" class="btn btn-secondary">Back to the gallery</a>
-        </div>
     </div>
 {% endblock content %}

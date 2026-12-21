@@ -156,10 +156,10 @@ def test_formula_scoring_uses_a_constant_number_of_queries() -> None:
 def test_detail_page_shows_the_formula_and_stat_columns(client: Client) -> None:
     """The owner's page lists the formula text and a column per stat."""
     fixture = _formula_ranking(visibility=Visibility.INSTANCE_PUBLIC)
-    response = _login(fixture.config.owner).get(
-        reverse("rankings:detail", args=[fixture.config.slug])
-    )
-    html = response.content.decode()
+    url = reverse("rankings:detail", args=[fixture.config.slug])
+    response = _login(fixture.config.owner).get(f"{url}?tab=recipe")
+    results = _login(fixture.config.owner).get(url)
+    html = response.content.decode() + results.content.decode()
     assert response.status_code == 200
     assert "data-formula" in html
     assert FORMULA in html

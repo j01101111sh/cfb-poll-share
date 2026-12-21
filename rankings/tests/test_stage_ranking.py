@@ -424,11 +424,12 @@ def test_create_edit_and_view() -> None:
     assert config.is_staged
     assert config.owner == owner
     assert response.url == f"/r/{config.slug}/"
-    page = client.get(response.url)
+    page = client.get(f"{response.url}?tab=recipe")
     assert page.status_code == 200
     body = page.content.decode()
     assert "Multi-step" in body
-    assert "Stage by stage" in body
+    results = client.get(response.url).content.decode()
+    assert "Stage by stage" in results
     assert "Offense" in body
     edit = client.get(f"/rankings/{config.slug}/stages/")
     assert edit.status_code == 200
