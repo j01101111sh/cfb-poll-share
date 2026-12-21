@@ -33,6 +33,8 @@ _PLAYER_YARDS_AVERAGE_RANGE = (-100.0, 100.0)
 # touches lose yards has a negative longest play, so the floor is below zero.
 _LONGEST_PLAY_RANGE = (-40.0, 100.0)
 _LONGEST_KICK_RANGE = (0.0, 100.0)
+# The longest field goal on record is 69 yards.
+_LONGEST_FIELD_GOAL_RANGE = (0.0, 75.0)
 
 # Stats whose natural range differs from their unit's, keyed by stat key. The
 # ranges are generous: they catch parsing slips, not a record-setting season.
@@ -74,7 +76,7 @@ KEY_RANGES: dict[str, tuple[float, float]] = {
     # Longest play of a season.
     "player.rushing_long": _LONGEST_PLAY_RANGE,
     "player.receiving_long": _LONGEST_PLAY_RANGE,
-    "player.field_goal_long": (0.0, 75.0),
+    "player.field_goal_long": _LONGEST_FIELD_GOAL_RANGE,
     "player.punting_long": _LONGEST_KICK_RANGE,
     "player.kick_return_long": _LONGEST_PLAY_RANGE,
     "player.punt_return_long": _LONGEST_PLAY_RANGE,
@@ -429,9 +431,17 @@ _GROUPED_RANGES: tuple[tuple[tuple[float, float], tuple[str, ...]], ...] = (
     ),
 )
 
-for _range, _keys in _GROUPED_RANGES:
-    for _key in _keys:
-        KEY_RANGES.setdefault(_key, _range)
+
+def _add_grouped_ranges() -> None:
+    """Add every grouped range to ``KEY_RANGES``, refusing a key set twice."""
+    for bounds, keys in _GROUPED_RANGES:
+        for key in keys:
+            if key in KEY_RANGES:
+                raise ValueError(f"{key} has more than one range")
+            KEY_RANGES[key] = bounds
+
+
+_add_grouped_ranges()
 
 
 def range_for(unit: str, key: str | None = None) -> tuple[float, float]:

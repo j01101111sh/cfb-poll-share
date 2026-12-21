@@ -346,6 +346,13 @@ def test_count_and_seconds_unit_ranges(unit: str, value: float, bad: bool) -> No
         ("team.def_line_yards", 2.9, False),
         ("team.def_line_yards", 7.5, True),
         ("player.field_goal_long", 77, True),
+        ("team.off_avg_field_position", 45, False),
+        ("team.off_avg_field_position", 90, False),
+        ("team.def_avg_field_position", 91, True),
+        ("team.off_open_field_yards", 1.6, False),
+        ("team.off_open_field_yards", 16, True),
+        ("team.def_second_level_yards", 1.0, False),
+        ("team.def_second_level_yards", 6.5, True),
     ],
 )
 def test_grouped_key_ranges(key: str, value: float, bad: bool) -> None:
