@@ -6,6 +6,10 @@
     {% if subtitle %}{{ subtitle }} |{% endif %}
     {{ title }} | {{ site_title|default:_("Django site admin") }}
 {% endblock title %}
+{% block extrastyle %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'admin_site/site.css' %}" />
+{% endblock extrastyle %}
 {% block extrahead %}
     {{ block.super }}
     <link rel="icon"
@@ -21,6 +25,12 @@
     {% endif %}
 {% endblock branding %}
 {% block nav-global %}
+    {% if user.is_staff %}
+        <nav class="site-links" aria-label="Site">
+            <a href="{% url 'core:home' %}">Back to site</a>
+            <a href="{% url 'core:ops-dashboard' %}">Ops dashboard</a>
+        </nav>
+    {% endif %}
 {% endblock nav-global %}
 {% block footer %}
     {% include "ui/build_info.html#build_info" %}
