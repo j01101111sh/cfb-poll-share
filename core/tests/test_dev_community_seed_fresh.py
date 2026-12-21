@@ -21,7 +21,7 @@ from stats.models import Game
 from stats.services import sync_teams as teams_module
 from stats.tests.factories import GameFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.slow]
 
 
 @pytest.fixture(autouse=True)

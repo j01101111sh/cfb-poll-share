@@ -47,6 +47,7 @@ from stats.services import sync_teams as teams_module
 
 pytestmark = [
     pytest.mark.django_db,
+    pytest.mark.slow,
     pytest.mark.xdist_group("community-seed"),
 ]
 

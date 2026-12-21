@@ -21,7 +21,7 @@ from stats.services.snapshot_fetch import ReleaseAsset
 from stats.services.snapshot_source import MANIFEST_NAME, SnapshotError
 from stats.tests.factories import ApiCallLogFactory, GameFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.slow]
 
 # A made-up credential for tests; held in a constant so it is easy to spot.
 CONFIGURED_VALUE = "ghp_configuredtoken0123456789"

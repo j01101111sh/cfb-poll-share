@@ -37,6 +37,10 @@ instead of 122s.
   one worker. The demo community seed tests use it so the 10 to 30 second seed
   runs once, in a module-scoped fixture (`seeded_database`) that rolls back at
   the end. Tests that need an empty warehouse go in a separate module.
+- Tests marked `@pytest.mark.slow` (the seed tests, 10 seconds or more each) are
+  skipped by `scripts/check.sh`, which also runs without the coverage gates.
+  Use `scripts/check.sh --full`, or plain `uv run pytest`, for the whole suite
+  with the gates; CI always does.
 - Use `-n 0` to run in one process, for example with a debugger or `-s`.
 - Tests must not depend on order or on another test's rows. Factory
   `cfbd_id` sequences start at 9,000,000 (90,000,000 for players) so they
