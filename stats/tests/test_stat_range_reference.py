@@ -1,6 +1,7 @@
 """Tests for the generated per-stat range table in docs/data-quality.md."""
 
 from io import StringIO
+from pathlib import Path
 
 import pytest
 from django.core.management import call_command
@@ -69,7 +70,9 @@ def test_checked_in_document_is_up_to_date() -> None:
     assert "up to date" in out.getvalue()
 
 
-def test_command_writes_and_checks(tmp_path, monkeypatch) -> None:  # noqa: ANN001  # pytest fixtures
+def test_command_writes_and_checks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A stale document fails --check, is rewritten, then passes."""
     path = tmp_path / "data-quality.md"
     path.write_text(f"{BEGIN_MARKER}\nstale\n{END_MARKER}\n", encoding="utf-8")
@@ -84,7 +87,9 @@ def test_command_writes_and_checks(tmp_path, monkeypatch) -> None:  # noqa: ANN0
     assert "already up to date" in out.getvalue()
 
 
-def test_command_refuses_a_document_without_markers(tmp_path, monkeypatch) -> None:  # noqa: ANN001  # pytest fixtures
+def test_command_refuses_a_document_without_markers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A missing marker is reported as a command error."""
     path = tmp_path / "data-quality.md"
     path.write_text("nothing", encoding="utf-8")
