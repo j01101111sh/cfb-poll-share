@@ -6,6 +6,7 @@ How models are locked before kickoff, graded, and compared against Vegas and the
 :caption: Making picks
 :maxdepth: 1
 
+../prediction-flow
 ../predictive-models
 ../model-comments
 ../picks
