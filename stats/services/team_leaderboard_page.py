@@ -1,7 +1,7 @@
 """Turn a team leaderboard URL into everything the page renders.
 
 All page state lives in the query string (``category``, ``stat``, ``dir``,
-``season``, ``conference``, ``division``, ``page``), so any view is a shareable
+``season``, ``conference``, ``division``, ``q``, ``page``), so any view is a shareable
 URL. Unknown or stale values fall back to defaults and never raise, because a
 person can edit a URL by hand.
 """
@@ -18,7 +18,10 @@ from django.urls import reverse
 
 from core.services import features
 from core.services.tables import Column, SortDirection, Table, build_table
-from stats.forms.team_leaderboard_filters import TeamLeaderboardFilterForm
+from stats.forms.team_leaderboard_filters import (
+    MAX_TEAM_QUERY_LENGTH,
+    TeamLeaderboardFilterForm,
+)
 from stats.models import (
     Season,
     StatDefinition,
@@ -39,6 +42,7 @@ from stats.services.filter_scope import (
     resolve_scope,
 )
 from stats.services.leaderboard import (
+    LeaderboardFilters,
     LeaderboardPage,
     LeaderboardQuery,
 )
@@ -170,6 +174,11 @@ def _definitions(tab: LeaderboardTab) -> dict[str, StatDefinition]:
     return {d.key: d for d in found}
 
 
+def parse_team_query(raw: str | None) -> str:
+    """Return the team search text: trimmed, whitespace collapsed and capped."""
+    return " ".join((raw or "").split())[:MAX_TEAM_QUERY_LENGTH]
+
+
 def parse_direction(raw: str | None) -> SortDirection | None:
     """Map ``?dir=asc|desc`` to a sort direction."""
     if raw == "asc":
@@ -242,7 +251,7 @@ def _build_table(
         columns=columns,
         rows=rows,
         empty_title="No teams match these filters",
-        empty_message="Try another season, conference or division.",
+        empty_message="Try another search, season, conference or division.",
         table_id=TABLE_ID,
     )
 
@@ -276,17 +285,27 @@ def _build_form(
     sort_stat: StatDefinition | None,
     minimum: int | None,
     show_all: bool,
+    team_query: str,
 ) -> TeamLeaderboardFilterForm:
     """Return the filter bar form with its choices and current values."""
     form = TeamLeaderboardFilterForm(
         initial={
             "category": tab.slug,
+            "q": team_query,
             "season": str(season) if season is not None else "",
             "conference": scope.conference_value,
             "division": scope.division,
             "stat": sort_key,
             "minimum": minimum,
             "show_all": show_all,
+        }
+    )
+    form.fields["q"].widget.attrs.update(
+        {
+            "hx-get": reverse("stats:leaderboards"),
+            "hx-trigger": "input changed delay:250ms, search",
+            "hx-include": "closest form",
+            "hx-sync": "this:replace",
         }
     )
     set_choices(form, "season", [(str(y), str(y)) for y in seasons])
@@ -327,6 +346,7 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
     if minimum is not None and minimum < 0:
         minimum = None
     show_all = params.get("show_all") in {"on", "1", "true"}
+    team_query = parse_team_query(params.get("q"))
     qualifier = (
         resolve_qualifier(definitions[sort_key], season, minimum)
         if season is not None and sort_key
@@ -342,6 +362,7 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
         sort_stat=definitions.get(sort_key),
         minimum=minimum,
         show_all=show_all,
+        team_query=team_query,
     )
     tabs = tuple(
         TabLink(
@@ -365,7 +386,8 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
             entity_links=entity_links,
         )
 
-    page = _run(params, definitions, season, sort_key, scope, qualifier, show_all)
+    filters = replace(scope.leaderboard_filters(), team_query=team_query)
+    page = _run(params, definitions, season, sort_key, filters, qualifier, show_all)
     available = [k for k in tab.stat_keys if k in definitions]
     saved = saved_columns(user, "team", tab.slug)
     columns = resolve_row_columns(params.get(COLUMNS_PARAM), saved, available, sort_key)
@@ -382,7 +404,16 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
         sort_label=page.sort_stat.label,
         total=page.total,
         reset_href=reset,
-        qualifier_note=describe_qualifier(qualifier, show_all),
+        qualifier_note=" ".join(
+            part
+            for part in (
+                describe_qualifier(qualifier, show_all),
+                "Ranks are among the teams that match your search."
+                if team_query
+                else "",
+            )
+            if part
+        ),
         entity_links=entity_links,
         column_picker=build_picker(
             params,
@@ -414,7 +445,7 @@ def _run(
     definitions: dict[str, StatDefinition],
     season: int,
     sort_key: str,
-    scope: FilterScope,
+    filters: LeaderboardFilters,
     qualifier: ResolvedQualifier | None,
     show_all: bool,
 ) -> LeaderboardPage:
@@ -424,7 +455,7 @@ def _run(
         season=season,
         sort_key=sort_key,
         stat_keys=tuple(definitions),
-        filters=scope.leaderboard_filters(),
+        filters=filters,
         qualifier=qualifier.qualifier if qualifier else None,
         include_unqualified=show_all,
         direction=parse_direction(params.get("dir")),

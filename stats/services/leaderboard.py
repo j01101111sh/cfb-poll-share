@@ -30,7 +30,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from django.db.models import Count, Exists, F, OuterRef, QuerySet, Value, Window
+from django.db.models import Count, Exists, F, OuterRef, Q, QuerySet, Value, Window
 from django.db.models.functions import PercentRank, Rank
 
 from core.services.tables import SortDirection
@@ -87,6 +87,9 @@ class LeaderboardFilters:
     position: str | None = None
     # Limit to Power 4 teams for the query's season (see ``opponent_filter``).
     power_4: bool = False
+    # Keep rows whose team school, mascot or abbreviation matches this text.
+    # Ranks are then among the matches, as with every other filter.
+    team_query: str = ""
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -259,6 +262,12 @@ def _cohort(query: LeaderboardQuery, sort_stat: StatDefinition) -> QuerySet[Any]
         rows = rows.filter(**{paths.ts("classification"): filters.classification})
     if filters.position is not None and paths.position is not None:
         rows = rows.filter(**{paths.position: filters.position})
+    if filters.team_query:
+        rows = rows.filter(
+            Q(**{paths.ts("team__school__icontains"): filters.team_query})
+            | Q(**{paths.ts("team__mascot__icontains"): filters.team_query})
+            | Q(**{paths.ts("team__abbreviation__istartswith"): filters.team_query})
+        )
     if query.qualifier is not None:
         rows = rows.annotate(qualified=_meets_qualifier(query, query.qualifier, paths))
         if not query.include_unqualified:
