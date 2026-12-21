@@ -17,8 +17,9 @@ from core.services.dev_community.demo_season import (
     NoDemoSeasonError,
     pick_season,
 )
-from stats.models import Game
+from stats.models import Game, TeamGameStat
 from stats.services import sync_teams as teams_module
+from stats.services.seed_game_efficiency import KEYS
 from stats.tests.factories import GameFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.slow]
@@ -67,3 +68,24 @@ def test_demo_games_can_be_switched_off(settings: Settings) -> None:
     assert User.objects.filter(username="demo-ava").exists()
     assert not Game.objects.filter(cfbd_id__gte=ID_BASE).exists()
     assert Game.objects.count() == 9
+
+
+def test_plain_seed_gives_every_finished_game_efficiency_counts() -> None:
+    """The default seed covers the demo games; seeding again or opting out changes it."""
+    call_command("seed_dev_data", stdout=StringIO())
+    finished = Game.objects.filter(completed=True)
+    assert finished.filter(cfbd_id__gte=ID_BASE).exists()
+    for game in finished:
+        keys = TeamGameStat.objects.filter(
+            game=game, stat_definition__key__in=KEYS
+        ).values_list("stat_definition__key", flat=True)
+        assert set(keys) == set(KEYS)
+    before = TeamGameStat.objects.count()
+    call_command("seed_dev_data", "--force", stdout=StringIO())
+    assert TeamGameStat.objects.count() == before
+
+
+def test_efficiency_seed_can_be_switched_off() -> None:
+    """--no-efficiency leaves the three counts out."""
+    call_command("seed_dev_data", "--no-efficiency", stdout=StringIO())
+    assert not TeamGameStat.objects.filter(stat_definition__key__in=KEYS).exists()
