@@ -44,6 +44,7 @@ from rankings.models import GroupPollRelease, Mode, RankingConfig, Visibility
 from stats.models import BettingLine, Game, SavedLeaderboardView, TeamGameStat
 from stats.services import seed_dev_data
 from stats.services import sync_teams as teams_module
+from stats.services.seed_game_efficiency import KEYS as EFFICIENCY_KEYS
 
 pytestmark = [
     pytest.mark.django_db,
@@ -197,9 +198,10 @@ def test_the_demo_schedule_gives_every_team_games_and_box_scores(seeded: None) -
     """The thin sample gets a schedule where each FBS or FCS team plays weekly."""
     games = Game.objects.filter(completed=True)
     assert games.count() >= 90
+    # Only box scores and the synthetic efficiency counts (seed_game_efficiency).
     assert (
         not TeamGameStat.objects.filter(game__in=games)
-        .exclude(stat_definition__key__in=BOX_SCORE_KEYS)
+        .exclude(stat_definition__key__in=(*BOX_SCORE_KEYS, *EFFICIENCY_KEYS))
         .exists()
     )
     # Every finished game has a box score for both teams, and the new ones a line.
