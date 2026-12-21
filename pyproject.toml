@@ -167,7 +167,7 @@ indent_size = 2
 [tool.pytest.ini_options]
 # --disable-socket blocks network access in tests; PostgreSQL still works because
 # psycopg connects through libpq, not Python's socket module.
-addopts = "--ignore=e2e --ds=config.settings.test --reuse-db -n auto --cov --cov-report=html --cov-report=xml --disable-socket --allow-unix-socket"
+addopts = "--ignore=e2e --ds=config.settings.test --reuse-db -n auto --dist loadgroup --cov --cov-report=html --cov-report=xml --disable-socket --allow-unix-socket"
 # Business logic in services/ is held to a higher bar than the project total
 # (see core/tests/support/coverage_gate.py).
 services_cov_include = "*/services/*"

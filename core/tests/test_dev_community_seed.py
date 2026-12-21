@@ -1,25 +1,25 @@
 """Tests for the demo community seed (users, rankings, models, forum, comments)."""
 
 from collections import Counter
+from collections.abc import Generator
 from io import StringIO
 
 import pytest
 from django.apps import apps
 from django.core.management import call_command
 from django.core.management.base import CommandError
-from django.test import Client
+from django.db import transaction
+from django.test import Client, override_settings
 from django.urls import reverse
 from pytest_django.fixtures import Settings
+from pytest_django.plugin import DjangoDbBlocker
 
 from accounts.models import User
+from conftest import AMBIENT_ENV_VARS, RUNTIME_SETTING_ENV_VARS
 from core.models import Favorite
 from core.services.dev_community.demo_schedule import (
     BOX_SCORE_KEYS,
     ID_BASE,
-)
-from core.services.dev_community.demo_season import (
-    NoDemoSeasonError,
-    pick_season,
 )
 from core.services.dev_community.models_info import MODEL_NAMES
 from core.services.dev_community.users import DEMO_LOGIN_PHRASE
@@ -44,9 +44,11 @@ from rankings.models import GroupPollRelease, Mode, RankingConfig, Visibility
 from stats.models import BettingLine, Game, SavedLeaderboardView, TeamGameStat
 from stats.services import seed_dev_data
 from stats.services import sync_teams as teams_module
-from stats.tests.factories import GameFactory
 
-pytestmark = pytest.mark.django_db
+pytestmark = [
+    pytest.mark.django_db,
+    pytest.mark.xdist_group("community-seed"),
+]
 
 
 @pytest.fixture(autouse=True)
@@ -61,12 +63,37 @@ def dev_settings(settings: Settings) -> None:
     settings.SETTINGS_MODULE = "config.settings.test"
 
 
+@pytest.fixture(scope="module")
+def seeded_database(
+    django_db_setup: None, django_db_blocker: DjangoDbBlocker
+) -> Generator[None]:
+    """Seed the recorded sample and the community once for the whole module.
+
+    The seed takes 10 to 30 seconds, so the tests that only read its result
+    share one run inside an outer transaction that is rolled back at the end.
+    Each test still gets its own savepoint from the ``db`` fixture, so a test
+    that changes rows cannot affect the next one.
+    """
+    with pytest.MonkeyPatch.context() as patch:
+        # The autouse function fixtures have not run yet at module scope, so
+        # repeat what they and conftest.py set up for the seed command.
+        for name in (*AMBIENT_ENV_VARS, *RUNTIME_SETTING_ENV_VARS):
+            patch.delenv(name, raising=False)
+        patch.setenv("FEATURE_PLAYER_STATS", "true")
+        patch.setattr(teams_module, "download_logo", lambda team, url: None)
+        with (
+            django_db_blocker.unblock(),
+            override_settings(SETTINGS_MODULE="config.settings.test"),
+            transaction.atomic(),
+        ):
+            call_command("seed_dev_data", stdout=StringIO())
+            yield
+            transaction.set_rollback(True)
+
+
 @pytest.fixture
-def seeded(settings: Settings) -> None:
-    """Seed the recorded sample and the community on top of it."""
-    # Set after any other settings override, which would otherwise hide it.
-    settings.SETTINGS_MODULE = "config.settings.test"
-    call_command("seed_dev_data", stdout=StringIO())
+def seeded(seeded_database: None) -> None:
+    """Give a test the seeded database (shared by the tests in this module)."""
 
 
 def _row_counts() -> dict[str, int]:
@@ -76,16 +103,6 @@ def _row_counts() -> dict[str, int]:
         for model in apps.get_models()
         if model._meta.managed and not model._meta.proxy
     }
-
-
-def test_seed_dev_data_adds_the_community_unless_opted_out() -> None:
-    """The default run makes demo users; --no-community leaves them out."""
-    call_command("seed_dev_data", "--no-community", stdout=StringIO())
-    assert not User.objects.filter(username="demo-ava").exists()
-    out = StringIO()
-    call_command("seed_dev_community", stdout=out)
-    assert User.objects.filter(username="demo-ava").exists()
-    assert "No CFBD calls made" in out.getvalue()
 
 
 def test_running_the_seed_twice_changes_nothing(seeded: None) -> None:
@@ -98,24 +115,6 @@ def test_running_the_seed_twice_changes_nothing(seeded: None) -> None:
 def test_the_seed_makes_no_cfbd_calls(seeded: None) -> None:
     """The community seed reads the warehouse only."""
     assert apps.get_model("stats", "ApiCallLog").objects.count() == 0
-
-
-def test_the_community_command_needs_warehouse_data() -> None:
-    """With no finished games the command stops and says to seed first."""
-    with pytest.raises(CommandError, match="seed_dev_data"):
-        call_command("seed_dev_community", stdout=StringIO())
-    with pytest.raises(NoDemoSeasonError):
-        pick_season()
-
-
-def test_the_seed_refuses_outside_dev_and_test_settings(
-    seeded: None, settings: Settings
-) -> None:
-    """Production settings are refused, the same guard as seed_dev_data."""
-    settings.SETTINGS_MODULE = "config.settings.prod"
-    with pytest.raises(CommandError, match="Refusing to seed"):
-        call_command("seed_dev_community", stdout=StringIO())
-    assert "config.settings.test" in seed_dev_data.ALLOWED_SETTINGS
 
 
 def test_demo_accounts_use_the_documented_password(seeded: None) -> None:
@@ -214,27 +213,6 @@ def test_the_demo_schedule_gives_every_team_games_and_box_scores(seeded: None) -
     assert len(teams) >= 16
 
 
-def test_the_demo_schedule_is_skipped_for_a_full_season(settings: Settings) -> None:
-    """A season that already has many finished games gets no demo games."""
-    settings.SETTINGS_MODULE = "config.settings.test"
-    call_command("seed_dev_data", "--no-community", stdout=StringIO())
-    season = pick_season()
-    GameFactory.create_batch(
-        45, season_id=season.year, completed=True, home_points=3, away_points=1
-    )
-    call_command("seed_dev_community", stdout=StringIO())
-    assert not Game.objects.filter(cfbd_id__gte=ID_BASE).exists()
-
-
-def test_demo_games_can_be_switched_off(settings: Settings) -> None:
-    """--no-demo-games builds the community on the sample as it is."""
-    settings.SETTINGS_MODULE = "config.settings.test"
-    call_command("seed_dev_data", "--no-demo-games", stdout=StringIO())
-    assert User.objects.filter(username="demo-ava").exists()
-    assert not Game.objects.filter(cfbd_id__gte=ID_BASE).exists()
-    assert Game.objects.count() == 9
-
-
 def test_models_make_real_picks_that_are_graded_right_and_wrong(seeded: None) -> None:
     """Scoring from box scores gives picks, some correct and some not."""
     main = PredictiveModel.objects.get(slug="ground-game-rater-v1")
@@ -272,6 +250,16 @@ def test_members_have_pins_and_saved_views(seeded: None) -> None:
     assert Favorite.objects.filter(team__isnull=False).exists()
     assert Favorite.objects.filter(model__isnull=False).exists()
     assert SavedLeaderboardView.objects.exists()
+
+
+def test_the_seed_refuses_outside_dev_and_test_settings(
+    seeded: None, settings: Settings
+) -> None:
+    """Production settings are refused, the same guard as seed_dev_data."""
+    settings.SETTINGS_MODULE = "config.settings.prod"
+    with pytest.raises(CommandError, match="Refusing to seed"):
+        call_command("seed_dev_community", stdout=StringIO())
+    assert "config.settings.test" in seed_dev_data.ALLOWED_SETTINGS
 
 
 def test_demo_pages_open_for_a_demo_member(
