@@ -125,6 +125,8 @@ def _filters_and_definitions(
         return None
     scope = resolve_scope(season, params.get("division"), params.get("conference"))
     filters = scope.leaderboard_filters(position or None)
+    if entity == "team":
+        filters = replace(filters, team_query=teams.parse_team_query(params.get("q")))
     available = [k for k in tab.stat_keys if k in definitions]
     return season, sort_key, definitions, filters, available
 
