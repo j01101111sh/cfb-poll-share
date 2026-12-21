@@ -445,6 +445,23 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         "quota on checking it.",
     ),
     RuntimeSetting(
+        key="QUOTA_REFRESH_INTERVAL_DAYS",
+        kind="int",
+        min_value=1,
+        default=7,
+        description="Days between scheduled quota refreshes. The scheduled job "
+        "takes an /info snapshot when the latest one is older than this and "
+        "syncs are on. Each snapshot is a billable call.",
+    ),
+    RuntimeSetting(
+        key="QUOTA_CHECK_ON_CREATE",
+        kind="bool",
+        default=False,
+        description="Whether to check the CFBD quota once when a key is first "
+        "set, even if syncs are off, so the real limit shows before any sync. "
+        "Costs one call, once.",
+    ),
+    RuntimeSetting(
         key="RAW_ERROR_RETENTION_DAYS",
         kind="int",
         min_value=1,

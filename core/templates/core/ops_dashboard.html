@@ -100,6 +100,11 @@
                             At this rate the quota runs out around {{ quota.exhausted_on|date:"M j" }}, before it resets.
                         </p>
                     {% endif %}
+                    <form method="post" action="{% url 'core:ops-quota-check' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary">Check quota now</button>
+                        <span class="block text-xs text-ink-muted">Makes one CFBD call, even if syncs are off.</span>
+                    </form>
                 </section>
             {% endpartialdef %}
             {% partialdef worker_panel inline %}

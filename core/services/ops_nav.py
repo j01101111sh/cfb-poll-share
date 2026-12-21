@@ -35,7 +35,9 @@ OPS_TABS: tuple[OpsTab, ...] = (
     OpsTab(
         label="Overview",
         url_name="core:ops-dashboard",
-        members=frozenset({"core:ops-dashboard", "core:ops-panel"}),
+        members=frozenset(
+            {"core:ops-dashboard", "core:ops-panel", "core:ops-quota-check"}
+        ),
     ),
     OpsTab(
         label="Sync and backfill",
