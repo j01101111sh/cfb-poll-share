@@ -11,6 +11,7 @@ from django.template.response import TemplateResponse
 from django.urls import URLPattern, path, reverse
 
 from config.runtime_settings import RUNTIME_SETTINGS
+from core.admin.writable import WritableModelAdmin
 from core.forms.cfbd_key import CfbdKeyForm
 from core.models import SiteSetting
 from core.services import runtime_settings, secret_settings
@@ -51,8 +52,10 @@ class SiteSettingForm(forms.ModelForm[SiteSetting]):
 
 
 @admin.register(SiteSetting)
-class SiteSettingAdmin(admin.ModelAdmin[SiteSetting]):
+class SiteSettingAdmin(WritableModelAdmin[SiteSetting]):
     """Saved runtime settings, plus a table of every effective value."""
+
+    writable_reason = "Staff set runtime settings (secrets go through set_secret)."
 
     form = SiteSettingForm
     list_display = ("key", "value", "source", "updated_at")

@@ -33,6 +33,7 @@ Install, configure, secure and maintain a self-hosted instance.
 ../manual-sync
 ../backfill
 ../operations-dashboard
+../admin
 ../quota-monitoring
 ../backup
 ../health

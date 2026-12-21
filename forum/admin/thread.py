@@ -2,13 +2,16 @@
 
 from django.contrib import admin
 
+from core.admin.writable import LimitedEditModelAdmin
 from forum.models import Thread
 
 
 @admin.register(Thread)
-class ThreadAdmin(admin.ModelAdmin[Thread]):
-    """Browse Thread rows in the admin."""
+class ThreadAdmin(LimitedEditModelAdmin[Thread]):
+    """Browse threads; staff may only lock or hide one."""
 
+    writable_reason = "Moderation: locking or hiding a thread."
+    editable_fields = ("is_locked", "is_hidden")
     list_display = (
         "id",
         "category",

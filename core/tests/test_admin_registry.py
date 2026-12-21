@@ -2,12 +2,13 @@
 
 import json
 from html import unescape
+from typing import Any
 
 import pytest
 from django.apps import apps
 from django.contrib import admin
 from django.db.models import Model
-from django.test import Client
+from django.test import Client, RequestFactory
 from django.urls import reverse
 
 from accounts.tests.factories import (
@@ -16,9 +17,13 @@ from accounts.tests.factories import (
     WebhookEndpointFactory,
 )
 from accounts.tests.factories.user import DEFAULT_PASSWORD
-from stats.models import ApiCallLog, RawBody, RawResponse, SyncRun
+from core.admin import ReadOnlyModelAdmin
+from predictions.models import GradeResult, ModelAuditEvent, ModelComment
+from predictions.tests.factories import ModelCommentFactory
+from stats.models import ApiCallLog, Game, RawBody, RawResponse, SyncRun, Team
 from stats.tests.factories import (
     ApiCallLogFactory,
+    GameFactory,
     RawBodyFactory,
     RawResponseFactory,
     SyncRunFactory,
@@ -120,3 +125,66 @@ def test_secrets_are_not_shown_and_rows_are_read_only(client: Client) -> None:
         assert "token_hash" not in page
         assert client.get(_page(model, "add")).status_code == 403
         assert client.post(_page(model, "change", obj.pk), {}).status_code == 403
+
+
+def _admins() -> list[tuple[type[Model], admin.ModelAdmin[Any]]]:
+    """Return ``(model, admin)`` for every project model's registered admin."""
+    return [(m, a) for m, a in admin.site._registry.items() if m in _models()]
+
+
+def test_admins_are_read_only_unless_they_say_why() -> None:
+    """A new admin must be read-only, or name its reason for allowing edits."""
+    offenders = [
+        type(a).__name__
+        for _, a in _admins()
+        if not isinstance(a, ReadOnlyModelAdmin)
+        and not getattr(a, "writable_reason", "")
+    ]
+    assert not offenders
+
+
+def test_writable_admins_are_the_documented_exceptions() -> None:
+    """Only these models may be edited by hand; grow the list on purpose."""
+    writable = {
+        m.__name__ for m, a in _admins() if not isinstance(a, ReadOnlyModelAdmin)
+    }
+    assert writable == {
+        "SiteSetting",
+        "User",
+        "Category",
+        "ModelComment",
+        "Post",
+        "Thread",
+    }
+
+
+def test_superusers_cannot_add_or_change_read_only_models(client: Client) -> None:
+    """Even a superuser gets 403 on add and change for a derived-data model."""
+    game = GameFactory.create()
+    _superuser(client)
+    assert client.get(_page(Game, "add")).status_code == 403
+    assert client.post(_page(Game, "change", game.pk), {}).status_code == 403
+
+
+def test_delete_permission_is_unchanged() -> None:
+    """Models deletable before still are; the append-only logs still are not."""
+    rf = RequestFactory()
+    request = rf.get("/")
+    request.user = UserFactory.build(superuser=True)
+    registry = admin.site._registry
+    assert registry[Game].has_delete_permission(request)
+    assert registry[Team].has_delete_permission(request)
+    assert not registry[ModelAuditEvent].has_delete_permission(request)
+    assert not registry[GradeResult].has_delete_permission(request)
+
+
+def test_moderation_admin_only_edits_its_flag(client: Client) -> None:
+    """A comment's body is read-only; the hidden flag is the editable field."""
+    comment = ModelCommentFactory.create()
+    _superuser(client)
+    model_admin = admin.site._registry[ModelComment]
+    request = RequestFactory().get("/")
+    readonly = model_admin.get_readonly_fields(request, comment)
+    assert "body" in readonly
+    assert "hidden_at" not in readonly
+    assert client.get(_page(ModelComment, "add")).status_code == 403

@@ -2,12 +2,15 @@
 
 from django.contrib import admin
 
+from core.admin.read_only import ReadOnlyModelAdmin
 from stats.models import TeamRating
 
 
 @admin.register(TeamRating)
-class TeamRatingAdmin(admin.ModelAdmin[TeamRating]):
+class TeamRatingAdmin(ReadOnlyModelAdmin[TeamRating]):
     """Browse TeamRating rows in the admin."""
+
+    allow_delete = True
 
     list_display = (
         "id",

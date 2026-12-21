@@ -2,12 +2,15 @@
 
 from django.contrib import admin
 
+from core.admin.read_only import ReadOnlyModelAdmin
 from forum.models import PostReport
 
 
 @admin.register(PostReport)
-class PostReportAdmin(admin.ModelAdmin[PostReport]):
+class PostReportAdmin(ReadOnlyModelAdmin[PostReport]):
     """Browse PostReport rows in the admin."""
+
+    allow_delete = True
 
     list_display = (
         "id",

@@ -5,7 +5,6 @@ from predictions.admin.bracket_pick import BracketPickAdmin
 from predictions.admin.grade_result import (
     GradeAuditEventAdmin,
     GradeResultAdmin,
-    ReadOnlyAdmin,
 )
 from predictions.admin.graded_score import GradedScoreAdmin
 from predictions.admin.human_bracket import HumanBracketAdmin
@@ -43,7 +42,6 @@ __all__ = [
     "PlayoffFieldAdmin",
     "PlayoffSeedAdmin",
     "PredictiveModelAdmin",
-    "ReadOnlyAdmin",
     "SeasonProjectionAdmin",
     "TeamScoreSnapshotAdmin",
 ]
