@@ -83,6 +83,7 @@ jobs:
       - run: uv run python manage.py check --fail-level WARNING
       - run: uv run python manage.py makemigrations --check --dry-run
       - run: uv run python manage.py generate_config_reference --check
+      - run: uv run python manage.py generate_stat_range_reference --check
       - run: uv run pytest
 
   frontend:

@@ -37,6 +37,7 @@ run_step "pre-commit" uv run pre-commit run --all-files
 run_step "django check" uv run python manage.py check
 run_step "migrations check" uv run python manage.py makemigrations --check --dry-run
 run_step "config reference" uv run python manage.py generate_config_reference --check
+run_step "stat range table" uv run python manage.py generate_stat_range_reference --check
 if [[ "$run_full" == true ]]; then
   # Everything, with the coverage gates; this is what CI runs.
   run_step "pytest (full, coverage gates)" uv run pytest -q --tb=short

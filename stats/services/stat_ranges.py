@@ -38,6 +38,16 @@ KEY_RANGES: dict[str, tuple[float, float]] = {
 }
 
 
+def range_for(unit: str, key: str | None = None) -> tuple[float, float]:
+    """Return the inclusive (low, high) range for a stat.
+
+    A range registered for ``key`` takes precedence over the range for ``unit``.
+    """
+    if key is not None and key in KEY_RANGES:
+        return KEY_RANGES[key]
+    return RANGES[unit]
+
+
 def out_of_range(unit: str, value: float, key: str | None = None) -> bool:
     """Return whether ``value`` is not finite or lies outside its allowed range.
 
@@ -45,5 +55,5 @@ def out_of_range(unit: str, value: float, key: str | None = None) -> bool:
     """
     if not math.isfinite(value):
         return True
-    low, high = RANGES[unit] if key is None else KEY_RANGES.get(key, RANGES[unit])
+    low, high = range_for(unit, key)
     return not low <= value <= high
