@@ -350,6 +350,22 @@
                 {% endpartialdef %}
             </div>
         </section>
+        {% if source_models %}
+            <section aria-labelledby="models-title" class="flex flex-col gap-3">
+                <h2 id="models-title" class="text-xl font-semibold">Models built from this ranking</h2>
+                <ul class="flex flex-col gap-1">
+                    {% for row in source_models %}
+                        <li>
+                            <a href="{% url 'predictions:model' row.model.slug %}"
+                               class="link-tap font-semibold">{{ row.model.name }}</a>
+                            <span class="text-sm text-ink-muted">
+                                v{{ row.model.version }} by {{ row.owner_name }} · {{ row.state }}
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% endif %}
         {% feature "backtest" as backtest_on %}
         {% if backtest_on and backtest_form %}
             <section aria-labelledby="backtest-form-title" class="flex flex-col gap-3">

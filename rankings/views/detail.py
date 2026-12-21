@@ -11,6 +11,7 @@ from accounts.services.member_names import member_name
 from core.services.export_links import ExportLink, export_links
 from core.views.htmx_partial import HtmxTemplateView
 from predictions.forms.backtest import BacktestForm
+from predictions.services.ranking_models import models_from_ranking
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
 from rankings.services.consensus import describe
@@ -78,6 +79,7 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             if can_edit(self.request.user, config) and not config.is_manual
             else None,
             results=results,
+            source_models=models_from_ranking(self.request.user, config),
             can_show_stability=supports_sensitivity(config),
             poll_choices=poll_choices(),
             permalink=permalink_url(config, results),
