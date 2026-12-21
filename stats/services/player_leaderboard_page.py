@@ -223,7 +223,12 @@ def _entity_links() -> tuple[TabLink, ...]:
         TabLink(
             label="Players", href=reverse("stats:player-leaderboards"), current=True
         ),
-        TabLink(label="Conferences", href=reverse("stats:conferences"), current=False),
+        TabLink(
+            label="Conferences",
+            href=reverse("stats:conferences"),
+            current=False,
+            plain=True,
+        ),
     )
 
 

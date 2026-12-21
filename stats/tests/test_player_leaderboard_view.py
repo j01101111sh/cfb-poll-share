@@ -74,6 +74,12 @@ def test_full_page_has_switch_tabs_position_filter_and_sort(client: Client) -> N
     assert 'aria-sort="descending"' in html
 
 
+def test_conferences_tab_is_not_boosted(client: Client) -> None:
+    """The Conferences tab navigates normally instead of swapping a full page (#811)."""
+    html = squash(client.get(URL).content.decode())
+    assert '<a href="/conferences/" hx-boost="false"' in html
+
+
 def test_partial_swap_renders_only_the_region(client: Client) -> None:
     """Htmx gets the leaderboard region without the page shell."""
     _data()
