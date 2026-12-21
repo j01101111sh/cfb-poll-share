@@ -39,16 +39,18 @@
                             {% endfor %}
                         </select>
                     </label>
-                    <label class="flex flex-col gap-1 text-sm">
-                        Season
-                        <select name="season"
-                                class="min-h-tap rounded-md border border-line bg-surface px-2">
-                            {% for year in m.seasons %}
-                                <option value="{{ year }}"
-                                        {% if year == m.season %}selected{% endif %}>{{ year }}</option>
-                            {% endfor %}
-                        </select>
-                    </label>
+                    {% if has_multiple_seasons %}
+                        <label class="flex flex-col gap-1 text-sm">
+                            Season
+                            <select name="season"
+                                    class="min-h-tap rounded-md border border-line bg-surface px-2">
+                                {% for year in m.seasons %}
+                                    <option value="{{ year }}"
+                                            {% if year == m.season %}selected{% endif %}>{{ year }}</option>
+                                {% endfor %}
+                            </select>
+                        </label>
+                    {% endif %}
                     <label class="flex flex-col gap-1 text-sm">
                         Where is the game played?
                         <select name="site"

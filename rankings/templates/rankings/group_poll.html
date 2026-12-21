@@ -24,16 +24,18 @@
 
         {% else %}
             <form method="get" class="flex flex-wrap items-end gap-3">
-                <label class="flex flex-col gap-1 text-sm">
-                    Season
-                    <select name="season"
-                            class="min-h-tap rounded border border-line bg-surface px-2">
-                        {% for year in page.seasons %}
-                            <option value="{{ year }}"
-                                    {% if year == page.season %}selected{% endif %}>{{ year }}</option>
-                        {% endfor %}
-                    </select>
-                </label>
+                {% if has_multiple_seasons %}
+                    <label class="flex flex-col gap-1 text-sm">
+                        Season
+                        <select name="season"
+                                class="min-h-tap rounded border border-line bg-surface px-2">
+                            {% for year in page.seasons %}
+                                <option value="{{ year }}"
+                                        {% if year == page.season %}selected{% endif %}>{{ year }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                {% endif %}
                 <label class="flex flex-col gap-1 text-sm">
                     Week
                     <select name="week"

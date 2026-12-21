@@ -11,18 +11,20 @@
                 Choose one of your own rankings as your official ballot. Its top 25 is copied into the Group Poll each week, and the poll lists you and the ranking's title. A hand-ordered ranking is for one week, so it votes only in that week's poll.
             </p>
         </section>
-        <form method="get" class="flex flex-wrap items-end gap-3">
-            <label class="flex flex-col gap-1 text-sm">
-                Season
-                <select name="season"
-                        class="min-h-tap rounded border border-line bg-surface px-2">
-                    {% for year in seasons %}
-                        <option value="{{ year }}" {% if year == season %}selected{% endif %}>{{ year }}</option>
-                    {% endfor %}
-                </select>
-            </label>
-            <button type="submit" class="btn btn-secondary min-h-11 min-w-11">Show</button>
-        </form>
+        {% if has_multiple_seasons %}
+            <form method="get" class="flex flex-wrap items-end gap-3">
+                <label class="flex flex-col gap-1 text-sm">
+                    Season
+                    <select name="season"
+                            class="min-h-tap rounded border border-line bg-surface px-2">
+                        {% for year in seasons %}
+                            <option value="{{ year }}" {% if year == season %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <button type="submit" class="btn btn-secondary min-h-11 min-w-11">Show</button>
+            </form>
+        {% endif %}
         <form method="post" class="flex flex-col gap-3">
             {% csrf_token %}
             <input type="hidden" name="season" value="{{ season }}" />

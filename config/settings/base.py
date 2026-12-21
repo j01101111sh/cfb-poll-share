@@ -328,6 +328,8 @@ TEMPLATES: list[dict[str, Any]] = [
                 "core.context_processors.build.build",
                 # The signed-in member's saved leaderboard views for the menu.
                 "stats.context_processors.saved_views.saved_view_links",
+                # Lets templates hide season filters when one season is loaded.
+                "stats.context_processors.seasons.season_filters",
             ],
         },
     },

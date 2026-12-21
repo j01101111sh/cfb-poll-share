@@ -35,6 +35,7 @@ from stats.services.leaderboard import (
 )
 from stats.services.leaderboard_cache import cached_leaderboard
 from stats.services.leaderboard_tabs import PLAYER_TABS, LeaderboardTab, get_player_tab
+from stats.services.loaded_seasons import has_multiple_seasons
 from stats.services.profile_links import RowLinks, name_cell, player_season_links
 from stats.services.qualifiers import ResolvedQualifier, resolve_qualifier
 from stats.services.qualifiers import sample_stat_key as sample_key
@@ -189,6 +190,9 @@ def _build_form(
         }
     )
     set_choices(form, "season", [(str(y), str(y)) for y in seasons])
+    if not has_multiple_seasons():
+        # One season leaves nothing to choose; the page uses it by default.
+        del form.fields["season"]
     set_choices(
         form,
         "position",
