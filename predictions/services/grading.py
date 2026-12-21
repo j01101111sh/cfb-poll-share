@@ -191,11 +191,13 @@ def mark_result_voided(pick: Pick) -> None:
     refresh_game(pick.game)
 
 
-def grade_game(game: Game, score_hash: str) -> None:
+def grade_game(game: Game, score_hash: str, *, refresh: bool = True) -> None:
     """Grade ``game`` at ``score_hash`` and record that this score was graded.
 
     Safe to call again: results are upserted by model and game. If the game was
     graded at a different score, the change is written as an audit event.
+    With ``refresh`` off the caller must rebuild the summaries itself, as the
+    demo seed does once after grading many games.
     """
     previous = GradedScore.objects.filter(game=game).first()
     old = (
@@ -204,7 +206,8 @@ def grade_game(game: Game, score_hash: str) -> None:
         .first()
     )
     count = grade_picks(game, score_hash)
-    refresh_game(game)
+    if refresh:
+        refresh_game(game)
     now = timezone.now()
     GradedScore.objects.update_or_create(
         game=game, defaults={"score_hash": score_hash, "graded_at": now}

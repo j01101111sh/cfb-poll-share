@@ -43,6 +43,7 @@ from predictions.services.lock import lock_model
 from predictions.services.lock_sweep import record_missed_locks
 from predictions.services.parameters import parameters_for
 from predictions.services.picks import make_pick
+from predictions.services.result_summaries import rebuild
 from predictions.services.season_projection import compute_projection
 from predictions.services.team_scores import score_teams_as_of
 from predictions.services.tracking import tracks_game
@@ -254,7 +255,11 @@ def seed_models(
     out.ledger = by_key.get((LEDGER_NAME, 1))
     out.late = by_key.get((LATE_NAME, 1))
     out.draft = by_key.get((DRAFT_NAME, 1))
-    out.graded_games = len(grade_game_ids([g.pk for g in games]))
+    # Refreshing the summaries after every game costs more than the grading, so
+    # rebuild them once for the demo models after all games are graded.
+    out.graded_games = len(grade_game_ids([g.pk for g in games], refresh=False))
+    if out.graded_games:
+        rebuild(model_ids=[m.pk for m in out.all])
     if (
         out.main is not None
         and not SeasonProjection.objects.filter(
