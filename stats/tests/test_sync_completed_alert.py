@@ -1,5 +1,6 @@
 """Tests for telling staff that a sync run finished (#716)."""
 
+import httpx
 import pytest
 from django.urls import reverse
 
@@ -10,11 +11,13 @@ from accounts.models import (
     WebhookDelivery,
     WebhookEvent,
 )
+from accounts.services import webhook_targets, webhooks
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.webhook import WebhookEndpointFactory
 from core.models import SiteSetting
 from core.services.runtime_settings import invalidate_cache
 from stats.models import SyncRun
+from stats.services import quota_monitor
 from stats.services.cfbd_client import CfbdClient
 from stats.services.sync_orchestrator import run_sync
 from stats.services.sync_registry import (
@@ -25,6 +28,12 @@ from stats.services.sync_registry import (
 )
 
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture(autouse=True)
+def _no_quota_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Skip the post-sync quota snapshot, which would call the fake CFBD host."""
+    monkeypatch.setattr(quota_monitor, "snapshot_after_sync", lambda client, run: None)
 
 
 def _registry(*, fail: bool = False) -> SyncRegistry:
@@ -55,6 +64,11 @@ def _run(*, scheduled: bool = False, fail: bool = False) -> SyncRun:
         client_factory=no_client,
         scheduled=scheduled,
     )
+
+
+def _accept(request: httpx.Request) -> httpx.Response:
+    """Answer every webhook request with 204 so nothing leaves the process."""
+    return httpx.Response(204)
 
 
 def _completed() -> list[Notification]:
@@ -111,8 +125,16 @@ def test_a_staff_member_can_turn_the_kind_off() -> None:
     assert [note.recipient for note in _completed()] == [loud]
 
 
-def test_a_subscribed_webhook_receives_the_completion() -> None:
+def test_a_subscribed_webhook_receives_the_completion(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """Staff kinds reach webhook endpoints subscribed to the same event."""
+    monkeypatch.setattr(
+        webhooks, "http_transport", lambda: httpx.MockTransport(_accept)
+    )
+    monkeypatch.setattr(
+        webhook_targets, "resolve", lambda host, port: ["93.184.216.34"]
+    )
     endpoint = WebhookEndpointFactory.create(events=[WebhookEvent.SYNC_COMPLETED])
     _run()
     delivery = WebhookDelivery.objects.get(endpoint=endpoint)
