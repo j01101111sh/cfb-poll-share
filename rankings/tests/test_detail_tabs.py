@@ -109,7 +109,7 @@ def test_models_tab_link_appears_only_with_a_visible_model(client: Client) -> No
     config = build_ranking().config
     _login(client, config.owner)
     body = client.get(f"{_url(config)}?tab=models").content.decode()
-    assert "?tab=models\"" not in body
+    assert '?tab=models"' not in body
     assert 'id="results-title"' in body
 
 
