@@ -39,27 +39,27 @@ runs it with `--check`.
 | `player.extra_points_made` | Extra points made | count | 0 | 200 | key override |
 | `player.field_goal_long` | Longest field goal | yards | 0 | 75 | key override |
 | `player.field_goal_pct` | Field goal percentage | fraction | 0 | 1 | unit default |
-| `player.field_goals_attempted` | Field goals attempted | count | 0 | 80 | key override |
-| `player.field_goals_made` | Field goals made | count | 0 | 80 | key override |
-| `player.fumbles` | Fumbles | count | 0 | 40 | key override |
-| `player.fumbles_lost` | Fumbles lost | count | 0 | 40 | key override |
-| `player.fumbles_recovered` | Fumbles recovered | count | 0 | 40 | key override |
+| `player.field_goals_attempted` | Field goals attempted | count | 0 | 60 | key override |
+| `player.field_goals_made` | Field goals made | count | 0 | 50 | key override |
+| `player.fumbles` | Fumbles | count | 0 | 30 | key override |
+| `player.fumbles_lost` | Fumbles lost | count | 0 | 20 | key override |
+| `player.fumbles_recovered` | Fumbles recovered | count | 0 | 20 | key override |
 | `player.games_played` | Games played | count | 0 | 10,000 | unit default |
 | `player.interception_return_average` | Yards per interception return | yards | -100 | 100 | key override |
 | `player.interception_return_tds` | Interception return touchdowns | count | 0 | 15 | key override |
 | `player.interception_return_yards` | Interception return yards | yards | -50 | 750 | key override |
-| `player.interceptions` | Interceptions made | count | 0 | 40 | key override |
+| `player.interceptions` | Interceptions made | count | 0 | 20 | key override |
 | `player.kick_return_average` | Yards per kick return | yards | -100 | 100 | key override |
 | `player.kick_return_long` | Longest kick return | yards | -40 | 100 | key override |
 | `player.kick_return_tds` | Kick return touchdowns | count | 0 | 15 | key override |
 | `player.kick_return_yards` | Kick return yards | yards | -50 | 3,300 | key override |
 | `player.kick_returns` | Kick returns | count | 0 | 150 | key override |
 | `player.kicking_points` | Kicking points | points | 0 | 200 | key override |
-| `player.passes_defended` | Passes defended | count | 0 | 80 | key override |
+| `player.passes_defended` | Passes defended | count | 0 | 50 | key override |
 | `player.passing_attempts` | Pass attempts | count | 0 | 1,300 | key override |
 | `player.passing_completion_pct` | Completion percentage | fraction | 0 | 1 | unit default |
 | `player.passing_completions` | Pass completions | count | 0 | 900 | key override |
-| `player.passing_interceptions` | Interceptions thrown | count | 0 | 80 | key override |
+| `player.passing_interceptions` | Interceptions thrown | count | 0 | 50 | key override |
 | `player.passing_tds` | Passing touchdowns | count | 0 | 150 | key override |
 | `player.passing_yards` | Passing yards | yards | -100 | 10,000 | key override |
 | `player.passing_yards_per_attempt` | Yards per attempt | yards | -100 | 100 | key override |
@@ -81,13 +81,13 @@ runs it with `--check`.
 | `player.receiving_yards_per_reception` | Yards per reception | yards | -100 | 100 | key override |
 | `player.rushing_carries` | Rushing attempts | count | 0 | 800 | key override |
 | `player.rushing_long` | Longest rush | yards | -40 | 100 | key override |
-| `player.rushing_tds` | Rushing touchdowns | count | 0 | 80 | key override |
+| `player.rushing_tds` | Rushing touchdowns | count | 0 | 60 | key override |
 | `player.rushing_yards` | Rushing yards | yards | -400 | 5,000 | key override |
 | `player.rushing_yards_per_carry` | Yards per carry | yards | -100 | 100 | key override |
 | `player.sacks` | Sacks | count | 0 | 60 | key override |
 | `player.solo_tackles` | Solo tackles | count | 0 | 300 | key override |
 | `player.tackles` | Total tackles | count | 0 | 400 | key override |
-| `player.tackles_for_loss` | Tackles for loss | count | 0 | 80 | key override |
+| `player.tackles_for_loss` | Tackles for loss | count | 0 | 50 | key override |
 | `player.yards_per_punt` | Yards per punt | yards | 0 | 100 | key override |
 | `team.adj_passing_yards_against` | Adjusted passing yards against | yards | -1,000 | 25,000 | unit default |
 | `team.adj_passing_yards_for` | Adjusted passing yards for | yards | -1,000 | 25,000 | unit default |

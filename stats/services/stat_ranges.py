@@ -97,16 +97,17 @@ _GROUPED_RANGES: tuple[tuple[tuple[float, float], tuple[str, ...]], ...] = (
             "player.punt_return_tds",
         ),
     ),
-    # Player turnovers and takeaways.
+    # Player takeaways and giveaways; a record season is about a dozen.
     (
-        (0, 40),
+        (0, 20),
         (
             "player.interceptions",
             "player.fumbles_recovered",
             "player.fumbles_lost",
-            "player.fumbles",
         ),
     ),
+    # Player fumbles, which include those the offense recovers.
+    ((0, 30), ("player.fumbles",)),
     # Player sacks, touchbacks and receiving touchdowns.
     (
         (0, 60),
@@ -116,18 +117,20 @@ _GROUPED_RANGES: tuple[tuple[tuple[float, float], tuple[str, ...]], ...] = (
             "player.receiving_tds",
         ),
     ),
-    # Player tackles for loss, passes defended, kicks and rushing touchdowns.
+    # Player field goals; the season record for makes is in the mid 30s.
+    ((0, 50), ("player.field_goals_made",)),
+    ((0, 60), ("player.field_goals_attempted",)),
+    # Player tackles for loss, passes defended and interceptions thrown.
     (
-        (0, 80),
+        (0, 50),
         (
             "player.tackles_for_loss",
             "player.passes_defended",
             "player.passing_interceptions",
-            "player.field_goals_made",
-            "player.field_goals_attempted",
-            "player.rushing_tds",
         ),
     ),
+    # Player rushing touchdowns.
+    ((0, 60), ("player.rushing_tds",)),
     # Player passing touchdowns, returns, hurries and punts inside the 20.
     (
         (0, 150),
