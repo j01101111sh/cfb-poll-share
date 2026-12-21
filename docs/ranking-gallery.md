@@ -1,6 +1,6 @@
 # Rankings gallery and forking
 
-<img src="images/ranking-gallery-desktop.png" alt="Rankings gallery, desktop" width="640"> <img src="images/ranking-gallery-mobile.png" alt="Rankings gallery, 360 px phone" width="180">
+<img src="images/ranking-gallery-desktop.png" alt="Rankings page, desktop" width="640"> <img src="images/ranking-gallery-mobile.png" alt="Rankings page, 360 px phone" width="180">
 
 - `/rankings/` (URL name `rankings:index`, which puts Rankings in the primary nav) has three tabs, chosen with `?tab=`:
   - `explore` (default): one spotlighted ranking with its current top five teams, the five newest rankings from members, and a "Start from a type" grid that links to each builder (types switched off in the feature settings drop out). The spotlight is the ranking with the most forks in the last 30 days; with none it falls back to the most forked ever, then the newest, and its heading says which. The top five come from `build_results`, so they are cached and never call CFBD; a ranking that cannot be scored just shows no preview.
