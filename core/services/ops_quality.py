@@ -7,7 +7,7 @@ from django.core.paginator import Page, Paginator
 from django.urls import reverse
 
 from stats.models import DataQualityFinding, Game, SyncRun, Team
-from stats.services.stat_ranges import RANGES
+from stats.services.stat_ranges import RANGES, range_for
 
 PAGE_SIZE = 25
 
@@ -97,15 +97,20 @@ def _links(check: str, subject: str) -> tuple[tuple[str, str], ...]:
     return ()
 
 
-def _value_and_range(check: str, message: str) -> tuple[str, str]:
-    """Read the value and allowed range out of an out-of-range stat message."""
+def _value_and_range(check: str, subject: str, message: str) -> tuple[str, str]:
+    """Read the value and allowed range out of an out-of-range stat finding.
+
+    The range comes from ``range_for``, as in the check itself, so a stat key
+    override wins over the unit's range. The key is the start of the subject.
+    """
     if check != DataQualityFinding.Check.STAT_OUT_OF_RANGE:
         return "", ""
     found = _VALUE_PATTERN.search(message)
     if found is None:
         return "", ""
     value, unit = str(found.group(1)), str(found.group(2))
-    bounds = RANGES.get(unit)
+    key = subject.partition(" for ")[0]
+    bounds = range_for(unit, key) if unit in RANGES else None
     allowed = f"{bounds[0]:g} to {bounds[1]:g} ({unit})" if bounds else unit
     return value, allowed
 
@@ -116,7 +121,7 @@ def build_check_detail(check: str, run: SyncRun, page_number: int) -> CheckDetai
     page = Paginator(findings, PAGE_SIZE).get_page(page_number)
     rows = []
     for finding in page.object_list:
-        value, allowed = _value_and_range(check, finding.message)
+        value, allowed = _value_and_range(check, finding.subject, finding.message)
         rows.append(
             FindingRow(
                 finding=finding,
