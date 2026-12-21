@@ -16,7 +16,7 @@ class TeamLeaderboardFilterForm(forms.Form):
     category = forms.CharField(widget=forms.HiddenInput, required=False)
     # Filters the list as you type; the page service wires up the htmx attributes.
     q = forms.CharField(
-        label="Search teams",
+        label="Filter teams",
         required=False,
         max_length=MAX_TEAM_QUERY_LENGTH,
         widget=forms.TextInput(

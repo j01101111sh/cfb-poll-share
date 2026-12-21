@@ -50,7 +50,7 @@ def test_team_leaderboard_live_search(page: Page) -> None:
     table = page.get_by_role("table")
     expect(table).to_be_visible()
     page.evaluate("window.liveSearchMarker = true")
-    box = page.get_by_label("Search teams")
+    box = page.get_by_role("searchbox", name=re.compile("Filter teams"))
     box.click()
     box.press_sequentially("Birkd")
     expect(page).to_have_url(re.compile(r"q=Birkd"))
@@ -58,9 +58,9 @@ def test_team_leaderboard_live_search(page: Page) -> None:
     expect(table.get_by_role("link", name=re.compile(r"^Dremfield"))).to_have_count(0)
     # The page was not reloaded and the box kept focus and its text.
     assert page.evaluate("window.liveSearchMarker") is True
-    expect(page.get_by_label("Search teams")).to_be_focused()
-    expect(page.get_by_label("Search teams")).to_have_value("Birkd")
-    page.get_by_label("Search teams").fill("")
+    expect(box).to_be_focused()
+    expect(box).to_have_value("Birkd")
+    box.fill("")
     expect(table.get_by_role("link", name=re.compile(r"^Dremfield"))).to_have_count(1)
 
 
