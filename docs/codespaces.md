@@ -273,7 +273,8 @@ Port forwarding can hand Django a request that names `localhost` while your
 browser uses the `*.app.github.dev` address, so the CSRF origin check rejects
 every form POST (the setup page, login). The dev settings now trust
 `http` and `https` origins for `localhost`, `127.0.0.1` and `[::1]` on the
-`APP_BASE_URL` port, next to the Codespaces address itself. Production settings
+`APP_BASE_URL` port and on port 8000 (the Codespaces address is https on 443,
+so the port-8000 origins matter), next to the Codespaces address itself. Production settings
 are unchanged. If you still see it on an older checkout, pull and restart the
 app, or as a stopgap run `export EXTRA_ALLOWED_HOSTS=localhost:8000` and
 restart (`cfbup` or `cfbweb`).

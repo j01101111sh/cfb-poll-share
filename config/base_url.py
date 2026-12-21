@@ -65,6 +65,10 @@ def normalise_host(hostname: str) -> str:
     return host
 
 
+_DEV_SERVER_PORT = 8000
+"""Port ``runserver`` listens on in development (Procfile.dev, compose.dev)."""
+
+
 def _origin(scheme: str, host: str, port: int | None) -> str:
     """Return the origin a browser sends for ``scheme://host:port``.
 
@@ -204,12 +208,15 @@ def dev_trusted_origins(origins: Sequence[str], base_url: str) -> list[str]:
     Codespace, a dev container, an SSH tunnel) often hands Django a request that
     names ``localhost`` while the browser address is something else, with either
     scheme, so the CSRF origin check would reject every POST. This trusts the
-    local names over http and https on the base URL's port. In a Codespace
-    ``APP_BASE_URL`` is the forwarded address, which stays trusted as well.
+    local names over http and https on the base URL's port and on the dev
+    server's own port, 8000. The second matters in a Codespace, where
+    ``APP_BASE_URL`` is the forwarded https address (port 443) but the editor's
+    forwarded port reaches the app as ``http://localhost:8000``. The forwarded
+    address stays trusted as well.
 
     Args:
         origins: The origins already derived from ``APP_BASE_URL``.
-        base_url: ``APP_BASE_URL``; only its port is used.
+        base_url: ``APP_BASE_URL``; only its port is used (plus 8000).
 
     Raises:
         ImproperlyConfigured: If ``base_url`` is invalid.
@@ -221,8 +228,9 @@ def dev_trusted_origins(origins: Sequence[str], base_url: str) -> list[str]:
             f"APP_BASE_URL is invalid: {exc} (got {base_url!r})"
         ) from None
     extra = [
-        _origin(scheme, host, port)
+        _origin(scheme, host, dev_port)
         for host in ("localhost", "127.0.0.1", "[::1]")
         for scheme in ("http", "https")
+        for dev_port in dict.fromkeys([port, _DEV_SERVER_PORT])
     ]
     return list(dict.fromkeys([*origins, *extra]))

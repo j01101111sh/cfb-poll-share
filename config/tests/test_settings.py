@@ -115,6 +115,15 @@ def test_dev_trusted_origins_keep_base_origin_and_port() -> None:
     assert len(origins) == len(set(origins))
 
 
+def test_dev_trusted_origins_trust_dev_port_behind_forwarded_https_url() -> None:
+    """A Codespace's https base URL still trusts ``http://localhost:8000``."""
+    from config.base_url import dev_trusted_origins
+
+    base = "https://x-8000.app.github.dev"
+    origins = dev_trusted_origins([base], base)
+    assert {"http://localhost:8000", "https://127.0.0.1:8000"} <= set(origins)
+
+
 def test_prod_settings_do_not_trust_localhost_origins() -> None:
     """Prod trusts only the origin derived from APP_BASE_URL."""
     from config.base_url import derive_site_security
