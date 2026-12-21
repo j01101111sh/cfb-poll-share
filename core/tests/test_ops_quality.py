@@ -67,11 +67,33 @@ def test_stat_findings_show_value_and_range(client: Client) -> None:
     DataQualityFindingFactory.create(
         sync_run=run,
         kind=check,
-        subject="team.off_ppa for Ohio State 2026",
+        subject="team.made_up_ppa for Ohio State 2026",
         message="Value 12 is outside the plausible range for unit ppa.",
     )
     html = squash(_staff(client).get(f"/ops/quality/{check}/").content.decode())
     assert "allowed -5 to 5 (ppa)" in html
+
+
+@pytest.mark.parametrize(
+    ("key", "unit", "allowed"),
+    [
+        ("team.sp_rating", "points", "-100 to 100 (points)"),
+        ("team.off_total_ppa", "ppa", "-2000 to 2000 (ppa)"),
+        ("team.made_up_ppa", "ppa", "-5 to 5 (ppa)"),
+    ],
+)
+def test_allowed_range_matches_the_check(key: str, unit: str, allowed: str) -> None:
+    """A key override sets the shown range; a unit-only stat uses the unit's."""
+    check = DataQualityFinding.Check.STAT_OUT_OF_RANGE
+    run = _checked_run(**{check: 1})
+    DataQualityFindingFactory.create(
+        sync_run=run,
+        kind=check,
+        subject=f"{key} for Ohio State 2026",
+        message=f"Value 9999 is outside the plausible range for unit {unit}.",
+    )
+    row = build_check_detail(check, run, 1).rows[0]
+    assert row.allowed == allowed
 
 
 def test_findings_are_paginated() -> None:
