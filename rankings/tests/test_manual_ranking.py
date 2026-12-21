@@ -343,7 +343,7 @@ def test_gallery_marks_hand_ordered(client: Client, world: World) -> None:
     config = _manual(owner, world)
     config.visibility = Visibility.INSTANCE_PUBLIC
     config.save()
-    page = _login(client, owner).get("/rankings/")
+    page = _login(client, owner).get("/rankings/", {"tab": "all"})
     assert b"Hand-ordered" in page.content
 
 

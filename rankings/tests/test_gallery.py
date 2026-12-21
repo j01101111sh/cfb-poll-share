@@ -2,6 +2,7 @@
 
 from datetime import timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from django.test import Client
@@ -13,8 +14,19 @@ from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
 from rankings.models import RankingConfig, Visibility
+from rankings.services import gallery as gallery_service
 from rankings.services.forking import fork_ranking
-from rankings.services.gallery import GallerySort, gallery_queryset, parse_sort
+from rankings.services.gallery import (
+    GallerySort,
+    GalleryTab,
+    featured_ranking,
+    gallery_queryset,
+    latest_rankings,
+    owned_queryset,
+    parse_sort,
+    parse_tab,
+    top_teams,
+)
 from rankings.tests.factories import RankingComponentFactory, RankingConfigFactory
 
 pytestmark = [
@@ -23,6 +35,7 @@ pytestmark = [
 ]
 
 GALLERY = "/rankings/"
+ALL = "/rankings/?tab=all"
 PARTIAL = {"HX-Request-Type": "partial"}
 
 
@@ -62,7 +75,7 @@ def test_gallery_lists_only_public_visible(
     _public(title="Shown")
     RankingConfigFactory.create(title="Unlisted")
     _public(title="Taken down", hidden_by_staff=True)
-    html = _login(client, **traits).get(GALLERY).content.decode()
+    html = _login(client, **traits).get(ALL).content.decode()
     assert "Shown" in html
     assert "Unlisted" not in html
     assert "Taken down" not in html
@@ -73,7 +86,7 @@ def test_owner_does_not_see_own_link_only_in_gallery(client: Client) -> None:
     owner = UserFactory.create()
     RankingConfigFactory.create(owner=owner, title="Mine unlisted")
     client.login(username=owner.username, password=DEFAULT_PASSWORD)
-    assert "Mine unlisted" not in client.get(GALLERY).content.decode()
+    assert "Mine unlisted" not in client.get(ALL).content.decode()
 
 
 def test_empty_gallery_shows_empty_state(client: Client) -> None:
@@ -108,19 +121,139 @@ def test_gallery_sort_links_and_partial(client: Client) -> None:
     first = _public(title="Alpha")
     _public(title="Beta")
     RankingConfigFactory.create(forked_from=first)
-    page = client.get(GALLERY, {"sort": "forked"}).content.decode()
+    page = client.get(GALLERY, {"tab": "all", "sort": "forked"}).content.decode()
     assert page.index("Alpha") < page.index("Beta")
-    partial = client.get(GALLERY, {"sort": "forked"}, headers=PARTIAL)
+    partial = client.get(GALLERY, {"tab": "all", "sort": "forked"}, headers=PARTIAL)
     assert "<html" not in partial.content.decode()
     assert "Alpha" in partial.content.decode()
     assert "HX-Request-Type" in partial["Vary"]
+
+
+def test_parse_tab_defaults_to_explore() -> None:
+    """Unknown or missing tab values fall back to explore."""
+    assert parse_tab(None) is GalleryTab.EXPLORE
+    assert parse_tab("junk") is GalleryTab.EXPLORE
+    assert parse_tab("all") is GalleryTab.ALL
+    assert parse_tab("mine") is GalleryTab.MINE
+
+
+def test_featured_is_most_forked_this_month() -> None:
+    """Recent forks beat older ones; the heading says it is this month's."""
+    viewer = UserFactory.create()
+    old = _public(title="Old favorite")
+    fresh = _public(title="Fresh")
+    RankingConfigFactory.create_batch(3, forked_from=old)
+    RankingConfig.objects.filter(forked_from=old).update(
+        created_at=timezone.now() - timedelta(days=90)
+    )
+    RankingConfigFactory.create(forked_from=fresh)
+    featured = featured_ranking(viewer)
+    assert featured is not None
+    assert featured.entry.config == fresh
+    assert featured.heading == "Most forked this month"
+
+
+def test_featured_falls_back_to_newest_and_to_none() -> None:
+    """With no forks the newest is featured; with nothing listed there is none."""
+    viewer = UserFactory.create()
+    assert featured_ranking(viewer) is None
+    _public(title="First")
+    newest = _public(title="Second")
+    featured = featured_ranking(viewer)
+    assert featured is not None
+    assert featured.entry.config == newest
+    assert featured.heading == "Newest"
+    latest = [e.config.title for e in latest_rankings(viewer, exclude_pk=newest.pk)]
+    assert latest == ["First"]
+
+
+def test_featured_heading_for_old_forks_only() -> None:
+    """Forks older than a month still earn the all-time "Most forked" heading."""
+    viewer = UserFactory.create()
+    source = _public(title="Classic")
+    _public(title="Other")
+    fork = RankingConfigFactory.create(forked_from=source)
+    RankingConfig.objects.filter(pk=fork.pk).update(
+        created_at=timezone.now() - timedelta(days=90)
+    )
+    featured = featured_ranking(viewer)
+    assert featured is not None
+    assert featured.entry.config == source
+    assert featured.heading == "Most forked"
+
+
+def test_top_teams_returns_names_and_survives_failures(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The preview lists team names, and a ranking that cannot score shows none."""
+    config = _public()
+    row = SimpleNamespace(team="Alpha")
+    monkeypatch.setattr(
+        gallery_service, "build_results", lambda _c: SimpleNamespace(rows=(row,) * 7)
+    )
+    assert top_teams(config) == ("Alpha",) * 5
+
+    def boom(_config: RankingConfig) -> None:
+        """Fail like a recipe with no data."""
+        raise ValueError
+
+    monkeypatch.setattr(gallery_service, "build_results", boom)
+    assert top_teams(config) == ()
+
+
+def test_my_rankings_hides_staff_hidden_and_needs_sign_in(client: Client) -> None:
+    """A taken-down own ranking is not listed; anonymous visitors are redirected."""
+    owner = UserFactory.create()
+    RankingConfigFactory.create(owner=owner, title="Taken down", hidden_by_staff=True)
+    assert client.get(GALLERY, {"tab": "mine"}).status_code == 302
+    client.login(username=owner.username, password=DEFAULT_PASSWORD)
+    assert "Taken down" not in client.get(GALLERY, {"tab": "mine"}).content.decode()
+
+
+def test_featured_never_shows_link_only_or_hidden() -> None:
+    """The spotlight uses the same listing rules as the gallery."""
+    viewer = UserFactory.create()
+    RankingConfigFactory.create_batch(2)
+    _public(hidden_by_staff=True)
+    assert featured_ranking(viewer) is None
+
+
+def test_explore_tab_shows_featured_latest_and_types(client: Client) -> None:
+    """The default tab has the spotlight, the latest list and the type grid."""
+    _public(title="Spotlight")
+    _public(title="Another one")
+    html = squash(_login(client).get(GALLERY).content.decode())
+    assert "Latest from members" in html
+    assert "Start from a type" in html
+    assert "Spotlight" in html
+    assert "Another one" in html
+    assert 'aria-current="page"' in html
+
+
+def test_my_rankings_tab_lists_own_including_link_only(client: Client) -> None:
+    """Only the owner sees their link-only ranking, and only on the mine tab."""
+    owner = UserFactory.create()
+    RankingConfigFactory.create(owner=owner, title="Mine unlisted")
+    RankingConfigFactory.create(title="Someone else's")
+    client.login(username=owner.username, password=DEFAULT_PASSWORD)
+    html = client.get(GALLERY, {"tab": "mine"}).content.decode()
+    assert "Mine unlisted" in html
+    assert "Only people with the link" in html
+    assert "Someone else" not in html
+    assert [c.title for c in owned_queryset(owner)] == ["Mine unlisted"]
+
+
+def test_my_rankings_tab_empty_state(client: Client) -> None:
+    """A member with no rankings is told so."""
+    html = _login(client).get(GALLERY, {"tab": "mine"}).content.decode()
+    assert "You have no rankings yet" in html
 
 
 def test_gallery_paginates(client: Client) -> None:
     """More than a page of rankings gets a next link."""
     _public()
     RankingConfigFactory.create_batch(20, visibility=Visibility.INSTANCE_PUBLIC)
-    html = squash(_login(client).get(GALLERY).content.decode())
+    html = squash(_login(client).get(ALL).content.decode())
     assert "Page 1 of 2" in html
 
 
@@ -130,7 +263,7 @@ def test_former_member_owner_is_named(client: Client) -> None:
     _public(owner=owner, title="Orphaned")
     owner.delete()
     client = _login(client)
-    assert FORMER_MEMBER_NAME in client.get(GALLERY).content.decode()
+    assert FORMER_MEMBER_NAME in client.get(ALL).content.decode()
     slug = RankingConfig.objects.get(title="Orphaned").slug
     assert FORMER_MEMBER_NAME in client.get(f"/r/{slug}/").content.decode()
 

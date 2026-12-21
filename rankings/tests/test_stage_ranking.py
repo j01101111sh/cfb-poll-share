@@ -11,6 +11,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.http import HttpResponseRedirect, QueryDict, StreamingHttpResponse
 from django.test import Client
+from django.urls import reverse
 
 from accounts.models import User
 from accounts.tests.factories import UserFactory
@@ -549,9 +550,9 @@ def test_viewing_exporting_and_the_gallery() -> None:
     text = b"".join(cast("Iterable[bytes]", csv.streaming_content)).decode()
     assert "Alpha" in text
     assert "stage:0" in text
-    gallery = client.get("/rankings/").content
+    gallery = client.get("/rankings/", {"tab": "all"}).content
     assert b"Multi-step" in gallery
-    assert b"New multi-step ranking" in gallery
+    assert reverse("rankings:new_stages").encode() in client.get("/rankings/").content
 
 
 def test_fork_copies_the_graph_and_keeps_the_hash() -> None:
