@@ -104,6 +104,13 @@ def test_dev_settings_trust_localhost_origins_on_both_schemes() -> None:
     assert "https://[::1]:8000" in dev.CSRF_TRUSTED_ORIGINS
 
 
+def test_dev_settings_trust_any_codespaces_address() -> None:
+    """Dev trusts every ``*.github.dev`` address, whatever APP_BASE_URL says."""
+    dev = importlib.import_module("config.settings.dev")
+    assert "https://*.github.dev" in dev.CSRF_TRUSTED_ORIGINS
+    assert ".github.dev" in dev.ALLOWED_HOSTS
+
+
 def test_dev_trusted_origins_keep_base_origin_and_port() -> None:
     """The dev helper keeps the derived origin and uses the base URL's port."""
     from config.base_url import dev_trusted_origins
@@ -113,6 +120,15 @@ def test_dev_trusted_origins_keep_base_origin_and_port() -> None:
     assert origins[0] == base
     assert "https://localhost" in origins  # no port in the URL means 443
     assert len(origins) == len(set(origins))
+
+
+def test_dev_trusted_origins_trust_dev_port_behind_forwarded_https_url() -> None:
+    """A Codespace's https base URL still trusts ``http://localhost:8000``."""
+    from config.base_url import dev_trusted_origins
+
+    base = "https://x-8000.app.github.dev"
+    origins = dev_trusted_origins([base], base)
+    assert {"http://localhost:8000", "https://127.0.0.1:8000"} <= set(origins)
 
 
 def test_prod_settings_do_not_trust_localhost_origins() -> None:
