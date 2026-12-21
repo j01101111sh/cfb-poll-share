@@ -138,7 +138,7 @@ def test_create_edit_and_view(points_world: World) -> None:
     assert config.mode == Mode.POINTS
     assert config.owner == owner
     assert config.points_rules.count() == 3
-    page = client.get(f"/r/{config.slug}/")
+    page = client.get(f"/r/{config.slug}/?tab=recipe")
     assert page.status_code == 200
     assert b"Win the game" in page.content
     assert b"Total yards at least 400" in page.content

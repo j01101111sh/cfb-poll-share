@@ -162,7 +162,7 @@ def test_the_detail_page_links_to_stability() -> None:
     """A weighted ranking's page offers the link."""
     fixture = build_ranking()
     response = _login(fixture.config.owner).get(
-        reverse("rankings:detail", args=[fixture.config.slug])
+        reverse("rankings:detail", args=[fixture.config.slug]) + "?tab=tools"
     )
     assert (
         reverse("rankings:stability", args=[fixture.config.slug])

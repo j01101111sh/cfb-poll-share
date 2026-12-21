@@ -23,3 +23,8 @@ def sign_in(page: Page, username: str, password: str) -> None:
     page.get_by_role("button", name="Sign in").click()
     page.wait_for_load_state("networkidle")
     expect(page).not_to_have_url(re.compile(r"/accounts/login/"))
+
+
+def open_more_menu(page: Page) -> None:
+    """Open the "More" menu on a ranking page so its actions can be clicked."""
+    page.get_by_text("More", exact=True).click()

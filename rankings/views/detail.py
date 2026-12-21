@@ -15,6 +15,7 @@ from predictions.services.ranking_models import models_from_ranking
 from rankings.models import RankingConfig
 from rankings.services.access import can_edit, require_view
 from rankings.services.consensus import describe
+from rankings.services.detail_tabs import parse_tab, tab_choices
 from rankings.services.gallery import fork_credit
 from rankings.services.game_points import config_rules
 from rankings.services.permalinks import permalink_url
@@ -51,6 +52,8 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
         except RankingConfig.DoesNotExist:
             raise Http404 from None
         require_view(self.request.user, config)
+        source_models = models_from_ranking(self.request.user, config)
+        tab = parse_tab(self.request.GET.get("tab"), has_models=bool(source_models))
         results = build_results(
             config, self.request.GET.get("week", ""), self.request.GET.get("poll", "")
         )
@@ -79,7 +82,9 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             if can_edit(self.request.user, config) and not config.is_manual
             else None,
             results=results,
-            source_models=models_from_ranking(self.request.user, config),
+            source_models=source_models,
+            tab=tab.value,
+            tabs=self._tab_links(has_models=bool(source_models)),
             can_show_stability=supports_sensitivity(config),
             poll_choices=poll_choices(),
             permalink=permalink_url(config, results),
@@ -89,6 +94,14 @@ class RankingDetailView(LoginRequiredMixin, HtmxTemplateView):
             **self._share(config, results),
         )
         return context
+
+    def _tab_links(self, *, has_models: bool) -> list[tuple[str, str, str]]:
+        """Return ``(value, label, href)`` per tab, keeping the week and poll."""
+        kept = {k: v for k in ("week", "poll") if (v := self.request.GET.get(k, ""))}
+        return [
+            (value, label, f"?{urlencode({'tab': value, **kept})}")
+            for value, label in tab_choices(has_models=has_models)
+        ]
 
     def _share(self, config: RankingConfig, results: RankingResults) -> dict[str, Any]:
         """Return the picture's alt text, URL and the top 10 / top 25 choices."""

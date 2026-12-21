@@ -103,7 +103,7 @@ def test_ranking_page_links_to_models(client: Client) -> None:
     )
     hidden = PredictiveModelFactory.create(source_ranking=config)
     response = _login(client, viewer).get(
-        reverse("rankings:detail", kwargs={"slug": config.slug})
+        reverse("rankings:detail", kwargs={"slug": config.slug}) + "?tab=models"
     )
     body = response.content.decode()
     assert response.status_code == 200

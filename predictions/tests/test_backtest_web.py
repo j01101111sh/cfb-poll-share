@@ -50,7 +50,7 @@ def test_owner_runs_a_backtest_end_to_end(client: Client) -> None:
     """Start from the ranking page, then read the badged report."""
     config = _ranking()
     _login(client, config.owner)
-    page = client.get(reverse("rankings:detail", args=[config.slug]))
+    page = client.get(reverse("rankings:detail", args=[config.slug]) + "?tab=tools")
     assert "Backtest on a past season" in page.content.decode()
     response = client.post(
         reverse("predictions:backtest-start", args=[config.slug]), {"season": SEASON}
@@ -147,7 +147,7 @@ def test_the_form_is_hidden_from_non_owners(client: Client) -> None:
     """Only the owner sees the backtest form."""
     config = _ranking()
     _login(client, UserFactory.create())
-    page = client.get(reverse("rankings:detail", args=[config.slug]))
+    page = client.get(reverse("rankings:detail", args=[config.slug]) + "?tab=tools")
     assert "Backtest on a past season" not in page.content.decode()
 
 

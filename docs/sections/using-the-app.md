@@ -42,6 +42,7 @@ Guides for people who sign in to a running site: building rankings, reading lead
 ../weight-sensitivity
 ../stat-explorer
 ../ranking-gallery
+../ranking-detail
 ../ranking-permalinks
 ../ranking-access
 ../ranking-as-of

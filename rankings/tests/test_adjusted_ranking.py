@@ -271,7 +271,7 @@ def test_http_flow_and_permissions(client: Client, world: World) -> None:
         url, _post(copy, ("Bravo", "Alpha", "Charlie", "Delta"), max_move="2")
     )
     assert saved.status_code == 302
-    detail = other.get(f"/r/{copy.slug}/")
+    detail = other.get(f"/r/{copy.slug}/?tab=recipe")
     assert detail.status_code == 200
     assert "Human-adjusted" in detail.content.decode()
     assert other.get(f"/rankings/{copy.slug}/order/").status_code == 404

@@ -111,7 +111,7 @@ def test_share_images_need_sign_in(
 def test_web_backtest_runs_and_reports(member_page: Page, world: World) -> None:
     """The owner backtests a ranking on a past season and reads the finished report."""
     page = member_page
-    visit(page, f"/r/{world.ranking_slug}/")
+    visit(page, f"/r/{world.ranking_slug}/?tab=tools")
     expect(
         page.get_by_role("heading", name="Backtest on a past season")
     ).to_be_visible()

@@ -16,6 +16,7 @@ and keeps the query string, so links shared earlier still work. `/rankings/`
 | --- | --- | --- |
 | `poll` | `ap`, `coaches`, `cfp` | Limit the table to that poll and offer only the weeks it was released. Omitted means all polls. |
 | `week` | `10`, or `postseason-1` | The poll release week to compare with. A bare number is a regular-season week. The older `regular-10` form is accepted. |
+| `tab` | `results`, `recipe`, `models`, `tools` | The page's tab. Omitted or unknown means results; `models` only exists when the viewer can see a model built from the ranking. |
 
 Unknown values fall back to all polls and the latest week. A week that the
 chosen poll did not release also falls back to its latest week.
