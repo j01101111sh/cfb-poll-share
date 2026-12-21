@@ -20,6 +20,7 @@ class PlayerLeaderboardFilterForm(TeamLeaderboardFilterForm):
     def __init__(self, *, initial: dict[str, object] | None = None) -> None:
         """Put the position next to the season, where people look for it."""
         super().__init__(initial=initial)
+        del self.fields["q"]  # Team search is for the team board only.
         self.order_fields(
             [
                 "category",

@@ -20,7 +20,8 @@ The pages show **CSV** and **JSON** links that carry the current filters
 
 - `format`: `csv` (default), `json` or `ndjson`. Anything else answers 400.
 - Everything the page takes: `category`, `stat`, `dir`, `season`, `conference`,
-  `division`, `position`, `minimum`, `show_all` for leaderboards; `week` and
+  `division`, `position`, `q` (team search, team board only), `minimum`,
+  `show_all` for leaderboards; `week` and
   `poll` for a ranking; `week`, `outcome`, `close_only`, `disagree_only` for a
   game log; `season` for a team game log. Stale values fall back to defaults,
   as they do on the page.

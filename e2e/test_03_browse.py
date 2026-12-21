@@ -44,6 +44,26 @@ def test_team_leaderboard(page: Page) -> None:
     visit(page, page.url.removeprefix(CONFIG.base_url))
 
 
+def test_team_leaderboard_live_search(page: Page) -> None:
+    """Typing in the team search filters the list in place, without a reload."""
+    visit(page, "/leaderboards/")
+    table = page.get_by_role("table")
+    expect(table).to_be_visible()
+    page.evaluate("window.liveSearchMarker = true")
+    box = page.get_by_label("Search teams")
+    box.click()
+    box.press_sequentially("Birkd")
+    expect(page).to_have_url(re.compile(r"q=Birkd"))
+    expect(table.get_by_role("link", name=re.compile(r"^Birkdale"))).to_have_count(1)
+    expect(table.get_by_role("link", name=re.compile(r"^Dremfield"))).to_have_count(0)
+    # The page was not reloaded and the box kept focus and its text.
+    assert page.evaluate("window.liveSearchMarker") is True
+    expect(page.get_by_label("Search teams")).to_be_focused()
+    expect(page.get_by_label("Search teams")).to_have_value("Birkd")
+    page.get_by_label("Search teams").fill("")
+    expect(table.get_by_role("link", name=re.compile(r"^Dremfield"))).to_have_count(1)
+
+
 def test_player_leaderboard(page: Page) -> None:
     """The player leaderboard renders."""
     visit(page, "/leaderboards/players/")

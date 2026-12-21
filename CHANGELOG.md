@@ -7,6 +7,10 @@ All notable changes to this project are recorded here. The format follows
 
 ## [Unreleased]
 
+### Added
+- Live team search on the team leaderboard: typing filters the list without a page
+  reload, and the search is part of the URL and the exports (#834).
+
 ### Changed
 - Every app's migration history is squashed into one `0001_initial`, with the
   same schema. A database created by 0.1.0 will not migrate: reset it (drop the
