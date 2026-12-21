@@ -33,6 +33,10 @@ own `test_cfb_gwN` database, and pytest-cov combines the workers' coverage, so
 the gates above still apply. On a 4-core machine the full suite took about 45s
 instead of 122s.
 
+- `--dist loadgroup` keeps tests marked `@pytest.mark.xdist_group("name")` on
+  one worker. The demo community seed tests use it so the 10 to 30 second seed
+  runs once, in a module-scoped fixture (`seeded_database`) that rolls back at
+  the end. Tests that need an empty warehouse go in a separate module.
 - Use `-n 0` to run in one process, for example with a debugger or `-s`.
 - Tests must not depend on order or on another test's rows. Factory
   `cfbd_id` sequences start at 9,000,000 (90,000,000 for players) so they
