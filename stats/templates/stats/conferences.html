@@ -10,19 +10,21 @@
             <p class="text-sm text-ink-muted">
                 Strength is a conference's win percentage in non-conference games against FBS opponents (a tie counts half). Games against FCS and lower-division teams are listed apart and do not count toward it. Results are for {{ page.season }} and update as games finish.
             </p>
-            <nav aria-label="Season">
-                <ul class="flex flex-wrap gap-2">
-                    {% for year, href in page.season_links %}
-                        <li>
-                            <a href="{{ href }}"
-                               {% if year == page.season %}aria-current="page"{% endif %}
-                               class="btn {% if year == page.season %}btn-primary{% else %}btn-secondary{% endif %}">
-                                {{ year }}
-                            </a>
-                        </li>
-                    {% endfor %}
-                </ul>
-            </nav>
+            {% if has_multiple_seasons %}
+                <nav aria-label="Season">
+                    <ul class="flex flex-wrap gap-2">
+                        {% for year, href in page.season_links %}
+                            <li>
+                                <a href="{{ href }}"
+                                   {% if year == page.season %}aria-current="page"{% endif %}
+                                   class="btn {% if year == page.season %}btn-primary{% else %}btn-secondary{% endif %}">
+                                    {{ year }}
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            {% endif %}
         {% endif %}
         {% include "ui/data_table.html#data_table" with table=page.table %}
     </div>

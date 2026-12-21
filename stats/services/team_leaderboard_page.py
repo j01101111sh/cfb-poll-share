@@ -44,6 +44,7 @@ from stats.services.leaderboard import (
 )
 from stats.services.leaderboard_cache import cached_leaderboard
 from stats.services.leaderboard_tabs import TABS, LeaderboardTab, get_tab
+from stats.services.loaded_seasons import has_multiple_seasons
 from stats.services.profile_links import name_cell, team_season_urls
 from stats.services.qualifiers import (
     ResolvedQualifier,
@@ -289,6 +290,9 @@ def _build_form(
         }
     )
     set_choices(form, "season", [(str(y), str(y)) for y in seasons])
+    if not has_multiple_seasons():
+        # One season leaves nothing to choose; the page uses it by default.
+        del form.fields["season"]
     set_choices(form, "conference", scope.conference_choices())
     set_choices(form, "division", list(scope.divisions))
     set_choices(

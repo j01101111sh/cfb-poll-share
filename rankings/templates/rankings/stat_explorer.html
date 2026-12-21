@@ -17,14 +17,17 @@
             </p>
         </section>
         <form method="get" class="grid gap-3 sm:grid-cols-4">
-            <label class="flex flex-col gap-1 text-sm font-semibold">
-                Season
-                <select name="season">
-                    {% for year in seasons %}
-                        <option value="{{ year }}" {% if year == page.season %}selected{% endif %}>{{ year }}</option>
-                    {% endfor %}
-                </select>
-            </label>
+            {% if has_multiple_seasons %}
+                <label class="flex flex-col gap-1 text-sm font-semibold">
+                    Season
+                    <select name="season">
+                        {% for year in seasons %}
+                            <option value="{{ year }}"
+                                    {% if year == page.season %}selected{% endif %}>{{ year }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            {% endif %}
             <label class="flex flex-col gap-1 text-sm font-semibold">
                 Teams
                 <select name="cohort">
