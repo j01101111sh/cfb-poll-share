@@ -3,8 +3,8 @@
 A multi-step ranking is built in stages. Each stage ranks every team on its own,
 and later stages combine earlier ones. The classic case is three stages: rank
 every team on **offense**, rank every team on **defense**, then **combine** the
-two into the final order. Build one at `/rankings/new/stages/` ("New multi-step
-ranking" in the gallery); the owner edits it at `/rankings/<slug>/stages/`.
+two into the final order. Build one at `/rankings/new/stages/` ("Multi-step" in the
+rankings page type grid); the owner edits it at `/rankings/<slug>/stages/`.
 
 It is an ordinary ranking: permalink, gallery, forks, exports, the poll and
 rating comparison columns, as-of-week and "make predictive" all work as for a

@@ -256,7 +256,7 @@ def test_export_and_gallery(points_world: World) -> None:
     assert isinstance(csv, StreamingHttpResponse)
     assert csv.status_code == 200
     assert b"Alpha" in b"".join(cast("Iterable[bytes]", csv.streaming_content))
-    assert b"Game points" in client.get("/rankings/").content
+    assert b"Game points" in client.get("/rankings/", {"tab": "all"}).content
 
 
 def test_predictive_snapshot_is_frozen_and_scored_as_of(points_world: World) -> None:

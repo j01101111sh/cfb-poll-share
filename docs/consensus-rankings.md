@@ -3,7 +3,7 @@
 A consensus ranking merges two or more **sources** for one week into one top 25:
 the polls (AP, Coaches, CFP), rankings you may open (formula, hand-ordered or
 human-adjusted) and computer ratings (SP+, FPI, SRS, Elo). Create one at
-`/rankings/new/consensus/` ("New consensus ranking" in the gallery). The owner
+`/rankings/new/consensus/` ("Consensus" in the rankings page type grid). The owner
 edits it at `/rankings/<slug>/combine/`.
 
 It is an ordinary ranking: permalink, gallery, forks, exports and the poll and

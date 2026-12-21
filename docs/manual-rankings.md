@@ -6,8 +6,8 @@ A member can order up to 25 teams by hand for one week, instead of building a
 weighted formula. The result looks and shares like any other ranking: it has a
 permalink, a gallery entry, forks, and the AP, Coaches and CFP delta columns.
 
-Create one at `/rankings/new/manual/` ("New hand-ordered ranking" in the
-gallery). The owner edits it at `/rankings/<slug>/order/`.
+Create one at `/rankings/new/manual/` ("Hand-ordered" in the
+rankings page type grid). The owner edits it at `/rankings/<slug>/order/`.
 
 ## The page
 

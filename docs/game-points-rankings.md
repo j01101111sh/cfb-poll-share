@@ -7,8 +7,8 @@ teams by the **average per game** or the **total**. It is an ordinary ranking:
 permalink, gallery entry, forks, exports, and the poll and computer-rating
 comparison columns all work as they do for a formula ranking.
 
-Create one at `/rankings/new/points/` ("New game-points ranking" in the
-gallery). The owner edits it at `/rankings/<slug>/points/`. Only the owner may
+Create one at `/rankings/new/points/` ("Game points" in the
+rankings page type grid). The owner edits it at `/rankings/<slug>/points/`. Only the owner may
 edit it or make it predictive.
 
 ## Rules

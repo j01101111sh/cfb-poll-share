@@ -8,17 +8,23 @@ from django.core.paginator import Paginator
 from core.views.htmx_partial import HtmxTemplateView
 from rankings.services.gallery import (
     GallerySort,
+    GalleryTab,
     build_entry,
+    featured_ranking,
     gallery_queryset,
+    latest_rankings,
+    owned_queryset,
     parse_sort,
+    parse_tab,
 )
 
 PAGE_SIZE = 20
 
 
 class RankingGalleryView(LoginRequiredMixin, HtmxTemplateView):
-    """List ``instance_public`` rankings, newest or most forked first.
+    """Show the rankings page: explore, all shared rankings, or the viewer's own.
 
+    The all tab lists ``instance_public`` rankings, newest or most forked first.
     Sorting and paging are plain links, so the page works without JavaScript;
     htmx swaps in just the list. Anonymous visitors are sent to sign in.
     """
@@ -28,13 +34,32 @@ class RankingGalleryView(LoginRequiredMixin, HtmxTemplateView):
 
     @override
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
-        """Add the requested page of gallery entries and the active sort."""
+        """Add the active tab and what that tab lists."""
         context = super().get_context_data(**kwargs)
+        user = self.request.user
+        tab = parse_tab(self.request.GET.get("tab"))
+        context["tab"] = tab.value
+        context["tabs"] = (
+            (GalleryTab.EXPLORE.value, "Explore"),
+            (GalleryTab.ALL.value, "All rankings"),
+            (GalleryTab.MINE.value, "My rankings"),
+        )
+        if tab is GalleryTab.EXPLORE:
+            featured = featured_ranking(user)
+            context["featured"] = featured
+            context["latest"] = latest_rankings(
+                user, exclude_pk=featured.entry.config.pk if featured else None
+            )
+            return context
         sort = parse_sort(self.request.GET.get("sort"))
-        paginator = Paginator(gallery_queryset(self.request.user, sort), PAGE_SIZE)
-        page = paginator.get_page(self.request.GET.get("page"))
+        queryset = (
+            owned_queryset(user)
+            if tab is GalleryTab.MINE
+            else gallery_queryset(user, sort)
+        )
+        page = Paginator(queryset, PAGE_SIZE).get_page(self.request.GET.get("page"))
         context["page_obj"] = page
-        context["entries"] = [build_entry(self.request.user, c) for c in page]
+        context["entries"] = [build_entry(user, c) for c in page]
         context["sort"] = sort.value
         context["sorts"] = (
             (GallerySort.NEWEST.value, "Newest"),
