@@ -10,7 +10,7 @@ from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from rankings.services.ranking_types import RANKING_TYPES, available_ranking_types
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
 
 GALLERY = "/rankings/"
 MENU = re.compile(r'<ul id="new-ranking-menu".*?</ul>', re.DOTALL)
