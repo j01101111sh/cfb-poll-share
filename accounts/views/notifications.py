@@ -23,6 +23,13 @@ from accounts.services import notifications
 from accounts.services.notifications import InboxFilter
 
 PAGE_SIZE = 25
+# Longest digit string read from a form: any real id fits, and int() refuses huge ones.
+MAX_DIGITS = 18
+
+
+def _is_number(value: str) -> bool:
+    """Return whether a form value is a whole number that is safe to convert."""
+    return len(value) <= MAX_DIGITS and value.isdecimal()
 
 
 def _inbox_url(request: HttpRequest) -> str:
@@ -36,7 +43,7 @@ def _inbox_url(request: HttpRequest) -> str:
     if show is not InboxFilter.ALL:
         query["show"] = show.value
     page = request.POST.get("page", "")
-    if page.isdecimal() and int(page) > 1:
+    if _is_number(page) and int(page) > 1:
         query["page"] = int(page)
     url = reverse("accounts:notifications")
     return f"{url}?{urlencode(query)}" if query else url
@@ -105,7 +112,7 @@ class NotificationDeleteAllView(_PostOnlyView):
     def post(self, request: HttpRequest) -> HttpResponse:
         """Delete them and return to the first page of the inbox."""
         up_to = request.POST.get("up_to", "")
-        if not up_to.isdecimal():
+        if not _is_number(up_to):
             return HttpResponseBadRequest("Reload the inbox and try again.")
         count = notifications.delete_all(cast(User, request.user), up_to=int(up_to))
         messages.success(request, f"Deleted {count} notification{'s' * (count != 1)}.")

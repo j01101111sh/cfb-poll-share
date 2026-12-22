@@ -160,7 +160,9 @@ def test_delete_all_keeps_what_arrived_after_the_page_loaded(client: Client) -> 
     assert list(Notification.objects.all()) == [later]
 
 
-@pytest.mark.parametrize("data", [{}, {"up_to": "all"}, {"up_to": "-1"}])
+@pytest.mark.parametrize(
+    "data", [{}, {"up_to": "all"}, {"up_to": "-1"}, {"up_to": "9" * 5000}]
+)
 def test_delete_all_needs_the_confirm_form(
     client: Client, data: dict[str, str]
 ) -> None:
