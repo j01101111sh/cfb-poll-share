@@ -132,11 +132,13 @@ jobs:
           SECURE_HSTS_PRELOAD: 'true'
           SECURE_SSL_REDIRECT: 'true'
       - name: Audit Python dependencies
+        # GHSA-rr9w-vmjp-9cg9: a Pillow ImageMath crash with no fixed release
+        # yet; the app does not use ImageMath. Remove the ignore once one ships.
         run: |
           uv export --frozen --no-dev --no-default-groups --no-emit-project --format requirements-txt \
             --output-file "$RUNNER_TEMP/requirements.txt"
           uv tool run pip-audit==2.9.0 --requirement "$RUNNER_TEMP/requirements.txt" \
-            --no-deps --disable-pip
+            --no-deps --disable-pip --ignore-vuln GHSA-rr9w-vmjp-9cg9
       - name: Audit npm dependencies
         run: npm audit --omit=dev
 
