@@ -30,7 +30,14 @@ from rankings.forms.formula_ranking import FormulaRankingForm
 from rankings.forms.points_ranking import PointsRankingForm
 from rankings.forms.ranking_builder import RankingBuilderForm
 from rankings.forms.stage_ranking import StageRankingForm
-from rankings.models import Mode, PointsRule, RankingConfig, RuleKind, Visibility
+from rankings.models import (
+    Mode,
+    OpponentGroup,
+    PointsRule,
+    RankingConfig,
+    RuleKind,
+    Visibility,
+)
 from rankings.services.builder import (
     ComponentRow,
     parse_rows,
@@ -53,7 +60,13 @@ from rankings.services.points_scheme import (
     row_errors as rule_errors,
 )
 from rankings.services.rule_conditions import RuleConditions
-from rankings.services.rule_inputs import condition_inputs
+from rankings.services.rule_inputs import (
+    CLOSE_LOSS,
+    CONFERENCE_PREFIX,
+    RECORD_WINNING,
+    condition_inputs,
+    parse_conditions,
+)
 from rankings.services.stage_builder import (
     MAX_TERMS,
     STAGE_KINDS,
@@ -244,26 +257,55 @@ def _condition_cells(
     conferences: Mapping[int, str],
     problems: list[str],
 ) -> dict[str, str]:
-    """Return a rule's tier and conditions as the builder's boxes."""
+    """Return a rule's tier and conditions as the builder's boxes.
+
+    Import is strict: a condition the builder would ignore (a misspelt value, a
+    rank with no poll) is reported, so a recipe never scores differently from
+    what it says.
+    """
     names = [f.name for f in fields(RuleConditions) if f.compare]
     raw = _mapping(entry.get("conditions", {}), f"{where}.conditions", names, problems)
-    values: dict[str, Any] = {}
+    given: dict[str, str] = {}
     for name, value in raw.items():
         if name == "winning_record":
             if not isinstance(value, bool):
                 problems.append(f"{where}.conditions.{name}: use true or false.")
-            values[name] = value is True
+            elif value:
+                given[name] = RECORD_WINNING
         elif name == "conference":
             found = {n.lower(): pk for pk, n in conferences.items()}
-            values[name] = found.get(str(value).lower(), 0)
-            if not values[name]:
+            pk = found.get(str(value).lower())
+            if pk is None:
                 problems.append(f"{where}: unknown conference {value!r}.")
-        elif name in ("rank", "close_loss", "strength_level"):
-            values[name] = _text(value, f"{where}.conditions.{name}", problems)
-        else:
-            values[name] = _text(value, f"{where}.conditions.{name}", problems)
-    cells = condition_inputs(None, RuleConditions.from_dict(values))
-    cells["rule_tier"] = _text(entry.get("tier"), f"{where}.tier", problems)
+            else:
+                given[name] = str(pk)
+        elif text := _text(value, f"{where}.conditions.{name}", problems):
+            given[name] = text
+    group = given.get("group", "")
+    if group == OpponentGroup.CONFERENCE:
+        group = f"{CONFERENCE_PREFIX}{given.get('conference', '')}"
+    cells = condition_inputs(None, RuleConditions())
+    cells.update(
+        rule_tier=_text(entry.get("tier"), f"{where}.tier", problems),
+        rule_result=given.get("result", ""),
+        rule_record=given.get("winning_record", ""),
+        rule_opponent=group,
+        rule_level=given.get("level", ""),
+        rule_poll=given.get("poll", ""),
+        rule_rank=given.get("rank", ""),
+        rule_strength=given.get("strength", ""),
+        rule_strength_level=given.get("strength_level", ""),
+        rule_venue=given.get("venue", ""),
+    )
+    if "close_loss" in given:
+        cells.update(rule_close=CLOSE_LOSS, rule_close_margin=given["close_loss"])
+    _tier, parsed, _errors = parse_conditions(
+        cells, str(entry.get("kind")), conferences
+    )
+    kept = parsed.as_dict()
+    for name in given:
+        if name not in kept:
+            problems.append(f"{where}.conditions.{name}: not a usable value here.")
     return cells
 
 

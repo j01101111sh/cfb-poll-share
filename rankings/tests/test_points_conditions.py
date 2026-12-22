@@ -1,5 +1,6 @@
 """Tests for game-points rule conditions and tiers, and that none looks ahead."""
 
+import json
 from datetime import timedelta
 from decimal import Decimal
 
@@ -21,6 +22,7 @@ from rankings.services.game_points import (
     score_game_points,
 )
 from rankings.services.recipe_io import (
+    RecipeImportError,
     import_recipe,
     parse_recipe_text,
     recipe_json,
@@ -137,9 +139,12 @@ def test_group_of_five_named_conference_level_and_venue(points_world: World) -> 
         {"venue": "neutral"},
     ]
     for conditions in cases:
-        assert _earned(points_world, [_win(1, **conditions)])["Alpha"] == 1.0, (
-            conditions
+        rule = RuleSpec(
+            kind=RuleKind.WIN,
+            points=1,
+            conditions=RuleConditions.from_dict(conditions),
         )
+        assert _earned(points_world, [rule])["Alpha"] == 1.0, conditions
 
 
 def test_record_ignores_later_results(points_world: World) -> None:
@@ -232,6 +237,16 @@ def test_fork_and_recipe_keep_conditions(points_world: World) -> None:
         opponent_conference=ConferenceFactory.create(name="Sun Belt"),
         close_loss_margin=6,
     )
+    PointsRuleFactory.create(
+        config=config,
+        position=3,
+        points=Decimal(1),
+        opponent_poll="ap",
+        opponent_rank=10,
+        opponent_strength="gte",
+        opponent_strength_level=0.55,
+        venue="away",
+    )
     config.save()
     other = UserFactory.create()
     assert fork_ranking(other, config).config_hash == config.config_hash
@@ -320,3 +335,24 @@ def test_bad_conditions_are_reported(change: dict[str, str], message: str) -> No
     """A condition that cannot work is named, not silently dropped."""
     _tier, _conditions, problems = parse_conditions(change, "win", {})
     assert any(message in problem for problem in problems)
+
+
+@pytest.mark.parametrize(
+    "conditions",
+    [
+        {"venue": "hom"},
+        {"level": "FBS"},
+        {"rank": 10},
+        {"strength_level": 0.5},
+        {"strength": "gte", "strength_level": None},
+        {"group": "p5"},
+    ],
+)
+def test_recipe_import_refuses_conditions_it_would_ignore(
+    points_world: World, conditions: dict[str, object]
+) -> None:
+    """A condition that would be dropped stops the import."""
+    document = json.loads(recipe_json(_saved(points_world)))
+    document["rules"][0]["conditions"] = conditions
+    with pytest.raises(RecipeImportError):
+        import_recipe(UserFactory.create(), document)
