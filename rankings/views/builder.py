@@ -27,6 +27,15 @@ from rankings.services.builder import (
     row_errors,
     save_ranking,
 )
+from rankings.services.builder_steps import (
+    BASICS,
+    BUILDER_STEPS,
+    STATS,
+    error_steps,
+    first_step,
+    recipe_summary,
+    share_segments,
+)
 from rankings.services.prior_blend import curve_for
 from rankings.services.ranking_templates import (
     UnknownTemplateError,
@@ -85,18 +94,21 @@ class RankingBuilderView(LoginRequiredMixin, View):
         *,
         focus: str = "",
         status: str = "",
+        step: str = BASICS,
     ) -> HttpResponse:
         """Draw the builder with the preview of the current rows.
 
         When htmx asked for part of the page (an add or remove), only the stats
         section, the preview and a screen-reader status are drawn.
-        ``focus`` names the stat key whose weight field, or ``"heading"``,
-        gets keyboard focus after the swap.
+        ``focus`` is ``"picker"`` or ``"heading"``: which part of the stats step
+        takes keyboard focus after the swap. ``step`` is the step shown first,
+        unless a saved form has a problem in an earlier one.
         """
         add_percents(rows)
         preview = build_preview(config, rows) if rows else None
         if preview is not None:
             preview.prior_curve = curve_for(config)
+        bad_steps = error_steps(form, errors or [])
         context: dict[str, Any] = {
             "config": config,
             "form": form,
@@ -109,8 +121,13 @@ class RankingBuilderView(LoginRequiredMixin, View):
             "preview": preview,
             "post_url": request.path,
             "focus": focus,
-            "picker_open": bool(focus) and focus != "heading",
             "status": status,
+            "steps": BUILDER_STEPS,
+            "step": first_step(bad_steps, step),
+            "bad_steps": bad_steps,
+            "tab": "add" if focus == "picker" else "yours",
+            "segments": share_segments(rows),
+            "summary": recipe_summary(form, rows),
         }
         partial = wants_partial(request)
         response = render(request, UPDATE_TEMPLATE if partial else TEMPLATE, context)
@@ -132,6 +149,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
                 reverse(config.editor_route, args=[config.slug])
             )
         rows: list[ComponentRow] = []
+        step = BASICS
         if not config._state.adding:
             rows = parse_rows(
                 [c.stat.key for c in config.components.select_related("stat")],
@@ -143,11 +161,13 @@ class RankingBuilderView(LoginRequiredMixin, View):
             except UnknownTemplateError:
                 raise Http404 from None
             config.title = template.title
+            step = STATS
             rows = parse_rows(
                 [c.stat_key for c in template.components],
                 [f"{c.weight.normalize():f}" for c in template.components],
             )
-        return self._page(request, config, RankingBuilderForm(instance=config), rows)
+        form = RankingBuilderForm(instance=config)
+        return self._page(request, config, form, rows, step=step)
 
     def post(self, request: HttpRequest, slug: str | None = None) -> HttpResponse:
         """Add or remove a stat, or save the ranking."""
@@ -170,7 +190,7 @@ class RankingBuilderView(LoginRequiredMixin, View):
             ]
             label = next((r.stat.label for r in extra), added)
             status = f"Added {label}. {_count(rows)} in the ranking."
-            return self._redraw(request, config, rows, focus=added, status=status)
+            return self._redraw(request, config, rows, focus="picker", status=status)
         if removed := request.POST.get("remove_stat", ""):
             label = next((r.stat.label for r in rows if r.stat.key == removed), removed)
             rows = [row for row in rows if row.stat.key != removed]
@@ -194,4 +214,6 @@ class RankingBuilderView(LoginRequiredMixin, View):
     ) -> HttpResponse:
         """Draw the form again after an add or remove, keeping what was typed."""
         form = RankingBuilderForm(initial=_initial_from_post(request), instance=config)
-        return self._page(request, config, form, rows, focus=focus, status=status)
+        return self._page(
+            request, config, form, rows, focus=focus, status=status, step=STATS
+        )

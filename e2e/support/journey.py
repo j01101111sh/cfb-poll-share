@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 
 from playwright.sync_api import Page, expect
 
-from e2e.support.pages import visit
+from e2e.support.pages import builder_step, builder_template, visit
 
 if TYPE_CHECKING:
     from e2e.conftest import World
@@ -22,11 +22,12 @@ def build_ranking(page: Page, world: World) -> None:
     ``page`` must be signed in as the member. Records the ranking on ``world``.
     """
     visit(page, "/rankings/new/")
-    page.get_by_role("link", name="Balanced efficiency").click()
-    page.wait_for_load_state("networkidle")
+    builder_template(page, "Balanced efficiency")
+    builder_step(page, "Basics")
     title = f"E2E ranking {world.label}"
     page.get_by_label("Title").fill(title)
     page.get_by_label("Season", exact=True).select_option("2025")
+    builder_step(page, "Review")
     # The preview refreshes by itself after the form changes.
     expect(page.get_by_text("3 teams ranked")).to_be_visible()
     page.get_by_role("button", name="Save ranking").click()

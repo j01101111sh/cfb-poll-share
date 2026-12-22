@@ -1,0 +1,13 @@
+{% comment %}
+What the Review step says is about to be saved.
+
+Context: summary (rankings.services.builder_steps.recipe_summary).
+{% endcomment %}
+<dl class="grid gap-x-4 gap-y-1 rounded-lg border border-line bg-surface p-3 text-sm sm:grid-cols-[max-content_1fr]">
+    {% for label, value in summary %}
+        <dt class="font-semibold">{{ label }}</dt>
+        <dd class="mb-2 sm:mb-0">
+            {{ value }}
+        </dd>
+    {% endfor %}
+</dl>

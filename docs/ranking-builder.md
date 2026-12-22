@@ -4,8 +4,35 @@
 
 Members build a custom ranking at `/rankings/new/` and change one they own at
 `/rankings/<slug>/edit/`. The page is a plain form, so it works without
-JavaScript; the bundle and htmx add the slider, live percentages, the picker
-search and the live preview.
+JavaScript; the bundle and htmx add the steps, the slider, live percentages,
+the picker search and the live preview.
+
+## Steps
+
+The page is one form shown as four steps (#842):
+
+| Step | Holds |
+| --- | --- |
+| 1. Basics | Title, season, cohort, conference, normalization, missing values, visibility |
+| 2. Stats | The share bar and the tabs "Your stats", "Add a stat" and, for a new ranking, "Templates" |
+| 3. Games & timing | Prior year, recent games, which games count |
+| 4. Review | A summary of the recipe, the backtest buttons and the full top 25 |
+
+A bar at the bottom has Back, Save ranking and Next on every step, so a member
+can save from anywhere. Steps 1 to 3 also show a one-line preview of the top
+five.
+
+The server marks the step to open with `data-active` (`builder_steps.py`): a
+blank or existing ranking opens on Basics, a template and an add or remove on
+Stats, and a refused save on the first step with a problem, which the step
+links mark with "!". `builder-steps.ts` moves that mark. Every step stays in
+the form, so all fields are submitted. When the browser refuses a field on a
+hidden step, the script shows that step first. Without JavaScript all steps and
+tab panels are shown one after another and the step links jump to them.
+
+The form has `hx-validate="false"`: htmx would otherwise check the whole form
+before each live preview and report fields on steps that are not shown. The
+preview view validates for itself.
 
 ## How a recipe is posted
 
@@ -35,15 +62,15 @@ the whole form) and the page is not reloaded:
 
 - The view sees `HX-Request-Type: partial` and returns `builder_update.html`
   instead of the page: the stats section (the `stats_section` partial of
-  `builder.html`) replaces `#stats-section`, and the preview and a status line
-  are swapped out of band. The options above the stats are not touched, so
-  nothing typed there is lost, and the scroll position stays. The section has
+  `builder.html`) replaces `#stats-section`, and the preview, the preview
+  strip, the Review summary and a status line are swapped out of band. The
+  other steps are not touched, so nothing typed there is lost, and the scroll position stays. The section has
   `overflow-anchor: none`: without it Chrome's scroll anchoring lost the removed
   button it was anchored to and jumped to the bottom of the long stat picker.
-- Focus: after an add the new row's weight field gets focus; after a remove the
-  section heading does (the server marks the element `data-autofocus`;
-  `ranking-builder.ts` focuses it without scrolling). The picker stays open
-  after an add, and the search text typed there is put back.
+- Focus: after an add the "Add a stat" tab stays up and takes focus, so more
+  stats can be added; after a remove the section heading does (the server marks
+  the element `data-autofocus`; `ranking-builder.ts` focuses it without
+  scrolling). The search text typed in the picker is put back.
 - Screen readers: `#builder-status` (`role="status"`) says what changed, for
   example "Added Rushing yards per game. 4 stats in the ranking."
 - `hx-sync="#builder-form:replace"` cancels a preview still in flight, so a late

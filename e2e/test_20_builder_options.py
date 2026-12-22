@@ -7,7 +7,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
-from e2e.support.pages import visit
+from e2e.support.pages import builder_step, builder_template, visit
 from e2e.support.stack import seed_box_scores
 
 SEASON = "2025"
@@ -31,14 +31,14 @@ def _empty_the_stat_list(page: Page) -> None:
 def _start_game_ranking(page: Page, title: str) -> None:
     """Open the builder with only a game-based stat, and fill title and season."""
     visit(page, "/rankings/new/")
-    page.get_by_role("link", name="Balanced efficiency").click()
-    page.wait_for_load_state("networkidle")
+    builder_template(page, "Balanced efficiency")
     # The template's stats are season totals; the options need game box scores.
     _empty_the_stat_list(page)
-    page.get_by_text("Add a stat", exact=True).click()
+    page.get_by_role("link", name="Add a stat").click()
     page.get_by_role("button", name=re.compile("Rushing yards per game")).first.click()
     # The stat list is swapped in place; wait for the new row.
     expect(page.locator("[data-component-row]")).to_have_count(1)
+    builder_step(page, "Basics")
     page.get_by_label("Title").fill(title)
     page.get_by_label("Season", exact=True).select_option(SEASON)
     page.get_by_label("Cohort").select_option(label="FBS and FCS")
@@ -59,8 +59,10 @@ def test_last_n_and_recency_preview_save_and_reopen(
     page = member_page
     title = f"E2E recent form {world.label}-{secrets.token_hex(2)}"
     _start_game_ranking(page, title)
+    builder_step(page, "Games")
     page.get_by_label("Each team's last N games").fill("2")
     page.get_by_label("Recency half-life (weeks)").fill("4")
+    builder_step(page, "Review")
     # The live preview ranks the teams that played.
     expect(page.get_by_text(re.compile(r"[1-9]\d* teams? ranked"))).to_be_visible()
     slug = _saved_slug(page, title)
@@ -78,6 +80,7 @@ def test_fbs_only_option_is_saved(member_page: Page, world: World) -> None:
     page = member_page
     title = f"E2E fbs only {world.label}-{secrets.token_hex(2)}"
     _start_game_ranking(page, title)
+    builder_step(page, "Games")
     page.get_by_label("Games against FBS opponents only").check()
     page.get_by_label("Each team's last N games").fill("3")
     page.get_by_label("Reach into last year's games if a team has fewer than N").check()
@@ -94,6 +97,7 @@ def test_out_of_range_recency_is_refused(member_page: Page) -> None:
     """A recency half-life outside 1 to 20 is refused on save, with the reason."""
     page = member_page
     _start_game_ranking(page, "E2E bad recency")
+    builder_step(page, "Games")
     field = page.get_by_label("Recency half-life (weeks)")
     # Drop the browser's own limit so the server's check is what answers.
     field.evaluate("el => el.removeAttribute('max')")

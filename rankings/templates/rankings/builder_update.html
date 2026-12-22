@@ -10,4 +10,10 @@ Context: the builder page's context, plus ``status``.
 <div id="builder-preview" hx-swap-oob="innerHTML">
     {% include "rankings/builder.html#preview_body" %}
 </div>
+<div id="builder-preview-strip" hx-swap-oob="innerHTML">
+    {% include "rankings/builder_strip.html" %}
+</div>
+<div id="builder-summary" hx-swap-oob="innerHTML">
+    {% include "rankings/builder_summary.html" %}
+</div>
 <p id="builder-status" hx-swap-oob="innerHTML">{{ status }}</p>

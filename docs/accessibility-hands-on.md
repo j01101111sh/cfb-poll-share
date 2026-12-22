@@ -60,15 +60,17 @@ On `/leaderboards/`:
 
 Edit a ranking you own (`/rankings/<slug>/edit/`).
 
-1. Every field says its label. The Add a stat group lists stats you can add.
+1. The step links say which step is current. Each step's fields say their
+   labels. On Stats, the "Add a stat" tab lists stats you can add.
 2. In a stat row, change the weight with the number box. Expect the
    percentage next to it to change. Note whether it is announced; it is not a
    live region, and that is fine if the Top 25 preview below reports the
    change (step 4).
 3. Use "Remove *stat*". Expect the page to reload with the stat gone and the
    status message readable.
-4. The Top 25 preview is a polite live region. Expect it to say something short
-   when it refreshes, not read all 25 rows. If it reads all of them, file it
+4. The one-line preview (steps 1 to 3) and the Top 25 preview (Review) are
+   polite live regions. Expect something short when they refresh, not all 25
+   rows. If it reads all of them, file it
    (P2).
 5. On `/rankings/new/manual/` add three teams, then use the up and down
    buttons. Expect each move to be announced ("*Team* moved to position 2 of

@@ -12,6 +12,9 @@ All notable changes to this project are recorded here. The format follows
   reload, and the search is part of the URL and the exports (#834).
 
 ### Changed
+- The weighted ranking builder is four steps (Basics, Stats, Games & timing,
+  Review) with a share bar, a one-line preview and a bar that always has Save
+  (#842).
 - Every app's migration history is squashed into one `0001_initial`, with the
   same schema. A database created by 0.1.0 will not migrate: reset it (drop the
   volumes with `docker compose down -v`) and start again. See

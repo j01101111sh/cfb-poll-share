@@ -9,6 +9,7 @@
 
 import "htmx.org";
 
+import { initBuilderSteps } from "./builder-steps.ts";
 import { initCheckAll } from "./check-all.ts";
 import { initCopyButtons } from "./copy.ts";
 import { initFilterSync } from "./filter-sync.ts";
@@ -40,6 +41,7 @@ initCheckAll();
 initTableDrawers();
 initSearchBoxes();
 initRankingBuilder();
+initBuilderSteps();
 initBuilderFocus();
 initFormulaBuilder();
 initFilterSync();

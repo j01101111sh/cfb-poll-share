@@ -28,3 +28,17 @@ def sign_in(page: Page, username: str, password: str) -> None:
 def open_more_menu(page: Page) -> None:
     """Open the "More" menu on a ranking page so its actions can be clicked."""
     page.get_by_text("More", exact=True).click()
+
+
+def builder_step(page: Page, name: str) -> None:
+    """Show one step of the stat builder: "Basics", "Stats", "Games" or "Review"."""
+    steps = page.get_by_role("navigation", name="Builder steps")
+    steps.get_by_role("link", name=re.compile(rf"^\d\. {name}")).click()
+
+
+def builder_template(page: Page, title: str) -> None:
+    """Start the stat builder over from a template; it opens on the Stats step."""
+    builder_step(page, "Stats")
+    page.get_by_role("link", name="Templates", exact=True).click()
+    page.get_by_role("link", name=title).click()
+    page.wait_for_load_state("networkidle")

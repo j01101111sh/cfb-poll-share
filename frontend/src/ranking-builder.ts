@@ -24,6 +24,9 @@ export const PERCENT_ATTRIBUTE = "data-weight-percent";
 /** Attribute on each row. */
 export const ROW_ATTRIBUTE = "data-component-row";
 
+/** Attribute on each slice of the share bar, in row order. */
+export const SEGMENT_ATTRIBUTE = "data-share-segment";
+
 /** Attribute on the picker's search box. */
 export const FILTER_ATTRIBUTE = "data-stat-filter";
 
@@ -61,7 +64,7 @@ export function matchesQuery(searchText: string, query: string): boolean {
 }
 
 /**
- * Rewrites every row's share from the current weights.
+ * Rewrites every row's share, and the share bar, from the current weights.
  *
  * @param root - The builder element.
  */
@@ -70,7 +73,13 @@ export function updatePercents(root: ParentNode): void {
   const weights = rows.map((row) =>
     Number(row.querySelector<HTMLInputElement>(`[${NUMBER_ATTRIBUTE}]`)?.value),
   );
+  const segments = root.querySelectorAll(`[${SEGMENT_ATTRIBUTE}]`);
+  let start = 0;
   normalizedPercents(weights).forEach((percent, index) => {
+    // The bar is 100 SVG units wide, so a share is its width.
+    segments[index]?.setAttribute("x", start.toFixed(2));
+    segments[index]?.setAttribute("width", (percent ?? 0).toFixed(2));
+    start += percent ?? 0;
     const label = rows[index]?.querySelector<HTMLElement>(`[${PERCENT_ATTRIBUTE}]`);
     if (label) {
       label.textContent = percent === null ? "-" : `${Math.round(percent)}%`;
