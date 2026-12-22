@@ -7,11 +7,13 @@ changes for a new channel.
 """
 
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 from typing import Final
 
 from django.db import DatabaseError, IntegrityError, transaction
-from django.db.models import QuerySet
+from django.db.models import Count, Max, Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import (
@@ -123,9 +125,51 @@ def notify_staff(
     return sent
 
 
-def inbox(user: User) -> QuerySet[Notification]:
+class InboxFilter(StrEnum):
+    """Which part of the inbox to show."""
+
+    ALL = "all"
+    MEMBER = "member"
+    STAFF = "staff"
+
+    @classmethod
+    def parse(cls, value: str | None) -> InboxFilter:
+        """Read a query string value; anything unknown shows everything."""
+        return next((choice for choice in cls if choice == value), cls.ALL)
+
+
+@dataclass(frozen=True)
+class InboxSummary:
+    """How many notifications a member has, and the newest one's id."""
+
+    total: int
+    staff: int
+    newest_pk: int
+
+    @property
+    def member(self) -> int:
+        """Return how many are not staff alerts."""
+        return self.total - self.staff
+
+
+def inbox(user: User, show: InboxFilter = InboxFilter.ALL) -> QuerySet[Notification]:
     """Return ``user``'s own notifications, newest first."""
-    return Notification.objects.filter(recipient=user)
+    notifications = Notification.objects.filter(recipient=user)
+    if show is InboxFilter.STAFF:
+        return notifications.filter(kind__in=STAFF_ONLY_KINDS)
+    if show is InboxFilter.MEMBER:
+        return notifications.exclude(kind__in=STAFF_ONLY_KINDS)
+    return notifications
+
+
+def inbox_summary(user: User) -> InboxSummary:
+    """Count ``user``'s notifications, in one query."""
+    counts = inbox(user).aggregate(
+        total=Count("pk"),
+        staff=Count("pk", filter=Q(kind__in=STAFF_ONLY_KINDS)),
+        newest_pk=Max("pk"),
+    )
+    return InboxSummary(counts["total"], counts["staff"], counts["newest_pk"] or 0)
 
 
 def unread_count(user: User) -> int:
@@ -155,6 +199,16 @@ def delete_notification(user: User, pk: int) -> bool:
     """Delete one of ``user``'s notifications; return whether it existed."""
     deleted, _ = inbox(user).filter(pk=pk).delete()
     return deleted > 0
+
+
+def delete_all(user: User, *, up_to: int) -> int:
+    """Delete ``user``'s notifications up to id ``up_to``; return how many.
+
+    ``up_to`` is the newest one the member saw when they confirmed, so anything
+    that arrived afterwards is kept.
+    """
+    deleted, _ = inbox(user).filter(pk__lte=up_to).delete()
+    return deleted
 
 
 def prune_old(days: int, *, now: datetime | None = None) -> int:

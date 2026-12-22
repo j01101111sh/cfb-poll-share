@@ -11,6 +11,7 @@ from accounts.models import Notification, NotificationKind, NotificationPreferen
 from accounts.tasks.prune_notifications import prune_notifications
 from accounts.tests.factories import NotificationFactory, UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
+from accounts.views.notifications import PAGE_SIZE
 
 pytestmark = pytest.mark.django_db
 
@@ -31,6 +32,7 @@ def test_every_page_sends_anonymous_visitors_to_sign_in(client: Client) -> None:
         ("post", reverse("accounts:notifications-read-all")),
         ("post", reverse("accounts:notification-open", args=[note.pk])),
         ("post", reverse("accounts:notification-delete", args=[note.pk])),
+        ("post", reverse("accounts:notifications-delete-all")),
     ]
     for method, url in urls:
         response = getattr(client, method)(url)
@@ -128,3 +130,99 @@ def test_the_prune_task_deletes_old_read_notifications() -> None:
         created_at=timezone.now() - timedelta(days=400)
     )
     assert prune_notifications.func() == 1
+
+
+@pytest.mark.parametrize("staff", [False, True])
+def test_delete_all_removes_only_the_members_own(client: Client, staff: bool) -> None:
+    """Read and unread go, as many as the page counted; others are untouched."""
+    mine = _sign_in(client, staff=staff)
+    NotificationFactory.create(recipient=mine.recipient, read_at=timezone.now())
+    theirs = NotificationFactory.create()
+    page = client.get(reverse("accounts:notifications"))
+    assert "Delete all 2 notifications?" in page.content.decode()
+    response = client.post(
+        reverse("accounts:notifications-delete-all"),
+        {"up_to": page.context["summary"].newest_pk},
+        follow=True,
+    )
+    assert response.redirect_chain == [(reverse("accounts:notifications"), 302)]
+    body = response.content.decode()
+    assert "Deleted 2 notifications." in body
+    assert "You have no notifications." in body
+    assert list(Notification.objects.all()) == [theirs]
+
+
+def test_delete_all_keeps_what_arrived_after_the_page_loaded(client: Client) -> None:
+    """Only what the member was shown a count of is deleted."""
+    mine = _sign_in(client)
+    later = NotificationFactory.create(recipient=mine.recipient)
+    client.post(reverse("accounts:notifications-delete-all"), {"up_to": mine.pk})
+    assert list(Notification.objects.all()) == [later]
+
+
+@pytest.mark.parametrize("data", [{}, {"up_to": "all"}, {"up_to": "-1"}])
+def test_delete_all_needs_the_confirm_form(
+    client: Client, data: dict[str, str]
+) -> None:
+    """A post without the newest id deletes nothing."""
+    _sign_in(client)
+    response = client.post(reverse("accounts:notifications-delete-all"), data)
+    assert response.status_code == 400
+    assert Notification.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    ("kind", "label", "other"),
+    [
+        (NotificationKind.SYNC_FAILED, "Staff", "Member"),
+        (NotificationKind.FORUM_REPLY, "Member", "Staff"),
+    ],
+)
+def test_each_notification_is_labelled(
+    client: Client, kind: NotificationKind, label: str, other: str
+) -> None:
+    """The tag follows ``STAFF_ONLY_KINDS``."""
+    mine = _sign_in(client, staff=True)
+    Notification.objects.filter(pk=mine.pk).update(kind=kind)
+    page = client.get(reverse("accounts:notifications")).content.decode()
+    assert f">{label}</span>" in page
+    assert f">{other}</span>" not in page
+
+
+def test_the_filter_keeps_working_on_page_two(client: Client) -> None:
+    """Filtered pages link to each other, and actions come back to them."""
+    mine = _sign_in(client, staff=True)
+    user = mine.recipient
+    staff = NotificationFactory.create_batch(
+        PAGE_SIZE + 1, recipient=user, kind=NotificationKind.SYNC_FAILED
+    )
+    url = reverse("accounts:notifications")
+    first = client.get(url, {"show": "staff"})
+    assert "?show=staff&amp;page=2" in first.content.decode()
+    assert first.context["filters"] == [
+        ("all", "All", PAGE_SIZE + 2),
+        ("member", "Member", 1),
+        ("staff", "Staff", PAGE_SIZE + 1),
+    ]
+    second = client.get(url, {"show": "staff", "page": "2"})
+    assert list(second.context["page_obj"]) == [staff[0]]
+    assert list(client.get(url, {"show": "member"}).context["page_obj"]) == [mine]
+
+    where = {"show": "staff", "page": "2"}
+    opened = client.post(reverse("accounts:notifications-read-all"), where)
+    assert opened["Location"] == f"{url}?show=staff&page=2"
+    # Deleting the only item on page 2 lands on a page that has items.
+    gone = client.post(
+        reverse("accounts:notification-delete", args=[staff[0].pk]), where, follow=True
+    )
+    assert gone.context["page_obj"].number == 1
+    assert len(gone.context["page_obj"]) == PAGE_SIZE
+
+
+def test_an_empty_filter_says_so(client: Client) -> None:
+    """A filter with nothing in it keeps the filter bar and names what is missing."""
+    _sign_in(client)
+    page = client.get(reverse("accounts:notifications"), {"show": "staff"})
+    body = page.content.decode()
+    assert "You have no staff notifications." in body
+    assert "Filter notifications" in body

@@ -22,7 +22,10 @@ You are never notified of your own action.
 ## Using the inbox
 
 - **Open** marks a notification read and goes to the page it is about. Without a link the button just marks it read.
-- **Mark all read** and **Delete** act only on your own notifications. Another member's notification answers 404, even to staff.
+- **Mark all read**, **Delete** and **Delete all** act only on your own notifications. Another member's notification answers 404, even to staff.
+- **Delete all** removes every notification you have, read and unread, whichever filter is on. It asks you to confirm and shows the count. A notification that arrives after the page loaded is kept.
+- Each notification is labelled **Staff** (the kinds marked Staff above, `STAFF_ONLY_KINDS`) or **Member**. Staff alerts also have a warning-coloured left edge.
+- The **All**, **Member** and **Staff** filter shows a count for each and stays on as you page, open or delete. The filter is in the address (`?show=staff`).
 - **Settings** (`/accounts/notifications/settings/`) switches each kind on or off. Everything is on by default. Staff-only kinds are shown to staff only.
 
 ## Retention

@@ -1,11 +1,18 @@
 """The signed-in member's notification inbox."""
 
 from typing import Any, cast, override
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.paginator import Paginator
-from django.http import Http404, HttpRequest, HttpResponse, HttpResponseRedirect
+from django.http import (
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponseBadRequest,
+    HttpResponseRedirect,
+)
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import View
@@ -13,8 +20,26 @@ from django.views.generic import TemplateView
 
 from accounts.models import User
 from accounts.services import notifications
+from accounts.services.notifications import InboxFilter
 
 PAGE_SIZE = 25
+
+
+def _inbox_url(request: HttpRequest) -> str:
+    """Return the inbox with the filter and page the action was taken from.
+
+    A page that no longer exists shows the last one, so deleting the only item
+    on a page goes back to the previous page.
+    """
+    query: dict[str, str | int] = {}
+    show = InboxFilter.parse(request.POST.get("show"))
+    if show is not InboxFilter.ALL:
+        query["show"] = show.value
+    page = request.POST.get("page", "")
+    if page.isdecimal() and int(page) > 1:
+        query["page"] = int(page)
+    url = reverse("accounts:notifications")
+    return f"{url}?{urlencode(query)}" if query else url
 
 
 class InboxView(LoginRequiredMixin, TemplateView):
@@ -24,12 +49,21 @@ class InboxView(LoginRequiredMixin, TemplateView):
 
     @override
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
-        """Add one page of the member's own notifications."""
+        """Add one page of the member's own notifications and the filter bar."""
         context = super().get_context_data(**kwargs)
         user = cast(User, self.request.user)
-        context["page_obj"] = Paginator(notifications.inbox(user), PAGE_SIZE).get_page(
-            self.request.GET.get("page")
-        )
+        show = InboxFilter.parse(self.request.GET.get("show"))
+        summary = notifications.inbox_summary(user)
+        context["show"] = show.value
+        context["summary"] = summary
+        context["filters"] = [
+            (InboxFilter.ALL.value, "All", summary.total),
+            (InboxFilter.MEMBER.value, "Member", summary.member),
+            (InboxFilter.STAFF.value, "Staff", summary.staff),
+        ]
+        context["page_obj"] = Paginator(
+            notifications.inbox(user, show), PAGE_SIZE
+        ).get_page(self.request.GET.get("page"))
         return context
 
 
@@ -50,7 +84,7 @@ class NotificationOpenView(_PostOnlyView):
         target = notification.link
         if target and url_has_allowed_host_and_scheme(target, allowed_hosts=None):
             return HttpResponseRedirect(target)
-        return HttpResponseRedirect(reverse("accounts:notifications"))
+        return HttpResponseRedirect(_inbox_url(request))
 
 
 class NotificationReadAllView(_PostOnlyView):
@@ -62,6 +96,19 @@ class NotificationReadAllView(_PostOnlyView):
         messages.success(
             request, f"Marked {count} notification{'s' * (count != 1)} read."
         )
+        return HttpResponseRedirect(_inbox_url(request))
+
+
+class NotificationDeleteAllView(_PostOnlyView):
+    """Delete every notification the member had when they confirmed."""
+
+    def post(self, request: HttpRequest) -> HttpResponse:
+        """Delete them and return to the first page of the inbox."""
+        up_to = request.POST.get("up_to", "")
+        if not up_to.isdecimal():
+            return HttpResponseBadRequest("Reload the inbox and try again.")
+        count = notifications.delete_all(cast(User, request.user), up_to=int(up_to))
+        messages.success(request, f"Deleted {count} notification{'s' * (count != 1)}.")
         return HttpResponseRedirect(reverse("accounts:notifications"))
 
 
@@ -72,4 +119,4 @@ class NotificationDeleteView(_PostOnlyView):
         """Delete it, or 404 if it is not the member's."""
         if not notifications.delete_notification(cast(User, request.user), pk):
             raise Http404
-        return HttpResponseRedirect(reverse("accounts:notifications"))
+        return HttpResponseRedirect(_inbox_url(request))

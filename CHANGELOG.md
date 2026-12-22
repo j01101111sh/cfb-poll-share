@@ -8,6 +8,8 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- Delete all notifications at once, after a confirm step, and tell staff alerts
+  from member alerts with a label and a filter (#847).
 - Live team search on the team leaderboard: typing filters the list without a page
   reload, and the search is part of the URL and the exports (#834).
 
