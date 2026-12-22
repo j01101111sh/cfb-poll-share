@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from django.db import transaction
 
 from accounts.models import User
+from core.services.dev_community.admin_notifications import seed_admin_notifications
 from core.services.dev_community.brackets import seed_brackets
 from core.services.dev_community.comments import seed_comments
 from core.services.dev_community.demo_schedule import seed_demo_schedule
@@ -37,15 +38,24 @@ class CommunityReport:
     threads: int
     posts: int
     comments: int
+    admins: int
 
     def summary(self) -> str:
-        """Return one line for the command to print."""
+        """Return what the command prints: the totals, and a hint without an admin."""
+        hint = (
+            ""
+            if self.admins
+            else (
+                "\nNo admin account yet: create one, then run seed_dev_community "
+                "again to give it a notification."
+            )
+        )
         return (
             f"Community seed for {self.season}: {self.users} users, "
             f"{self.rankings} rankings, {self.models} models, "
             f"{self.brackets} model brackets and {self.entries} entries, "
             f"{self.threads} forum threads ({self.posts} posts), "
-            f"{self.comments} model comments. No CFBD calls made."
+            f"{self.comments} model comments. No CFBD calls made.{hint}"
         )
 
 
@@ -69,6 +79,7 @@ def seed_community(*, demo_games: bool = True) -> CommunityReport:
     models = seed_models(users, rankings, season)
     seed_brackets(users, models, season)
     seed_forum(users, rankings, season)
+    admins = seed_admin_notifications(users)
     seed_comments(users, models)
     seed_member_content(users, models, season)
     seed_ops()
@@ -83,4 +94,5 @@ def seed_community(*, demo_games: bool = True) -> CommunityReport:
         threads=Thread.objects.filter(author__in=demo).count(),
         posts=Post.objects.filter(author__in=demo).count(),
         comments=ModelComment.objects.filter(author__in=demo).count(),
+        admins=admins,
     )

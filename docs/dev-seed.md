@@ -360,6 +360,9 @@ What you can open:
 - **Member content**: pinned teams, a conference and a model (the home page), and
   saved leaderboard views.
 - **Ops**: two lock sweep runs, one with a failed model.
+- **Your admin's inbox**: every active superuser gets one unread member
+  notification (a forum reply from `demo-ava`). If you create the admin on
+  `/setup/` after seeding, run `dj seed_dev_community` again to add it.
 
 ### Demo games on the sample, and none on a snapshot
 
