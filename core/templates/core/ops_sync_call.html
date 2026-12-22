@@ -24,7 +24,7 @@
             <dl class="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[max-content_1fr]">
                 <dt class="font-semibold">Sent</dt>
                 <dd>
-                    {{ call.requested_at|date:"M j, Y H:i:s" }} UTC
+                    {{ call.requested_at|date:"M j, Y H:i:s T" }}
                 </dd>
                 <dt class="font-semibold">Params</dt>
                 <dd class="break-words">

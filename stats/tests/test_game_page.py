@@ -70,6 +70,15 @@ def test_tbd_kickoff_hides_time(client: Client) -> None:
     assert "04:00" not in html
 
 
+def test_kickoff_is_labelled_with_the_zone_shown(client: Client) -> None:
+    """The time is converted to the site zone and says which zone it is."""
+    game = GameFactory.create(
+        start_date=datetime(2025, 9, 6, 23, 30, tzinfo=UTC), start_time_tbd=False
+    )
+    html = client.get(_url(game.pk)).content.decode()
+    assert "19:30 EDT" in " ".join(html.split())
+
+
 def test_unknown_game_is_404(client: Client) -> None:
     """A game id that is not stored answers 404."""
     assert client.get(_url(999_999)).status_code == 404

@@ -54,7 +54,7 @@
                 <ul class="flex flex-col gap-1 text-sm">
                     {% for delivery in deliveries %}
                         <li>
-                            {{ delivery.created_at|date:"Y-m-d H:i" }} UTC · {{ delivery.get_event_display }} · {{ delivery.get_status_display }}
+                            {{ delivery.created_at|date:"Y-m-d H:i T" }} · {{ delivery.get_event_display }} · {{ delivery.get_status_display }}
                             {% if delivery.last_error %}({{ delivery.last_error }}){% endif %}
                         </li>
                     {% endfor %}

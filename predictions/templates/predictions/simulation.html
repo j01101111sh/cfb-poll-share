@@ -32,7 +32,7 @@
                 {% elif report %}
                     <p class="text-sm text-ink-muted">
                         Teams were rated from {{ report.estimates.teams_rated }} teams' games before
-                        {{ report.estimates.cutoff|date:"M j, Y H:i" }} UTC and never refreshed. k is
+                        {{ report.estimates.cutoff|date:"M j, Y H:i T" }} and never refreshed. k is
                         {{ report.estimates.params.k|floatformat:2 }} and sigma
                         {{ report.estimates.params.sigma|floatformat:1 }}
                         {% if report.estimates.params.fitted %}

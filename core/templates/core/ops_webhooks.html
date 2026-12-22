@@ -32,7 +32,7 @@
                     {% if row.last %}
                         Last delivery: {{ row.last.get_status_display }}
                         {% if row.last.last_error %}({{ row.last.last_error }}){% endif %}
-                        at {{ row.last.created_at|date:"Y-m-d H:i" }} UTC.
+                        at {{ row.last.created_at|date:"Y-m-d H:i T" }}.
                     {% else %}
                         Nothing sent yet.
                     {% endif %}

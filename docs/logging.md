@@ -27,9 +27,13 @@ that the redaction filter sees the rendered message.
 - `LOG_FORMAT` is `text` or `json`. Left empty it keeps the profile default:
   text in dev and test, JSON in prod. Set it to force JSON in dev or text in
   prod. An unknown value stops startup, like an unknown `LOG_LEVEL`.
+- Timestamps are written in the zone named by the `SITE_TIME_ZONE` environment
+  variable (America/New_York when unset), with the offset, so a line is unambiguous across a
+  daylight saving change. Logging starts before the database is read, so a zone
+  saved in the admin does not apply to logs. Set it in `.env` and restart.
 - Dev and test write plain text:
-  `2026-12-03 06:19:37,109 WARNING [b7a0875e3fdf8c21] django.request: Not Found: /x/`
-- JSON (the prod default) writes one JSON object per line with `timestamp` (UTC), `level`,
+  `2026-12-03 01:19:37.109-05:00 WARNING [b7a0875e3fdf8c21] django.request: Not Found: /x/`
+- JSON (the prod default) writes one JSON object per line with `timestamp` (ISO 8601 with offset), `level`,
   `logger`, `request_id`, `message`, `exception` and `stack` when present, and
   any scalar `extra=` values.
 

@@ -14,6 +14,7 @@ from core.tests.support.layout import squash
 URL = "/ui-kit/"
 
 
+@pytest.mark.django_db
 def test_anonymous_is_sent_to_sign_in(client: Client) -> None:
     """Anonymous visitors are redirected to login and return afterwards."""
     response = client.get(URL)

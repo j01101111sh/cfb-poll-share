@@ -5,6 +5,7 @@ from typing import Any, cast
 
 from django import forms
 from django.db.models import QuerySet
+from django.utils import timezone
 
 from predictions.models import PlayoffField, PlayoffSeed, PredictiveModel
 from predictions.services.bracket_formats import BracketFormat
@@ -15,10 +16,10 @@ DATETIME_FORMAT = "%Y-%m-%dT%H:%M"
 
 
 class PlayoffFieldForm(forms.Form):
-    """Seeds, one team each, and the first kickoff (UTC) for a playoff field."""
+    """Seeds, one team each, and the first kickoff for a playoff field."""
 
     lock_at = forms.DateTimeField(
-        label="First playoff kickoff (UTC)",
+        label="First playoff kickoff",
         input_formats=[DATETIME_FORMAT, "%Y-%m-%d %H:%M"],
         widget=forms.DateTimeInput(
             attrs={"type": "datetime-local"}, format=DATETIME_FORMAT
@@ -44,6 +45,10 @@ class PlayoffFieldForm(forms.Form):
             (str(team.pk), team.team.school)
             for team in sorted(teams, key=lambda item: item.team.school)
         ]
+        # The input has no offset, so say which zone it is read in.
+        self.fields[
+            "lock_at"
+        ].label = f"First playoff kickoff ({timezone.get_current_timezone_name()})"
         self.seed_count = fmt.team_count
         for seed in range(1, fmt.team_count + 1):
             bye = " (first-round bye)" if seed in fmt.byes else ""

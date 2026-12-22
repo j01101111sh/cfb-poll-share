@@ -13,6 +13,7 @@ from config.settings.base import (
     LOG_LEVEL,
     LOG_LEVEL_OVERRIDES,
     LOG_SQL_REQUESTED,
+    LOG_TIME_ZONE,
 )
 
 DEBUG = True
@@ -44,4 +45,5 @@ if LOG_SQL:
         json_output=LOG_FORMAT == "json",
         logger_levels={"django.db.backends": "DEBUG", **LOG_LEVEL_OVERRIDES},
         gunicorn_access=GUNICORN_ACCESS_LOG,
+        time_zone=LOG_TIME_ZONE,
     )

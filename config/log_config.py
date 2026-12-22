@@ -82,6 +82,7 @@ def build_logging_config(
     json_output: bool,
     logger_levels: dict[str, str] | None = None,
     gunicorn_access: bool = False,
+    time_zone: str = "UTC",
 ) -> dict[str, Any]:
     """Return a ``LOGGING`` dictConfig.
 
@@ -90,6 +91,7 @@ def build_logging_config(
         json_output: Write one JSON object per line instead of plain text.
         logger_levels: Per-logger levels applied on top of ``level``.
         gunicorn_access: Log Gunicorn's access lines (health probes excepted).
+        time_zone: IANA zone the timestamps are written in, with its offset.
     """
     config: dict[str, Any] = {
         "version": 1,
@@ -103,8 +105,15 @@ def build_logging_config(
             },
         },
         "formatters": {
-            "text": {"format": TEXT_FORMAT},
-            "json": {"()": "core.log.formatters.JsonFormatter"},
+            "text": {
+                "()": "core.log.formatters.TextFormatter",
+                "fmt": TEXT_FORMAT,
+                "time_zone": time_zone,
+            },
+            "json": {
+                "()": "core.log.formatters.JsonFormatter",
+                "time_zone": time_zone,
+            },
         },
         "handlers": {
             "console": {

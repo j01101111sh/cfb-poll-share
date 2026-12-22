@@ -11,6 +11,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
+from django.utils import timezone
+
 from predictions.models import Bracket, BracketPick
 from predictions.services.bracket_formats import BracketFormat
 from predictions.services.bracket_grading import BracketGrade, SlotGrade, SlotStatus
@@ -146,7 +148,9 @@ def real_columns(
                     f"{game.away_team_season.team.school} {game.away_points}"
                 )
             elif game is not None and game.start_date is not None:
-                detail = "Kicks off " + game.start_date.strftime("%b %-d, %H:%M UTC")
+                detail = "Kicks off " + timezone.localtime(game.start_date).strftime(
+                    "%b %-d, %H:%M %Z"
+                )
             else:
                 detail = "Not scheduled yet"
             cards.append(

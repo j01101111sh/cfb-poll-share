@@ -21,7 +21,7 @@
                         <li>
                             <a href="{% url 'predictions:bracket-field' field.season_id field.format_slug %}"
                                class="inline-flex min-h-tap items-center underline">{{ field.season_id }} · {{ format_name }}</a>
-                            <span class="text-sm text-ink-muted">first kickoff {{ field.lock_at|date:"M j, Y H:i" }} UTC</span>
+                            <span class="text-sm text-ink-muted">first kickoff {{ field.lock_at|date:"M j, Y H:i T" }}</span>
                         </li>
                     {% endfor %}
                 </ul>
@@ -59,7 +59,7 @@
                         <li>
                             <a href="{% url 'predictions:bracket' bracket.slug %}"
                                class="inline-flex min-h-tap items-center underline">{{ bracket.name }}</a>
-                            <span class="text-sm text-ink-muted">{{ bracket.model.name }}, locked {{ bracket.locked_at|date:"M j, Y H:i" }} UTC</span>
+                            <span class="text-sm text-ink-muted">{{ bracket.model.name }}, locked {{ bracket.locked_at|date:"M j, Y H:i T" }}</span>
                         </li>
                     {% endfor %}
                 </ul>

@@ -13,7 +13,7 @@
                    class="underline">pool</a>, where it is scored like the models' brackets. It is not a model and never appears on the predictive leaderboard.
             </p>
             <p class="text-sm text-ink-muted">
-                You can change your picks until the first kickoff ({{ field.lock_at|date:"M j, Y H:i" }} UTC). Other members cannot see your picks until then.
+                You can change your picks until the first kickoff ({{ field.lock_at|date:"M j, Y H:i T" }}). Other members cannot see your picks until then.
                 {% if entry %}
                     <a href="{% url 'predictions:entry' entry.slug %}" class="underline">See your bracket</a>.
                 {% endif %}

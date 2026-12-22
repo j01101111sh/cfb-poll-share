@@ -34,9 +34,11 @@ class User(AbstractUser):
     # Display only: kickoffs and every other datetime stay stored as UTC.
     time_zone = models.CharField(
         max_length=64,
-        default="UTC",
+        blank=True,
+        default="",
         validators=[validate_time_zone],
-        help_text="Times on the site are shown in this zone.",
+        help_text="Times on the site are shown in this zone. Leave empty to "
+        "follow the site's time zone.",
     )
     # Who sent the invite this account was created from. Null for the first
     # admin and for accounts made by staff, and kept null if the inviter is

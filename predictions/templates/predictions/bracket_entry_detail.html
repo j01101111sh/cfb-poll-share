@@ -17,9 +17,9 @@
             <p class="text-sm text-ink-muted">
                 A hand-made bracket, not a model. {{ picks_made }} of {{ game_count }} games picked.
                 {% if is_open %}
-                    Picks can change until {{ field.lock_at|date:"M j, Y H:i" }} UTC, then they are locked.
+                    Picks can change until {{ field.lock_at|date:"M j, Y H:i T" }}, then they are locked.
                 {% else %}
-                    Locked at {{ field.lock_at|date:"M j, Y H:i" }} UTC. Its picks can never change.
+                    Locked at {{ field.lock_at|date:"M j, Y H:i T" }}. Its picks can never change.
                 {% endif %}
                 {% if entry.visibility == "instance_public" %}
                     Shared with everyone on this instance.
@@ -36,7 +36,7 @@
         </section>
         {% if not picks_visible %}
             <p class="rounded-md border border-line px-3 py-2" role="note">
-                Picks are hidden until the first kickoff, {{ field.lock_at|date:"M j, Y H:i" }} UTC.
+                Picks are hidden until the first kickoff, {{ field.lock_at|date:"M j, Y H:i T" }}.
             </p>
         {% else %}
             <section aria-labelledby="score-title" class="flex flex-col gap-2">
