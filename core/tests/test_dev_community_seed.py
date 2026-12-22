@@ -14,7 +14,8 @@ from django.urls import reverse
 from pytest_django.fixtures import Settings
 from pytest_django.plugin import DjangoDbBlocker
 
-from accounts.models import User
+from accounts.models import STAFF_ONLY_KINDS, Notification, User
+from accounts.tests.factories import UserFactory
 from conftest import AMBIENT_ENV_VARS, RUNTIME_SETTING_ENV_VARS
 from core.models import Favorite
 from core.services.dev_community.demo_schedule import (
@@ -112,6 +113,28 @@ def test_running_the_seed_twice_changes_nothing(seeded: None) -> None:
     first = _row_counts()
     call_command("seed_dev_community", stdout=StringIO())
     assert _row_counts() == first
+
+
+def test_each_admin_gets_one_member_notification(seeded: None) -> None:
+    """An admin who exists when the seed runs gets one, and only one."""
+    admin = UserFactory.create(is_staff=True, is_superuser=True)
+    staff = UserFactory.create(is_staff=True)
+    first, second = StringIO(), StringIO()
+    call_command("seed_dev_community", stdout=first)
+    call_command("seed_dev_community", stdout=second)
+    note = Notification.objects.get(recipient=admin)
+    assert note.kind not in STAFF_ONLY_KINDS
+    assert note.read_at is None
+    assert note.link.startswith("/forum/t/")
+    assert not Notification.objects.filter(recipient=staff).exists()
+    assert "No admin account yet" not in second.getvalue()
+
+
+def test_the_seed_says_when_there_is_no_admin(seeded: None) -> None:
+    """Without an admin the output says how to get the notification later."""
+    out = StringIO()
+    call_command("seed_dev_community", stdout=out)
+    assert "No admin account yet" in out.getvalue()
 
 
 def test_the_seed_makes_no_cfbd_calls(seeded: None) -> None:
