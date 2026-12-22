@@ -154,6 +154,8 @@ def test_simulation_as_of_a_past_week(member_page: Page, world: World) -> None:
     page.get_by_label("Name").fill(f"E2E sim model {world.label}")
     page.get_by_role("button", name="Make predictive model").click()
     expect(page).to_have_url(re.compile(r"/models/[\w-]+/$"))
+    views = page.get_by_role("navigation", name="Model views")
+    views.get_by_role("link", name="Activity").click()
 
     expect(
         page.get_by_role("heading", name="Simulate as of a past week")
