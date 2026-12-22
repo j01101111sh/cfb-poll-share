@@ -87,6 +87,24 @@ def test_secrets_and_setup_tokens_are_redacted(tmp_path: Path) -> None:
     assert text.count("[REDACTED]") == 4
 
 
+def test_sql_logging_is_left_out(tmp_path: Path) -> None:
+    """SQL parameters can hold the setup token, so SQL records never reach the file."""
+    token = secrets.token_urlsafe(32)
+    sql_logger = logging.getLogger("django.db.backends")
+    level = sql_logger.level
+    sql_logger.setLevel(logging.DEBUG)
+    try:
+        with (
+            override_settings(COMMAND_LOG_DIR=tmp_path),
+            startup_log_file("web") as path,
+        ):
+            sql_logger.debug("INSERT INTO t VALUES (%s); args=%s", token, (token,))
+    finally:
+        sql_logger.setLevel(level)
+    assert path is not None
+    assert token not in path.read_text()
+
+
 def test_stderr_is_not_copied(tmp_path: Path) -> None:
     """The setup token banner goes to stderr, which stays out of the file."""
     with (

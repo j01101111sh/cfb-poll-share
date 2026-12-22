@@ -97,7 +97,8 @@ holds the database wait, `migrate`'s output, each startup hook and the
 when the role starts, so the role's own log is not in it.
 
 stderr is not copied, so the one-time setup token stays out of the file; it is
-in the console output (and `DATA_DIR/setup_token`). Messages logged before
+in the console output (and `DATA_DIR/setup_token`). SQL logging (`LOG_SQL`) is
+also left out, because query parameters can hold the token. Messages logged before
 logging is configured, such as the first-run secret key warning, are console
 only. The newest 20 files per role are kept. If the directory cannot be
 written, the container logs a warning and starts anyway.

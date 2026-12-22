@@ -6,7 +6,9 @@ When ``settings.COMMAND_LOG_DIR`` is set, each container start writes
 prints to stdout (``migrate``'s output) and the traceback of a failed start.
 
 stderr is deliberately not copied: the admin bootstrap prints the setup token
-there, and that token must never reach a file through logging.
+there, and that token must never reach a file through logging. For the same
+reason SQL logging (``django.db.backends``) is left out: its parameters hold the
+token and the admin's password hash, which redaction cannot recognise.
 """
 
 import io
@@ -32,6 +34,11 @@ _FILE_ROLES: dict[str, str] = {"runserver": "web"}
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
 
 logger = logging.getLogger(__name__)
+
+
+def _is_not_sql(record: logging.LogRecord) -> bool:
+    """Return False for SQL log records, whose parameters can hold secrets."""
+    return not record.name.startswith("django.db.backends")
 
 
 class _StdoutCopy(io.TextIOBase):
@@ -94,6 +101,7 @@ def startup_log_file(role: str) -> Generator[Path | None]:
         yield None
         return
     path, handler = opened
+    handler.addFilter(_is_not_sql)
     loggers = [logging.getLogger(logger_name) for logger_name in _LOGGER_NAMES]
     for target in loggers:
         target.addHandler(handler)
