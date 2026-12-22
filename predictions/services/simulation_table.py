@@ -2,6 +2,7 @@
 
 from core.services.tables import Column, Table, build_table
 from predictions.services.simulation_grading import SimulationReport, SimulationRow
+from stats.services.game_links import game_link
 
 # En dash for a missing value.
 DASH = "\u2013"
@@ -55,7 +56,7 @@ def build_simulation_table(report: SimulationReport) -> Table:
         rows.append(
             (
                 row.game.week,
-                f"{row.game.away} at {row.game.home}",
+                game_link(row.game.game_id, f"{row.game.away} at {row.game.home}"),
                 _estimate(row),
                 f"{estimate.home_win_probability * 100:.0f}% {row.game.home}"
                 if estimate
