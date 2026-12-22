@@ -12,6 +12,7 @@ from predictions.services.team_scores import score_teams_as_of
 from rankings.forms.ranking_builder import RankingBuilderForm
 from rankings.models import RankingConfig
 from rankings.services.as_of import build_as_of_matrix
+from rankings.services.builder_steps import GAMES, error_steps
 from rankings.services.compute import compute_ranking
 from rankings.services.config_hash import compute_config_hash
 from rankings.services.forking import fork_ranking
@@ -238,3 +239,5 @@ def test_bad_penalty_is_rejected(penalty: str) -> None:
         instance=RankingConfig(),
     )
     assert "adjust_penalty" in form.errors
+    # The error opens the step that draws the field.
+    assert GAMES in error_steps(form, [])
