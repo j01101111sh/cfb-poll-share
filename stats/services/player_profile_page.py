@@ -37,6 +37,7 @@ from stats.models import (
     StatDefinition,
     StatEntity,
 )
+from stats.services.game_links import game_link
 from stats.services.leaderboard import PLAYER_GAMES_KEY
 from stats.services.leaderboard_tabs import LeaderboardTab, get_player_tab
 from stats.services.profile_games import (
@@ -238,7 +239,7 @@ def _game_log(
     rows: list[list[object]] = [
         [
             line.week,
-            f"{venue_prefix(line.venue)} {line.opponent}",
+            game_link(line.game_id, f"{venue_prefix(line.venue)} {line.opponent}"),
             timezone.localtime(line.start_date).strftime("%b %-d")
             if line.start_date
             else MISSING,

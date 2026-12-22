@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from django.db.models import F, QuerySet
 from django.db.models.functions import Abs
+from django.utils.html import format_html
 
 from core.services.tables import Column, Table, build_table
 from predictions.models import GradeResult, PredictiveModel
@@ -25,6 +26,7 @@ from predictions.services.metrics import (
     calibration_buckets,
 )
 from stats.models import Game
+from stats.services.game_links import game_link
 
 logger = logging.getLogger(__name__)
 
@@ -176,8 +178,14 @@ def _call_row(result: GradeResult) -> tuple[object, ...]:
         else 1.0 - home_chance
     )
     return (
-        f"{game.season_id} W{game.week}: {_school(game, False)} {joiner} "
-        f"{_school(game, True)}",
+        format_html(
+            "{} W{}: {}",
+            game.season_id,
+            game.week,
+            game_link(
+                game.pk, f"{_school(game, False)} {joiner} {_school(game, True)}"
+            ),
+        ),
         _school(game, pick.pick_home),
         line,
         _text(chance),

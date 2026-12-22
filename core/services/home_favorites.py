@@ -58,6 +58,7 @@ class UpcomingGame:
 
     kickoff: datetime | None
     matchup: str
+    url: str
     week: int
     picks: tuple[PickCall, ...]
 
@@ -230,6 +231,7 @@ def build_favorites_home(user: AbstractBaseUser) -> FavoritesHome:
         games=tuple(
             UpcomingGame(
                 kickoff=g.start_date,
+                url=reverse("stats:game-page", args=[g.pk]),
                 matchup=(
                     f"{g.away_team_season.team.school} at "
                     f"{g.home_team_season.team.school}"
