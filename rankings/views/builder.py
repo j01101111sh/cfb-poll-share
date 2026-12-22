@@ -125,7 +125,8 @@ class RankingBuilderView(LoginRequiredMixin, View):
             "steps": BUILDER_STEPS,
             "step": first_step(bad_steps, step),
             "bad_steps": bad_steps,
-            "tab": "add" if focus == "picker" else "yours",
+            # With no stats yet, the picker is the only useful tab.
+            "tab": "add" if focus == "picker" or not rows else "yours",
             "segments": share_segments(rows),
             "summary": recipe_summary(form, rows),
         }
