@@ -246,7 +246,7 @@ def test_template_final_score_and_kickoff() -> None:
     """A final game shows its score; an unplayed one shows its kickoff."""
     game = _game(completed=True, home_points=30, away_points=20)
     _game(season=game.season)
-    text = _page()
+    text = _page(UserFactory.create(time_zone="UTC"))
     assert "Final: 20\u201330" in text
     assert "Sep 6, 19:30" in text
 

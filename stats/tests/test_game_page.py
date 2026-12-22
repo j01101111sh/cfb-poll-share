@@ -5,11 +5,13 @@ from datetime import UTC, datetime
 import pytest
 from django.test import Client
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.tests.factories import UserFactory
 from forum.tests.factories import ThreadFactory
 from stats.models import SeasonType
 from stats.services.game_page import GameStatus, build_game_page
+from stats.services.team_profile_page import build_team_profile
 from stats.tests.factories import GameFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
@@ -70,6 +72,15 @@ def test_tbd_kickoff_hides_time(client: Client) -> None:
     assert "04:00" not in html
 
 
+def test_kickoff_is_labelled_with_the_zone_shown(client: Client) -> None:
+    """The time is converted to the site zone and says which zone it is."""
+    game = GameFactory.create(
+        start_date=datetime(2025, 9, 6, 23, 30, tzinfo=UTC), start_time_tbd=False
+    )
+    html = client.get(_url(game.pk)).content.decode()
+    assert "19:30 EDT" in " ".join(html.split())
+
+
 def test_unknown_game_is_404(client: Client) -> None:
     """A game id that is not stored answers 404."""
     assert client.get(_url(999_999)).status_code == 404
@@ -116,3 +127,18 @@ def test_member_without_threads_sees_empty_note(client: Client) -> None:
     assert (
         "No threads about this game yet." in client.get(_url(game.pk)).content.decode()
     )
+
+
+def test_late_kickoff_keeps_its_local_date_on_profile_tables() -> None:
+    """A night game is dated by the display zone, not by the UTC calendar."""
+    game = GameFactory.create(
+        start_date=datetime(2025, 9, 7, 0, 30, tzinfo=UTC),
+        start_time_tbd=False,
+        completed=True,
+        home_points=21,
+        away_points=14,
+    )
+    with timezone.override("America/New_York"):
+        profile = build_team_profile(game.home_team_season.team.pk, {})
+    assert profile.game_log is not None
+    assert profile.game_log.rows[0][2].value == "Sep 6"

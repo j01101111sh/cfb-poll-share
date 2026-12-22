@@ -11,17 +11,36 @@ imports a model.
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from config.env import Env, parse_bool, parse_int, parse_str
 
 type SettingValue = str | int | bool
-type SettingKind = Literal["str", "int", "bool", "choice"]
+type SettingKind = Literal["str", "int", "bool", "choice", "timezone"]
 
 PROFILE_KEY = "INSTANCE_PROFILE"
+# Kickoff times in college football are usually quoted in Eastern time.
+DEFAULT_TIME_ZONE = "America/New_York"
 PROFILE_FRIENDS = "friends"
 PROFILE_PUBLIC = "public"
 INSTANCE_PROFILES: tuple[str, ...] = (PROFILE_FRIENDS, PROFILE_PUBLIC)
 DEFAULT_PROFILE = PROFILE_FRIENDS
+
+
+def parse_time_zone(raw: str) -> str:
+    """Return ``raw`` if it names an IANA time zone such as ``America/Chicago``.
+
+    Raises:
+        ValueError: If the time zone database has no zone of that name.
+    """
+    name = parse_str(raw)
+    try:
+        ZoneInfo(name)
+    except ZoneInfoNotFoundError, ValueError, OSError:
+        raise ValueError(
+            "expected an IANA time zone name such as America/Chicago"
+        ) from None
+    return name
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -67,6 +86,8 @@ class RuntimeSetting:
                 return value
             case "str":
                 return parse_str(raw)
+            case "timezone":
+                return parse_time_zone(raw)
 
     def default_for(self, profile: str) -> SettingValue:
         """Return the default when the instance runs with ``profile``."""
@@ -81,7 +102,7 @@ class RuntimeSetting:
     @property
     def type_name(self) -> str:
         """The type as the configuration reference names it."""
-        return "str" if self.kind == "choice" else self.kind
+        return "str" if self.kind in ("choice", "timezone") else self.kind
 
 
 RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
@@ -93,6 +114,16 @@ RUNTIME_SETTINGS: tuple[RuntimeSetting, ...] = (
         description="Who the instance is for: friends (a small private group) or "
         "public (an open site). It sets the defaults of other runtime settings, "
         "such as a lower graded-game threshold for friends.",
+    ),
+    RuntimeSetting(
+        key="SITE_TIME_ZONE",
+        kind="timezone",
+        default=DEFAULT_TIME_ZONE,
+        description="The site's time zone, as an IANA name such as "
+        "America/Chicago. Times are shown in it to visitors and to members who "
+        "have not chosen their own zone. Log timestamps use it only when it is "
+        "set in the environment, and pick up a change at the next restart. "
+        "Stored data stays in UTC.",
     ),
     RuntimeSetting(
         key="REGISTRATION_MODE",

@@ -21,12 +21,12 @@
                 </dd>
                 <dt class="font-semibold">Started</dt>
                 <dd>
-                    {{ run.started_at|date:"M j, Y H:i:s" }} UTC
+                    {{ run.started_at|date:"M j, Y H:i:s T" }}
                 </dd>
                 <dt class="font-semibold">Finished</dt>
                 <dd>
                     {% if run.finished_at %}
-                        {{ run.finished_at|date:"M j, Y H:i:s" }} UTC
+                        {{ run.finished_at|date:"M j, Y H:i:s T" }}
                     {% else %}
                         still running
                     {% endif %}

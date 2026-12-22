@@ -12,7 +12,7 @@
             <p class="text-ink-muted">
                 This is a preview. Nothing is stored until you lock it. Locking makes every pick at once from
                 games played before now, and the picks can never change afterwards. First kickoff is
-                {{ field.lock_at|date:"M j, Y H:i" }} UTC.
+                {{ field.lock_at|date:"M j, Y H:i T" }}.
             </p>
         </section>
         {% if problem %}

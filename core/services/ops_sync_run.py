@@ -1,6 +1,7 @@
 """Data for the page that lists the API calls of one sync run."""
 
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from core.services.tables import Column, Table, build_table
@@ -15,7 +16,7 @@ def build_calls_table(run: SyncRun) -> Table:
         url = reverse("core:ops-sync-call", args=[run.pk, call.pk])
         rows.append(
             (
-                call.requested_at.strftime("%H:%M:%S"),
+                timezone.localtime(call.requested_at).strftime("%H:%M:%S %Z"),
                 format_html(
                     '<a href="{}" class="underline">{}</a>', url, call.endpoint
                 ),

@@ -8,6 +8,7 @@ from config.settings.base import (
     LOG_FORMAT_OVERRIDE,
     LOG_LEVEL,
     LOG_LEVEL_OVERRIDES,
+    LOG_TIME_ZONE,
 )
 
 DEBUG = False
@@ -39,6 +40,7 @@ LOGGING = build_logging_config(
     json_output=LOG_FORMAT == "json",
     logger_levels=LOG_LEVEL_OVERRIDES,
     gunicorn_access=GUNICORN_ACCESS_LOG,
+    time_zone=LOG_TIME_ZONE,
 )
 
 # Fail at startup, naming every missing variable, rather than run on dev defaults.

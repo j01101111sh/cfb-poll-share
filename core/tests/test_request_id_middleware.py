@@ -3,6 +3,7 @@
 import contextlib
 import re
 
+import pytest
 from django.conf import settings
 from django.http import HttpRequest, HttpResponse
 from django.test import Client, RequestFactory
@@ -44,6 +45,7 @@ def test_id_is_reset_when_view_raises() -> None:
     assert get_request_id() == NO_REQUEST_ID
 
 
+@pytest.mark.django_db
 def test_each_request_gets_a_new_id_and_client_header_is_ignored(
     client: Client,
 ) -> None:

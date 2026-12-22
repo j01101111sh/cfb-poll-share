@@ -27,7 +27,7 @@ from config.log_config import (
     parse_logger_levels,
 )
 from config.mail import mailers_from_url
-from config.runtime_settings import register_runtime_settings
+from config.runtime_settings import DEFAULT_TIME_ZONE, register_runtime_settings
 from config.secret_keys import (
     DATA_DIR_DESCRIPTION,
     DEFAULT_DATA_DIR,
@@ -711,11 +711,16 @@ GUNICORN_ACCESS_LOG = env.get_bool(
     "health probes and with invite and setup links masked. Off by default.",
 )
 
+# Logging is configured before the database is reachable, so only the
+# environment sets the zone of log timestamps, not the value saved in the admin.
+LOG_TIME_ZONE = str(env.override("SITE_TIME_ZONE") or DEFAULT_TIME_ZONE)
+
 LOGGING = build_logging_config(
     level=LOG_LEVEL,
     json_output=LOG_FORMAT == "json",
     logger_levels=LOG_LEVEL_OVERRIDES,
     gunicorn_access=GUNICORN_ACCESS_LOG,
+    time_zone=LOG_TIME_ZONE,
 )
 
 # Folder for per-run command log files. Only the dev settings set it.

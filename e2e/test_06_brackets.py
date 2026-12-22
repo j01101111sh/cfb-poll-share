@@ -27,7 +27,7 @@ def test_staff_enter_the_playoff_field(page: Page) -> None:
     for seed in range(1, 13):
         # Option 0 is the "Choose a team" placeholder; the sample has 23 teams.
         page.locator(f"#id_seed_{seed}").select_option(index=seed)
-    page.get_by_label("First playoff kickoff (UTC)").fill(FIRST_KICKOFF)
+    page.get_by_label("First playoff kickoff").fill(FIRST_KICKOFF)
     page.get_by_role("button", name="Save field").click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(FIELD_PATH))

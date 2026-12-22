@@ -19,6 +19,7 @@ every setting to the admin.
 | Key                                 | Type   | Default                      | Purpose                                                              |
 | ----------------------------------- | ------ | ---------------------------- | -------------------------------------------------------------------- |
 | `INSTANCE_PROFILE`                  | choice | `friends`                    | `friends` or `public`. Changes the defaults of other keys.           |
+| `SITE_TIME_ZONE` | timezone | `America/New_York` | Zone for visitors and members without their own; log timestamps use the environment value. See docs/logging.md. |
 | `REGISTRATION_MODE`                 | choice | `invite_only`                | `invite_only`, `open` or `disabled`. See docs/accounts.md.              |
 | `SIGNUP_MAX_PER_IP`                 | int    | `5`                          | Accounts one client IP may create through open signup per window. See docs/accounts.md. |
 | `SIGNUP_WINDOW_MINUTES`             | int    | `60`                         | Minutes in the open-signup counting window.                          |

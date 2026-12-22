@@ -92,6 +92,12 @@ separately. A failing audit means a known advisory affects a runtime
 dependency: update it, or if no fix exists, record why it does not apply in the
 PR that merges with the finding.
 
+Ignored advisories (`--ignore-vuln` in `.github/workflows/ci.yml`):
+
+- `GHSA-rr9w-vmjp-9cg9` (Pillow 13.0.0): integer divide or modulo in `ImageMath` can crash the
+  process. No fixed release yet, and the app does not use `ImageMath`. Remove the ignore when
+  Pillow ships a fix.
+
 Run both locally:
 
 ```sh

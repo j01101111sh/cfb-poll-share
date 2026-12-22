@@ -12,7 +12,7 @@
             <h1 id="quality-title" class="text-2xl font-bold">{{ detail.label }}</h1>
             <p class="max-w-prose text-ink-muted">{{ detail.description }}</p>
             <p class="text-sm text-ink-muted">
-                Found after {{ detail.run }} at {{ detail.run.quality_checked_at|date:"M j, H:i" }} UTC.
+                Found after {{ detail.run }} at {{ detail.run.quality_checked_at|date:"M j, H:i T" }}.
                 {% if detail.total < 0 %}
                     This check could not run.
                 {% else %}

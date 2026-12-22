@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-1">
     <p class="text-sm text-ink-muted">
         {% firstof comment.author.display_name comment.author.username "A deleted account" %}
-        · {{ comment.created_at|date:"M j, Y H:i" }} UTC
+        · {{ comment.created_at|date:"M j, Y H:i T" }}
         {% if comment.hidden_at %}· <strong>Hidden</strong>{% endif %}
         {% if can_moderate and comment.report_count %}
             · {{ comment.report_count }} report{{ comment.report_count|pluralize }}

@@ -305,7 +305,7 @@ def test_staff_enter_a_field_through_the_form() -> None:
     """The form shows a select per seed, saves the field and opens its page."""
     world = build_world()
     PlayoffField.objects.all().delete()
-    staff = UserFactory.create(staff=True)
+    staff = UserFactory.create(staff=True, time_zone="UTC")
     client = _client(staff)
     url = reverse("predictions:bracket-field-edit") + f"?season={SEASON}&format=cfp-12"
     with frozen_clock(NOW):

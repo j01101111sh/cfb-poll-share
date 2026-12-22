@@ -24,6 +24,7 @@ from datetime import datetime
 from django.db.models import Count
 from django.http import Http404
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import urlencode
 
 from core.services.tables import Column, Table, build_table
@@ -238,7 +239,9 @@ def _game_log(
         [
             line.week,
             f"{venue_prefix(line.venue)} {line.opponent}",
-            line.start_date.strftime("%b %-d") if line.start_date else MISSING,
+            timezone.localtime(line.start_date).strftime("%b %-d")
+            if line.start_date
+            else MISSING,
             f"{line.result.value[0].upper()} {line.points_for}-{line.points_against}",
             *(format_stat_value(d, line.values.get(d.key, 0.0)) for d in definitions),
         ]
