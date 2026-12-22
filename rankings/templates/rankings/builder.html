@@ -331,6 +331,7 @@
                    data-step-link="review"
                    class="link-tap shrink-0 text-sm">Full top 25</a>
             </div>
+            {# No colour transition: Save and Next trade styles between steps, and halfway the text is unreadable. #}
             <div class="sticky bottom-0 -mx-gutter flex items-center justify-between gap-2 border-t border-line bg-surface px-gutter py-2 md:-mx-6 md:px-6"
                  data-builder-bar>
                 <button type="button"
@@ -339,10 +340,10 @@
                 <button type="submit"
                         name="action"
                         value="save"
-                        class="btn btn-primary"
+                        class="btn btn-primary transition-none"
                         data-step-save>Save ranking</button>
                 <button type="button"
-                        class="btn btn-secondary hidden [.js_&]:inline-flex"
+                        class="btn btn-secondary hidden transition-none [.js_&]:inline-flex"
                         data-step-next>Next →</button>
             </div>
         </form>
