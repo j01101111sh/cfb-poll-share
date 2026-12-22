@@ -36,30 +36,55 @@ def prune_logs(directory: Path, command: str, keep: int = KEEP_LOG_FILES) -> Non
         old.unlink(missing_ok=True)
 
 
-@contextmanager
-def command_log_file(command: str, stdout: OutputWrapper) -> Generator[Path | None]:
-    """Log to ``COMMAND_LOG_DIR/<command>-<timestamp>.log`` inside the block.
+def open_log_file(
+    name: str, *, kind: str = "command log"
+) -> tuple[Path, logging.FileHandler] | None:
+    """Open ``COMMAND_LOG_DIR/<name>-<timestamp>.log`` for log records.
 
-    Yields the file's path, or ``None`` when the setting is unset or the
-    directory is unwritable (a warning is logged; the command carries on).
+    Returns the path and a handler that formats and redacts like the console
+    handler, or ``None`` when the setting is unset or the directory is
+    unwritable (a warning naming ``kind`` is logged; the caller carries on).
+    The caller adds
+    the handler to its loggers and passes it to :func:`close_log_file`.
     """
     directory = cast("Path | None", settings.COMMAND_LOG_DIR)
     if directory is None:
-        yield None
-        return
+        return None
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
-    path = directory / f"{command}-{stamp}.log"
+    path = directory / f"{name}-{stamp}.log"
     try:
         directory.mkdir(parents=True, exist_ok=True)
         handler = logging.FileHandler(path, encoding="utf-8")
     except OSError as error:
-        logger.warning("Cannot write command log under %s: %s", directory, error)
-        yield None
-        return
+        logger.warning("Cannot write %s under %s: %s", kind, directory, error)
+        return None
     # Same order as the console handler: add the id, then mask every field.
     handler.addFilter(RequestIdFilter())
     handler.addFilter(SecretRedactionFilter())
     handler.setFormatter(TextFormatter(TEXT_FORMAT, time_zone=settings.LOG_TIME_ZONE))
+    return path, handler
+
+
+def close_log_file(name: str, path: Path, handler: logging.FileHandler) -> None:
+    """Close ``handler`` and prune old ``name`` logs, never failing the caller."""
+    try:
+        handler.close()
+        prune_logs(path.parent, name)
+    except OSError as error:
+        logger.warning("Could not tidy the log files in %s: %s", path.parent, error)
+
+
+@contextmanager
+def command_log_file(command: str, stdout: OutputWrapper) -> Generator[Path | None]:
+    """Log to ``COMMAND_LOG_DIR/<command>-<timestamp>.log`` inside the block.
+
+    Yields the file's path, or ``None`` when no file could or should be written.
+    """
+    opened = open_log_file(command)
+    if opened is None:
+        yield None
+        return
+    path, handler = opened
     root = logging.getLogger()
     root.addHandler(handler)
     stdout.write(f"Logging to {path}")
@@ -67,8 +92,7 @@ def command_log_file(command: str, stdout: OutputWrapper) -> Generator[Path | No
         yield path
     finally:
         root.removeHandler(handler)
-        handler.close()
-        prune_logs(directory, command)
+        close_log_file(command, path, handler)
 
 
 class FileLoggedCommand(BaseCommand):
