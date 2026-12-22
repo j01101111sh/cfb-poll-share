@@ -10,7 +10,7 @@ from django.urls import reverse
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
 from core.tests.support.layout import squash
-from stats.models import PlayerSeason, Season, StatDefinition, StatEntity
+from stats.models import Game, PlayerSeason, Season, StatDefinition, StatEntity
 from stats.services.player_profile_page import build_player_profile
 from stats.services.profile_links import player_url
 from stats.services.team_codes import team_path
@@ -291,3 +291,17 @@ def test_htmx_swap_renders_only_the_trend(
     assert 'id="trend"' in html
     assert "Game log" not in html
     assert "HX-Request-Type" in response.headers["Vary"]
+
+
+def test_game_log_links_each_game_to_its_game_page(
+    stats: dict[str, StatDefinition],
+) -> None:
+    """The opponent cell links the game, also one with no kickoff time."""
+    mine = _qb(stats, yards=300, attempts=40)
+    _game(mine, stats[YARDS], week=1, value=100)
+    game = Game.objects.get()
+    Game.objects.filter(pk=game.pk).update(start_date=None, start_time_tbd=True)
+    profile = build_player_profile(mine.player_id, {})
+    assert profile.game_log is not None
+    [row] = profile.game_log.rows
+    assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in str(row[1].value)

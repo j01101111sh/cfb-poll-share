@@ -67,7 +67,9 @@
                                     <ul class="flex flex-col gap-3">
                                         {% for game in fav.games %}
                                             <li class="flex flex-col gap-1 rounded-lg border border-line bg-surface p-4">
-                                                <p class="font-medium">{{ game.matchup }}</p>
+                                                <p class="font-medium">
+                                                    <a href="{{ game.url }}" class="link-tap">{{ game.matchup }}</a>
+                                                </p>
                                                 <p class="text-sm text-ink-muted">
                                                     Week {{ game.week }}
                                                     {% if game.kickoff %}· {{ game.kickoff|date:"M j, g:i A T" }}{% endif %}

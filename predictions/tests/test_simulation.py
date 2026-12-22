@@ -312,3 +312,17 @@ def test_result_page_draws_the_chart(client: Client) -> None:
         body = client.get(response["Location"]).content.decode()
     assert 'data-chart="simulation-chart-data"' in body
     assert 'id="simulation-chart-data"' in body
+
+
+def test_result_table_links_each_game_to_its_game_page(client: Client) -> None:
+    """Every simulated game's matchup links to the game page."""
+    _fixture, model, _games = _world()
+    with frozen_clock(NOW):
+        _login(client, model.owner)
+        response = client.post(
+            reverse("predictions:simulate", args=[model.slug]),
+            {"season": SEASON, "week": 3},
+        )
+        body = client.get(response["Location"]).content.decode()
+    for game in Game.objects.filter(season_id=SEASON, week__gte=3):
+        assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in body

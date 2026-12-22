@@ -17,6 +17,7 @@ from django.utils.safestring import SafeString
 from core.services.tables import Column, Table, build_table
 from predictions.models import GradeResult, PredictiveModel
 from stats.models import Game
+from stats.services.game_links import game_link
 
 logger = logging.getLogger(__name__)
 
@@ -200,7 +201,7 @@ def _graded_row(result: GradeResult) -> tuple[object, ...]:
     margin = result.pick.margin if result.pick else None
     return (
         _week(result.game),
-        _matchup(result.game),
+        game_link(result.game_id, _matchup(result.game)),
         _picked(result),
         "—" if margin is None else f"{margin:+.1f}",
         _line(result),
@@ -213,7 +214,7 @@ def _excluded_row(result: GradeResult) -> tuple[object, ...]:
     """Return one excluded table row, with the reason in words."""
     return (
         _week(result.game),
-        _matchup(result.game),
+        game_link(result.game_id, _matchup(result.game)),
         result.get_exclusion_reason_display(),
     )
 
