@@ -112,6 +112,7 @@ _PRIOR_OPTIONS: Final = (
     "prior_decay_games",
     "recency_half_life_weeks",
 )
+_ADJUST_OPTIONS: Final = ("adjust_penalty", "adjust_home_field")
 _FILTER_OPTIONS: Final = ("fbs_opponents_only", "last_n_games", "last_n_reach_back")
 # The options each kind's editor offers, and so the only ones a recipe may carry.
 _OPTIONS: Final = {
@@ -121,15 +122,23 @@ _OPTIONS: Final = {
         "missing_policy",
         *_PRIOR_OPTIONS,
         *_FILTER_OPTIONS,
+        *_ADJUST_OPTIONS,
     ),
     KIND_FORMULA_RANKING: (
         *_SCOPE_OPTIONS,
         "missing_policy",
         *_PRIOR_OPTIONS,
         *_FILTER_OPTIONS,
+        *_ADJUST_OPTIONS,
     ),
     KIND_POINTS: (*_SCOPE_OPTIONS, "aggregation"),
-    KIND_STAGES: (*_SCOPE_OPTIONS, "normalization", "missing_policy", "stage_pass"),
+    KIND_STAGES: (
+        *_SCOPE_OPTIONS,
+        "normalization",
+        "missing_policy",
+        "stage_pass",
+        *_ADJUST_OPTIONS,
+    ),
 }
 # The body key each kind needs.
 _BODY_KEY: Final = {
@@ -138,7 +147,9 @@ _BODY_KEY: Final = {
     KIND_POINTS: "rules",
     KIND_STAGES: "stages",
 }
-_BOOLEAN_OPTIONS: Final = frozenset({"fbs_opponents_only", "last_n_reach_back"})
+_BOOLEAN_OPTIONS: Final = frozenset(
+    {"fbs_opponents_only", "last_n_reach_back", "adjust_home_field"}
+)
 
 
 class RecipeError(ValueError):
@@ -211,7 +222,13 @@ def recipe_document(config: RankingConfig) -> dict[str, Any]:
         "version": FORMAT_VERSION,
         "kind": kind,
         "title": config.title,
-        "options": {name: _option_value(config, name) for name in _OPTIONS[kind]},
+        # The adjustment options are written only when set, so a recipe that
+        # does not use them still imports on an older instance.
+        "options": {
+            name: _option_value(config, name)
+            for name in _OPTIONS[kind]
+            if name not in _ADJUST_OPTIONS or getattr(config, name)
+        },
     }
     if kind == KIND_WEIGHTED:
         document["components"] = [

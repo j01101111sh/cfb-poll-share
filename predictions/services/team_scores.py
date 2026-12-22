@@ -70,6 +70,16 @@ def prior_fields(prior: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def adjust_fields(adjust: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the ``RankingConfig`` fields for a snapshot's frozen adjustment."""
+    if adjust is None:
+        return {}
+    return {
+        "adjust_penalty": Decimal(adjust["penalty"]),
+        "adjust_home_field": adjust["home_field"],
+    }
+
+
 def snapshot_components(snapshot: dict[str, Any]) -> list[ScoringComponent]:
     """Return the scoring components stored in a recipe snapshot."""
     return [
@@ -201,6 +211,7 @@ def score_teams_as_of(
         missing_policy=snapshot["missing_policy"],
         **prior_fields(snapshot.get("prior")),
         recency_half_life_weeks=snapshot.get("recency_half_life_weeks"),
+        **adjust_fields(snapshot.get("adjust")),
         **GameFilter.from_snapshot(snapshot.get("game_filter")).config_fields(),
     )
     if snapshot.get("mode") == Mode.STAGED:

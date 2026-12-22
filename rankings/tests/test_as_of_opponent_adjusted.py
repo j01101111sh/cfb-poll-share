@@ -7,7 +7,7 @@ import pytest
 from rankings.services.as_of import build_as_of_matrix, is_available
 from rankings.services.compute import build_matrix
 from rankings.tests.support_results import SEASON, build_ranking
-from stats.services.opponent_adjusted import ADJUSTED_KEYS
+from stats.services.opponent_adjusted import ADJUSTED_KEYS, required_inputs
 from stats.tests.factories import GameFactory
 
 pytestmark = pytest.mark.django_db
@@ -17,8 +17,14 @@ KEY = "team.adj_points_for"
 
 
 def test_available_as_of_a_week_but_not_with_a_game_filter() -> None:
-    """They can be rewound, but not narrowed to FBS-only or last N games."""
-    assert all(is_available(key) for key in ADJUSTED_KEYS)
+    """They can be rewound, but not narrowed to FBS-only or last N games.
+
+    Stats built on plays also need efficiency counts to have been synced.
+    """
+    needs_plays = {k for k in ADJUSTED_KEYS if "team.off_plays" in required_inputs(k)}
+    assert len(needs_plays) == 6
+    assert all(is_available(key) for key in ADJUSTED_KEYS - needs_plays)
+    assert not any(is_available(key) for key in needs_plays)
     assert not any(is_available(key, filtered=True) for key in ADJUSTED_KEYS)
 
 
