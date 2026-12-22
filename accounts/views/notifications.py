@@ -63,6 +63,11 @@ class InboxView(LoginRequiredMixin, TemplateView):
         summary = notifications.inbox_summary(user)
         context["show"] = show.value
         context["summary"] = summary
+        context["shown_count"] = {
+            InboxFilter.ALL: summary.total,
+            InboxFilter.MEMBER: summary.member,
+            InboxFilter.STAFF: summary.staff,
+        }[show]
         context["filters"] = [
             (InboxFilter.ALL.value, "All", summary.total),
             (InboxFilter.MEMBER.value, "Member", summary.member),
@@ -107,16 +112,27 @@ class NotificationReadAllView(_PostOnlyView):
 
 
 class NotificationDeleteAllView(_PostOnlyView):
-    """Delete every notification the member had when they confirmed."""
+    """Delete everything the confirmed filter showed."""
 
     def post(self, request: HttpRequest) -> HttpResponse:
-        """Delete them and return to the first page of the inbox."""
+        """Delete them and return to the first page of the same filter.
+
+        The filter must be named exactly: falling back to "all" here would
+        delete more than the member confirmed.
+        """
         up_to = request.POST.get("up_to", "")
-        if not _is_number(up_to):
+        show = request.POST.get("show", "")
+        if not _is_number(up_to) or show not in set(InboxFilter):
             return HttpResponseBadRequest("Reload the inbox and try again.")
-        count = notifications.delete_all(cast(User, request.user), up_to=int(up_to))
+        chosen = InboxFilter(show)
+        count = notifications.delete_all(
+            cast(User, request.user), up_to=int(up_to), show=chosen
+        )
         messages.success(request, f"Deleted {count} notification{'s' * (count != 1)}.")
-        return HttpResponseRedirect(reverse("accounts:notifications"))
+        url = reverse("accounts:notifications")
+        if chosen is not InboxFilter.ALL:
+            url = f"{url}?{urlencode({'show': chosen.value})}"
+        return HttpResponseRedirect(url)
 
 
 class NotificationDeleteView(_PostOnlyView):

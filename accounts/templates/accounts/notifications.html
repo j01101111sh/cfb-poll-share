@@ -17,17 +17,18 @@
                     <button type="submit" class="btn btn-secondary">Mark all read</button>
                 </form>
             {% endif %}
-            {% if summary.total %}
+            {% if shown_count %}
                 <details class="open:flex open:basis-full open:flex-col open:items-end">
                     <summary class="btn btn-secondary cursor-pointer list-none text-danger">Delete all</summary>
                     <div class="mt-2 flex flex-wrap items-center gap-2 self-stretch rounded-md border border-danger bg-surface-muted px-4 py-3">
                         <p class="mr-auto">
-                            <strong class="text-danger">Delete all {{ summary.total }} notification{{ summary.total|pluralize }}?</strong>
+                            <strong class="text-danger">Delete all {{ shown_count }} {% if show != "all" %}{{ show }} {% endif %}notification{{ shown_count|pluralize }}?</strong>
                             This removes read and unread items.
                         </p>
                         <form method="post" action="{% url 'accounts:notifications-delete-all' %}">
                             {% csrf_token %}
                             <input type="hidden" name="up_to" value="{{ summary.newest_pk }}" />
+                            <input type="hidden" name="show" value="{{ show }}" />
                             <button type="submit" class="btn btn-secondary text-danger">Yes, delete all</button>
                         </form>
                         <a href="{% querystring %}" class="btn btn-secondary">Cancel</a>
