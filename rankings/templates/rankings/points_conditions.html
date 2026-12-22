@@ -1,0 +1,153 @@
+{% comment %}
+The tier and conditions of one game-points rule. Every box is posted for every
+rule, so the builder's parallel lists stay aligned.
+
+Context: ``row``, ``condition_choices`` and the rules loop's ``forloop``.
+{% endcomment %}
+<details class="rounded-md border border-line"
+         {% if row.extras or row.error %}open{% endif %}>
+    <summary class="flex min-h-tap cursor-pointer flex-wrap items-center gap-x-2 px-3 py-2">
+        <span class="font-semibold">Tier and conditions</span>
+        {% if row.extras %}<span class="text-sm text-ink-muted">{{ row.extras|join:", " }}</span>{% endif %}
+    </summary>
+    <div class="grid gap-3 border-t border-line p-3 sm:grid-cols-2">
+        <div class="flex flex-col gap-1">
+            <label for="rule-tier-{{ forloop.counter0 }}" class="text-sm font-semibold">Tier (first match wins)</label>
+            <select id="rule-tier-{{ forloop.counter0 }}" name="rule_tier">
+                <option value="">No tier, adds up</option>
+                {% for tier in condition_choices.tiers %}
+                    <option value="{{ tier }}"
+                            {% if row.boxes.rule_tier == tier %}selected{% endif %}>Tier {{ tier }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if row.kind == "win" or row.kind == "loss" %}
+            <input type="hidden" name="rule_result" value="" />
+        {% else %}
+            <div class="flex flex-col gap-1">
+                <label for="rule-result-{{ forloop.counter0 }}"
+                       class="text-sm font-semibold">Result</label>
+                <select id="rule-result-{{ forloop.counter0 }}" name="rule_result">
+                    <option value="">Any result</option>
+                    {% for value, label in condition_choices.results %}
+                        <option value="{{ value }}"
+                                {% if row.boxes.rule_result == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        <div class="flex flex-col gap-1">
+            <label for="rule-record-{{ forloop.counter0 }}"
+                   class="text-sm font-semibold">Opponent record</label>
+            <select id="rule-record-{{ forloop.counter0 }}" name="rule_record">
+                <option value="">Any record</option>
+                <option value="winning"
+                        {% if row.boxes.rule_record == "winning" %}selected{% endif %}>Winning record</option>
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-opponent-{{ forloop.counter0 }}"
+                   class="text-sm font-semibold">Opponent conference</label>
+            <select id="rule-opponent-{{ forloop.counter0 }}" name="rule_opponent">
+                <option value="">Any conference</option>
+                <option value="p4"
+                        {% if row.boxes.rule_opponent == "p4" %}selected{% endif %}>Power 4</option>
+                <option value="g5"
+                        {% if row.boxes.rule_opponent == "g5" %}selected{% endif %}>Group of Five</option>
+                {% for value, label in condition_choices.conferences %}
+                    <option value="{{ value }}"
+                            {% if row.boxes.rule_opponent == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-level-{{ forloop.counter0 }}" class="text-sm font-semibold">Opponent level</label>
+            <select id="rule-level-{{ forloop.counter0 }}" name="rule_level">
+                <option value="">FBS or FCS</option>
+                {% for value, label in condition_choices.levels %}
+                    <option value="{{ value }}"
+                            {% if row.boxes.rule_level == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-venue-{{ forloop.counter0 }}" class="text-sm font-semibold">Venue</label>
+            <select id="rule-venue-{{ forloop.counter0 }}" name="rule_venue">
+                <option value="">Anywhere</option>
+                {% for value, label in condition_choices.venues %}
+                    <option value="{{ value }}"
+                            {% if row.boxes.rule_venue == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-poll-{{ forloop.counter0 }}" class="text-sm font-semibold">Opponent ranked in</label>
+            <select id="rule-poll-{{ forloop.counter0 }}" name="rule_poll">
+                <option value="">No poll condition</option>
+                {% for value, label in condition_choices.polls %}
+                    <option value="{{ value }}"
+                            {% if row.boxes.rule_poll == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-rank-{{ forloop.counter0 }}" class="text-sm font-semibold">At or better than rank</label>
+            <input id="rule-rank-{{ forloop.counter0 }}"
+                   type="number"
+                   name="rule_rank"
+                   min="1"
+                   max="25"
+                   inputmode="numeric"
+                   value="{{ row.boxes.rule_rank }}" />
+            <p class="text-xs text-ink-muted">Counts only polls this instance had synced by kickoff.</p>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-strength-{{ forloop.counter0 }}"
+                   class="text-sm font-semibold">Opponent conference strength</label>
+            <select id="rule-strength-{{ forloop.counter0 }}" name="rule_strength">
+                <option value="">No strength condition</option>
+                <option value="gte"
+                        {% if row.boxes.rule_strength == "gte" %}selected{% endif %}>At least</option>
+                <option value="lte"
+                        {% if row.boxes.rule_strength == "lte" %}selected{% endif %}>At most</option>
+            </select>
+        </div>
+        <div class="flex flex-col gap-1">
+            <label for="rule-strength-level-{{ forloop.counter0 }}"
+                   class="text-sm font-semibold">Strength level (0 to 1)</label>
+            <input id="rule-strength-level-{{ forloop.counter0 }}"
+                   type="number"
+                   name="rule_strength_level"
+                   step="any"
+                   min="0"
+                   max="1"
+                   inputmode="decimal"
+                   value="{{ row.boxes.rule_strength_level }}" />
+            <p class="text-xs text-ink-muted">Share of non-conference games against FBS teams the conference has won.</p>
+        </div>
+        {% if row.kind == "win" %}
+            <input type="hidden" name="rule_close" value="" />
+            <input type="hidden" name="rule_close_margin" value="" />
+        {% else %}
+            <div class="flex flex-col gap-1">
+                <label for="rule-close-{{ forloop.counter0 }}" class="text-sm font-semibold">Close loss</label>
+                <select id="rule-close-{{ forloop.counter0 }}" name="rule_close">
+                    <option value="">No close-loss condition</option>
+                    <option value="close"
+                            {% if row.boxes.rule_close == "close" %}selected{% endif %}>Lost by one score or less</option>
+                </select>
+            </div>
+            <div class="flex flex-col gap-1">
+                <label for="rule-close-margin-{{ forloop.counter0 }}"
+                       class="text-sm font-semibold">One score is (points)</label>
+                <input id="rule-close-margin-{{ forloop.counter0 }}"
+                       type="number"
+                       name="rule_close_margin"
+                       min="1"
+                       max="100"
+                       inputmode="numeric"
+                       value="{{ row.boxes.rule_close_margin }}" />
+            </div>
+        {% endif %}
+    </div>
+</details>

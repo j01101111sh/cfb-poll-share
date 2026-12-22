@@ -98,6 +98,18 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
                 threshold=r.threshold,
                 margin_min=r.margin_min,
                 margin_max=r.margin_max,
+                tier=r.tier,
+                result=r.result,
+                opponent_winning_record=r.opponent_winning_record,
+                opponent_group=r.opponent_group,
+                opponent_conference_id=r.opponent_conference_id,
+                opponent_level=r.opponent_level,
+                opponent_poll=r.opponent_poll,
+                opponent_rank=r.opponent_rank,
+                opponent_strength=r.opponent_strength,
+                opponent_strength_level=r.opponent_strength_level,
+                venue=r.venue,
+                close_loss_margin=r.close_loss_margin,
                 points=r.points,
             )
             for r in source.points_rules.all()

@@ -36,10 +36,14 @@ without being stored.
 
 import logging
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime
+from typing import Any
 
-from stats.models import Classification, TeamSeason
+from django.db.models import QuerySet
+
+from stats.models import Classification, Game, TeamSeason
 from stats.services.game_totals import counted_games
 
 logger = logging.getLogger(__name__)
@@ -136,7 +140,15 @@ def _games(season_id: int, before: datetime | None) -> list[tuple[_Side, _Side]]
     if before is not None:
         # ``lt`` also drops games with no kickoff time, which cannot be placed.
         games = games.filter(start_date__lt=before)
+    return [sides for _, sides in _game_rows(games, "pk")]
+
+
+def _game_rows(
+    games: QuerySet[Game], first: str
+) -> list[tuple[Any, tuple[_Side, _Side]]]:
+    """Return ``(first field, (home, away))`` for each of ``games``."""
     rows = games.values_list(
+        first,
         "home_team_season_id",
         "home_team_season__conference_id",
         "home_team_season__classification",
@@ -148,10 +160,13 @@ def _games(season_id: int, before: datetime | None) -> list[tuple[_Side, _Side]]
     )
     return [
         (
-            _Side(h_ts, h_conf, h_class, h_pts or 0, a_pts or 0),
-            _Side(a_ts, a_conf, a_class, a_pts or 0, h_pts or 0),
+            key,
+            (
+                _Side(h_ts, h_conf, h_class, h_pts or 0, a_pts or 0),
+                _Side(a_ts, a_conf, a_class, a_pts or 0, h_pts or 0),
+            ),
         )
-        for h_ts, h_conf, h_class, h_pts, a_ts, a_conf, a_class, a_pts in rows
+        for key, h_ts, h_conf, h_class, h_pts, a_ts, a_conf, a_class, a_pts in rows
     ]
 
 
@@ -177,16 +192,9 @@ def conference_strengths(
     vs_lower: defaultdict[int, Record] = defaultdict(Record)
     overall: defaultdict[int, Record] = defaultdict(Record)
     for home, away in _games(season_id, before):
-        for side, other in ((home, away), (away, home)):
+        for side in (home, away):
             overall[side.team_season_id].add(side.scored, side.allowed)
-            conf = side.conference_id
-            if conf is None or side.classification != Classification.FBS:
-                continue
-            same = conf == other.conference_id and conf not in independent
-            if same:
-                continue
-            target = vs_fbs if other.classification == Classification.FBS else vs_lower
-            target[conf].add(side.scored, side.allowed)
+        _count_non_conference(home, away, independent, vs_fbs, vs_lower)
     by_conf: defaultdict[int, list[TeamStanding]] = defaultdict(list)
     for ts_id, team_id, school, conf, _ in members:
         by_conf[conf].append(
@@ -220,6 +228,68 @@ def conference_strengths(
             )
         )
     return sorted(result, key=lambda c: c.name)
+
+
+def team_conference_strength_before(
+    season_id: int, moments: Iterable[datetime]
+) -> dict[datetime, dict[int, float]]:
+    """Return ``team_conference_strength`` as of each of ``moments``, in one pass.
+
+    Each moment counts only games that kicked off strictly before it, exactly as
+    ``before`` does, but the games are read once however many moments there are.
+    """
+    members = list(
+        TeamSeason.objects.filter(
+            season_id=season_id,
+            classification=Classification.FBS,
+            conference__isnull=False,
+        ).values_list("pk", "conference_id", "conference__name")
+    )
+    independent = {conf for _, conf, name in members if is_independent(name)}
+    games = (
+        counted_games()
+        .filter(season_id=season_id, start_date__isnull=False)
+        .order_by("start_date", "pk")
+    )
+    rows = _game_rows(games, "start_date")
+    vs_fbs: defaultdict[int, Record] = defaultdict(Record)
+    out: dict[datetime, dict[int, float]] = {}
+    index = 0
+    for moment in sorted(set(moments)):
+        while index < len(rows) and rows[index][0] < moment:
+            home, away = rows[index][1]
+            _count_non_conference(home, away, independent, vs_fbs)
+            index += 1
+        strengths: dict[int, float] = {}
+        for team_season_id, conf, _ in members:
+            share = vs_fbs[conf].win_pct if conf in vs_fbs else None
+            if share is not None:
+                strengths[team_season_id] = share
+        out[moment] = strengths
+    return out
+
+
+def _count_non_conference(
+    home: _Side,
+    away: _Side,
+    independent: set[int],
+    vs_fbs: defaultdict[int, Record],
+    vs_lower: defaultdict[int, Record] | None = None,
+) -> None:
+    """Add one game to each side's conference record, if it was non-conference.
+
+    FBS opponents go to ``vs_fbs``; others to ``vs_lower`` when it is given.
+    """
+    for side, other in ((home, away), (away, home)):
+        conf = side.conference_id
+        if conf is None or side.classification != Classification.FBS:
+            continue
+        if conf == other.conference_id and conf not in independent:
+            continue
+        if other.classification == Classification.FBS:
+            vs_fbs[conf].add(side.scored, side.allowed)
+        elif vs_lower is not None:
+            vs_lower[conf].add(side.scored, side.allowed)
 
 
 def team_conference_strength(

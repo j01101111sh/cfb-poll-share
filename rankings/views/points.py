@@ -11,7 +11,14 @@ from django.views import View
 
 from accounts.models import User
 from rankings.forms.points_ranking import PointsRankingForm
-from rankings.models import Mode, RankingConfig, RuleKind
+from rankings.models import (
+    Mode,
+    OpponentLevel,
+    RankingConfig,
+    ResultCondition,
+    RuleKind,
+    Venue,
+)
 from rankings.services.access import require_edit
 from rankings.services.builder import Preview
 from rankings.services.points_scheme import (
@@ -19,12 +26,16 @@ from rankings.services.points_scheme import (
     RuleRow,
     build_points_preview,
     game_stats,
+    named_conferences,
     new_row,
     parse_rule_rows,
     row_errors,
     save_points_ranking,
 )
+from rankings.services.rule_conditions import RuleConditions
+from rankings.services.rule_inputs import MAX_TIERS, condition_inputs
 from rankings.views.htmx_builder import count_words, render_builder
+from stats.models import PollType
 
 logger = logging.getLogger(__name__)
 
@@ -47,8 +58,11 @@ def _saved_rows(config: RankingConfig) -> list[RuleRow]:
             margin_min=rule.margin_min,
             margin_max=rule.margin_max,
             points=rule.points,
+            tier=rule.tier,
+            conditions=(conditions := RuleConditions.from_rule(rule)),
+            boxes=condition_inputs(rule.tier, conditions),
         )
-        for rule in config.points_rules.select_related("stat")
+        for rule in config.points_rules.select_related("stat", "opponent_conference")
     ]
 
 
@@ -101,6 +115,16 @@ class PointsRankingView(LoginRequiredMixin, View):
             "errors": errors or [],
             "stats": game_stats(),
             "kinds": RuleKind.choices,
+            "condition_choices": {
+                "tiers": [str(n) for n in range(1, MAX_TIERS + 1)],
+                "conferences": [
+                    (f"c:{pk}", name) for pk, name in named_conferences().items()
+                ],
+                "results": ResultCondition.choices,
+                "levels": OpponentLevel.choices,
+                "polls": PollType.choices,
+                "venues": Venue.choices,
+            },
             "max_rules": MAX_RULES,
             "full": len(rows) >= MAX_RULES,
             "preview": build_points_preview(self._scope(form, config), rows)

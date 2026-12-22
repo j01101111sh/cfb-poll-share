@@ -9,6 +9,10 @@ that rule earned it.
 
 Decisions (also in ``docs/game-points-rankings.md``):
 
+- **Conditions and tiers.** A rule may also require things about the result,
+  venue and opponent (``rule_conditions``), all as known at kickoff. Rules that
+  share a tier are alternatives: only the first that applies earns points.
+  Rules with no tier add up.
 - **Sum or average.** The ranking chooses; the default is the average per game,
   so a team that has played fewer games (a bye, or a game not yet played) is not
   behind. Only games a team played count: a bye week adds nothing and no game.
@@ -25,14 +29,14 @@ Decisions (also in ``docs/game-points-rankings.md``):
   one-row-per-stat shape of the warehouse well, and a season is a few thousand
   rows. Page requests never call CFBD.
 
-Deferred: opponent-strength and home/away multipliers.
+Deferred: opponent-strength and home/away multipliers (conditions only).
 """
 
 import logging
 import statistics
 from collections import defaultdict
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 from django.core.cache import cache
@@ -47,12 +51,14 @@ from rankings.services.compute import (
     latest_sync_run_id,
     resolve_season,
 )
+from rankings.services.opponent_facts import OpponentFacts
+from rankings.services.rule_conditions import Opponent, RuleConditions
 from rankings.services.scoring import ScoringResult, TeamScore, rank_composites
 from stats.models import Game, TeamGameStat, TeamSeason
 
 logger = logging.getLogger(__name__)
 
-CACHE_KEY_VERSION = 1
+CACHE_KEY_VERSION = 2
 # A team whose scores have no spread has nothing to standardize.
 _NO_SPREAD = 1e-12
 
@@ -69,9 +75,17 @@ class RuleSpec:
     threshold: float | None = None
     margin_min: float | None = None
     margin_max: float | None = None
+    tier: int | None = None
+    conditions: RuleConditions = field(default_factory=RuleConditions)
 
     @property
     def description(self) -> str:
+        """Return the rule in words, such as ``Tier 1: Win the game, away``."""
+        words = ", ".join([self._base_description, *self.conditions.phrases()])
+        return words if self.tier is None else f"Tier {self.tier}: {words}"
+
+    @property
+    def _base_description(self) -> str:
         """Return the rule in words, such as ``Total Yards at least 400``."""
         stat = self.stat_label or self.stat_key
         match self.kind:
@@ -79,6 +93,8 @@ class RuleSpec:
                 return "Win the game"
             case RuleKind.LOSS:
                 return "Lose the game"
+            case RuleKind.ANY:
+                return "Any game"
             case RuleKind.STAT_THRESHOLD:
                 word = (
                     "at least" if self.comparison == Comparison.AT_LEAST else "at most"
@@ -113,16 +129,28 @@ class TeamGame:
     points_against: int
     stats: Mapping[str, float]
     opponent_stats: Mapping[str, float]
+    venue: str = ""
+    opponent: Opponent = field(default_factory=Opponent)
 
 
 def rule_applies(rule: RuleSpec, game: TeamGame) -> bool:
-    """Return whether ``rule`` earns its points for this team in this game."""
+    """Return whether this team meets ``rule`` in this game, tiers aside."""
+    margin = game.points_for - game.points_against
+    return _kind_applies(rule, game) and rule.conditions.holds(
+        margin, game.venue, game.opponent
+    )
+
+
+def _kind_applies(rule: RuleSpec, game: TeamGame) -> bool:
+    """Return whether the rule's own test (its kind) passes."""
     margin = game.points_for - game.points_against
     match rule.kind:
         case RuleKind.WIN:
             return margin > 0
         case RuleKind.LOSS:
             return margin < 0
+        case RuleKind.ANY:
+            return True
         case RuleKind.MARGIN_BAND:
             return (rule.margin_min is None or margin >= rule.margin_min) and (
                 rule.margin_max is None or margin < rule.margin_max
@@ -168,9 +196,13 @@ def score_game_points(
     for game in games:
         played[game.team_id] += 1
         row = earned[game.team_id]
+        used_tiers: set[int] = set()
         for index, rule in enumerate(rules):
-            if rule_applies(rule, game):
-                row[index] += rule.points
+            if rule.tier in used_tiers or not rule_applies(rule, game):
+                continue
+            row[index] += rule.points
+            if rule.tier is not None:
+                used_tiers.add(rule.tier)
     divisor = {
         team: (n if aggregation == Aggregation.PER_GAME else 1)
         for team, n in played.items()
@@ -250,11 +282,15 @@ def load_team_games(
     season: int,
     stat_keys: Iterable[str],
     cutoff: datetime | None = None,
+    *,
+    conditions: Sequence[RuleConditions] = (),
 ) -> tuple[list[TeamGame], int]:
     """Return one ``TeamGame`` per cohort team per game, and the games read.
 
     ``cutoff`` limits the games to those that kicked off strictly before it, and
     ``None`` means every completed game. Only ``config``'s cohort is read.
+    ``conditions`` are the rules' conditions, which decide what is looked up
+    about each opponent.
     """
     cohort = TeamSeason.objects.filter(cohort_filter(config, ""), season_id=season)
     games = Game.objects.filter(
@@ -278,8 +314,18 @@ def load_team_games(
     cohort_ids = set(cohort.values_list("pk", flat=True))
     rows_out: list[TeamGame] = []
     games_seen: set[int] = set()
+    needed = [c for c in conditions if c.as_dict()]
+    facts = None
+    if needed:
+        facts = OpponentFacts(
+            season,
+            needed,
+            (k for k in games.values_list("start_date", flat=True) if k is not None),
+        )
     fields = games.values_list(
         "pk",
+        "start_date",
+        "neutral_site",
         "home_team_season_id",
         "away_team_season_id",
         "home_team_season__team_id",
@@ -287,17 +333,54 @@ def load_team_games(
         "home_points",
         "away_points",
     )
-    for game_id, home_ts, away_ts, home_team, away_team, home_pts, away_pts in fields:
+    for (
+        game_id,
+        kickoff,
+        neutral,
+        home_ts,
+        away_ts,
+        home_team,
+        away_team,
+        home_pts,
+        away_pts,
+    ) in fields:
         games_seen.add(game_id)
         home_stats = values.get((game_id, home_ts), {})
         away_stats = values.get((game_id, away_ts), {})
-        if home_ts in cohort_ids:
+        for team_season, team_id, other, mine, theirs, scored, allowed, venue in (
+            (
+                home_ts,
+                home_team,
+                away_ts,
+                home_stats,
+                away_stats,
+                home_pts,
+                away_pts,
+                "home",
+            ),
+            (
+                away_ts,
+                away_team,
+                home_ts,
+                away_stats,
+                home_stats,
+                away_pts,
+                home_pts,
+                "away",
+            ),
+        ):
+            if team_season not in cohort_ids:
+                continue
             rows_out.append(
-                TeamGame(home_team, home_pts, away_pts, home_stats, away_stats)
-            )
-        if away_ts in cohort_ids:
-            rows_out.append(
-                TeamGame(away_team, away_pts, home_pts, away_stats, home_stats)
+                TeamGame(
+                    team_id,
+                    scored,
+                    allowed,
+                    mine,
+                    theirs,
+                    venue="neutral" if neutral else venue,
+                    opponent=facts.at(other, kickoff) if facts else Opponent(),
+                )
             )
     return rows_out, len(games_seen)
 
@@ -314,8 +397,10 @@ def config_rules(config: RankingConfig) -> list[RuleSpec]:
             threshold=row.threshold,
             margin_min=row.margin_min,
             margin_max=row.margin_max,
+            tier=row.tier,
+            conditions=RuleConditions.from_rule(row),
         )
-        for row in config.points_rules.select_related("stat")
+        for row in config.points_rules.select_related("stat", "opponent_conference")
     ]
 
 
@@ -330,7 +415,11 @@ def score_rules(
     ``config`` may be unsaved (the builder previews this way). No caching.
     """
     games, counted = load_team_games(
-        config, season, {r.stat_key for r in rules if r.stat_key}, cutoff
+        config,
+        season,
+        {r.stat_key for r in rules if r.stat_key},
+        cutoff,
+        conditions=[r.conditions for r in rules],
     )
     return score_game_points(games, rules, config.aggregation), counted
 

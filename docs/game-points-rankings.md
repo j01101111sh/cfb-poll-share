@@ -20,9 +20,51 @@ edit it or make it predictive.
 | Beat the opponent in a stat | The team has more / fewer of a stat than the opponent | stat, comparison, points |
 | Score margin in a range | team score minus opponent score is at least *from* and below *up to* (either may be blank) | from, up to, points |
 
+| Any game (catch-all) | always | points |
+
+A rule can also carry **conditions** and sit in a **tier** (below).
+
 Stats are the team stats the box-score sync stores per game (yards, turnovers,
 sacks, ...). Season-only stats such as yards allowed are not offered. A scheme
-holds up to 20 rules and each is worth between -1000 and 1000 points.
+holds up to 20 rules and each is worth between -1000 and 1000 points. A rule
+outside a tier cannot be worth 0.
+
+## Conditions
+
+A rule applies only when its own test and **every** condition it sets hold.
+
+| Condition | Holds when | Known from |
+| --- | --- | --- |
+| Result | the team won / lost (stat, margin and catch-all rules; win and lose rules already say) | the final score |
+| Close loss | the team lost by 1 to *n* points; *n* is editable and defaults to 8 | the final score |
+| Venue | at home, away or at a neutral site | `Game.neutral_site` and the side |
+| Opponent record | more wins than losses (0-0 is not winning) | its same-season games that kicked off **before** this one |
+| Opponent conference | Power 4, Group of Five, or one named conference | its `TeamSeason` that season |
+| Opponent level | FBS or FCS | its `TeamSeason` that season |
+| Opponent poll rank | ranked at or better than a number in the AP, Coaches or CFP poll | the newest poll **stored by kickoff** (`first_seen_at`, as `poll_in_force`) |
+| Opponent conference strength | at least / at most a share from 0 to 1 | [conference strength](conference-strength.md) from games before this kickoff |
+
+Power 4 is the definition in the opponent filter (ACC, Big Ten, Big 12, SEC,
+the Pac-12 through 2023, and Notre Dame). **Group of Five** here means any other
+FBS conference, not the independents, so the Pac-12 falls in it from 2024.
+
+A fact that is unknown fails its condition. In particular, **a season synced
+after it was played has no poll that was stored by kickoff**, so poll-rank
+conditions earn nothing for those games. A game with no kickoff time has no
+record, poll or strength facts.
+
+Strength of record is not offered: it is built on a season-to-date SP+ snapshot
+([ADR 0008](adr/0008-strength-of-schedule-and-record.md)).
+
+## Tiers
+
+Rules with the same tier number are alternatives: in each game, the first one
+in the rule list that applies earns its points and the rest are skipped. Other
+tiers, and rules with no tier, still add up. For "4 for beating a team with a
+winning record, 2 for any other win":
+
+1. Tier 1, Win the game, opponent has a winning record: 4
+2. Tier 1, Win the game: 2
 
 ## Decisions
 
@@ -39,7 +81,7 @@ holds up to 20 rules and each is worth between -1000 and 1000 points.
   engine (`rankings/services/game_points.py`) reads the games and box scores in
   two queries and adds them up. Results are cached per recipe, cutoff and data
   version like formula rankings. Page requests never call CFBD.
-- **Deferred.** Opponent-strength and home/away multipliers.
+- **Deferred.** Multipliers that scale points by opponent or venue.
 
 ## As of a week, and no lookahead
 
@@ -62,5 +104,7 @@ and `rankings/tests/test_points_builder.py`.
 ## Storage
 
 `RankingConfig.mode = "points"`, `RankingConfig.aggregation`, and one
-`PointsRule` row per rule. The config hash covers the aggregation and the rules
-(sorted, so order does not matter). Forking copies them.
+`PointsRule` row per rule. The config hash covers the aggregation and the
+rules, with their conditions and each tiered rule's place in its tier; the order
+of untiered rules does not matter. Forking, recipes and model snapshots copy
+them.

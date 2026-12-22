@@ -9,7 +9,7 @@ Scoring is ``rankings.services.game_points``; nothing here calls CFBD.
 import logging
 import math
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal, InvalidOperation
 from typing import TYPE_CHECKING
 
@@ -26,7 +26,13 @@ from rankings.services.as_of import game_level_keys
 from rankings.services.builder import PREVIEW_SIZE, Preview, PreviewRow
 from rankings.services.compute import resolve_season
 from rankings.services.game_points import RuleSpec, score_rules
-from stats.models import StatDefinition, StatEntity, Team
+from rankings.services.rule_conditions import RuleConditions
+from rankings.services.rule_inputs import (
+    CONDITION_FIELDS,
+    condition_inputs,
+    parse_conditions,
+)
+from stats.models import Conference, StatDefinition, StatEntity, Team
 
 if TYPE_CHECKING:
     from accounts.models import User
@@ -47,6 +53,7 @@ FIELDS = (
     "rule_min",
     "rule_max",
     "rule_points",
+    *CONDITION_FIELDS,
 )
 
 
@@ -66,6 +73,12 @@ class RuleRow:
     margin_max: float | None = None
     points: Decimal | None = None
     error: str = ""
+    # Text of the tier and condition boxes, by field name, and what they parse to.
+    boxes: dict[str, str] = field(
+        default_factory=lambda: condition_inputs(None, RuleConditions())
+    )
+    tier: int | None = None
+    conditions: RuleConditions = field(default_factory=RuleConditions)
 
     @property
     def kind_label(self) -> str:
@@ -76,6 +89,12 @@ class RuleRow:
     def is_stat_rule(self) -> bool:
         """Return whether the rule looks at a stat."""
         return self.kind in (RuleKind.STAT_THRESHOLD, RuleKind.STAT_VS_OPPONENT)
+
+    @property
+    def extras(self) -> list[str]:
+        """Return the tier and conditions in words, for the closed section."""
+        words = self.conditions.phrases()
+        return words if self.tier is None else [f"Tier {self.tier}", *words]
 
     @property
     def comparisons(self) -> tuple[Comparison, ...]:
@@ -93,6 +112,15 @@ def game_stats() -> list[StatDefinition]:
         StatDefinition.objects.filter(
             entity=StatEntity.TEAM, deprecated=False, key__in=game_level_keys()
         ).order_by("label")
+    )
+
+
+def named_conferences() -> dict[int, str]:
+    """Return ``{primary key: name}`` of the conferences a rule may name."""
+    return dict(
+        Conference.objects.exclude(name__icontains="independent")
+        .order_by("name")
+        .values_list("pk", "name")
     )
 
 
@@ -122,13 +150,20 @@ def _number(text: str, label: str) -> tuple[float | None, str]:
     return value, ""
 
 
-def _points(text: str) -> tuple[Decimal | None, str]:
-    """Return ``(points, error)``: a non-zero amount of at most 1000 either way."""
+def _points(text: str, *, allow_zero: bool = False) -> tuple[Decimal | None, str]:
+    """Return ``(points, error)``: at most 1000 either way.
+
+    Zero is allowed only in a tier, where it stops the rules after it.
+    """
     try:
         points = Decimal(text.strip())
     except InvalidOperation:
         return None, "Enter the points as a number, such as 3 or -2.5."
-    if not points.is_finite() or points == 0 or abs(points) > MAX_RULE_POINTS:
+    if (
+        not points.is_finite()
+        or (points == 0 and not allow_zero)
+        or abs(points) > MAX_RULE_POINTS
+    ):
         return (
             None,
             f"Points must be between -{MAX_RULE_POINTS} and {MAX_RULE_POINTS}, not 0.",
@@ -136,10 +171,12 @@ def _points(text: str) -> tuple[Decimal | None, str]:
     return points.quantize(_POINTS_STEP), ""
 
 
-def _fill(row: RuleRow) -> None:
-    """Parse a row's boxes into values and set ``error`` to the first problem."""
-    problems: list[str] = []
-    row.points, error = _points(row.raw_points)
+def _fill(row: RuleRow, conferences: Mapping[int, str]) -> None:
+    """Parse a row's boxes into values and set ``error`` to the problems."""
+    row.tier, row.conditions, problems = parse_conditions(
+        row.boxes, row.kind, conferences
+    )
+    row.points, error = _points(row.raw_points, allow_zero=row.tier is not None)
     if error:
         problems.append(error)
     if row.is_stat_rule and row.stat is None:
@@ -179,6 +216,7 @@ def parse_rule_rows(data: QueryDict | Mapping[str, Sequence[str]]) -> list[RuleR
     )
     lists = {name: get(name) for name in FIELDS}
     stats = {stat.key: stat for stat in game_stats()}
+    conferences = named_conferences()
     rows: list[RuleRow] = []
     for index, kind in enumerate(lists["rule_kind"]):
         if kind not in RuleKind.values:
@@ -198,10 +236,11 @@ def parse_rule_rows(data: QueryDict | Mapping[str, Sequence[str]]) -> list[RuleR
             raw_min=cell("rule_min"),
             raw_max=cell("rule_max"),
             raw_points=cell("rule_points"),
+            boxes={name: cell(name) for name in CONDITION_FIELDS},
         )
         if row.comparison not in {c.value for c in row.comparisons}:
             row.comparison = row.comparisons[0].value if row.comparisons else ""
-        _fill(row)
+        _fill(row, conferences)
         rows.append(row)
     return rows
 
@@ -232,6 +271,8 @@ def row_specs(rows: Sequence[RuleRow]) -> list[RuleSpec]:
             threshold=row.threshold,
             margin_min=row.margin_min,
             margin_max=row.margin_max,
+            tier=row.tier,
+            conditions=row.conditions,
         )
         for row in rows
         if row.points is not None
@@ -292,6 +333,18 @@ def save_points_ranking(
             threshold=row.threshold,
             margin_min=row.margin_min,
             margin_max=row.margin_max,
+            tier=row.tier,
+            result=row.conditions.result,
+            opponent_winning_record=row.conditions.winning_record,
+            opponent_group=row.conditions.group,
+            opponent_conference_id=row.conditions.conference,
+            opponent_level=row.conditions.level,
+            opponent_poll=row.conditions.poll,
+            opponent_rank=row.conditions.rank,
+            opponent_strength=row.conditions.strength,
+            opponent_strength_level=row.conditions.strength_level,
+            venue=row.conditions.venue,
+            close_loss_margin=row.conditions.close_loss,
             points=row.points,
         )
         for position, row in enumerate(rows)

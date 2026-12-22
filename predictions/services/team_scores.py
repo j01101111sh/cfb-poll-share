@@ -30,6 +30,7 @@ from rankings.services.game_points import (
     score_game_points,
     standardize,
 )
+from rankings.services.rule_conditions import RuleConditions
 from rankings.services.scoring import (
     ScoringComponent,
     ScoringOptions,
@@ -102,11 +103,17 @@ def _score_points_as_of(
             threshold=item["threshold"],
             margin_min=item["margin_min"],
             margin_max=item["margin_max"],
+            tier=item.get("tier"),
+            conditions=RuleConditions.from_dict(item.get("conditions", {})),
         )
         for item in snapshot["rules"]
     ]
     games, _count = load_team_games(
-        cohort, season, {r.stat_key for r in rules if r.stat_key}, cutoff
+        cohort,
+        season,
+        {r.stat_key for r in rules if r.stat_key},
+        cutoff,
+        conditions=[r.conditions for r in rules],
     )
     result = standardize(score_game_points(games, rules, cohort.aggregation))
     return TeamScores(
