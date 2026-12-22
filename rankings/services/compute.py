@@ -211,7 +211,9 @@ def stored_values(
     wanted_adjusted = ADJUSTED_KEYS & set(stat_keys)
     if wanted_adjusted:
         # Solved per season from every game, then matched to the cohort.
-        adjusted = adjusted_team_stats(season, sorted(wanted_adjusted))
+        adjusted = adjusted_team_stats(
+            season, sorted(wanted_adjusted), options=config.adjust_options
+        )
         cohort = TeamSeason.objects.filter(
             team_scope(config, "", team_ids), season_id=season, pk__in=adjusted.keys()
         ).values_list("team_id", "pk")

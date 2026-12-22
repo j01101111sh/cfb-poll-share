@@ -71,6 +71,8 @@ def fork_ranking(user: User, source: RankingConfig) -> RankingConfig:
             fbs_opponents_only=source.fbs_opponents_only,
             last_n_games=source.last_n_games,
             last_n_reach_back=source.last_n_reach_back,
+            adjust_penalty=source.adjust_penalty,
+            adjust_home_field=source.adjust_home_field,
             visibility=Visibility.LINK_ONLY,
             mode=source.mode,
             week_season_type=source.week_season_type,

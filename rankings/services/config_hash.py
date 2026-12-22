@@ -11,6 +11,7 @@ from rankings.services.formula import FormulaError, parse_formula
 from rankings.services.game_filter import GameFilter
 from rankings.services.prior_blend import canonical_prior
 from rankings.services.rule_conditions import RuleConditions
+from stats.services.opponent_adjusted_options import DEFAULT_OPTIONS
 
 logger = logging.getLogger(__name__)
 
@@ -51,6 +52,17 @@ def points_rules_payload(config: RankingConfig) -> list[list[object]]:
             seen[rule.tier] += 1
         payload.append(entry)
     return sorted(payload, key=str)
+
+
+def canonical_adjust(config: RankingConfig) -> dict[str, object] | None:
+    """Return the non-default adjustment options in one form, or None."""
+    options = config.adjust_options
+    if options == DEFAULT_OPTIONS:
+        return None
+    return {
+        "penalty": _weight_text(Decimal(str(options.ridge))),
+        "home_field": options.home_field,
+    }
 
 
 def stages_payload(config: RankingConfig) -> list[list[object]]:
@@ -137,6 +149,9 @@ def compute_config_hash(config: RankingConfig) -> str:
         # Only rankings that weight recent games carry this key, so every other
         # ranking keeps its hash.
         payload["recency"] = int(config.recency_half_life_weeks)
+    if (adjust := canonical_adjust(config)) is not None:
+        # Only rankings that change the adjustment carry this key (ADR 0017).
+        payload["adjust"] = adjust
     if (games := GameFilter.from_config(config).canonical()) is not None:
         # Only rankings with a game filter carry this key, so every other
         # ranking keeps its hash (docs/game-filters.md).

@@ -16,6 +16,7 @@ from predictions.services.audit import record_event
 from predictions.services.margin import DEFAULT_HFA
 from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
+from rankings.services.config_hash import canonical_adjust
 from rankings.services.formula import parse_formula
 from rankings.services.game_filter import GameFilter
 from rankings.services.game_points import config_rules
@@ -114,6 +115,9 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         # Frozen with the model like the prior-season setting, so it cannot
         # change after locking (docs/recency-weighting.md).
         snapshot["recency_half_life_weeks"] = int(config.recency_half_life_weeks)
+    if (adjust := canonical_adjust(config)) is not None:
+        # Frozen with the model, so a later edit never changes its scores.
+        snapshot["adjust"] = adjust
     if (games := GameFilter.from_config(config).canonical()) is not None:
         # Only recipes with a game filter carry this key. It is frozen with the
         # model and read back at every cutoff (docs/game-filters.md).

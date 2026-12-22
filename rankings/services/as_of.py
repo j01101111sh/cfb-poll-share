@@ -82,11 +82,19 @@ from stats.services.derived_team_stats import (
 )
 from stats.services.game_efficiency import EFFICIENCY_KEYS, GAME_RATE_EXPRESSIONS
 from stats.services.game_stat_sources import TEAM_GAME_STATS
-from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
+from stats.services.opponent_adjusted import (
+    ADJUSTED_KEYS,
+    adjusted_team_stats,
+    required_inputs,
+)
 
 logger = logging.getLogger(__name__)
 
 CACHE_KEY_VERSION = 1
+# Yards inputs of the first adjusted stats, which need no availability check.
+LONG_STANDING_INPUTS = frozenset(
+    {"team.total_yards", "team.passing_yards", "team.rushing_yards"}
+)
 # Not a box-score stat: the number of games counted for the team.
 GAMES_KEY = "team.games"
 
@@ -172,8 +180,13 @@ def is_available(key: str, *, filtered: bool = False) -> bool:
     can be rewound. They cannot follow a game filter (FBS-only or last N), so
     with ``filtered`` they are unavailable.
     """
-    if key == CONFERENCE_STRENGTH_KEY or key in ADJUSTED_KEYS:
+    if key == CONFERENCE_STRENGTH_KEY:
         return not filtered
+    if key in ADJUSTED_KEYS:
+        # The original eight were always offered; the rest need their box
+        # scores (or efficiency counts) to have been synced.
+        needed = set(required_inputs(key)) - LONG_STANDING_INPUTS
+        return not filtered and (not needed or needed <= game_level_keys())
     return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
 
 
@@ -316,7 +329,10 @@ def _adjusted_stats(
 ) -> None:
     """Add each team's opponent-adjusted stats to ``totals``, from games before ``cutoff``."""
     adjusted = adjusted_team_stats(
-        season, sorted(set(stat_keys) & ADJUSTED_KEYS), before=cutoff
+        season,
+        sorted(set(stat_keys) & ADJUSTED_KEYS),
+        before=cutoff,
+        options=config.adjust_options,
     )
     cohort = TeamSeason.objects.filter(
         team_scope(config, "", team_ids), season_id=season, pk__in=adjusted.keys()
