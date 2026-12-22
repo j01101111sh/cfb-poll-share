@@ -191,3 +191,15 @@ def test_locks_panel_shows_sweep_and_missed_locks(client: Client) -> None:
     assert "3 picks" in html
     assert "1 missed lock this week" in html
     assert 'hx-get="/ops/panels/locks/"' in html
+
+
+def test_locks_panel_links_a_missed_game_to_its_page(client: Client) -> None:
+    """A missed lock links to the game, also one with no kickoff time."""
+    client = _staff_client(client)
+    missed = MissedLockFactory.create(
+        deadline=datetime.now(UTC) - timedelta(days=1),
+        game__start_date=None,
+        game__start_time_tbd=True,
+    )
+    html = client.get("/ops/panels/locks/", headers=PARTIAL["headers"]).content.decode()
+    assert f'href="{reverse("stats:game-page", args=[missed.game_id])}"' in html
