@@ -19,7 +19,8 @@ Context: form (has adjust_penalty, adjust_home_field).
         {% endwith %}
         {% with field=form.adjust_home_field %}
             <div class="flex flex-col gap-1">
-                <label for="{{ field.id_for_label }}" class="text-sm font-semibold">
+                <label for="{{ field.id_for_label }}"
+                       class="flex min-h-tap items-center gap-2 text-sm font-semibold">
                     {{ field }}
                     {{ field.label }}
                 </label>
