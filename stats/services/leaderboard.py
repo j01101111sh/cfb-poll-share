@@ -4,9 +4,11 @@ A request names an entity (team or player), a season, the stats to show, the
 cohort filters and a stat to sort by. The answer is one page of ranked rows.
 
 Ranks and percentiles come from SQL window functions, so they cover the whole
-filtered cohort and not just the rows on the page. A page always costs three
-queries (stat definitions, ranked rows, and the values of the shown stats)
-however many rows it holds.
+filtered cohort and not just the rows on the page. A team search only hides
+rows: it is applied after ranking, so it never changes a rank.
+
+A page always costs three queries (stat definitions, ranked rows, and the
+values of the shown stats) however many rows it holds.
 
 Ranking rules:
 
@@ -30,7 +32,21 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from django.db.models import Count, Exists, F, OuterRef, Q, QuerySet, Value, Window
+from django.db.models import (
+    Case,
+    Count,
+    Exists,
+    F,
+    IntegerField,
+    Max,
+    OuterRef,
+    Q,
+    QuerySet,
+    Sum,
+    Value,
+    When,
+    Window,
+)
 from django.db.models.functions import PercentRank, Rank
 
 from core.services.tables import SortDirection
@@ -87,8 +103,8 @@ class LeaderboardFilters:
     position: str | None = None
     # Limit to Power 4 teams for the query's season (see ``opponent_filter``).
     power_4: bool = False
-    # Keep rows whose team school, mascot or abbreviation matches this text.
-    # Ranks are then among the matches, as with every other filter.
+    # Show only rows whose team school, mascot or abbreviation matches this text.
+    # Unlike the other filters it does not narrow the cohort that is ranked.
     team_query: str = ""
 
 
@@ -262,17 +278,20 @@ def _cohort(query: LeaderboardQuery, sort_stat: StatDefinition) -> QuerySet[Any]
         rows = rows.filter(**{paths.ts("classification"): filters.classification})
     if filters.position is not None and paths.position is not None:
         rows = rows.filter(**{paths.position: filters.position})
-    if filters.team_query:
-        rows = rows.filter(
-            Q(**{paths.ts("team__school__icontains"): filters.team_query})
-            | Q(**{paths.ts("team__mascot__icontains"): filters.team_query})
-            | Q(**{paths.ts("team__abbreviation__istartswith"): filters.team_query})
-        )
     if query.qualifier is not None:
         rows = rows.annotate(qualified=_meets_qualifier(query, query.qualifier, paths))
         if not query.include_unqualified:
             rows = rows.filter(qualified=True)
     return rows
+
+
+def _matches_search(team_query: str, paths: _Paths) -> Q:
+    """Return the condition that is true when the row's team matches the search."""
+    return (
+        Q(**{paths.ts("team__school__icontains"): team_query})
+        | Q(**{paths.ts("team__mascot__icontains"): team_query})
+        | Q(**{paths.ts("team__abbreviation__istartswith"): team_query})
+    )
 
 
 def _meets_qualifier(
@@ -324,14 +343,36 @@ def _ranked_rows(
         partition = [F("qualified")]
         order = (F("qualified").desc(), shown_first, paths.name, "pk")
         qualified = {}
+    # The search must not narrow the windows below, and a plain filter would
+    # (WHERE runs before window functions). Filtering on a window makes Django
+    # filter outside the ranked subquery, so the flag is read through a window
+    # over the row alone.
+    total_size: Window = Window(Count("pk"))
+    search: dict[str, Any] = {}
+    if query.filters.team_query:
+        matches = Case(
+            When(_matches_search(query.filters.team_query, paths), then=Value(1)),
+            default=Value(0),
+            output_field=IntegerField(),
+        )
+        search = {"matched": Window(Max(matches), partition_by=[F("pk")])}
+        total_size = Window(Sum(matches))
+    # A team row is named by its school. Django drops one of two identical
+    # columns when it wraps a window filter, so the school is selected once.
+    team_name = paths.ts("team__school")
+    team_column: dict[str, Any] = (
+        {"team_name": F(team_name)} if team_name != paths.name else {}
+    )
     rows = (
         cohort.annotate(
             **qualified,
             rank=Window(Rank(), partition_by=partition, order_by=best_first),
             pct=Window(PercentRank(), partition_by=partition, order_by=worst_first),
             cohort_size=Window(Count("pk"), partition_by=partition),
-            total_size=Window(Count("pk")),
+            total_size=total_size,
+            **search,
         )
+        .filter(**dict.fromkeys(search, 1))
         .order_by(*order)
         .values(
             "rank",
@@ -342,7 +383,7 @@ def _ranked_rows(
             "value",
             entity_id=F(paths.owner),
             name=F(paths.name),
-            team_name=F(paths.ts("team__school")),
+            **team_column,
             conference_name=F(paths.ts("conference__name")),
             **({"position": F(paths.position)} if paths.position is not None else {}),
         )[start : start + query.page_size]
@@ -445,7 +486,7 @@ def run_leaderboard(query: LeaderboardQuery) -> LeaderboardPage:
             ),
             entity_id=int(r["entity_id"]),
             name=str(r["name"]),
-            team=str(r["team_name"]),
+            team=str(r.get("team_name", r["name"])),
             conference=str(r["conference_name"] or ""),
             position=str(r.get("position", "")),
             qualified=bool(r["qualified"]),
@@ -457,7 +498,11 @@ def run_leaderboard(query: LeaderboardQuery) -> LeaderboardPage:
     total = int(raw[0]["total_size"]) if raw else 0
     if not raw and query.page > 1:
         # A page past the end carries no window total, so count the cohort.
-        total = _cohort(query, sort_stat).count()
+        listed = _cohort(query, sort_stat)
+        if query.filters.team_query:
+            paths = _paths(query, sort_stat)
+            listed = listed.filter(_matches_search(query.filters.team_query, paths))
+        total = listed.count()
     logger.debug(
         "Leaderboard %s %s by %s: page %d, %d rows of %d",
         query.entity,

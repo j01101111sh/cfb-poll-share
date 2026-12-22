@@ -404,16 +404,7 @@ def build_team_leaderboard(params: Params, user: Viewer = None) -> TeamLeaderboa
         sort_label=page.sort_stat.label,
         total=page.total,
         reset_href=reset,
-        qualifier_note=" ".join(
-            part
-            for part in (
-                describe_qualifier(qualifier, show_all),
-                "Ranks are among the teams that match your search."
-                if team_query
-                else "",
-            )
-            if part
-        ),
+        qualifier_note=describe_qualifier(qualifier, show_all),
         entity_links=entity_links,
         column_picker=build_picker(
             params,

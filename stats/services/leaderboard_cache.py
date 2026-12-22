@@ -26,7 +26,7 @@ from stats.services.leaderboard import (
 
 logger = logging.getLogger(__name__)
 
-CACHE_KEY_VERSION = 1
+CACHE_KEY_VERSION = 2
 # Entries die with the data version; this only bounds how long a page can outlive a
 # change the version cannot see, such as a stat definition edited by a deploy.
 CACHE_TIMEOUT_SECONDS = 6 * 60 * 60
