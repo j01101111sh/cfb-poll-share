@@ -7,7 +7,7 @@
     {{ model.name }} v{{ model.version }} · {{ site_name }}
 {% endblock title %}
 {% block head %}
-    {% if trend %}
+    {% if trend and tab == "overview" %}
         {% frontend_entry "frontend/src/chart.ts" %}
     {% endif %}
 {% endblock head %}
@@ -18,10 +18,13 @@
                 {{ model.name }} <span class="text-ink-muted">v{{ model.version }}</span>
             </h1>
             <p class="text-ink-muted">By {{ owner_name }}</p>
-            <div>
-                {% include "core/_favorite_button.html" with fav_kind="model" fav_id=model.pk fav_pinned=model_pinned fav_label="model" fav_next=request.path %}
-            </div>
             <p class="text-sm text-ink-muted">
+                {% if model.is_locked %}
+                    Locked
+                {% else %}
+                    Unlocked
+                {% endif %}
+                ·
                 {% if model.visibility == "instance_public" %}
                     Shared with everyone on this instance
                 {% else %}
@@ -29,279 +32,311 @@
                 {% endif %}
                 {% if model.retired_at %}· Retired{% endif %}
             </p>
+            <div class="flex flex-wrap items-start gap-2">
+                {% if fork_form %}
+                    <a href="?tab=versions{% if card.season %}&amp;season={{ card.season }}{% endif %}#fork"
+                       class="btn btn-primary">Fork as v{{ next_version }}</a>
+                {% endif %}
+                {% include "core/_favorite_button.html" with fav_kind="model" fav_id=model.pk fav_pinned=model_pinned fav_label="model" fav_next=request.get_full_path %}
+            </div>
         </section>
-        <section aria-labelledby="status-title" class="flex flex-col gap-3">
-            <h2 id="status-title" class="text-xl font-semibold">Status</h2>
-            <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
-                <div>
-                    <dt class="text-xs text-ink-muted">Lock status</dt>
-                    <dd>
-                        {% if model.is_locked %}
-                            Locked since {{ model.first_locked_at|date:"M j, Y H:i T" }}
-                        {% else %}
-                            Not locked yet
-                        {% endif %}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-muted">Tracking started</dt>
-                    <dd>
-                        {{ model.created_at|date:"M j, Y H:i T" }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-muted">Picks made</dt>
-                    <dd>
-                        {{ pick_count }}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-muted">Home-field advantage</dt>
-                    <dd>
-                        {{ model.hfa_points|floatformat:1 }} points
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-muted">k</dt>
-                    <dd>
-                        {% if model.k is not None %}
-                            {{ model.k|floatformat:2 }}
-                            <span class="text-xs text-ink-muted">
-                                {% if model.params_fitted %}
-                                    fitted
+        <nav aria-label="Model views"
+             class="flex flex-wrap gap-x-2 sm:gap-x-5 border-b border-line">
+            {% for value, label, href in tabs %}
+                <a href="{{ href }}"
+                   {% if tab == value %}aria-current="page"{% endif %}
+                   class="inline-flex min-h-tap min-w-tap items-center justify-center border-b-[3px] {% if tab == value %}border-brand font-bold text-ink{% else %}border-transparent text-ink-muted{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% if tab == "overview" %}
+            {% if model.is_locked %}
+                <section aria-labelledby="scorecard-title" class="flex flex-col gap-3">
+                    <h2 id="scorecard-title" class="text-xl font-semibold">Scorecard</h2>
+                    {% if card.seasons and has_multiple_seasons %}
+                        <form method="get" class="flex flex-wrap items-end gap-2">
+                            <label for="season" class="text-sm font-semibold">Season</label>
+                            <select id="season"
+                                    name="season"
+                                    class="min-h-11 rounded border border-line bg-surface px-2">
+                                <option value=""{% if not card.season %} selected{% endif %}>All seasons</option>
+                                {% for year in card.seasons %}
+                                    <option value="{{ year }}"
+                                            {% if card.season == year|stringformat:"s" %}selected{% endif %}>
+                                        {{ year }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-secondary">Show</button>
+                        </form>
+                    {% endif %}
+                    {% if card.graded %}
+                        {% include "predictions/_summary_tiles.html" %}
+                        {% include "predictions/_scorecard.html" %}
+
+                        {% url 'predictions:model-image' model.slug as image_url %}
+                        {% include "ui/share_image.html#share_image" with src=image_url|add:"?season="|add:card.season alt=share_card.alt_text title="Share the scorecard as an image" %}
+
+                        <section aria-labelledby="trend-title"
+                                 class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
+                            <h3 id="trend-title" class="text-lg font-semibold">Accuracy by week</h3>
+                            <p class="text-sm text-ink-muted">
+                                Running straight-up accuracy. Each baseline is scored only on the games it called.
+                            </p>
+                            <div class="relative h-64">
+                                <canvas data-chart="accuracy-trend-data"
+                                        role="img"
+                                        aria-label="Cumulative straight-up accuracy by week for the model, the Vegas favorite and the AP poll favorite. The same numbers are in the table below."></canvas>
+                            </div>
+                            {{ trend.chart|json_script:"accuracy-trend-data" }}
+                            {% include "ui/data_table.html#data_table" with table=trend.table %}
+                        </section>
+                        {% include "predictions/_spread_calibration.html" %}
+
+                    {% else %}
+                        <p class="text-ink-muted">No games have been graded yet. Results appear here once locked picks are graded.</p>
+                    {% endif %}
+                </section>
+            {% endif %}
+            <section aria-labelledby="status-title" class="flex flex-col gap-3">
+                <h2 id="status-title" class="text-xl font-semibold">Status</h2>
+                <dl class="grid grid-cols-2 gap-x-4 gap-y-3">
+                    <div>
+                        <dt class="text-xs text-ink-muted">Lock status</dt>
+                        <dd>
+                            {% if model.is_locked %}
+                                Locked since {{ model.first_locked_at|date:"M j, Y H:i T" }}
+                            {% else %}
+                                Not locked yet
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Tracking started</dt>
+                        <dd>
+                            {{ model.created_at|date:"M j, Y H:i T" }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Picks made</dt>
+                        <dd>
+                            {{ pick_count }}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Home-field advantage</dt>
+                        <dd>
+                            {{ model.hfa_points|floatformat:1 }} points
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">k</dt>
+                        <dd>
+                            {% if model.k is not None %}
+                                {{ model.k|floatformat:2 }}
+                                <span class="text-xs text-ink-muted">
+                                    {% if model.params_fitted %}
+                                        fitted
+                                    {% else %}
+                                        default
+                                    {% endif %}
+                                </span>
+                            {% else %}
+                                Set at the first pick
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="text-xs text-ink-muted">Sigma</dt>
+                        <dd>
+                            {% if model.sigma is not None %}
+                                {{ model.sigma|floatformat:1 }}
+                            {% else %}
+                                Set at the first pick
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+                <p class="text-sm text-ink-muted">
+                    {% if model.is_locked %}
+                        The recipe, home-field advantage, k and sigma are frozen. Change them by forking a new version.
+                    {% else %}
+                        The model locks when it makes its first pick. Only games that kick off after it was made are tracked.
+                    {% endif %}
+                </p>
+            </section>
+            {% if preview %}
+                {% include "predictions/_preview.html" %}
+            {% endif %}
+        {% elif tab == "picks" %}
+            {% if model.is_locked %}
+                <section aria-labelledby="upcoming-title" class="flex flex-col gap-3">
+                    <h2 id="upcoming-title" class="text-xl font-semibold">Upcoming picks</h2>
+                    {% include "predictions/_upcoming_picks.html#upcoming_picks" %}
+                </section>
+            {% endif %}
+            {% if preview %}
+                {% include "predictions/_preview.html" %}
+            {% endif %}
+            <div class="flex flex-col gap-2">
+                {% if pick_count %}
+                    <p>
+                        <a href="{% url 'predictions:game-log' model.slug %}"
+                           class="link-tap">See every pick in the game log</a>
+                    </p>
+                {% endif %}
+                <p>
+                    <a href="{% url 'predictions:upcoming' model.slug %}"
+                       class="link-tap">See upcoming picks and lock times</a>
+                </p>
+                <p>
+                    <a href="{% url 'predictions:projection' model.slug %}"
+                       class="link-tap">See the rest-of-season projection</a>
+                </p>
+            </div>
+        {% elif tab == "recipe" %}
+            <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
+                <h2 id="recipe-title" class="text-xl font-semibold">Recipe</h2>
+                {% if source %}
+                    <p class="text-sm text-ink-muted">
+                        Copied from <a href="{% url 'rankings:detail' source.slug %}"
+                                       class="underline">{{ source.title }}</a>
+                        when the model was made.
+                    </p>
+                {% endif %}
+                {% if formula %}
+                    <p class="text-sm text-ink-muted">Frozen formula (higher scores rank higher):</p>
+                    <code class="break-words rounded-md border border-line bg-surface px-3 py-2 text-sm"
+                          data-formula>{{ formula }}</code>
+                {% endif %}
+                <ul class="flex flex-col gap-1">
+                    {% for component in components %}
+                        <li>
+                            {{ component.stat }}
+                            <span class="text-sm text-ink-muted">· weight {{ component.weight }}
+                                {% if not component.higher_is_better %}· lower is better{% endif %}
+                            </span>
+                        </li>
+                    {% endfor %}
+                    {% for stage in stages %}
+                        <li>
+                            {{ stage.name }}
+                            <span class="text-sm text-ink-muted">
+                                ·
+                                {% if stage.formula %}
+                                    {{ stage.formula }}
                                 {% else %}
-                                    default
+                                    {{ stage.terms|length }} input{{ stage.terms|length|pluralize }}
                                 {% endif %}
                             </span>
-                        {% else %}
-                            Set at the first pick
-                        {% endif %}
-                    </dd>
-                </div>
-                <div>
-                    <dt class="text-xs text-ink-muted">Sigma</dt>
-                    <dd>
-                        {% if model.sigma is not None %}
-                            {{ model.sigma|floatformat:1 }}
-                        {% else %}
-                            Set at the first pick
-                        {% endif %}
-                    </dd>
-                </div>
-            </dl>
-            {% if pick_count %}
-                <p>
-                    <a href="{% url 'predictions:game-log' model.slug %}"
-                       class="link-tap">See every pick in the game log</a>
-                </p>
-            {% endif %}
-            <p>
-                <a href="{% url 'predictions:upcoming' model.slug %}"
-                   class="link-tap">See upcoming picks and lock times</a>
-            </p>
-            <p>
-                <a href="{% url 'predictions:projection' model.slug %}"
-                   class="link-tap">See the rest-of-season projection</a>
-            </p>
-            <p class="text-sm text-ink-muted">
-                {% if model.is_locked %}
-                    The recipe, home-field advantage, k and sigma are frozen. Change them by forking a new version.
-                {% else %}
-                    The model locks when it makes its first pick. Only games that kick off after it was made are tracked.
-                {% endif %}
-            </p>
-        </section>
-        {% if model.is_locked %}
-            <section aria-labelledby="scorecard-title" class="flex flex-col gap-3">
-                <h2 id="scorecard-title" class="text-xl font-semibold">Scorecard</h2>
-                {% if card.seasons and has_multiple_seasons %}
-                    <form method="get" class="flex flex-wrap items-end gap-2">
-                        <label for="season" class="text-sm font-semibold">Season</label>
-                        <select id="season"
-                                name="season"
-                                class="min-h-11 rounded border border-line bg-surface px-2">
-                            <option value=""{% if not card.season %} selected{% endif %}>All seasons</option>
-                            {% for year in card.seasons %}
-                                <option value="{{ year }}"
-                                        {% if card.season == year|stringformat:"s" %}selected{% endif %}>
-                                    {{ year }}
-                                </option>
-                            {% endfor %}
-                        </select>
-                        <button type="submit" class="btn btn-secondary">Show</button>
+                        </li>
+                    {% endfor %}
+                    {% for rule in rules %}
+                        <li>
+                            {{ rule.description }}
+                            <span class="text-sm text-ink-muted">· {{ rule.points|floatformat:"-2" }} points per game</span>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </section>
+        {% elif tab == "versions" %}
+            <section aria-labelledby="versions-title" class="flex flex-col gap-3">
+                <h2 id="versions-title" class="text-xl font-semibold">Versions</h2>
+                <ul class="flex flex-col gap-1">
+                    {% for version in versions %}
+                        <li>
+                            {% if version.pk == model.pk %}
+                                <strong>v{{ version.version }}</strong> (this page)
+                            {% else %}
+                                <a href="{% url 'predictions:model' version.slug %}"
+                                   class="underline">v{{ version.version }}</a>
+                                <a href="{% url 'predictions:model-compare' %}?a={{ model.slug }}&amp;b={{ version.slug }}"
+                                   class="text-sm underline">compare with this page</a>
+                            {% endif %}
+                            <span class="text-sm text-ink-muted">
+                                · made {{ version.created_at|date:"M j, Y" }}
+                                {% if version.parent %}· forked from v{{ version.parent.version }}{% endif %}
+                                ·
+                                {% if version.first_locked_at %}
+                                    locked
+                                {% else %}
+                                    not locked
+                                {% endif %}
+                            </span>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if fork_form %}
+                    <form method="post"
+                          action="{% url 'predictions:fork' model.slug %}"
+                          id="fork"
+                          class="flex flex-col gap-2">
+                        {% csrf_token %}
+                        <label for="{{ fork_form.hfa_points.id_for_label }}"
+                               class="text-sm font-semibold">{{ fork_form.hfa_points.label }}</label>
+                        {{ fork_form.hfa_points }}
+                        <p class="text-xs text-ink-muted">
+                            The fork starts unlocked, keeps this recipe and tracks games from the moment it is made. This version keeps tracking its own games.
+                        </p>
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Fork as v{{ next_version }}</button>
+                        </div>
                     </form>
                 {% endif %}
-                {% if card.graded %}
-                    {% include "predictions/_scorecard.html" %}
-
-                    {% url 'predictions:model-image' model.slug as image_url %}
-                    {% include "ui/share_image.html#share_image" with src=image_url|add:"?season="|add:card.season alt=share_card.alt_text title="Share the scorecard as an image" %}
-
-                    <section aria-labelledby="trend-title"
-                             class="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-                        <h3 id="trend-title" class="text-lg font-semibold">Accuracy by week</h3>
-                        <p class="text-sm text-ink-muted">
-                            Running straight-up accuracy. Each baseline is scored only on the games it called.
-                        </p>
-                        <div class="relative h-64">
-                            <canvas data-chart="accuracy-trend-data"
-                                    role="img"
-                                    aria-label="Cumulative straight-up accuracy by week for the model, the Vegas favorite and the AP poll favorite. The same numbers are in the table below."></canvas>
-                        </div>
-                        {{ trend.chart|json_script:"accuracy-trend-data" }}
-                        {% include "ui/data_table.html#data_table" with table=trend.table %}
-                    </section>
-                    {% include "predictions/_spread_calibration.html" %}
-
-                {% else %}
-                    <p class="text-ink-muted">No games have been graded yet. Results appear here once locked picks are graded.</p>
-                {% endif %}
-                <h3 class="text-lg font-semibold">Upcoming picks</h3>
-                {% include "predictions/_upcoming_picks.html#upcoming_picks" %}
             </section>
-        {% endif %}
-        <section aria-labelledby="versions-title" class="flex flex-col gap-3">
-            <h2 id="versions-title" class="text-xl font-semibold">Versions</h2>
-            <ul class="flex flex-col gap-1">
-                {% for version in versions %}
-                    <li>
-                        {% if version.pk == model.pk %}
-                            <strong>v{{ version.version }}</strong> (this page)
-                        {% else %}
-                            <a href="{% url 'predictions:model' version.slug %}"
-                               class="underline">v{{ version.version }}</a>
-                            <a href="{% url 'predictions:model-compare' %}?a={{ model.slug }}&amp;b={{ version.slug }}"
-                               class="text-sm underline">compare with this page</a>
-                        {% endif %}
-                        <span class="text-sm text-ink-muted">
-                            · made {{ version.created_at|date:"M j, Y" }}
-                            {% if version.parent %}· forked from v{{ version.parent.version }}{% endif %}
-                            ·
-                            {% if version.first_locked_at %}
-                                locked
-                            {% else %}
-                                not locked
-                            {% endif %}
-                        </span>
-                    </li>
-                {% endfor %}
-            </ul>
-            {% if fork_form %}
-                <form method="post"
-                      action="{% url 'predictions:fork' model.slug %}"
-                      class="flex flex-col gap-2">
-                    {% csrf_token %}
-                    <label for="{{ fork_form.hfa_points.id_for_label }}"
-                           class="text-sm font-semibold">{{ fork_form.hfa_points.label }}</label>
-                    {{ fork_form.hfa_points }}
-                    <p class="text-xs text-ink-muted">
-                        The fork starts unlocked, keeps this recipe and tracks games from the moment it is made. This version keeps tracking its own games.
+        {% elif tab == "activity" %}
+            <section aria-labelledby="audit-title" class="flex flex-col gap-3">
+                <h2 id="audit-title" class="text-xl font-semibold">Audit log</h2>
+                {% if locked_before_kickoff %}
+                    <p>
+                        <strong>All picks locked before kickoff</strong>, as the log below and the pick times show.
                     </p>
-                    <div>
-                        <button type="submit" class="btn btn-secondary">Fork as v{{ next_version }}</button>
-                    </div>
-                </form>
-            {% endif %}
-        </section>
-        {% feature "simulation" as simulation_on %}
-        {% if simulation_on and simulate_form %}
-            <section aria-labelledby="simulate-title" class="flex flex-col gap-3">
-                <h2 id="simulate-title" class="text-xl font-semibold">Simulate as of a past week</h2>
-                <p class="text-sm text-ink-muted">
-                    Freeze this model at a past week, estimate every game from then on, and compare with how they finished.
-                    A simulation is not a tracked pick: it never counts toward this model's record, the scorecard or the leaderboard.
-                </p>
-                <form method="post"
-                      action="{% url 'predictions:simulate' model.slug %}"
-                      class="flex flex-col gap-3">
-                    {% csrf_token %}
-                    <div class="grid gap-3 sm:grid-cols-2">
-                        {% for field in simulate_form %}
-                            <div class="flex flex-col gap-1">
-                                <label for="{{ field.id_for_label }}"
-                                       class="text-sm font-semibold">{{ field.label }}</label>
-                                {{ field }}
-                                {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
-                            </div>
-                        {% endfor %}
-                    </div>
-                    <div>
-                        <button type="submit" class="btn btn-secondary">Run simulation</button>
-                    </div>
-                </form>
+                {% endif %}
+                <p class="text-sm text-ink-muted">Entries are only ever added. Nothing here can be edited or removed.</p>
+                <ul class="flex flex-col gap-1">
+                    {% for event in audit_events %}
+                        <li>
+                            {{ event.get_kind_display }}
+                            <span class="text-sm text-ink-muted">· {{ event.occurred_at|date:"M j, Y H:i T" }}
+                                {% if event.game_id %}· game {{ event.game_id }}{% endif %}
+                            </span>
+                        </li>
+                    {% empty %}
+                        <li class="text-sm text-ink-muted">Nothing recorded yet.</li>
+                    {% endfor %}
+                </ul>
             </section>
-        {% endif %}
-        <section aria-labelledby="recipe-title" class="flex flex-col gap-3">
-            <h2 id="recipe-title" class="text-xl font-semibold">Recipe</h2>
-            {% if source %}
-                <p class="text-sm text-ink-muted">
-                    Copied from <a href="{% url 'rankings:detail' source.slug %}"
-                                   class="underline">{{ source.title }}</a>
-                    when the model was made.
-                </p>
+            {% feature "model_comments" as comments_on %}
+            {% if comments_on %}
+                {% include "predictions/_comments.html" %}
             {% endif %}
-            {% if formula %}
-                <p class="text-sm text-ink-muted">Frozen formula (higher scores rank higher):</p>
-                <code class="break-words rounded-md border border-line bg-surface px-3 py-2 text-sm"
-                      data-formula>{{ formula }}</code>
+            {% feature "simulation" as simulation_on %}
+            {% if simulation_on and simulate_form %}
+                <section aria-labelledby="simulate-title" class="flex flex-col gap-3">
+                    <h2 id="simulate-title" class="text-xl font-semibold">Simulate as of a past week</h2>
+                    <p class="text-sm text-ink-muted">
+                        Freeze this model at a past week, estimate every game from then on, and compare with how they finished.
+                        A simulation is not a tracked pick: it never counts toward this model's record, the scorecard or the leaderboard.
+                    </p>
+                    <form method="post"
+                          action="{% url 'predictions:simulate' model.slug %}"
+                          class="flex flex-col gap-3">
+                        {% csrf_token %}
+                        <div class="grid gap-3 sm:grid-cols-2">
+                            {% for field in simulate_form %}
+                                <div class="flex flex-col gap-1">
+                                    <label for="{{ field.id_for_label }}"
+                                           class="text-sm font-semibold">{{ field.label }}</label>
+                                    {{ field }}
+                                    {% if field.help_text %}<p class="text-xs text-ink-muted">{{ field.help_text }}</p>{% endif %}
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div>
+                            <button type="submit" class="btn btn-secondary">Run simulation</button>
+                        </div>
+                    </form>
+                </section>
             {% endif %}
-            <ul class="flex flex-col gap-1">
-                {% for component in components %}
-                    <li>
-                        {{ component.stat }}
-                        <span class="text-sm text-ink-muted">· weight {{ component.weight }}
-                            {% if not component.higher_is_better %}· lower is better{% endif %}
-                        </span>
-                    </li>
-                {% endfor %}
-                {% for stage in stages %}
-                    <li>
-                        {{ stage.name }}
-                        <span class="text-sm text-ink-muted">
-                            ·
-                            {% if stage.formula %}
-                                {{ stage.formula }}
-                            {% else %}
-                                {{ stage.terms|length }} input{{ stage.terms|length|pluralize }}
-                            {% endif %}
-                        </span>
-                    </li>
-                {% endfor %}
-                {% for rule in rules %}
-                    <li>
-                        {{ rule.description }}
-                        <span class="text-sm text-ink-muted">· {{ rule.points|floatformat:"-2" }} points per game</span>
-                    </li>
-                {% endfor %}
-            </ul>
-        </section>
-        <section aria-labelledby="audit-title" class="flex flex-col gap-3">
-            <h2 id="audit-title" class="text-xl font-semibold">Audit log</h2>
-            {% if locked_before_kickoff %}
-                <p>
-                    <strong>All picks locked before kickoff</strong>, as the log below and the pick times show.
-                </p>
-            {% endif %}
-            <p class="text-sm text-ink-muted">Entries are only ever added. Nothing here can be edited or removed.</p>
-            <ul class="flex flex-col gap-1">
-                {% for event in audit_events %}
-                    <li>
-                        {{ event.get_kind_display }}
-                        <span class="text-sm text-ink-muted">· {{ event.occurred_at|date:"M j, Y H:i T" }}
-                            {% if event.game_id %}· game {{ event.game_id }}{% endif %}
-                        </span>
-                    </li>
-                {% empty %}
-                    <li class="text-sm text-ink-muted">Nothing recorded yet.</li>
-                {% endfor %}
-            </ul>
-        </section>
-        {% feature "model_comments" as comments_on %}
-        {% if comments_on %}
-            {% include "predictions/_comments.html" %}
-        {% endif %}
-        {% if preview %}
-            {% include "predictions/_preview.html" %}
         {% endif %}
     </div>
 {% endblock content %}

@@ -43,7 +43,20 @@ def test_scorecard_and_game_log(member_page: Page, world: World) -> None:
     page = member_page
     visit(page, f"/models/{world.model_slug}/")
     expect(page.get_by_role("heading", name="Status")).to_be_visible()
-    expect(page.get_by_role("heading", name="Audit log")).to_be_visible()
+    views = page.get_by_role("navigation", name="Model views")
+    for name, heading in (
+        ("Picks", None),
+        ("Recipe", "Recipe"),
+        ("Versions", "Versions"),
+        ("Activity", "Audit log"),
+    ):
+        views.get_by_role("link", name=name).click()
+        expect(views.get_by_role("link", name=name)).to_have_attribute(
+            "aria-current", "page"
+        )
+        if heading:
+            expect(page.get_by_role("heading", name=heading)).to_be_visible()
+        assert_page_ok(page)
     visit(page, f"/models/{world.model_slug}/games/")
     visit(page, f"/models/{world.model_slug}/picks/")
 

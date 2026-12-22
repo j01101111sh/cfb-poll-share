@@ -16,16 +16,21 @@ from predictions.services.accuracy_trend import build_accuracy_trend
 from predictions.services.audit import all_picks_locked_before_kickoff
 from predictions.services.comments import can_comment, can_moderate, visible_comments
 from predictions.services.lineage import next_version_number, versions_of
+from predictions.services.model_tabs import parse_tab, tab_links
 from predictions.services.preview import preview_picks
 from predictions.services.scorecard import build_scorecard
 from predictions.services.share_card import scorecard_card
 from predictions.services.spread_calibration import build_spread_calibration
+from predictions.services.summary_tiles import build_summary_tiles
 from predictions.services.upcoming_picks import upcoming_picks
 from rankings.services.access import can_view
 
 
 class ModelDetailView(LoginRequiredMixin, TemplateView):
     """Show one model's scorecard by its slug (``<base>-v<n>``).
+
+    The page is split into tabs chosen with ``?tab=``. Every tab gets the same
+    context, and the template renders only the chosen one.
 
     Any signed-in member may open it by link. Only the owner sees the fork
     button. A model that has not locked yet shows a preview of next week's games;
@@ -56,6 +61,9 @@ class ModelDetailView(LoginRequiredMixin, TemplateView):
         card = build_scorecard(model, self.request.GET.get("season", ""))
         context.update(
             card=card,
+            tab=parse_tab(self.request.GET.get("tab")).value,
+            tabs=tab_links(card.season),
+            summary=build_summary_tiles(card) if card.graded else None,
             trend=build_accuracy_trend(model, card.season) if card.graded else None,
             spread=build_spread_calibration(model, card.season)
             if card.graded

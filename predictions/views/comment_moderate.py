@@ -47,5 +47,5 @@ class ModerateCommentView(LoginRequiredMixin, View):
         else:
             messages.info(request, "You already reported that comment.")
         return HttpResponseRedirect(
-            reverse("predictions:model", args=[slug]) + "#comments"
+            reverse("predictions:model", args=[slug]) + "?tab=activity#comments"
         )

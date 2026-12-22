@@ -115,8 +115,11 @@ def test_page_shows_header_tiles_and_upcoming_for_a_locked_model() -> None:
     assert response.status_code == 200
     assert "Scorecard" in page
     assert "70.0%" in page
-    assert "Upcoming picks" in page
     assert "Brier score" in page
+    picks = _client_for(model.owner).get(
+        reverse("predictions:model", args=[model.slug]) + "?tab=picks"
+    )
+    assert "Upcoming picks" in picks.content.decode()
 
 
 def test_page_says_so_when_nothing_is_graded() -> None:

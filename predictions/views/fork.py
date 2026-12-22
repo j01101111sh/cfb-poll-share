@@ -33,7 +33,9 @@ class ForkModelView(LoginRequiredMixin, View):
         """Fork ``slug`` with the submitted home-field advantage."""
         model = get_object_or_404(PredictiveModel, slug=slug)
         require_model_edit(request.user, model)
-        back = HttpResponseRedirect(reverse("predictions:model", args=[model.slug]))
+        back = HttpResponseRedirect(
+            reverse("predictions:model", args=[model.slug]) + "?tab=versions"
+        )
         form = ForkForm(request.POST)
         if not form.is_valid():
             messages.error(

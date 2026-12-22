@@ -6,6 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
+from e2e.support.checks import MIN_TAP, SMALL_TARGETS_SCRIPT, TOLERANCE
 from e2e.support.pages import visit
 from e2e.support.stack import seed_graded_picks
 
@@ -27,6 +28,23 @@ def test_scorecard_counts_the_grades(member_page: Page, world: World) -> None:
     expect(page.get_by_text("2 of 3 graded games")).to_be_visible()
     expect(page.get_by_text("66.7%").first).to_be_visible()
     expect(page.get_by_text("Not locked yet")).to_have_count(0)
+
+
+@pytest.mark.usefixtures("graded")
+def test_tiles_on_first_screen_and_tabs_tappable(
+    member_page: Page, world: World
+) -> None:
+    """The headline tiles need no scrolling, and each tab is big enough to tap."""
+    page = member_page
+    visit(page, f"/models/{world.model_slug}/")
+    expect(page.locator("[data-summary-tiles]")).to_be_in_viewport(ratio=1)
+    views = page.get_by_role("navigation", name="Model views")
+    for link in views.get_by_role("link").all():
+        box = link.bounding_box()
+        assert box is not None
+        assert min(box["width"], box["height"]) >= MIN_TAP - TOLERANCE, box
+    small = page.evaluate(SMALL_TARGETS_SCRIPT, [MIN_TAP, TOLERANCE])
+    assert not [s for s in small if "Fork as" in s], small
 
 
 @pytest.mark.usefixtures("graded")
@@ -69,6 +87,7 @@ def test_fork_the_locked_model(member_page: Page, world: World) -> None:
     """A locked model forks into version 2, which starts unlocked."""
     page = member_page
     visit(page, f"/models/{world.model_slug}/")
+    page.get_by_role("link", name="Fork as v2").click()
     page.get_by_role("button", name="Fork as v2").click()
     page.wait_for_load_state("networkidle")
     expect(page).to_have_url(re.compile(r"/models/[\w-]+-v2/$"))

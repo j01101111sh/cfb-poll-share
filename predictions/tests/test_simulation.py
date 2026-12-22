@@ -184,7 +184,9 @@ def test_owner_runs_a_simulation_end_to_end(client: Client) -> None:
     _fixture, model, _games = _world()
     with frozen_clock(NOW):
         _login(client, model.owner)
-        page = client.get(reverse("predictions:model", args=[model.slug]))
+        page = client.get(
+            reverse("predictions:model", args=[model.slug]) + "?tab=activity"
+        )
         assert "Simulate as of a past week" in page.content.decode()
         response = client.post(
             reverse("predictions:simulate", args=[model.slug]),
@@ -244,7 +246,7 @@ def test_the_model_page_hides_the_form_from_non_owners(client: Client) -> None:
     """Only the owner sees the simulate form."""
     _fixture, model, _games = _world()
     _login(client, UserFactory.create())
-    page = client.get(reverse("predictions:model", args=[model.slug]))
+    page = client.get(reverse("predictions:model", args=[model.slug]) + "?tab=activity")
     assert "Simulate as of a past week" not in page.content.decode()
 
 

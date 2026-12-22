@@ -15,6 +15,8 @@ All notable changes to this project are recorded here. The format follows
   reload, and the search is part of the URL and the exports (#834).
 
 ### Changed
+- The model page is split into Overview, Picks, Recipe, Versions and Activity
+  tabs, with the headline scorecard numbers first (#855).
 - The weighted ranking builder is four steps (Basics, Stats, Games & timing,
   Review) with a share bar, a one-line preview and a bar that always has Save
   (#842).

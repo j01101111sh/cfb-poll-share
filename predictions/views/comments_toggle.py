@@ -25,5 +25,5 @@ class ToggleCommentsView(LoginRequiredMixin, View):
             request, "Comments are on." if enabled else "Comments are off."
         )
         return HttpResponseRedirect(
-            reverse("predictions:model", args=[slug]) + "#comments"
+            reverse("predictions:model", args=[slug]) + "?tab=activity#comments"
         )
