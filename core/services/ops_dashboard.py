@@ -11,6 +11,7 @@ from django.conf import settings
 from django.contrib.auth.base_user import AbstractBaseUser
 from django.contrib.auth.models import AnonymousUser
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from core.models import ScheduleState
@@ -57,7 +58,7 @@ def build_runs_table() -> Table:
     """Build the recent sync runs table."""
     rows = [
         (
-            row.run.started_at.strftime("%b %d %H:%M"),
+            timezone.localtime(row.run.started_at).strftime("%b %d %H:%M %Z"),
             format_html(
                 '<a href="{}" class="underline">{}</a>',
                 reverse("core:ops-sync-run", args=[row.run.pk]),
@@ -93,10 +94,10 @@ def build_jobs_table() -> Table:
         (
             state.name,
             state.spec,
-            state.next_run_at.strftime("%b %d %H:%M"),
+            timezone.localtime(state.next_run_at).strftime("%b %d %H:%M %Z"),
             "never"
             if state.last_enqueued_at is None
-            else state.last_enqueued_at.strftime("%b %d %H:%M"),
+            else timezone.localtime(state.last_enqueued_at).strftime("%b %d %H:%M %Z"),
         )
         for state in ScheduleState.objects.order_by("next_run_at")[:UPCOMING_JOB_LIMIT]
     ]

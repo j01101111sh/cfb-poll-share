@@ -18,6 +18,7 @@ from django.core.management.base import BaseCommand, OutputWrapper
 
 from config.log_config import TEXT_FORMAT
 from core.log.filters import RequestIdFilter, SecretRedactionFilter
+from core.log.formatters import TextFormatter
 
 logger = logging.getLogger(__name__)
 
@@ -58,7 +59,7 @@ def command_log_file(command: str, stdout: OutputWrapper) -> Generator[Path | No
     # Same order as the console handler: add the id, then mask every field.
     handler.addFilter(RequestIdFilter())
     handler.addFilter(SecretRedactionFilter())
-    handler.setFormatter(logging.Formatter(TEXT_FORMAT))
+    handler.setFormatter(TextFormatter(TEXT_FORMAT, time_zone=settings.LOG_TIME_ZONE))
     root = logging.getLogger()
     root.addHandler(handler)
     stdout.write(f"Logging to {path}")

@@ -78,6 +78,7 @@ def test_other_paths_still_validate_the_host(client: Client) -> None:
     assert client.get("/admin/login/", HTTP_HOST="localhost").status_code == 400
 
 
+@pytest.mark.django_db
 def test_paths_with_a_trailing_slash_are_not_probes(client: Client) -> None:
     """Only the exact paths are served by the middleware."""
     assert client.get(HEALTHZ_PATH + "/").status_code == 404

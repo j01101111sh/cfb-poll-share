@@ -17,8 +17,8 @@
                    class="underline">{{ bracket.field.season_id }} {{ fmt.name }}</a>
             </p>
             <p class="text-sm text-ink-muted">
-                Locked {{ bracket.locked_at|date:"M j, Y H:i" }} UTC. Every pick used only games that kicked off
-                before {{ bracket.cutoff|date:"M j, Y H:i" }} UTC. Its picks can never change.
+                Locked {{ bracket.locked_at|date:"M j, Y H:i T" }}. Every pick used only games that kicked off
+                before {{ bracket.cutoff|date:"M j, Y H:i T" }}. Its picks can never change.
                 {% if bracket.visibility == "instance_public" %}
                     Shared with everyone on this instance.
                 {% else %}

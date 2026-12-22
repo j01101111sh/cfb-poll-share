@@ -37,7 +37,7 @@
                     <dt class="text-xs text-ink-muted">Lock status</dt>
                     <dd>
                         {% if model.is_locked %}
-                            Locked since {{ model.first_locked_at|date:"M j, Y H:i" }} UTC
+                            Locked since {{ model.first_locked_at|date:"M j, Y H:i T" }}
                         {% else %}
                             Not locked yet
                         {% endif %}
@@ -46,7 +46,7 @@
                 <div>
                     <dt class="text-xs text-ink-muted">Tracking started</dt>
                     <dd>
-                        {{ model.created_at|date:"M j, Y H:i" }} UTC
+                        {{ model.created_at|date:"M j, Y H:i T" }}
                     </dd>
                 </div>
                 <div>
@@ -287,7 +287,7 @@
                 {% for event in audit_events %}
                     <li>
                         {{ event.get_kind_display }}
-                        <span class="text-sm text-ink-muted">· {{ event.occurred_at|date:"M j, Y H:i" }} UTC
+                        <span class="text-sm text-ink-muted">· {{ event.occurred_at|date:"M j, Y H:i T" }}
                             {% if event.game_id %}· game {{ event.game_id }}{% endif %}
                         </span>
                     </li>

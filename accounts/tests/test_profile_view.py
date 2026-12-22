@@ -60,7 +60,18 @@ def test_unknown_time_zone_is_rejected(client: Client) -> None:
     assert 'role="alert"' in response.content.decode()
     user.refresh_from_db()
     assert user.display_name == "Keep"
-    assert user.time_zone == "UTC"
+    assert user.time_zone == ""
+
+
+def test_time_zone_can_be_cleared_to_follow_the_site(client: Client) -> None:
+    """An empty field saves, and the help text names the site zone."""
+    user = UserFactory.create(time_zone="Asia/Tokyo")
+    client.force_login(user)
+    assert "(America/New_York)" in client.get(URL).content.decode()
+    response = client.post(URL, {"display_name": "", "time_zone": ""})
+    assert response.status_code == 302
+    user.refresh_from_db()
+    assert user.time_zone == ""
 
 
 def test_posting_cannot_edit_another_user(client: Client) -> None:

@@ -17,7 +17,7 @@
                         {% if page.kickoff_time_tbd %}
                             (time to be decided)
                         {% else %}
-                            {{ page.kickoff|date:"H:i" }} UTC
+                            {{ page.kickoff|date:"H:i T" }}
                         {% endif %}
                     {% endif %}
                     {% for note in page.venue_notes %}· {{ note }}{% endfor %}

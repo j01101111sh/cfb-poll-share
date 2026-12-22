@@ -148,8 +148,9 @@ address. Passwords, tokens, reset URLs and typed usernames are never logged.
 
 - `/accounts/profile/` lets a member edit their display name (shown on
   leaderboards; blank falls back to the username) and a display time zone (a searchable box: type part of a city or zone name and pick a suggestion).
-  The zone only changes how templates render times, through
-  `UserTimeZoneMiddleware`; every datetime stays aware UTC in the database.
+  An empty zone, the default, follows the `SITE_TIME_ZONE` runtime setting,
+  which visitors see too. The zone only changes how templates render times,
+  through `UserTimeZoneMiddleware`; every datetime stays aware UTC in the database.
 - `/accounts/profile/delete/` deletes the account after a password check. The
   last active superuser cannot be deleted.
 - **Owner rule for later models:** anything owned by a member (rankings,

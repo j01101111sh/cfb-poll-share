@@ -9,6 +9,7 @@ from typing import Any
 from django.core.paginator import Page, Paginator
 from django.db.models import QuerySet
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from core.forms.ops_api_calls import FAILED
@@ -58,7 +59,7 @@ def build_list_table(calls: list[ApiCallLog]) -> Table:
         url = reverse("core:ops-api-call", args=[call.pk])
         rows.append(
             (
-                call.requested_at.strftime("%Y-%m-%d %H:%M:%S"),
+                timezone.localtime(call.requested_at).strftime("%Y-%m-%d %H:%M:%S %Z"),
                 format_html(
                     '<a href="{}" class="underline">{}</a>', url, call.endpoint
                 ),

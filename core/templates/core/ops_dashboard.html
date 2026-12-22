@@ -10,7 +10,7 @@
         <section aria-labelledby="ops-title" class="flex flex-col gap-2">
             <h1 id="ops-title" class="text-2xl font-bold">Operations</h1>
             <p class="max-w-prose text-ink-muted">
-                Data, quota and background jobs at a glance. Each panel refreshes by itself; times are UTC.
+                Data, quota and background jobs at a glance. Each panel refreshes by itself.
             </p>
             {% ops_nav %}
         </section>
@@ -50,7 +50,7 @@
                         <div>
                             <dt class="text-xs text-ink-muted">Resets</dt>
                             <dd>
-                                {{ quota.resets_at|date:"M j, H:i" }}
+                                {{ quota.resets_at|date:"M j, H:i T" }}
                             </dd>
                         </div>
                         <div>
@@ -165,7 +165,7 @@
                         {% endif %}
                     </p>
                     <p class="text-sm text-ink-muted">
-                        After {{ quality.run }} at {{ quality.run.quality_checked_at|date:"M j, H:i" }} UTC. Findings never block a sync.
+                        After {{ quality.run }} at {{ quality.run.quality_checked_at|date:"M j, H:i T" }}. Findings never block a sync.
                     </p>
                     <ul class="flex flex-col gap-1 text-sm">
                         {% for label, count, check in quality.counts %}
@@ -227,7 +227,7 @@
                         {% endif %}
                     </p>
                     <p class="text-sm text-ink-muted">
-                        Last sweep finished {{ locks.last_sweep.finished_at|date:"M j, H:i" }} UTC:
+                        Last sweep finished {{ locks.last_sweep.finished_at|date:"M j, H:i T" }}:
                         {{ locks.last_sweep.picks }} pick{{ locks.last_sweep.picks|pluralize }},
                         {{ locks.last_sweep.no_picks }} no pick{{ locks.last_sweep.no_picks|pluralize }},
                         {{ locks.last_sweep.missed }} missed,
@@ -242,7 +242,7 @@
                 {% endif %}
                 <p class="text-sm text-ink-muted">
                     {% if locks.next_sweep_at %}
-                        Next sweep {{ locks.next_sweep_at|date:"M j, H:i" }} UTC.
+                        Next sweep {{ locks.next_sweep_at|date:"M j, H:i T" }}.
                     {% else %}
                         The scheduler has not planned a sweep yet.
                     {% endif %}
@@ -255,7 +255,7 @@
                                 <span class="text-ink-muted">
                                     {{ row.game }},
                                     {% if row.kickoff %}
-                                        kickoff {{ row.kickoff|date:"M j, H:i" }} UTC
+                                        kickoff {{ row.kickoff|date:"M j, H:i T" }}
                                     {% else %}
                                         no kickoff time
                                     {% endif %}
