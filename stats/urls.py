@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from stats.views.conference_detail import ConferenceDetailView
 from stats.views.conferences import ConferenceStrengthView
 from stats.views.game_page import GamePageView
 from stats.views.matchup import MatchupView
@@ -55,6 +56,11 @@ urlpatterns = [
         name="delete-saved-view",
     ),
     path("conferences/", ConferenceStrengthView.as_view(), name="conferences"),
+    path(
+        "conferences/<int:pk>/",
+        ConferenceDetailView.as_view(),
+        name="conference-page",
+    ),
     path("search/", SearchView.as_view(), name="search"),
     path("matchup/", MatchupView.as_view(), name="matchup"),
     path("teams/<int:pk>/", TeamProfileView.as_view(), name="team-profile"),

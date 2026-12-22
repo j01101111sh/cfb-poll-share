@@ -79,9 +79,15 @@ def test_player_leaderboard_csv_download(member_page: Page) -> None:
 
 
 def test_conference_strength(page: Page) -> None:
-    """The conference strength table renders."""
+    """The conference strength table renders and links to a conference's page."""
     visit(page, "/conferences/")
     expect(page.get_by_role("table")).to_be_visible()
+    link = page.get_by_role("table").locator('a[href^="/conferences/"]').first
+    name = link.inner_text()
+    link.click()
+    expect(page.get_by_role("heading", level=1, name=name)).to_be_visible()
+    expect(page.get_by_role("table")).to_be_visible()
+    assert_page_ok(page)
 
 
 def test_table_drawer(page: Page) -> None:

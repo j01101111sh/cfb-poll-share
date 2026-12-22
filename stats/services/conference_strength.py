@@ -105,6 +105,8 @@ class ConferenceStrength:
     top: TeamStanding | None
     bottom: TeamStanding | None
     team_season_ids: tuple[int, ...] = field(default=())
+    # Every member with its overall record, unordered.
+    members: tuple[TeamStanding, ...] = field(default=())
 
     @property
     def margin(self) -> float | None:
@@ -123,7 +125,7 @@ class _Side:
     allowed: int
 
 
-def _is_independent(name: str) -> bool:
+def is_independent(name: str) -> bool:
     """Return whether a conference name is CFBD's grouping of independents."""
     return "independent" in name.lower()
 
@@ -170,7 +172,7 @@ def conference_strengths(
         )
     )
     names = {conf: name for _, _, _, conf, name in members}
-    independent = {conf for conf, name in names.items() if _is_independent(name)}
+    independent = {conf for conf, name in names.items() if is_independent(name)}
     vs_fbs: defaultdict[int, Record] = defaultdict(Record)
     vs_lower: defaultdict[int, Record] = defaultdict(Record)
     overall: defaultdict[int, Record] = defaultdict(Record)
@@ -214,6 +216,7 @@ def conference_strengths(
                 top=ranked[0] if ranked else None,
                 bottom=ranked[-1] if len(ranked) > 1 else None,
                 team_season_ids=tuple(s.team_season_id for s in standings),
+                members=tuple(standings),
             )
         )
     return sorted(result, key=lambda c: c.name)

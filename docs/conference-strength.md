@@ -6,7 +6,9 @@ teams do **outside** it. It uses only games already in the warehouse, so it
 costs no CFBD calls, and page requests never call CFBD.
 
 Code: `stats/services/conference_strength.py` (the measure),
-`stats/services/conference_page.py` (the table), `stats/views/conferences.py`.
+`stats/services/conference_page.py` (the table), `stats/views/conferences.py`,
+`stats/services/conference_detail.py` and `stats/views/conference_detail.py`
+(one conference).
 No migration.
 
 ## The measure
@@ -41,6 +43,20 @@ count. "vs FCS and lower", the top team and the bottom team (by overall record)
 are in each row's drawer. Strength, margin and team count sort from the
 heading links. Season and sort are in the query string (`season`, `sort`,
 `dir`). It works at 360 px with the shared mobile table.
+
+## One conference
+
+`/conferences/<pk>/` (`stats:conference-page`), where `pk` is the
+`Conference` primary key, is reached from the conference names on
+`/conferences/`. It shows the conference's strength, rank, non-conference
+record against FBS and average margin, taken from the same
+`conference_strengths(season)` call as the table, then a table of its FBS teams
+with their overall record and average margin. Teams link to their profiles.
+
+`season` picks a season; a missing or unknown one shows the newest season in
+which the conference has FBS teams. Membership comes from `TeamSeason`, so a
+team that changed conference appears only in the seasons it was there. The
+independents are a grouping, not a league, so they have no page.
 
 ## As a ranking stat
 

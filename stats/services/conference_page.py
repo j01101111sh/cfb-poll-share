@@ -7,10 +7,12 @@ calls CFBD.
 """
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 from django.db.models import Exists, OuterRef
+from django.urls import reverse
+from django.utils.http import urlencode
 
 from core.services.tables import Column, SortDirection, Table, build_table
 from stats.models import Season, TeamSeason
@@ -19,6 +21,7 @@ from stats.services.conference_strength import (
     Record,
     TeamStanding,
     conference_strengths,
+    is_independent,
 )
 from stats.services.profile_links import name_cell, team_season_urls
 from stats.services.stat_format import MISSING
@@ -61,12 +64,12 @@ def format_record(record: Record) -> str:
     return f"{base}-{record.ties}" if record.ties else base
 
 
-def _percent(value: float | None) -> str:
+def format_percent(value: float | None) -> str:
     """Return a fraction as a one-decimal percentage."""
     return MISSING if value is None else f"{value * 100:.1f}%"
 
 
-def _margin(value: float | None) -> str:
+def format_margin(value: float | None) -> str:
     """Return an average margin with an explicit sign."""
     return MISSING if value is None else f"{value:+.1f}"
 
@@ -96,6 +99,23 @@ def _sorted(
     return [*have, *missing]
 
 
+def strength_ranks(rows: Iterable[ConferenceStrength]) -> dict[int, int]:
+    """Return ``{conference id: rank}`` by strength, for those that have one."""
+    ordered = sorted(
+        (r for r in rows if r.strength is not None),
+        key=lambda r: (-(r.strength or 0.0), r.name),
+    )
+    return {r.conference_id: i for i, r in enumerate(ordered, start=1)}
+
+
+def _name_cell(row: ConferenceStrength, season: int) -> object:
+    """Return the conference's name, linked to its page unless it has none."""
+    if is_independent(row.name):
+        return row.name
+    url = reverse("stats:conference-page", kwargs={"pk": row.conference_id})
+    return name_cell(row.name, f"{url}?{urlencode({'season': season})}")
+
+
 def _team_cell(standing: TeamStanding | None, urls: Mapping[int, str]) -> object:
     """Return a team's link and record, or a dash."""
     if standing is None:
@@ -118,11 +138,7 @@ def build_conference_page(params: Params) -> ConferencePage:
     )
     rows = _sorted(conference_strengths(season), sort, direction)
     # Rank is always by strength, so it stays put when another column sorts.
-    by_strength = sorted(
-        (r for r in rows if r.strength is not None),
-        key=lambda r: (-(r.strength or 0.0), r.name),
-    )
-    ranks = {r.conference_id: i for i, r in enumerate(by_strength, start=1)}
+    ranks = strength_ranks(rows)
     kept = {k: v for k, v in params.items() if k == "season"}
 
     def head(label: str, key: str) -> Column:
@@ -162,10 +178,10 @@ def build_conference_page(params: Params) -> ConferencePage:
         rows=[
             [
                 ranks.get(row.conference_id, MISSING),
-                row.name,
-                _percent(row.strength),
+                _name_cell(row, season),
+                format_percent(row.strength),
                 format_record(row.vs_fbs),
-                _margin(row.margin),
+                format_margin(row.margin),
                 row.teams,
                 format_record(row.vs_lower),
                 _team_cell(row.top, urls),

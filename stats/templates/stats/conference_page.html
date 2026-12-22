@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {{ page.name }} {{ page.season }} · {{ site_name }}
+{% endblock title %}
+{% block content %}
+    <div class="flex flex-col gap-4">
+        <nav aria-label="Breadcrumb">
+            <ol class="flex flex-wrap items-center gap-2 text-sm">
+                <li>
+                    <a href="{% url 'stats:conferences' %}?season={{ page.season }}"
+                       class="link-tap">Conference strength</a>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li aria-current="page">{{ page.name }}</li>
+            </ol>
+        </nav>
+        <header class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+                <h1 class="text-2xl font-bold break-words">{{ page.name }}</h1>
+                <p class="text-sm text-ink-muted">Season {{ page.season }} · {{ page.teams }} FBS team{{ page.teams|pluralize }}</p>
+            </div>
+            {% if page.rank %}
+                <p class="shrink-0 text-2xl font-bold tabular-nums text-brand">
+                    <span class="sr-only">Strength rank</span>
+                    #{{ page.rank }}
+                </p>
+            {% endif %}
+        </header>
+        {% if page.season_links|length > 1 %}
+            <nav aria-label="Season">
+                <ul class="flex flex-wrap gap-2">
+                    {% for year, href in page.season_links %}
+                        <li>
+                            <a href="{{ href }}"
+                               {% if year == page.season %}aria-current="page"{% endif %}
+                               class="btn {% if year == page.season %}btn-primary{% else %}btn-secondary{% endif %}">
+                                {{ year }}
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </nav>
+        {% endif %}
+        <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div class="rounded-lg border border-line bg-surface p-4">
+                <dt class="text-xs text-ink-muted">Strength</dt>
+                <dd class="text-lg font-semibold tabular-nums">
+                    {{ page.strength }}
+                    {% if page.strength_value is not None %}
+                        <progress class="block h-1.5 w-full appearance-none overflow-hidden rounded-full bg-surface-muted [&::-moz-progress-bar]:bg-brand [&::-webkit-progress-bar]:bg-surface-muted [&::-webkit-progress-value]:bg-brand"
+                                  max="1"
+                                  value="{{ page.strength_value|stringformat:'.3f' }}"
+                                  aria-label="Strength">
+                            {{ page.strength }}
+                        </progress>
+                    {% endif %}
+                </dd>
+            </div>
+            <div class="rounded-lg border border-line bg-surface p-4">
+                <dt class="text-xs text-ink-muted">Non-conference vs FBS</dt>
+                <dd class="text-lg font-semibold tabular-nums">
+                    {{ page.record }}
+                </dd>
+            </div>
+            <div class="rounded-lg border border-line bg-surface p-4">
+                <dt class="text-xs text-ink-muted">Average margin</dt>
+                <dd class="text-lg font-semibold tabular-nums">
+                    {{ page.margin }}
+                </dd>
+            </div>
+        </dl>
+        {% include "ui/data_table.html#data_table" with table=page.table %}
+    </div>
+{% endblock content %}
