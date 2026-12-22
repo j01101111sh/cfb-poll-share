@@ -142,7 +142,7 @@ def test_delete_all_removes_only_the_members_own(client: Client, staff: bool) ->
     assert "Delete all 2 notifications?" in page.content.decode()
     response = client.post(
         reverse("accounts:notifications-delete-all"),
-        {"up_to": page.context["summary"].newest_pk},
+        {"up_to": page.context["summary"].newest_pk, "show": "all"},
         follow=True,
     )
     assert response.redirect_chain == [(reverse("accounts:notifications"), 302)]
@@ -156,12 +156,22 @@ def test_delete_all_keeps_what_arrived_after_the_page_loaded(client: Client) -> 
     """Only what the member was shown a count of is deleted."""
     mine = _sign_in(client)
     later = NotificationFactory.create(recipient=mine.recipient)
-    client.post(reverse("accounts:notifications-delete-all"), {"up_to": mine.pk})
+    client.post(
+        reverse("accounts:notifications-delete-all"), {"up_to": mine.pk, "show": "all"}
+    )
     assert list(Notification.objects.all()) == [later]
 
 
 @pytest.mark.parametrize(
-    "data", [{}, {"up_to": "all"}, {"up_to": "-1"}, {"up_to": "9" * 5000}]
+    "data",
+    [
+        {},
+        {"show": "all"},
+        {"show": "all", "up_to": "-1"},
+        {"show": "all", "up_to": "9" * 5000},
+        {"up_to": "999"},
+        {"show": "staf", "up_to": "999"},
+    ],
 )
 def test_delete_all_needs_the_confirm_form(
     client: Client, data: dict[str, str]
@@ -171,6 +181,34 @@ def test_delete_all_needs_the_confirm_form(
     response = client.post(reverse("accounts:notifications-delete-all"), data)
     assert response.status_code == 400
     assert Notification.objects.count() == 1
+
+
+@pytest.mark.parametrize(
+    ("show", "gone"),
+    [("member", NotificationKind.FORUM_REPLY), ("staff", NotificationKind.SYNC_FAILED)],
+)
+def test_delete_all_follows_the_filter(
+    client: Client, show: str, gone: NotificationKind
+) -> None:
+    """With a filter on, only what it lists is counted and deleted."""
+    mine = _sign_in(client, staff=True)
+    NotificationFactory.create(
+        recipient=mine.recipient, kind=NotificationKind.SYNC_FAILED
+    )
+    url = reverse("accounts:notifications")
+    page = client.get(url, {"show": show})
+    assert f"Delete all 1 {show} notification?" in page.content.decode()
+    response = client.post(
+        reverse("accounts:notifications-delete-all"),
+        {"up_to": page.context["summary"].newest_pk, "show": show},
+        follow=True,
+    )
+    assert response.redirect_chain == [(f"{url}?show={show}", 302)]
+    body = response.content.decode()
+    assert f"You have no {show} notifications." in body
+    assert "Yes, delete all" not in body
+    left = Notification.objects.get()
+    assert left.kind != gone
 
 
 @pytest.mark.parametrize(

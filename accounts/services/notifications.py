@@ -201,13 +201,13 @@ def delete_notification(user: User, pk: int) -> bool:
     return deleted > 0
 
 
-def delete_all(user: User, *, up_to: int) -> int:
-    """Delete ``user``'s notifications up to id ``up_to``; return how many.
+def delete_all(user: User, *, up_to: int, show: InboxFilter) -> int:
+    """Delete the part of ``user``'s inbox that ``show`` lists; return how many.
 
     ``up_to`` is the newest one the member saw when they confirmed, so anything
     that arrived afterwards is kept.
     """
-    deleted, _ = inbox(user).filter(pk__lte=up_to).delete()
+    deleted, _ = inbox(user, show).filter(pk__lte=up_to).delete()
     return deleted
 
 

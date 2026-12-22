@@ -195,7 +195,7 @@ def test_notification_arrives_and_is_read(
     filters.get_by_role("link", name="Member").click()
     expect(writer.get_by_text(f'replied to "{title}"')).to_be_visible()
 
-    # Delete all asks first; Cancel keeps everything.
+    # Delete all covers what the filter lists, asks first; Cancel keeps everything.
     writer.get_by_text("Delete all", exact=True).click()
     writer.get_by_role("link", name="Cancel").click()
     expect(writer.get_by_text(f'replied to "{title}"')).to_be_visible()
