@@ -3,7 +3,7 @@
  *
  * The browser already opens and closes them without this script. It adds what a
  * disclosure lacks as a menu: Escape closes it and returns focus to the button,
- * a click outside closes it, the arrow keys move between the links and the
+ * a click or Tab outside closes it, the arrow keys move between the links and the
  * button's `aria-expanded` follows the state.
  */
 
@@ -43,6 +43,21 @@ export function handleMenuKey(event: KeyboardEvent): void {
 }
 
 /**
+ * Closes a menu when keyboard focus moves to something outside it.
+ *
+ * @param event - Focus leaving an element inside the menu.
+ */
+export function handleMenuFocusOut(event: FocusEvent): void {
+  const menu = event.currentTarget;
+  // A null target is a click on empty space, which the click listener handles.
+  if (menu instanceof HTMLDetailsElement && event.relatedTarget instanceof Node) {
+    if (!menu.contains(event.relatedTarget)) {
+      menu.open = false;
+    }
+  }
+}
+
+/**
  * Wires every menu in the document.
  *
  * @param doc - The document to search. Defaults to the current page.
@@ -55,6 +70,7 @@ export function initMenus(doc: Document = document): void {
     sync();
     menu.addEventListener("toggle", sync);
     menu.addEventListener("keydown", handleMenuKey);
+    menu.addEventListener("focusout", handleMenuFocusOut);
   }
   doc.addEventListener("click", (event) => {
     for (const menu of menus) {
