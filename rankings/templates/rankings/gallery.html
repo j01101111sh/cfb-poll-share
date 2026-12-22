@@ -16,7 +16,29 @@
                        class="inline-flex min-h-tap items-center border-b-[3px] {% if tab == value %}border-brand font-bold text-ink{% else %}border-transparent text-ink-muted{% endif %}">{{ label }}</a>
                 {% endfor %}
             </nav>
-            <a href="{% url 'rankings:new' %}" class="btn btn-primary mb-2">New ranking</a>
+            <details class="relative mb-2 ml-auto" data-menu>
+                <summary class="btn btn-primary cursor-pointer list-none [&::-webkit-details-marker]:hidden"
+                         aria-controls="new-ranking-menu">New ranking</summary>
+                <ul id="new-ranking-menu"
+                    class="absolute right-0 top-full z-20 mt-2 w-[calc(100vw-2rem)] rounded-[10px] border border-line bg-surface p-1 shadow-lg sm:w-[22rem]">
+                    {% for kind in ranking_types %}
+                        <li>
+                            <a href="{% url kind.url_name %}"
+                               class="flex min-h-tap flex-col justify-center rounded-md px-3 py-2 hover:bg-brand-soft focus-visible:bg-brand-soft">
+                                <span class="font-bold">{{ kind.label }}</span>
+                                <span class="text-sm text-ink-muted">{{ kind.description }}</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                    <li class="mt-1 border-t border-line pt-1">
+                        <a href="{% url 'rankings:import_recipe' %}"
+                           class="flex min-h-tap flex-col justify-center rounded-md px-3 py-2 hover:bg-brand-soft focus-visible:bg-brand-soft">
+                            <span class="font-bold">Import a recipe</span>
+                            <span class="text-sm text-ink-muted">Paste or upload a recipe .json.</span>
+                        </a>
+                    </li>
+                </ul>
+            </details>
         </div>
         <div id="gallery" aria-live="polite">
             {% partialdef gallery_list inline %}
@@ -76,51 +98,13 @@
                     <section aria-labelledby="types-title" class="mt-4 flex flex-col gap-3">
                         <h2 id="types-title" class="text-lg font-semibold">Start from a type</h2>
                         <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            <li class="rounded-lg border border-line bg-surface p-4">
-                                <a href="{% url 'rankings:new' %}"
-                                   class="inline-flex min-h-tap items-center font-bold">Stat weights</a>
-                                <p class="text-sm text-ink-muted">Weight stats into one score.</p>
-                            </li>
-                            {% feature "ranking_formula" as ranking_formula_on %}
-                            {% if ranking_formula_on %}
+                            {% for kind in ranking_types %}
                                 <li class="rounded-lg border border-line bg-surface p-4">
-                                    <a href="{% url 'rankings:new_formula' %}"
-                                       class="inline-flex min-h-tap items-center font-bold">Formula</a>
-                                    <p class="text-sm text-ink-muted">Write your own formula over stats.</p>
+                                    <a href="{% url kind.url_name %}"
+                                       class="inline-flex min-h-tap items-center font-bold">{{ kind.label }}</a>
+                                    <p class="text-sm text-ink-muted">{{ kind.description }}</p>
                                 </li>
-                            {% endif %}
-                            {% feature "ranking_manual" as ranking_manual_on %}
-                            {% if ranking_manual_on %}
-                                <li class="rounded-lg border border-line bg-surface p-4">
-                                    <a href="{% url 'rankings:new_manual' %}"
-                                       class="inline-flex min-h-tap items-center font-bold">Hand-ordered</a>
-                                    <p class="text-sm text-ink-muted">Order the teams yourself.</p>
-                                </li>
-                            {% endif %}
-                            {% feature "ranking_points" as ranking_points_on %}
-                            {% if ranking_points_on %}
-                                <li class="rounded-lg border border-line bg-surface p-4">
-                                    <a href="{% url 'rankings:new_points' %}"
-                                       class="inline-flex min-h-tap items-center font-bold">Game points</a>
-                                    <p class="text-sm text-ink-muted">Score each game and sum the season.</p>
-                                </li>
-                            {% endif %}
-                            {% feature "ranking_stages" as ranking_stages_on %}
-                            {% if ranking_stages_on %}
-                                <li class="rounded-lg border border-line bg-surface p-4">
-                                    <a href="{% url 'rankings:new_stages' %}"
-                                       class="inline-flex min-h-tap items-center font-bold">Multi-step</a>
-                                    <p class="text-sm text-ink-muted">Chain stages of rules.</p>
-                                </li>
-                            {% endif %}
-                            {% feature "ranking_consensus" as ranking_consensus_on %}
-                            {% if ranking_consensus_on %}
-                                <li class="rounded-lg border border-line bg-surface p-4">
-                                    <a href="{% url 'rankings:new_consensus' %}"
-                                       class="inline-flex min-h-tap items-center font-bold">Consensus</a>
-                                    <p class="text-sm text-ink-muted">Blend rankings into one.</p>
-                                </li>
-                            {% endif %}
+                            {% endfor %}
                             {% feature "group_poll" as group_poll_on %}
                             {% if group_poll_on %}
                                 <li class="rounded-lg border border-line bg-surface p-4">

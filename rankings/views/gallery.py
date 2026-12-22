@@ -19,6 +19,7 @@ from rankings.services.gallery import (
     parse_tab,
 )
 from rankings.services.gallery_filter import apply_filters
+from rankings.services.ranking_types import available_ranking_types
 
 PAGE_SIZE = 20
 
@@ -41,6 +42,7 @@ class RankingGalleryView(LoginRequiredMixin, HtmxTemplateView):
         user = self.request.user
         tab = parse_tab(self.request.GET.get("tab"))
         context["tab"] = tab.value
+        context["ranking_types"] = available_ranking_types()
         context["tabs"] = (
             (GalleryTab.EXPLORE.value, "Explore"),
             (GalleryTab.ALL.value, "All rankings"),
