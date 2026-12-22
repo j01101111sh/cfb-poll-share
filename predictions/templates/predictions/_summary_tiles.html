@@ -1,0 +1,41 @@
+{% comment %}
+The headline numbers at the top of a model's overview tab (#855).
+
+Include with:
+  summary  a predictions.services.summary_tiles.SummaryTiles (required)
+{% endcomment %}
+{% load scorecard %}
+
+<dl class="grid grid-cols-3 gap-2" data-summary-tiles>
+    <div class="flex flex-col rounded-lg border border-line bg-surface p-2">
+        <dt class="text-xs text-ink-muted">Straight-up</dt>
+        <dd class="text-xl font-bold tabular-nums">
+            {{ summary.su_rate|pct }}
+        </dd>
+        {% if summary.su_versus %}
+            <dd class="text-xs text-ink-muted">
+                {{ summary.su_versus.difference|points }} vs Vegas on {{ summary.su_versus.n }}
+            </dd>
+        {% endif %}
+    </div>
+    <div class="flex flex-col rounded-lg border border-line bg-surface p-2">
+        <dt class="text-xs text-ink-muted">Close games</dt>
+        <dd class="text-xl font-bold tabular-nums">
+            {{ summary.close_rate|pct }}
+        </dd>
+        {% if summary.close_versus %}
+            <dd class="text-xs text-ink-muted">
+                {{ summary.close_versus.difference|points }} vs Vegas on {{ summary.close_versus.n }}
+            </dd>
+        {% endif %}
+    </div>
+    <div class="flex flex-col rounded-lg border border-line bg-surface p-2">
+        <dt class="text-xs text-ink-muted">Brier</dt>
+        <dd class="text-xl font-bold tabular-nums">
+            {{ summary.brier|metric }}
+        </dd>
+        <dd class="text-xs text-ink-muted">
+            lower is better
+        </dd>
+    </div>
+</dl>

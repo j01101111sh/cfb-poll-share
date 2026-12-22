@@ -35,5 +35,5 @@ class PostCommentView(LoginRequiredMixin, View):
         else:
             messages.success(request, "Comment posted.")
         return HttpResponseRedirect(
-            reverse("predictions:model", args=[model.slug]) + "#comments"
+            reverse("predictions:model", args=[model.slug]) + "?tab=activity#comments"
         )

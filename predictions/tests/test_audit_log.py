@@ -202,7 +202,7 @@ def test_model_page_shows_the_claim_only_when_the_log_supports_it(
     fixture, model = world()
     upcoming(fixture)
     _signed_in(client)
-    url = reverse("predictions:model", args=[model.slug])
+    url = reverse("predictions:model", args=[model.slug]) + "?tab=activity"
     assert "All picks locked before kickoff" not in client.get(url).content.decode()
     with frozen_clock(KICKOFF - LEAD):
         run_lock_sweep()

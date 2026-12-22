@@ -6,7 +6,7 @@ A simulation is **not a tracked pick**. It writes no pick, no graded score and n
 
 ## Using it
 
-- **Web:** on your own model's page, use "Simulate as of a past week". Pick the year and week (week 2 or later). The run is a background task and the result page refreshes itself until it finishes.
+- **Web:** on your own model's page, open the Activity tab and use "Simulate as of a past week". Pick the year and week (week 2 or later). The run is a background task and the result page refreshes itself until it finishes.
 - **Command line:** `uv run python manage.py simulate_model --model=<slug> --season 2025 --week 5`
 
 Only the model's owner can start or open a run; staff cannot. There is one run at a time per user and at most 10 starts an hour (`simulation_runs.py`). Results are kept in the cache for 24 hours, not the database, so there is no migration and nothing to clean up.

@@ -1,6 +1,6 @@
 # Cumulative accuracy chart
 
-The model page (`/models/<slug>/`) draws a line chart under the scorecard tiles:
+The model page (`/models/<slug>/`) draws a line chart under the scorecard tiles on its Overview tab:
 running straight-up (SU) accuracy after each week, for the model, the Vegas
 favorite and the AP poll favorite.
 

@@ -82,7 +82,7 @@ def post_comment(
 def _notify_of_comment(comment: ModelComment) -> None:
     """Tell the model's owner, and the author being replied to, about a comment."""
     model = comment.model
-    link = reverse("predictions:model", args=[model.slug])
+    link = reverse("predictions:model", args=[model.slug]) + "?tab=activity#comments"
     who = comment.author.public_name if comment.author else "A member"
     recipients: list[User] = []
     if model.owner is not None:
@@ -171,7 +171,8 @@ def report_comment(user: Actor, comment: ModelComment) -> bool:
             NotificationKind.COMMENT_REPORT,
             title=f"A comment on {comment.model.name} was reported",
             body=comment.body[:200],
-            link=reverse("predictions:model", args=[comment.model.slug]),
+            link=reverse("predictions:model", args=[comment.model.slug])
+            + "?tab=activity#comments",
         )
     return True
 

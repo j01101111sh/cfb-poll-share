@@ -59,7 +59,9 @@ def test_member_comments_on_a_locked_model_and_it_stays_locked(client: Client) -
 def test_page_shows_comment_to_members(client: Client) -> None:
     """The model page lists a comment and the form."""
     comment = ModelCommentFactory.create(body="Great picks")
-    response = _as(client).get(reverse("predictions:model", args=[comment.model.slug]))
+    response = _as(client).get(
+        reverse("predictions:model", args=[comment.model.slug]) + "?tab=activity"
+    )
     assert b"Great picks" in response.content
     assert b"Add a comment" in response.content
 
@@ -145,7 +147,7 @@ def _act(client: Client, comment: ModelComment, action: str) -> int:
 def test_owner_hides_and_others_stop_seeing_it(client: Client) -> None:
     """A hidden comment shows to the owner but not to other members."""
     comment = ModelCommentFactory.create(body="Rude words")
-    url = reverse("predictions:model", args=[comment.model.slug])
+    url = reverse("predictions:model", args=[comment.model.slug]) + "?tab=activity"
     owner = _as_user(Client(), comment.model.owner)
     assert _act(owner, comment, "hide") == 302
     assert b"Rude words" in owner.get(url).content
@@ -159,7 +161,9 @@ def test_hidden_parent_hides_replies(client: Client) -> None:
     """Replies under a hidden comment are hidden with it."""
     parent = ModelCommentFactory.create(hidden_at=timezone.now())
     ModelCommentFactory.create(model=parent.model, parent=parent, body="Under it")
-    response = _as(client).get(reverse("predictions:model", args=[parent.model.slug]))
+    response = _as(client).get(
+        reverse("predictions:model", args=[parent.model.slug]) + "?tab=activity"
+    )
     assert b"Under it" not in response.content
 
 
@@ -192,7 +196,7 @@ def test_report_count_is_shown_to_owner_only(client: Client) -> None:
     """The owner sees the number of reports; other members do not."""
     comment = ModelCommentFactory.create()
     _act(_as(Client()), comment, "report")
-    url = reverse("predictions:model", args=[comment.model.slug])
+    url = reverse("predictions:model", args=[comment.model.slug]) + "?tab=activity"
     owner = _as_user(Client(), comment.model.owner)
     assert b"1 report" in owner.get(url).content
     assert b"1 report" not in _as(client).get(url).content

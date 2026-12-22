@@ -18,9 +18,10 @@ Submitting calls `make_predictive` and opens the model page.
 
 `/models/<slug>/` shows lock status, when tracking started, `k`/sigma/HFA, the
 recipe, every version (lineage) and, until the model locks, the same
-not-locked preview. Any signed-in member can open it by link. The owner of a
-locked model also sees **Fork as v{n+1}** with an HFA field, which posts to
-`/models/<slug>/fork/` and calls `fork_model`; staff and other members get 403.
+not-locked preview, split into [tabs](model-scorecard.md#page-layout-855). Any
+signed-in member can open it by link. The owner of a locked model also sees
+**Fork as v{n+1}**; the form with an HFA field is on the Versions tab and posts to
+`/models/<slug>/fork/`, which calls `fork_model`; staff and other members get 403.
 
 - The ranking's options and weighted stats are copied by value into
   `PredictiveModel.config_snapshot`, with a SHA-256 `config_hash` of the

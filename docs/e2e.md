@@ -15,11 +15,11 @@ phone, with touch). It starts from an empty database.
 | 2 | `test_02_invite_and_signup.py` | The admin creates an invite. A signed-out friend signs up from the link. |
 | 3 | `test_03_browse.py` | Home, team and player leaderboards, search, matchup, leaderboard CSV download. |
 | 4 | `test_04_ranking.py` | The friend builds a ranking from a template, another member opens its link, a stranger is sent to sign in, CSV export, Reddit export. |
-| 5 | `test_05_model.py` | The friend makes the ranking a predictive model, the replay harness runs, the model page (scorecard), game log, upcoming picks and the predictive leaderboard render. |
+| 5 | `test_05_model.py` | The friend makes the ranking a predictive model, the replay harness runs, the model page and each of its tabs, game log, upcoming picks and the predictive leaderboard render. |
 | 6 | `test_06_brackets.py` | Staff enter a 12-team playoff field, a member cannot edit it, previews a bracket, and a stranger is sent to sign in. |
 | 7 | `test_07_builders.py` | The formula builder (live preview, stat picker, a refused formula), the hand-ordered builder (add, reorder, save) and the Excel download. |
 | 8 | `test_08_admin_and_accounts.py` | Ops pages for staff and 404 for everyone else, a revoked invite link, changing a password and back. |
-| 9 | `test_09_graded_model.py` | With three graded picks: the scorecard (2 of 3), the accuracy chart under the strict CSP, the game log and its CSV, and forking the locked model. |
+| 9 | `test_09_graded_model.py` | With three graded picks: the scorecard (2 of 3), the headline tiles on the first screen and tappable tabs, the accuracy chart under the strict CSP, the game log and its CSV, and forking the locked model. |
 | 10 | `test_10_browse_deeper.py` | Matchup with two teams, the player board with four sample players (rows, a position filter, the profile click-through) and its CSV download, conferences, the table drawer and the phone menu drawer, saving column defaults as a member, and live search. |
 | 11 | `test_11_dark_and_taps.py` | Sampled pages (five public ones, plus the ranking builder signed in) pass the page checks with a dark colour scheme. On the phone pass, every control on five sampled pages is at least 44 by 44 px (inline text links, tick boxes whose label is the target, and clipped skip links are exempt). |
 | 12 | `test_12_phone_pages.py` | The conferences page, BCS comparison, stage, game-points, formula, consensus and hand-ordered builders and the brackets list open cleanly, and on the phone pass every control is at least 44 by 44 px. |

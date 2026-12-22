@@ -159,7 +159,7 @@ def test_model_comments_post_reply_and_moderate(
     """Another member comments; the owner replies, hides, shows and deletes it."""
     comment = f"Nice model {secrets.token_hex(2)}"
     reader = _second_member(new_visitor, world, "commenter")
-    visit(reader, f"/models/{world.model_slug}/")
+    visit(reader, f"/models/{world.model_slug}/?tab=activity")
     expect(reader.get_by_role("heading", name="Comments")).to_be_visible()
     reader.get_by_label("Add a comment").fill(comment)
     reader.get_by_role("button", name="Post comment").click()
@@ -170,7 +170,7 @@ def test_model_comments_post_reply_and_moderate(
     expect(reader.get_by_role("button", name="Turn comments off")).to_have_count(0)
 
     owner = member_page
-    visit(owner, f"/models/{world.model_slug}/")
+    visit(owner, f"/models/{world.model_slug}/?tab=activity")
     expect(owner.get_by_text(comment)).to_be_visible()
     owner.get_by_text("Reply", exact=True).first.click()
     owner.get_by_label("Your reply").fill("Thanks, v2 is coming.")
@@ -182,17 +182,17 @@ def test_model_comments_post_reply_and_moderate(
     owner.get_by_role("button", name="Hide").first.click()
     owner.wait_for_load_state("networkidle")
     expect(owner.get_by_text("Hidden", exact=True)).to_be_visible()
-    visit(reader, f"/models/{world.model_slug}/")
+    visit(reader, f"/models/{world.model_slug}/?tab=activity")
     expect(reader.get_by_text(comment)).to_have_count(0)
     owner.get_by_role("button", name="Show again").click()
     owner.wait_for_load_state("networkidle")
-    visit(reader, f"/models/{world.model_slug}/")
+    visit(reader, f"/models/{world.model_slug}/?tab=activity")
     expect(reader.get_by_text(comment)).to_be_visible()
 
     # The reader reports it; the owner sees the count.
     reader.get_by_role("button", name="Report").first.click()
     reader.wait_for_load_state("networkidle")
-    visit(owner, f"/models/{world.model_slug}/")
+    visit(owner, f"/models/{world.model_slug}/?tab=activity")
     expect(owner.get_by_text("1 report")).to_be_visible()
 
     # Delete removes it with its reply.
@@ -208,18 +208,18 @@ def test_owner_turns_comments_off_and_on(
 ) -> None:
     """With comments off, other members see no form; turning them on restores it."""
     owner = member_page
-    visit(owner, f"/models/{world.model_slug}/")
+    visit(owner, f"/models/{world.model_slug}/?tab=activity")
     owner.get_by_role("button", name="Turn comments off").click()
     owner.wait_for_load_state("networkidle")
     reader = _second_member(new_visitor, world, "quiet")
-    visit(reader, f"/models/{world.model_slug}/")
+    visit(reader, f"/models/{world.model_slug}/?tab=activity")
     expect(
         reader.get_by_text("Comments are turned off for this model.")
     ).to_be_visible()
     expect(reader.get_by_label("Add a comment")).to_have_count(0)
     owner.get_by_role("button", name="Turn comments on").click()
     owner.wait_for_load_state("networkidle")
-    visit(reader, f"/models/{world.model_slug}/")
+    visit(reader, f"/models/{world.model_slug}/?tab=activity")
     expect(reader.get_by_label("Add a comment")).to_be_visible()
 
 

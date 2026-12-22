@@ -162,13 +162,13 @@ point on?" without making a forward claim. It is **not a tracked pick**: it writ
 no pick or grade, never touches the scorecard, leaderboard or lock state, and is
 labelled "Simulation, not a tracked pick". Ratings use only games before the week,
 and `k` and sigma are fitted on earlier seasons only. The model's game filter and
-recency weighting apply. Start it from the model's page or with
+recency weighting apply. Start it from the Activity tab of the model's page or with
 `manage.py simulate_model`. See [simulation.md](simulation.md); for a rolling
 week-by-week version see [backtests.md](backtests.md).
 
 ### Rest-of-season projection (Monte Carlo)
 
-A model's page links to a projection that plays the rest of the season 5,000 times
+The Picks tab of a model's page links to a projection that plays the rest of the season 5,000 times
 from the model's own ratings and reports expected wins, bowl eligibility, an
 undefeated season and the conference race for every FBS team. Use it to ask "where
 is this season heading?" rather than "who wins Saturday?". It is **not a pick**: it
@@ -179,7 +179,7 @@ See [season-projection.md](season-projection.md) and the decision in
 
 ### Feedback on a model
 
-Signed-in members can comment on a model's page. Comments sit beside the model and
+Signed-in members can comment on a model's page, on its Activity tab. Comments sit beside the model and
 never feed a pick, so they do not affect locking or the no-lookahead rule. See
 [model-comments.md](model-comments.md).
 

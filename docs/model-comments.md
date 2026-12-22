@@ -11,7 +11,7 @@ Signed-in members can comment on a predictive model's page, so owners get feedba
 
 ## Owner and staff controls
 
-- The model's owner can turn comments off or on from the Comments section of the model page. Turning them off keeps the existing comments and stops new ones. This works on a locked model, because it is not one of the frozen fields.
+- The model's owner can turn comments off or on from the Comments section on the model page's Activity tab. Turning them off keeps the existing comments and stops new ones. This works on a locked model, because it is not one of the frozen fields.
 - The owner and staff can **hide** a comment (it stays in the database, and only they still see it, marked Hidden), show it again, or **delete** it with its replies. Writing a comment gives no moderation rights.
 - Any member can **report** a comment, once each. The owner and staff see the report count on the comment. Staff can also work from the Django admin.
 

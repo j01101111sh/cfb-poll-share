@@ -192,5 +192,7 @@ def test_the_model_page_links_to_the_comparison() -> None:
     """Each other version in the lineage offers a compare link."""
     first = _model(base_slug="line", version=1, slug="line-v1")
     second = _model(base_slug="line", version=2, slug="line-v2", owner=first.owner)
-    page = _login(first.owner).get(reverse("predictions:model", args=[second.slug]))
+    page = _login(first.owner).get(
+        reverse("predictions:model", args=[second.slug]) + "?tab=versions"
+    )
     assert "compare with this page" in page.content.decode()
