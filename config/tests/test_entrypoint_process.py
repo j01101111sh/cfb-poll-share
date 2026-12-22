@@ -193,6 +193,34 @@ def test_web_role_serves_then_stops_cleanly_on_sigterm(
             process.wait()
 
 
+def test_dev_start_writes_the_startup_log_file(child_env: dict[str, str]) -> None:
+    """On dev settings the start is also written to a file under ``DATA_DIR/logs``."""
+    env = {**child_env, "DJANGO_SETTINGS_MODULE": "config.settings.dev"}
+    result = subprocess.run(  # nosec B603  # fixed interpreter and arguments
+        [sys.executable, "-m", "config.entrypoint", "scheduler", "--once"],
+        cwd=BASE_DIR,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=TIMEOUT_SECONDS,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+    [log] = (Path(env["DATA_DIR"]) / "logs").glob("startup-scheduler-*.log")
+    assert f"Logging to {log}" in result.stdout
+    text = log.read_text(encoding="utf-8")
+    for line in (
+        "PostgreSQL accepted a connection",
+        "Operations to perform",
+        "Running startup hook",
+        "Database is ready",
+        "Starting the scheduler role",
+    ):
+        assert line in text
+    # The role's own output is not part of the file.
+    assert "Scheduler tick enqueued" not in text
+
+
 def test_exits_1_with_clear_error_when_database_never_answers(tmp_path: Path) -> None:
     """With nothing listening, the entrypoint gives up after DB_WAIT_SECONDS."""
     env = _child_env(

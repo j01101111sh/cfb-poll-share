@@ -181,6 +181,10 @@ On every start, for every role, the entrypoint:
 4. Replaces itself with the role's command (`exec`). The role keeps the same
    PID, so `docker stop` signals it directly.
 
+In dev, steps 2 and 3 are also written to
+`$DATA_DIR/logs/startup-<role>-<timestamp>.log` (see
+[logging](logging.md#container-startup)).
+
 ### Startup hooks
 
 A startup hook is a callable that takes no arguments, named by its dotted path
