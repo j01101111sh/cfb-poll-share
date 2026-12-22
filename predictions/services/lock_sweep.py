@@ -126,7 +126,7 @@ def _notify_missed_locks(model: PredictiveModel, count: int) -> None:
         title=f"{model.name} missed {count} lock{'s' * (count != 1)}",
         body="These games had no pick when their lock window closed, so they are "
         "left out of its grading.",
-        link=reverse("predictions:model", args=[model.slug]),
+        link=reverse("predictions:model", args=[model.slug]) + "?tab=activity",
     )
 
 

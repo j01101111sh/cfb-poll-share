@@ -267,7 +267,7 @@ limits and the new-account wait still need a fresh account.
 members, a reply and a reported comment. Sign in as `demo-ava` (owner) and
 `demo-ben`.
 
-- [ ] On another member's model page, post a comment and a reply. A reply to a
+- [ ] On the Activity tab of another member's model page, post a comment and a reply. A reply to a
       reply is not offered. HTML shows as text.
 - [ ] As the owner, turn comments off and on. Existing comments stay, and the
       form disappears while off. This works on a locked model.
@@ -312,7 +312,7 @@ fork `Dan's top ten`.
 **Manual only:** the seeded schedule has no games left to play, so a projection
 has nothing to project. Use a real season in progress.
 
-- [ ] On a model page, **See the rest-of-season projection** opens
+- [ ] On a model page's Picks tab, **See the rest-of-season projection** opens
       `/models/<slug>/projection/`. Before a run, it says nothing is computed.
 - [ ] As the owner, **Recompute projection**. With the worker running it
       finishes. Expected wins, bowl, undefeated and conference odds appear,

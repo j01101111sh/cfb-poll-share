@@ -27,7 +27,7 @@ is stored as a plain id so deleting a user never rewrites a row.
 
 ## Scorecard claim
 
-The model page shows "All picks locked before kickoff" when
+The model page's Activity tab shows "All picks locked before kickoff" when
 `all_picks_locked_before_kickoff` holds: the log has a `locked` event, the model
 has at least one live pick, and no live pick was made at or after its game's
 kickoff (or has no kickoff time). Voided picks are not counted: each is on the

@@ -1,6 +1,6 @@
 # Rest-of-season projection
 
-A model's page links to **See the rest-of-season projection**
+The Picks tab of a model's page links to **See the rest-of-season projection**
 (`/models/<slug>/projection/`). It shows, for every FBS team, the record so
 far, expected final wins, the chance of bowl eligibility (6 or more wins), the
 chance of an undefeated regular season and the chance of winning the conference

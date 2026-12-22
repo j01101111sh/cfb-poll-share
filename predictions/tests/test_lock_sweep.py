@@ -260,4 +260,6 @@ def test_a_missed_lock_notifies_the_model_owner_once() -> None:
     note = Notification.objects.get()
     assert note.recipient == model.owner
     assert note.kind == NotificationKind.MISSED_LOCK
-    assert note.link == reverse("predictions:model", args=[model.slug])
+    assert note.link == (
+        reverse("predictions:model", args=[model.slug]) + "?tab=activity"
+    )

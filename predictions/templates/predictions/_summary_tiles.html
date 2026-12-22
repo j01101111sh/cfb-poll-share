@@ -14,7 +14,7 @@ Include with:
         </dd>
         {% if summary.su_versus %}
             <dd class="text-xs text-ink-muted">
-                {{ summary.su_versus.difference|points }} vs Vegas
+                {{ summary.su_versus.difference|points }} vs Vegas on {{ summary.su_versus.n }}
             </dd>
         {% endif %}
     </div>
@@ -25,7 +25,7 @@ Include with:
         </dd>
         {% if summary.close_versus %}
             <dd class="text-xs text-ink-muted">
-                {{ summary.close_versus.difference|points }} vs Vegas
+                {{ summary.close_versus.difference|points }} vs Vegas on {{ summary.close_versus.n }}
             </dd>
         {% endif %}
     </div>

@@ -1,5 +1,7 @@
 """Tests for the tabs of the model detail page (#855)."""
 
+import re
+
 import pytest
 from django.db import connection
 from django.test import Client
@@ -82,8 +84,7 @@ def test_each_tab_renders_only_its_own_content(tab: ModelTab) -> None:
     page = _page(_client(model.owner), model, f"?tab={tab.value}")
     for other, marker in TAB_MARKERS.items():
         assert (marker in page) is (other is tab), other
-    assert page.count('aria-current="page"') >= 1
-    assert f'href="?tab={tab.value}"' in page
+    assert re.search(rf'href="\?tab={tab.value}"\s+aria-current="page"', page)
 
 
 def test_season_filter_is_kept_across_tabs() -> None:
