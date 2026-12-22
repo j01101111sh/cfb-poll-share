@@ -125,7 +125,7 @@ def test_search_keeps_a_shared_rank_shared() -> None:
 
 
 def test_search_ranks_the_same_in_either_direction() -> None:
-    """Flipping the sort order changes neither a searched rank nor the total."""
+    """Flipping the sort order does not change a searched rank or percentile."""
     _data()
     assert _ranks({"q": "kansas", "dir": "asc"}) == _ranks({"q": "kansas"})
 
