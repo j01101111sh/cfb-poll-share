@@ -11,6 +11,10 @@ Build a `LeaderboardQuery` and call `run_leaderboard`; it returns a
   competition ties (1, 2, 2, 4). Rank 1 is always the best value as
   `StatDefinition.higher_is_better` defines it. `direction` defaults to best
   first and only changes the listing order, never the ranks.
+- **Team search:** `LeaderboardFilters.team_query` only hides rows. It is
+  applied after ranking, so a team keeps the rank and percentile it has without
+  the search; `total` counts the matching rows. Conference, division and
+  position filters do narrow the ranked cohort.
 - **Percentile:** 0 (worst) to 100 (best) in the cohort.
 - **Cost:** three queries per page (definitions, ranked rows, column values),
   however large the page.
@@ -55,7 +59,8 @@ query string into the page; the view is thin.
   columns of every row; the rest, conference and percentile are in the row
   drawer. Every tab stat can be chosen with "Rank by".
 - **URL state:** `category`, `stat`, `dir` (`asc` or `desc`), `season`,
-  `conference`, `division` (`fbs`, `fcs`, `all`; default `fbs`) and `page`.
+  `conference`, `division` (`fbs`, `fcs`, `all`; default `fbs`), `q` (team
+  search; ranks do not change) and `page`.
   Bad values fall back to defaults instead of erroring, and a page past the end
   shows the last page. Switching tabs keeps season, conference and division.
 - **Partial updates:** `#leaderboard` is the swapped region (ADR 0004). Sort

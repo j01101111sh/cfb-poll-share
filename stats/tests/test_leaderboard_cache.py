@@ -14,6 +14,7 @@ from stats.services.leaderboard import (
     QualifierFilter,
 )
 from stats.services.leaderboard_cache import (
+    CACHE_KEY_VERSION,
     cached_leaderboard,
     data_version,
     invalidate_season,
@@ -135,7 +136,7 @@ def test_lost_version_gets_a_new_token_not_a_reused_one() -> None:
     _stat, query = _board()
     cached_leaderboard(query)
     old = data_version(YEAR)
-    cache.delete(f"leaderboard:v1:version:{YEAR}")
+    cache.delete(f"leaderboard:v{CACHE_KEY_VERSION}:version:{YEAR}")
     assert data_version(YEAR) != old
 
 
