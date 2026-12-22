@@ -5,7 +5,7 @@ from typing import override
 from django.conf import settings
 from django.db import models
 
-from accounts.models.notification_kind import NotificationKind
+from accounts.models.notification_kind import STAFF_ONLY_KINDS, NotificationKind
 
 
 class Notification(models.Model):
@@ -51,3 +51,8 @@ class Notification(models.Model):
     def __str__(self) -> str:
         """Describe the notification by kind and recipient id only."""
         return f"{self.kind} for user {self.recipient_id}"
+
+    @property
+    def is_staff_alert(self) -> bool:
+        """Whether this is an operational alert rather than member activity."""
+        return self.kind in STAFF_ONLY_KINDS

@@ -11,6 +11,7 @@ from accounts.views.logout import LogoutView
 from accounts.views.notification_preferences import NotificationPreferencesView
 from accounts.views.notifications import (
     InboxView,
+    NotificationDeleteAllView,
     NotificationDeleteView,
     NotificationOpenView,
     NotificationReadAllView,
@@ -44,6 +45,11 @@ urlpatterns = [
         "notifications/read-all/",
         NotificationReadAllView.as_view(),
         name="notifications-read-all",
+    ),
+    path(
+        "notifications/delete-all/",
+        NotificationDeleteAllView.as_view(),
+        name="notifications-delete-all",
     ),
     path(
         "notifications/<int:pk>/open/",

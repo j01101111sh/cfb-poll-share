@@ -12,14 +12,50 @@
             {% if unread_notifications %}
                 <form method="post" action="{% url 'accounts:notifications-read-all' %}">
                     {% csrf_token %}
+                    <input type="hidden" name="show" value="{{ show }}" />
+                    <input type="hidden" name="page" value="{{ page_obj.number }}" />
                     <button type="submit" class="btn btn-secondary">Mark all read</button>
                 </form>
             {% endif %}
+            {% if shown_count %}
+                <details class="open:flex open:basis-full open:flex-col open:items-end">
+                    <summary class="btn btn-secondary cursor-pointer list-none text-danger">Delete all</summary>
+                    <div class="mt-2 flex flex-wrap items-center gap-2 self-stretch rounded-md border border-danger bg-surface-muted px-4 py-3">
+                        <p class="mr-auto">
+                            <strong class="text-danger">Delete all {{ shown_count }} {% if show != "all" %}{{ show }} {% endif %}notification{{ shown_count|pluralize }}?</strong>
+                            This removes read and unread items.
+                        </p>
+                        <form method="post" action="{% url 'accounts:notifications-delete-all' %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="up_to" value="{{ summary.newest_pk }}" />
+                            <input type="hidden" name="show" value="{{ show }}" />
+                            <button type="submit" class="btn btn-secondary text-danger">Yes, delete all</button>
+                        </form>
+                        <a href="{% querystring %}" class="btn btn-secondary">Cancel</a>
+                    </div>
+                </details>
+            {% endif %}
         </div>
+        {% if summary.total %}
+            <nav aria-label="Filter notifications" class="flex flex-wrap gap-2">
+                {% for value, label, count in filters %}
+                    <a href="{% url 'accounts:notifications' %}{% if value != "all" %}?show={{ value }}{% endif %}"
+                       {% if show == value %}aria-current="true"{% endif %}
+                       class="btn btn-secondary aria-[current=true]:border-brand aria-[current=true]:bg-brand-soft">{{ label }} <span class="font-normal text-ink-muted">{{ count }}</span></a>
+                {% endfor %}
+            </nav>
+        {% endif %}
         {% if page_obj %}
             <ul class="flex flex-col gap-3">
                 {% for notification in page_obj %}
-                    <li class="flex flex-col gap-2 rounded-lg border bg-surface p-4 {% if notification.read_at %}border-line{% else %}border-l-4 border-line border-l-info{% endif %}">
+                    <li class="flex flex-col gap-2 rounded-lg border border-line bg-surface p-4 {% if notification.is_staff_alert %}border-l-4 border-l-warning{% elif not notification.read_at %}border-l-4 border-l-info{% endif %}">
+                        <p>
+                            {% if notification.is_staff_alert %}
+                                <span class="rounded border border-warning bg-surface-muted px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-warning">Staff</span>
+                            {% else %}
+                                <span class="rounded bg-brand-soft px-2 py-0.5 text-xs font-bold uppercase tracking-wide text-brand">Member</span>
+                            {% endif %}
+                        </p>
                         <p class="font-semibold">
                             {{ notification.title }}
                             {% if not notification.read_at %}<span class="text-sm font-normal text-ink-muted">(new)</span>{% endif %}
@@ -32,6 +68,8 @@
                             <form method="post"
                                   action="{% url 'accounts:notification-open' notification.pk %}">
                                 {% csrf_token %}
+                                <input type="hidden" name="show" value="{{ show }}" />
+                                <input type="hidden" name="page" value="{{ page_obj.number }}" />
                                 <button type="submit" class="btn btn-secondary">
                                     {% if notification.link %}
                                         Open
@@ -45,6 +83,8 @@
                             <form method="post"
                                   action="{% url 'accounts:notification-delete' notification.pk %}">
                                 {% csrf_token %}
+                                <input type="hidden" name="show" value="{{ show }}" />
+                                <input type="hidden" name="page" value="{{ page_obj.number }}" />
                                 <button type="submit" class="btn btn-secondary">Delete</button>
                             </form>
                         </div>
@@ -54,7 +94,13 @@
             {% include "ui/pagination.html#pagination" %}
 
         {% else %}
-            <p class="text-ink-muted">You have no notifications.</p>
+            <p class="text-ink-muted">
+                {% if summary.total %}
+                    You have no {{ show }} notifications.
+                {% else %}
+                    You have no notifications.
+                {% endif %}
+            </p>
         {% endif %}
     </div>
 {% endblock content %}

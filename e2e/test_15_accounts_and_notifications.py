@@ -189,8 +189,19 @@ def test_notification_arrives_and_is_read(
     expect(writer).to_have_url(re.compile(r"/forum/t/"))
     visit(writer, "/accounts/notifications/")
     expect(writer.get_by_text("(new)")).to_have_count(0)
-    writer.get_by_role("button", name="Delete").click()
-    writer.wait_for_load_state("networkidle")
+    filters = writer.get_by_role("navigation", name="Filter notifications")
+    filters.get_by_role("link", name="Staff").click()
+    expect(writer.get_by_text("You have no staff notifications.")).to_be_visible()
+    filters.get_by_role("link", name="Member").click()
+    expect(writer.get_by_text(f'replied to "{title}"')).to_be_visible()
+
+    # Delete all covers what the filter lists, asks first; Cancel keeps everything.
+    writer.get_by_text("Delete all", exact=True).click()
+    writer.get_by_role("link", name="Cancel").click()
+    expect(writer.get_by_text(f'replied to "{title}"')).to_be_visible()
+    writer.get_by_text("Delete all", exact=True).click()
+    writer.get_by_role("button", name="Yes, delete all").click()
+    expect(writer.get_by_text("Deleted 1 notification.")).to_be_visible()
     expect(writer.get_by_text("You have no notifications.")).to_be_visible()
 
 
