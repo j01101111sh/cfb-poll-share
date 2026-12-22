@@ -128,14 +128,15 @@ def test_group_of_five_named_conference_level_and_venue(points_world: World) -> 
     play(points_world, "Alpha", "Bravo", (21, 14), week=1)  # home, G5 opponent
     play(points_world, "Delta", "Alpha", (0, 14), week=2)  # away, FCS opponent
     play(points_world, "Alpha", "Charlie", (21, 14), week=3, neutral_site=True)
-    for conditions in (
+    cases: list[dict[str, object]] = [
         {"group": "g5"},
         {"group": "conf", "conference": conference.pk},
         {"level": "fcs"},
         {"venue": "home"},
         {"venue": "away"},
         {"venue": "neutral"},
-    ):
+    ]
+    for conditions in cases:
         assert _earned(points_world, [_win(1, **conditions)])["Alpha"] == 1.0, (
             conditions
         )
