@@ -23,7 +23,8 @@ settings module is `config.settings.test` and nothing else needs configuring.
   `services/` package (`services_cov_fail_under`, checked by
   `core/tests/support/coverage_gate.py` after pytest-cov saves its data).
   Running a subset of the tests will usually fail these gates; add `--no-cov`
-  while iterating.
+  while iterating. `__str__` methods are left out of both gates
+  (`[tool.coverage.report] exclude_lines`).
 
 ## Parallel runs
 

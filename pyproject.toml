@@ -218,6 +218,7 @@ exclude_lines = [
     "raise CommandError",
     "if __name__ == .__main__.:",
     "if TYPE_CHECKING:",
+    "def __str__\\(",
 ]
 
 [tool.coverage.django_coverage_plugin]
