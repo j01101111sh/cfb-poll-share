@@ -3,12 +3,14 @@
 import hashlib
 import json
 import logging
+from collections import defaultdict
 from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
 from rankings.services.formula import FormulaError, parse_formula
 from rankings.services.game_filter import GameFilter
 from rankings.services.prior_blend import canonical_prior
+from rankings.services.rule_conditions import RuleConditions
 
 logger = logging.getLogger(__name__)
 
@@ -23,22 +25,32 @@ def _weight_text(weight: Decimal) -> str:
 
 
 def points_rules_payload(config: RankingConfig) -> list[list[object]]:
-    """Return a game-points ranking's rules as sorted, JSON-ready lists."""
-    return sorted(
-        (
-            [
-                rule.kind,
-                rule.stat.key if rule.stat else "",
-                rule.comparison,
-                rule.threshold,
-                rule.margin_min,
-                rule.margin_max,
-                _weight_text(rule.points),
-            ]
-            for rule in config.points_rules.select_related("stat")
-        ),
-        key=str,
-    )
+    """Return a game-points ranking's rules as sorted, JSON-ready lists.
+
+    A rule with no conditions and no tier is written as it was before those
+    existed, so older rankings keep their hash. A tiered rule also carries its
+    place in the tier, because the first matching rule wins.
+    """
+    payload: list[list[object]] = []
+    seen: defaultdict[int, int] = defaultdict(int)
+    for rule in config.points_rules.select_related("stat", "opponent_conference"):
+        entry: list[object] = [
+            rule.kind,
+            rule.stat.key if rule.stat else "",
+            rule.comparison,
+            rule.threshold,
+            rule.margin_min,
+            rule.margin_max,
+            _weight_text(rule.points),
+        ]
+        conditions = RuleConditions.from_rule(rule).as_dict()
+        if conditions:
+            entry.append(conditions)
+        if rule.tier is not None:
+            entry.append(["tier", rule.tier, seen[rule.tier]])
+            seen[rule.tier] += 1
+        payload.append(entry)
+    return sorted(payload, key=str)
 
 
 def stages_payload(config: RankingConfig) -> list[list[object]]:

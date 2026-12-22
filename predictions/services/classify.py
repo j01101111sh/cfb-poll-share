@@ -34,6 +34,40 @@ BASE_SLUG_LENGTH = 40
 SLUG_ATTEMPTS = 5
 
 
+def _rules_snapshot(config: RankingConfig) -> list[dict[str, Any]]:
+    """Copy a game-points ranking's rules by value.
+
+    Rules with no tier are sorted by content, since their order changes nothing.
+    Tiered rules follow, in tier order then rule order, which scoring relies on.
+    Only rules with conditions or a tier carry those keys, so older recipes keep
+    their hash.
+    """
+    additive: list[dict[str, Any]] = []
+    tiered: list[tuple[int, dict[str, Any]]] = []
+    for spec in config_rules(config):
+        entry: dict[str, Any] = {
+            "kind": spec.kind,
+            "stat": spec.stat_key,
+            "comparison": spec.comparison,
+            "threshold": spec.threshold,
+            "margin_min": spec.margin_min,
+            "margin_max": spec.margin_max,
+            "points": spec.points,
+            "description": spec.description,
+        }
+        if conditions := spec.conditions.as_dict():
+            entry["conditions"] = conditions
+        if spec.tier is None:
+            additive.append(entry)
+        else:
+            entry["tier"] = spec.tier
+            tiered.append((spec.tier, entry))
+    additive.sort(key=lambda rule: json.dumps(rule, sort_keys=True))
+    # A stable sort keeps the rule order inside each tier.
+    tiered.sort(key=lambda pair: pair[0])
+    return additive + [entry for _, entry in tiered]
+
+
 def snapshot_config(config: RankingConfig) -> dict[str, Any]:
     """Return ``config``'s recipe as plain JSON-serializable data.
 
@@ -90,22 +124,7 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         # copied by value, with their wording, so the model never changes.
         snapshot["mode"] = config.mode
         snapshot["aggregation"] = config.aggregation
-        snapshot["rules"] = sorted(
-            (
-                {
-                    "kind": spec.kind,
-                    "stat": spec.stat_key,
-                    "comparison": spec.comparison,
-                    "threshold": spec.threshold,
-                    "margin_min": spec.margin_min,
-                    "margin_max": spec.margin_max,
-                    "points": spec.points,
-                    "description": spec.description,
-                }
-                for spec in config_rules(config)
-            ),
-            key=lambda rule: json.dumps(rule, sort_keys=True),
-        )
+        snapshot["rules"] = _rules_snapshot(config)
         # The margin model expects z-score composites; scores are standardized.
         snapshot["normalization"] = Normalization.ZSCORE
     if config.is_staged:
