@@ -7,7 +7,13 @@ from django.views import View
 
 from rankings.forms.ranking_builder import RankingBuilderForm
 from rankings.models import RankingConfig
-from rankings.services.builder import Preview, build_preview, parse_rows
+from rankings.services.builder import (
+    Preview,
+    add_percents,
+    build_preview,
+    parse_rows,
+)
+from rankings.services.builder_steps import recipe_summary
 from rankings.services.prior_blend import curve_for
 
 
@@ -26,11 +32,16 @@ class RankingPreviewView(LoginRequiredMixin, View):
         # The title does not affect scoring, so a blank one must not block a preview.
         data["title"] = data.get("title") or "Preview"
         form = RankingBuilderForm(data, instance=RankingConfig())
+        rows = parse_rows(data.getlist("stat"), data.getlist("weight"))
+        add_percents(rows)
         if not form.is_valid():
             problem = next(iter(form.errors.values()))[0]
             preview = Preview(problem=str(problem))
         else:
-            rows = parse_rows(data.getlist("stat"), data.getlist("weight"))
             preview = build_preview(form.instance, rows)
         preview.prior_curve = curve_for(form.instance)
-        return render(request, "rankings/builder_preview.html", {"preview": preview})
+        return render(
+            request,
+            "rankings/builder_preview_update.html",
+            {"preview": preview, "summary": recipe_summary(form, rows)},
+        )

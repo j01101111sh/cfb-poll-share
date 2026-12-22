@@ -8,7 +8,7 @@ All data is invented demo data, not CFBD data: 32 FBS teams across four conferen
 | --- | --- |
 | Team leaderboard (`/leaderboards/`) | `leaderboards-*` |
 | Player leaderboard (`/leaderboards/players/`) | `player-leaderboards-*` |
-| Ranking builder (`/rankings/<slug>/edit/`) | `ranking-builder-*` |
+| Ranking builder (`/rankings/new/?template=balanced_efficiency`, Stats step) | `ranking-builder-*` |
 | Ranking results (`/r/<slug>/`) | `ranking-results-*` |
 | Rankings gallery (`/rankings/`) | `ranking-gallery-*` |
 | Operations dashboard (`/ops/`) | `ops-dashboard-*` |

@@ -203,3 +203,18 @@
     text-underline-offset: 4px;
   }
 }
+
+/*
+ * The stat builder shows one step, and one stats tab, at a time. Unlayered so
+ * it beats the panels' own display utilities. Without JavaScript all show.
+ */
+.js [data-step-panel]:not([data-active]),
+.js [data-tab-panel]:not([data-active]),
+.js [data-preview-strip][hidden] {
+  display: none;
+}
+
+/* Keep a focused field clear of the builder's sticky button bar. */
+html:has([data-builder-bar]) {
+  scroll-padding-bottom: 5rem;
+}

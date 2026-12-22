@@ -6,7 +6,7 @@ import pytest
 from playwright.sync_api import Page, expect
 
 from e2e.conftest import World
-from e2e.support.pages import visit
+from e2e.support.pages import builder_step, visit
 
 
 def test_formula_builder(member_page: Page, world: World) -> None:
@@ -92,8 +92,9 @@ def test_prior_options_show_only_when_they_apply(member_page: Page) -> None:
     """The prior weight and fade-out appear only for the modes that read them."""
     page = member_page
     visit(page, "/rankings/new/")
+    builder_step(page, "Games")
     mode = page.get_by_label("Prior-year stats")
-    weight = page.get_by_label("Prior weight")
+    weight = page.get_by_label("Prior weight", exact=True)
     fade = page.get_by_label("Fades out after (games)")
     # The default, current season only, reads neither.
     expect(weight).to_be_hidden()

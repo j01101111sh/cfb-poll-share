@@ -6,8 +6,9 @@ import secrets
 from playwright.sync_api import Browser, Page, expect
 
 from e2e.conftest import World
+from e2e.support.checks import assert_page_ok
 from e2e.support.config import CONFIG
-from e2e.support.pages import visit
+from e2e.support.pages import builder_step, builder_template, visit
 
 SEASON = "2025"
 RUSHING = re.compile("^Rushing yards per game")
@@ -22,8 +23,12 @@ def _open_template(page: Page, title: str, *, checked: bool = True) -> None:
         visit(page, "/rankings/new/")
     else:
         assert page.goto("/rankings/new/") is not None
-    page.get_by_role("link", name="Balanced efficiency").click()
-    page.wait_for_load_state("networkidle")
+    if checked:
+        builder_template(page, "Balanced efficiency")
+        builder_step(page, "Basics")
+    else:
+        page.get_by_role("link", name="Balanced efficiency").click()
+        page.wait_for_load_state("networkidle")
     page.get_by_label("Title").fill(title)
     page.get_by_label("Season", exact=True).select_option(SEASON)
 
@@ -46,7 +51,8 @@ def test_add_and_remove_update_in_place(member_page: Page, world: World) -> None
     # A value set on window is lost if the page reloads.
     page.evaluate("window.__builderMarker = 'same page'")
 
-    page.get_by_text("Add a stat", exact=True).click()
+    builder_step(page, "Stats")
+    page.get_by_role("link", name="Add a stat").click()
     button = page.get_by_role("button", name=RUSHING).first
     button.scroll_into_view_if_needed()
     scroll_before = page.evaluate("window.scrollY")
@@ -54,21 +60,44 @@ def test_add_and_remove_update_in_place(member_page: Page, world: World) -> None
     expect(rows).to_have_count(before + 1)
     assert page.evaluate("window.__builderMarker") == "same page"
     assert abs(page.evaluate("window.scrollY") - scroll_before) <= 2
-    # What was typed outside the stat list survives, and the new weight has focus.
-    expect(page.get_by_label("Title")).to_have_value(title)
-    expect(rows.last.locator("[data-weight-number]")).to_be_focused()
+    # What was typed outside the stat list survives, and focus stays on the picker.
+    expect(page.locator("#id_title")).to_have_value(title)
+    expect(page.get_by_role("link", name="Add a stat")).to_be_focused()
     expect(page.locator("#builder-status")).to_contain_text("Added")
-    # The picker stays open for the next stat, minus the one just added.
+    # The picker stays on screen for the next stat, minus the one just added.
     expect(page.get_by_role("button", name=RUSHING)).to_have_count(0)
 
+    page.get_by_role("link", name=re.compile("^Your stats")).click()
     page.get_by_role("button", name=re.compile("^Remove")).first.click()
     expect(rows).to_have_count(before)
     assert page.evaluate("window.__builderMarker") == "same page"
     expect(page.locator("#stats-title")).to_be_focused()
     expect(page.locator("#builder-status")).to_contain_text("Removed")
-    expect(page.get_by_label("Title")).to_have_value(title)
+    expect(page.locator("#id_title")).to_have_value(title)
 
     _save(page, title)
+
+
+def test_builder_steps_show_one_at_a_time(member_page: Page) -> None:
+    """Each step passes the page checks, and a refused field opens its step."""
+    page = member_page
+    visit(page, "/rankings/new/")
+    title = page.get_by_label("Title")
+    mode = page.get_by_label("Prior-year stats")
+    expect(title).to_be_visible()
+    expect(mode).to_be_hidden()
+    page.get_by_role("button", name="Next").click()
+    expect(page.get_by_role("heading", name="Stats and weights")).to_be_visible()
+    expect(title).to_be_hidden()
+    assert_page_ok(page)
+    for step in ("Games", "Review"):
+        builder_step(page, step)
+        assert_page_ok(page)
+    expect(mode).to_be_hidden()
+    # The empty, required title is on Basics, so Save goes back to it.
+    page.get_by_role("button", name="Save ranking").click()
+    expect(title).to_be_visible()
+    expect(title).to_be_focused()
 
 
 def test_builder_works_without_javascript(
@@ -81,7 +110,6 @@ def test_builder_works_without_javascript(
         _open_template(page, title, checked=False)
         rows = page.locator("[data-component-row]")
         before = rows.count()
-        page.get_by_text("Add a stat", exact=True).click()
         page.get_by_role("button", name=RUSHING).first.click()
         expect(rows).to_have_count(before + 1)
         expect(page).to_have_url(re.compile(r"/rankings/new/"))

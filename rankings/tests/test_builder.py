@@ -360,10 +360,12 @@ def test_htmx_add_returns_fragment_with_focus_and_status(client: Client) -> None
     assert body.count("data-component-row") == 2
     assert 'id="builder-preview" hx-swap-oob="innerHTML"' in body
     assert "Added Beta. 2 stats in the ranking." in body
-    # The new row's weight field takes focus, and the picker stays open.
+    # The "Add a stat" tab stays up and takes focus.
     assert body.count("data-autofocus") == 1
     picker = body.split('id="stat-picker"')[1].split(">")[0]
-    assert "open" in picker
+    assert "data-active" in picker
+    add_tab = body.split('data-tab-link="add"')[1].split(">")[0]
+    assert "data-autofocus" in add_tab
 
 
 def test_htmx_remove_focuses_heading_and_announces(client: Client) -> None:
@@ -415,3 +417,58 @@ def test_builder_buttons_are_real_submits_with_htmx_upgrade(client: Client) -> N
     form = body.split('id="builder-form"')[1]
     assert form.index('value="save"') < form.index('name="add_stat"')
     assert stat.key in body
+
+
+def _step_attrs(body: str, step: str) -> str:
+    """Return the attributes of one step panel's opening tag."""
+    return body.split(f'data-step-panel="{step}"')[1].split(">")[0]
+
+
+@pytest.mark.parametrize(
+    ("data", "step"),
+    [
+        ({"title": ""}, "basics"),
+        ({}, "stats"),
+        ({"stat": "STAT", "weight": "1", "recency_half_life_weeks": "99"}, "games"),
+    ],
+)
+def test_failed_save_opens_the_step_with_the_problem(
+    client: Client, data: dict[str, str], step: str
+) -> None:
+    """A refused save shows the first step that holds a problem, and marks it."""
+    stat = StatDefinitionFactory.create()
+    _login(client)
+    payload = {**_options(), **data}
+    if payload.get("stat") == "STAT":
+        payload["stat"] = stat.key
+    if step == "basics":
+        payload |= {"stat": stat.key, "weight": "1"}
+    body = client.post(NEW, payload).content.decode()
+    assert "data-active" in _step_attrs(body, step)
+    assert 'aria-label="has a problem"' in body
+
+
+def test_new_page_starts_on_basics_and_template_on_stats(client: Client) -> None:
+    """A blank ranking opens on Basics; a template opens on its stats."""
+    from rankings.services.ranking_templates import load_templates
+    from stats.services.seed_stat_definitions import seed_stat_definitions
+
+    seed_stat_definitions()
+    _login(client)
+    blank = client.get(NEW).content.decode()
+    assert "data-active" in _step_attrs(blank, "basics")
+    assert "data-active" not in _step_attrs(blank, "stats")
+    filled = client.get(f"{NEW}?template={load_templates()[0].key}").content.decode()
+    assert "data-active" in _step_attrs(filled, "stats")
+
+
+def test_preview_updates_the_strip_and_the_review_summary(client: Client) -> None:
+    """The live preview swaps the strip and the Review summary with it."""
+    stat = StatDefinitionFactory.create(label="Alpha")
+    _login(client)
+    body = client.post(
+        PREVIEW, {**_options(), "stat": [stat.key], "weight": ["2"]}
+    ).content.decode()
+    assert 'id="builder-preview-strip" hx-swap-oob="innerHTML"' in body
+    assert 'id="builder-summary" hx-swap-oob="innerHTML"' in body
+    assert "Alpha 100%" in body

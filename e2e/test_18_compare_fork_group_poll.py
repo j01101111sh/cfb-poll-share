@@ -10,7 +10,7 @@ from playwright.sync_api import Page, expect
 from e2e.conftest import Member, World
 from e2e.support.accounts import create_member
 from e2e.support.journey import build_ranking
-from e2e.support.pages import sign_in, visit
+from e2e.support.pages import builder_step, sign_in, visit
 from e2e.support.stack import run_shell
 
 # A poll week is built once, so a release left by an earlier pass (or run) would
@@ -90,6 +90,7 @@ def test_fork_another_members_ranking_and_edit_the_copy(
     page.wait_for_load_state("networkidle")
     retitled = f"Forked and tuned {secrets.token_hex(2)}"
     page.get_by_label("Title").fill(retitled)
+    builder_step(page, "Review")
     expect(page.get_by_text("3 teams ranked")).to_be_visible()
     page.get_by_role("button", name="Save ranking").click()
     # Saving redirects to the ranking page; wait for it before reopening.

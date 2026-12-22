@@ -1,0 +1,14 @@
+{% comment %}
+What the live preview request returns: the top 25 for #builder-preview, with
+the strip and the Review summary swapped out of band.
+
+Context: preview, summary.
+{% endcomment %}
+{% include "rankings/builder_preview.html" %}
+
+<div id="builder-preview-strip" hx-swap-oob="innerHTML">
+    {% include "rankings/builder_strip.html" %}
+</div>
+<div id="builder-summary" hx-swap-oob="innerHTML">
+    {% include "rankings/builder_summary.html" %}
+</div>
