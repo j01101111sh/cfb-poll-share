@@ -9,7 +9,8 @@ role's command. The steps, in order:
    so they may set environment variables that the settings and the role read.
 2. Django starts, waits for PostgreSQL, then migrates and runs the startup
    hooks in ``settings.STARTUP_HOOKS`` under an advisory lock
-   (``core.services.startup``).
+   (``core.services.startup``). In dev, everything from here until the role
+   starts is also written to a file (``core.log.startup_file``).
 3. The process replaces itself (``exec``) with the role's command, so the role
    is PID 1 and receives Docker's SIGTERM directly.
 """
@@ -32,6 +33,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.db import connections
 from django.utils.module_loading import import_string
 
+from core.log.startup_file import startup_log_file
 from core.services.startup import DatabaseUnavailableError, prepare_database
 
 # Run with ``-m``, __name__ is "__main__", so the module path is spelled out.
@@ -172,19 +174,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_CONFIGURATION_ERROR
     setup_django()
 
-    try:
-        prepare_database(settings.DB_WAIT_SECONDS)
-    except DatabaseUnavailableError as error:
-        # The cause is in the message; a traceback would add nothing.
-        logger.error(
-            "%s; exiting. Check DATABASE_URL and that PostgreSQL is running.", error
-        )
-        return EXIT_DATABASE_UNAVAILABLE
+    with startup_log_file(role):
+        try:
+            prepare_database(settings.DB_WAIT_SECONDS)
+        except DatabaseUnavailableError as error:
+            # The cause is in the message; a traceback would add nothing.
+            logger.error(
+                "%s; exiting. Check DATABASE_URL and that PostgreSQL is running.",
+                error,
+            )
+            return EXIT_DATABASE_UNAVAILABLE
 
-    # The role opens its own connections; do not hand it this one's socket.
-    connections.close_all()
-    command = role_command(role, extra, hostname=socket.gethostname())
-    logger.info("Starting the %s role", role)
+        # The role opens its own connections; do not hand it this one's socket.
+        connections.close_all()
+        command = role_command(role, extra, hostname=socket.gethostname())
+        logger.info("Starting the %s role", role)
     # Buffered output (migrate's, for one) is lost at exec unless flushed now.
     sys.stdout.flush()
     sys.stderr.flush()
