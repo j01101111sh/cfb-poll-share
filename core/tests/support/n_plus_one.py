@@ -15,7 +15,9 @@ from types import FrameType
 from zeal import NPlusOneError, zeal_context
 from zeal.signals import nplusone_detected
 
-ROOT = Path(__file__).resolve().parents[3]# The demo community seed calls the ordinary services once per demo item, so
+ROOT = (
+    Path(__file__).resolve().parents[3]
+)  # The demo community seed calls the ordinary services once per demo item, so
 # nothing under it is reported. It only ever runs on a development database.
 DEMO_DATA = "core/services/dev_community/"
 
@@ -50,20 +52,20 @@ ALLOWED: dict[tuple[str, str], str] = {
         "predictions/services/replay.py::_fingerprint",
     ): ("Read before and after a replay on purpose, to compare."),
     ("predictions.GradeResult.get()", "predictions/services/grading.py::grade_picks"): (
-        "One upsert per model for a game; bulk upsert tracked in #BULK."
+        "One upsert per model for a game; bulk upsert tracked in #888."
     ),
     (
         "predictions.ModelWeekSummary.get()",
         "predictions/services/result_summaries.py::_upsert_week",
-    ): ("One upsert per summary row; bulk upsert tracked in #BULK."),
+    ): ("One upsert per summary row; bulk upsert tracked in #888."),
     ("stats.Team.get()", "stats/services/sync_games.py::_resolve_team_seasons"): (
-        "Creates only teams not yet stored; bulk insert tracked in #BULK."
+        "Creates only teams not yet stored; bulk insert tracked in #888."
     ),
     ("stats.Season.get()", "stats/services/sync_games.py::_store"): (
         "One season row per sync call; a test or seed syncs many seasons."
     ),
     ("stats.Poll.get()", "stats/services/sync_polls.py::_store"): (
-        "One upsert per poll in a release; bulk upsert tracked in #BULK."
+        "One upsert per poll in a release; bulk upsert tracked in #888."
     ),
     ("stats.RawBody.get()", "stats/services/raw_archive.py::read_body"): (
         "The export reads one response body at a time to bound memory."
@@ -95,7 +97,7 @@ ALLOWED: dict[tuple[str, str], str] = {
         "core/services/dev_community/demo_schedule.py::_add_games",
     ): ("Development demo data only."),
     ("predictions.GradedScore.get()", "predictions/services/grading.py::grade_game"): (
-        "One marker row per graded game; bulk upsert tracked in #BULK."
+        "One marker row per graded game; bulk upsert tracked in #888."
     ),
     (
         "predictions.MissedLock.get()",
@@ -104,9 +106,9 @@ ALLOWED: dict[tuple[str, str], str] = {
     (
         "predictions.ModelSeasonSummary.get()",
         "predictions/services/result_summaries.py::_roll_up_season",
-    ): ("One upsert per season summary; bulk upsert tracked in #BULK."),
+    ): ("One upsert per season summary; bulk upsert tracked in #888."),
     ("stats.TeamSeason.get()", "stats/services/sync_games.py::_resolve_team_seasons"): (
-        "Creates only teams not yet stored; bulk insert tracked in #BULK."
+        "Creates only teams not yet stored; bulk insert tracked in #888."
     ),
     ("stats.RawBody.get()", "stats/services/raw_archive.py::record"): (
         "One archive row per CFBD response, stored as it arrives."

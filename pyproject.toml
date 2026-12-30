@@ -31,7 +31,6 @@ dev = [
     "diff-cover>=11.0.5",
     "django-coverage-plugin>=3.2.2",
     "django-types>=0.24.0",
-    "django-zeal>=2.3.0",
     "factory-boy>=3.3.3",
     "honcho>=2.0.0",
     "hypothesis>=6.170.28",
@@ -52,6 +51,7 @@ dev = [
 # the Compose dev image can install just these (Dockerfile, DEV_GROUP).
 devserver = [
     "django-debug-toolbar>=9.0.0",
+    "django-zeal>=2.3.0",
 ]
 docs = [
     "furo>=2025.12.19",

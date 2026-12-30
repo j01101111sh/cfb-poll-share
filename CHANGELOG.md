@@ -8,6 +8,8 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- N+1 queries fail the tests, and a development server warns about them in pages
+  and tasks (django-zeal); see [docs/n-plus-one.md](docs/n-plus-one.md) (#885).
 - django-debug-toolbar on pages of a development server, turned off with
   `DEBUG_TOOLBAR=false`; see [docs/debug-toolbar.md](docs/debug-toolbar.md) (#884).
 - Delete all notifications at once, or only the ones the current filter shows,

@@ -153,6 +153,7 @@ dev = [
 ]
 devserver = [
     { name = "django-debug-toolbar" },
+    { name = "django-zeal" },
 ]
 docs = [
     { name = "furo" },
@@ -205,7 +206,10 @@ dev = [
     { name = "types-markdown", specifier = ">=3.11.4.20261128" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261122" },
 ]
-devserver = [{ name = "django-debug-toolbar", specifier = ">=9.0.0" }]
+devserver = [
+    { name = "django-debug-toolbar", specifier = ">=9.0.0" },
+    { name = "django-zeal", specifier = ">=2.3.0" },
+]
 docs = [
     { name = "furo", specifier = ">=2025.12.19" },
     { name = "myst-parser", specifier = ">=5.2.0" },

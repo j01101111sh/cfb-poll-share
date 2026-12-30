@@ -3,6 +3,7 @@
 import os
 
 from config.database import pin_host_address
+from config.n_plus_one import with_zeal_middleware
 
 # The settings below read these at import, before any fixture runs. A Codespace or
 # dev container sets them for the dev server; the tests assume the defaults.
@@ -64,20 +65,10 @@ WHITENOISE_AUTOREFRESH = True
 # A fixed key so encrypted settings work in tests. It protects nothing real.
 FIELD_ENCRYPTION_KEY = "dGVzdC1maWVsZC1lbmNyeXB0aW9uLWtleS0hISEhISE="
 
-# django-zeal reports N+1 queries (docs/testing.md). The middleware goes before
-# the sessions one, so session and user loads count as part of the request. A
-# threshold of 1 reports every lazy query; ``core.tests.support.n_plus_one``
-# decides which of them repeat within one call of the application.
+# django-zeal reports N+1 queries (docs/n-plus-one.md). A threshold of 1 reports
+# every lazy query; ``core.tests.support.n_plus_one`` decides which of them repeat
+# within one call of the application.
 INSTALLED_APPS = [*INSTALLED_APPS, "zeal"]  # noqa: F405  # defined in base
-_SESSIONS = "django.contrib.sessions.middleware.SessionMiddleware"
-MIDDLEWARE = [
-    name
-    for current in MIDDLEWARE
-    for name in (
-        ("zeal.middleware.zeal_middleware", current)
-        if current == _SESSIONS
-        else (current,)
-    )
-]
+MIDDLEWARE = with_zeal_middleware(MIDDLEWARE)  # defined in base
 ZEAL_RAISE = False
 ZEAL_NPLUSONE_THRESHOLD = 1
