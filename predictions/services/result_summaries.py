@@ -99,7 +99,10 @@ def _upsert_weeks(counts: dict[_WeekKey, dict[str, int]]) -> None:
                 week=week,
                 **values,
             )
-            for (model_id, season_id, season_type, week), values in counts.items()
+            # Sorted so that concurrent gradings lock shared rows in one order.
+            for (model_id, season_id, season_type, week), values in sorted(
+                counts.items()
+            )
         ],
         update_conflicts=True,
         unique_fields=["model", "season", "season_type", "week"],
@@ -120,7 +123,7 @@ def _roll_up_seasons(pairs: set[tuple[int, int]]) -> None:
             season_id__in={season_id for _, season_id in pairs},
         )
         .values("model_id", "season_id")
-        .order_by()
+        .order_by("model_id", "season_id")
         .annotate(**{f"n_{name}": Sum(name) for name in COUNT_FIELDS})
     )
     ModelSeasonSummary.objects.bulk_create(
