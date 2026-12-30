@@ -191,7 +191,7 @@ def test_dev_override_is_a_separate_project() -> None:
 def test_dev_override_builds_and_mounts_the_checkout(service: str) -> None:
     """In dev every role runs the local build on dev settings with the source mounted."""
     definition = _dev_services()[service]
-    assert definition["build"] == "."
+    assert definition["build"] == {"context": ".", "args": {"DEV_GROUP": "devserver"}}
     assert definition["image"] == "cfb-poll-share:dev"
     assert definition["environment"]["DJANGO_SETTINGS_MODULE"] == "config.settings.dev"
     assert ".:/app" in definition["volumes"]

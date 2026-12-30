@@ -104,6 +104,13 @@ def test_python_installs_locked_runtime_dependencies() -> None:
     assert "--mount=type=cache,target=/root/.cache/uv" in sync
 
 
+def test_dev_group_is_empty_unless_a_build_asks_for_it() -> None:
+    """The release image takes no extra dependency group by default."""
+    assert 'ARG DEV_GROUP=""' in _instructions()
+    sync = next(line for line in _stages()["python"][1] if "uv sync" in line)
+    assert '${DEV_GROUP:+--group "${DEV_GROUP}"}' in sync
+
+
 def test_runtime_copies_only_the_venv_and_bundle_from_build_stages() -> None:
     """Node, uv and caches stay behind: runtime takes just two built paths."""
     copies = [line for line in _runtime() if line.startswith("COPY --from=")]

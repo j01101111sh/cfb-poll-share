@@ -1,5 +1,7 @@
 """Settings for local development (``manage.py`` uses these by default)."""
 
+from importlib.util import find_spec
+
 from config.base_url import dev_trusted_origins
 from config.log_config import build_logging_config
 from config.settings.base import *  # noqa: F403  # settings modules extend base
@@ -8,12 +10,15 @@ from config.settings.base import (
     APP_BASE_URL,
     CSRF_TRUSTED_ORIGINS,
     DATA_DIR,
+    DEBUG_TOOLBAR_REQUESTED,
     GUNICORN_ACCESS_LOG,
+    INSTALLED_APPS,
     LOG_FORMAT,
     LOG_LEVEL,
     LOG_LEVEL_OVERRIDES,
     LOG_SQL_REQUESTED,
     LOG_TIME_ZONE,
+    MIDDLEWARE,
 )
 
 DEBUG = True
@@ -47,3 +52,27 @@ if LOG_SQL:
         gunicorn_access=GUNICORN_ACCESS_LOG,
         time_zone=LOG_TIME_ZONE,
     )
+
+# django-debug-toolbar (docs/debug-toolbar.md). The package is in a development
+# dependency group, and these settings also run one-off commands in the release
+# image (seed_dev_data), which lacks it, so check that it can be imported.
+DEBUG_TOOLBAR = DEBUG_TOOLBAR_REQUESTED and find_spec("debug_toolbar") is not None
+if DEBUG_TOOLBAR:
+    INSTALLED_APPS = [*INSTALLED_APPS, "debug_toolbar"]
+    # Right after the CSP middleware, so the toolbar's tags carry the request's
+    # nonce before the header is written.
+    _after_csp = (
+        MIDDLEWARE.index("django.middleware.csp.ContentSecurityPolicyMiddleware") + 1
+    )
+    MIDDLEWARE = [
+        *MIDDLEWARE[:_after_csp],
+        "debug_toolbar.middleware.DebugToolbarMiddleware",
+        *MIDDLEWARE[_after_csp:],
+    ]
+    DEBUG_TOOLBAR_CONFIG = {
+        # The default only allows INTERNAL_IPS, which misses requests arriving
+        # through Docker or a forwarded port.
+        "SHOW_TOOLBAR_CALLBACK": "config.dev_toolbar.show_toolbar",
+        # Start as a small tab, so the panel list does not cover page controls.
+        "SHOW_COLLAPSED": True,
+    }

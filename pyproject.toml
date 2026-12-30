@@ -26,6 +26,7 @@ default-groups = ["dev", "e2e"]
 
 [dependency-groups]
 dev = [
+    { include-group = "devserver" },
     "bandit>=1.9.4",
     "diff-cover>=11.0.5",
     "django-coverage-plugin>=3.2.2",
@@ -46,6 +47,11 @@ dev = [
     "ty>=1.0.0",
     "types-markdown>=3.11.4.20261128",
     "types-pyyaml>=6.0.12.20261122",
+]
+# What the development server itself loads, apart from the test and lint tools, so
+# the Compose dev image can install just these (Dockerfile, DEV_GROUP).
+devserver = [
+    "django-debug-toolbar>=9.0.0",
 ]
 docs = [
     "furo>=2025.12.19",
