@@ -30,6 +30,7 @@ dev = [
     "diff-cover>=11.0.5",
     "django-coverage-plugin>=3.2.2",
     "django-types>=0.24.0",
+    "django-zeal>=2.3.0",
     "factory-boy>=3.3.3",
     "honcho>=2.0.0",
     "hypothesis>=6.170.28",
@@ -172,6 +173,9 @@ addopts = "--ignore=e2e --ds=config.settings.test --reuse-db -n auto --dist load
 # (see core/tests/support/coverage_gate.py).
 services_cov_include = "*/services/*"
 services_cov_fail_under = "90"
+# zeal reports every lazy query at the test threshold of 1; the fixture in
+# conftest.py raises for the real repeats, so the warnings themselves are noise.
+filterwarnings = ["ignore:N\\+1 detected:UserWarning"]
 markers = [
     "slow: seed tests that take 10 seconds or more each; scripts/check.sh skips them, CI runs them",
 ]

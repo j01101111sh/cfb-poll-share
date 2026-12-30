@@ -39,6 +39,7 @@ from rankings.models import (
 from rankings.services.access import can_view, is_owner, require_edit
 from rankings.services.combine import RankedSource, combine
 from rankings.services.compute import resolve_season
+from rankings.services.config_hash import replacing_rows
 from rankings.services.manual import MAX_TEAMS
 from rankings.services.ranking_results import build_results, poll_weeks
 from stats.models import Poll, PollEntry, PollType, RatingSystem, TeamSeason
@@ -358,7 +359,8 @@ def save_consensus(
             )
             for row in rows
         )
-        config.manual_entries.all().delete()
+        with replacing_rows():
+            config.manual_entries.all().delete()
         ManualRankingEntry.objects.bulk_create(
             ManualRankingEntry(
                 config=config,

@@ -63,3 +63,21 @@ WHITENOISE_AUTOREFRESH = True
 
 # A fixed key so encrypted settings work in tests. It protects nothing real.
 FIELD_ENCRYPTION_KEY = "dGVzdC1maWVsZC1lbmNyeXB0aW9uLWtleS0hISEhISE="
+
+# django-zeal reports N+1 queries (docs/testing.md). The middleware goes before
+# the sessions one, so session and user loads count as part of the request. A
+# threshold of 1 reports every lazy query; ``core.tests.support.n_plus_one``
+# decides which of them repeat within one call of the application.
+INSTALLED_APPS = [*INSTALLED_APPS, "zeal"]  # noqa: F405  # defined in base
+_SESSIONS = "django.contrib.sessions.middleware.SessionMiddleware"
+MIDDLEWARE = [
+    name
+    for current in MIDDLEWARE
+    for name in (
+        ("zeal.middleware.zeal_middleware", current)
+        if current == _SESSIONS
+        else (current,)
+    )
+]
+ZEAL_RAISE = False
+ZEAL_NPLUSONE_THRESHOLD = 1

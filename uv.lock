@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -112,7 +112,6 @@ wheels = [
 name = "cfb-poll-share"
 version = "0.1.0"
 source = { virtual = "." }
-default-groups = ["dev", "e2e"]
 dependencies = [
     { name = "cryptography" },
     { name = "django" },
@@ -134,6 +133,7 @@ dev = [
     { name = "diff-cover" },
     { name = "django-coverage-plugin" },
     { name = "django-types" },
+    { name = "django-zeal" },
     { name = "factory-boy" },
     { name = "honcho" },
     { name = "hypothesis" },
@@ -183,6 +183,7 @@ dev = [
     { name = "diff-cover", specifier = ">=11.0.5" },
     { name = "django-coverage-plugin", specifier = ">=3.2.2" },
     { name = "django-types", specifier = ">=0.24.0" },
+    { name = "django-zeal", specifier = ">=2.3.0" },
     { name = "factory-boy", specifier = ">=3.3.3" },
     { name = "honcho", specifier = ">=2.0.0" },
     { name = "hypothesis", specifier = ">=6.170.28" },
@@ -638,6 +639,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/81/02/9e579f22cf8e1e379fc3af3e824424176bbbac8f001ce6f08cdb015fd9c5/django_types-0.25.0.tar.gz", hash = "sha256:903de19214f34e2cfa206ef65e3e33b930bb96d5cd12b7fed1ec9760939749d1", size = 235807, upload-time = "2026-12-05T21:58:52.135Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/6b/92/cb874974905906c639e0788665f811c1a5a809c112c31f2e1f7497fe7655/django_types-0.25.0-py3-none-any.whl", hash = "sha256:d29e6e8c5e56e2a0708f7dea17707c59c465132e080e94e0ddd80a3f0ed09912", size = 404955, upload-time = "2026-12-05T21:58:50.919Z" },
+]
+
+[[package]]
+name = "django-zeal"
+version = "2.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/ed/1a/4ef8fd714993b3a6911664e4eb9087e2c8fe8e0ce7f8c872120d225139b1/django_zeal-2.3.0.tar.gz", hash = "sha256:c68d0e673ca672ba718df8f091e30b73fe32cd3aa85df6e7a464b498496505ba", size = 28607, upload-time = "2026-10-14T11:16:44.517Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/e1/b8/fe7ec475385586c835ede79f742562fbb95afcb0bde7b4f5a7a3b70a81a1/django_zeal-2.3.0-py3-none-any.whl", hash = "sha256:fdee7ca2056d1ec58be01cee39da6e2cd56664f4e9073cc1ad8d633acd133437", size = 16907, upload-time = "2026-10-14T11:16:42.954Z" },
 ]
 
 [[package]]

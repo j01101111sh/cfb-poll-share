@@ -4,6 +4,9 @@ import hashlib
 import json
 import logging
 from collections import defaultdict
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
@@ -18,6 +21,29 @@ logger = logging.getLogger(__name__)
 # Bump when scoring changes in a way the options cannot show, so old hashes
 # stop matching results computed by the new code.
 HASH_VERSION = 1
+
+_rows_being_replaced: ContextVar[bool] = ContextVar(
+    "rows_being_replaced", default=False
+)
+
+
+@contextmanager
+def replacing_rows() -> Generator[None]:
+    """Skip the per-row hash refresh while a config's rows are replaced.
+
+    Deleting rows sends a signal for each, and each one would recompute the hash.
+    The caller must save the config afterwards, which computes it once.
+    """
+    token = _rows_being_replaced.set(True)
+    try:
+        yield
+    finally:
+        _rows_being_replaced.reset(token)
+
+
+def rows_being_replaced() -> bool:
+    """Return whether the caller will refresh the hash itself."""
+    return _rows_being_replaced.get()
 
 
 def _weight_text(weight: Decimal) -> str:
