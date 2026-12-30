@@ -123,16 +123,37 @@ def parse_seasons(spec: str, today: date | None = None) -> list[int]:
     return sorted(seasons, reverse=True)
 
 
-def _finished_state(season: int) -> tuple[bool, frozenset[str]]:
-    """Return ``(loaded, resources an interrupted backfill finished)``."""
-    runs = SyncRun.objects.filter(season=season, week__isnull=True)
+@dataclass(frozen=True, slots=True)
+class _SeasonRuns:
+    """What the stored season syncs say about one season."""
+
+    loaded: bool = False
+    # Resources an interrupted backfill finished; empty when loaded.
+    finished: frozenset[str] = frozenset()
+    latest_backfill: SyncRun | None = None
+
+
+def _season_runs(seasons: Sequence[int]) -> dict[int, _SeasonRuns]:
+    """Return each season's state from its runs, in one query."""
     kinds = (SyncRun.Kind.FULL, SyncRun.Kind.BACKFILL)
-    if runs.filter(kind__in=kinds, status=SyncRun.Status.SUCCEEDED).exists():
-        return True, frozenset()
-    latest = runs.filter(kind=SyncRun.Kind.BACKFILL).first()
-    if latest is not None and latest.status == SyncRun.Status.FAILED:
-        return False, frozenset(latest.completed_resources)
-    return False, frozenset()
+    runs: dict[int, list[SyncRun]] = {season: [] for season in seasons}
+    # The model orders newest first.
+    for run in SyncRun.objects.filter(
+        season__in=seasons, week__isnull=True, kind__in=kinds
+    ).only("season", "kind", "status", "completed_resources"):
+        runs[run.season].append(run)
+    states: dict[int, _SeasonRuns] = {}
+    for season, season_runs in runs.items():
+        loaded = any(r.status == SyncRun.Status.SUCCEEDED for r in season_runs)
+        latest = next((r for r in season_runs if r.kind == SyncRun.Kind.BACKFILL), None)
+        failed = latest is not None and latest.status == SyncRun.Status.FAILED
+        finished = (
+            frozenset(latest.completed_resources)
+            if latest is not None and failed and not loaded
+            else frozenset()
+        )
+        states[season] = _SeasonRuns(loaded, finished, latest)
+    return states
 
 
 @dataclass(frozen=True, slots=True)
@@ -180,16 +201,18 @@ def build_plan(
     headroom = quota_headroom()
     partial = _is_partial(resources, sync_registry)
     names = sync_registry.ordered(partial)
+    ordered = sorted(set(seasons), reverse=True)
+    states = {} if partial is not None else _season_runs(ordered)
     plans: list[SeasonPlan] = []
-    for season in sorted(set(seasons), reverse=True):
-        loaded, finished = (
-            (False, frozenset()) if partial is not None else _finished_state(season)
-        )
+    for season in ordered:
+        state = states.get(season, _SeasonRuns())
         costs = tuple(
-            ResourceCost(name, sync_registry.calls_for(name, season), name in finished)
+            ResourceCost(
+                name, sync_registry.calls_for(name, season), name in state.finished
+            )
             for name in names
         )
-        plans.append(SeasonPlan(season=season, loaded=loaded, resources=costs))
+        plans.append(SeasonPlan(season=season, loaded=state.loaded, resources=costs))
     return BackfillPlan(
         seasons=tuple(plans),
         used=headroom.used,
@@ -278,12 +301,10 @@ def progress(
     """Report each season's state: loaded, running, failed (resumable) or pending."""
     total = len(sync_registry.names())
     rows: list[SeasonProgress] = []
-    for season in sorted(set(seasons), reverse=True):
-        loaded, finished = _finished_state(season)
-        latest = SyncRun.objects.filter(
-            kind=SyncRun.Kind.BACKFILL, season=season, week__isnull=True
-        ).first()
-        if loaded:
+    ordered = sorted(set(seasons), reverse=True)
+    for season, runs in _season_runs(ordered).items():
+        latest, finished = runs.latest_backfill, runs.finished
+        if runs.loaded:
             state = "loaded"
         elif latest is not None and latest.status == SyncRun.Status.RUNNING:
             state = "running"

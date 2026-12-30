@@ -75,26 +75,41 @@ def latest_checked_run() -> SyncRun | None:
     return SyncRun.objects.filter(quality_checked_at__isnull=False).first()
 
 
-def _links(check: str, subject: str) -> tuple[tuple[str, str], ...]:
-    """Link the games or team a finding's subject names, where they still exist."""
-    ids = [int(found) for found in _ID_PATTERN.findall(subject)]
+def _subject_ids(subject: str) -> set[int]:
+    """Return the CFBD ids a finding's subject names."""
+    return {int(found) for found in _ID_PATTERN.findall(subject)}
+
+
+def _links(check: str, subjects: list[str]) -> list[tuple[tuple[str, str], ...]]:
+    """Link the games or team each subject names, where they still exist.
+
+    Returns one tuple of links per subject, from one query for all of them.
+    """
+    named = [_subject_ids(subject) for subject in subjects]
+    ids = {found for wanted in named for found in wanted}
     if check == DataQualityFinding.Check.TEAM_WITHOUT_SEASON:
-        team = Team.objects.filter(cfbd_id__in=ids).first()
-        return (
-            ((str(team), reverse("stats:team-profile", args=[team.pk])),)
-            if team
-            else ()
-        )
+        teams = list(Team.objects.filter(cfbd_id__in=ids))
+        return [
+            tuple(
+                (str(team), reverse("stats:team-profile", args=[team.pk]))
+                for team in [t for t in teams if t.cfbd_id in wanted][:1]
+            )
+            for wanted in named
+        ]
     if check in (
         DataQualityFinding.Check.COMPLETED_WITHOUT_SCORE,
         DataQualityFinding.Check.DUPLICATE_GAME,
     ):
-        games = Game.objects.filter(cfbd_id__in=ids)
-        return tuple(
-            (f"Game {game.cfbd_id}", reverse("stats:game-page", args=[game.pk]))
-            for game in games
-        )
-    return ()
+        games = list(Game.objects.filter(cfbd_id__in=ids))
+        return [
+            tuple(
+                (f"Game {game.cfbd_id}", reverse("stats:game-page", args=[game.pk]))
+                for game in games
+                if game.cfbd_id in wanted
+            )
+            for wanted in named
+        ]
+    return [()] * len(subjects)
 
 
 def _value_and_range(check: str, subject: str, message: str) -> tuple[str, str]:
@@ -119,13 +134,14 @@ def build_check_detail(check: str, run: SyncRun, page_number: int) -> CheckDetai
     """Return one page of the stored findings of ``check`` for ``run``."""
     findings = DataQualityFinding.objects.filter(sync_run=run, kind=check)
     page = Paginator(findings, PAGE_SIZE).get_page(page_number)
+    links = _links(check, [finding.subject for finding in page.object_list])
     rows = []
-    for finding in page.object_list:
+    for finding, finding_links in zip(page.object_list, links, strict=True):
         value, allowed = _value_and_range(check, finding.subject, finding.message)
         rows.append(
             FindingRow(
                 finding=finding,
-                links=_links(check, finding.subject),
+                links=finding_links,
                 value=value,
                 allowed=allowed,
             )

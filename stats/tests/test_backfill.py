@@ -8,6 +8,7 @@ import pytest
 from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.utils import timezone
+from pytest_django import DjangoAssertNumQueries
 
 from core.services import runtime_settings
 from stats.models import SyncRun
@@ -459,3 +460,22 @@ def test_timing_ignores_skipped_seasons() -> None:
     now[0] = 10.0
     # Two seasons of 4 resources run, 2 are done: 10s elapsed, 2 of 8 done.
     assert tracker.timing(2, 4) == "elapsed 10s, about 30s left"
+
+
+@pytest.mark.django_db
+def test_season_state_queries_do_not_grow_with_seasons(
+    small_registry: SyncRegistry, django_assert_num_queries: DjangoAssertNumQueries
+) -> None:
+    """Progress reads every season's runs in one query."""
+    seasons = [2022, 2023, 2024, 2025]
+    for season in seasons:
+        SyncRunFactory.create(
+            season=season,
+            kind=SyncRun.Kind.BACKFILL,
+            status=SyncRun.Status.SUCCEEDED,
+        )
+
+    with django_assert_num_queries(1):
+        rows = backfill.progress(seasons, small_registry)
+
+    assert [row.state for row in rows] == ["loaded"] * len(seasons)

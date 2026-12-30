@@ -29,6 +29,10 @@ All notable changes to this project are recorded here. The format follows
   volumes with `docker compose down -v`) and start again. See
   [docs/migrations.md](docs/migrations.md).
 
+### Fixed
+- The webhooks, data quality and backfill pages, and the stat availability check,
+  no longer run a query for every row or stat (#890).
+
 ## [0.1.0] - 2026-12-18
 
 First release: a preview for early adopters. 1.0.0 follows after the manual
