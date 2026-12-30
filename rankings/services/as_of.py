@@ -48,8 +48,7 @@ from rankings.services.compute import (
     CACHE_TIMEOUT_SECONDS,
     cohort_team_ids,
     config_components,
-    latest_sync_run_id,
-    prior_data_version,
+    data_versions,
     resolve_season,
     team_scope,
 )
@@ -69,7 +68,7 @@ from rankings.services.scoring import (
     score_teams,
 )
 from rankings.services.stage_config import config_specs
-from rankings.services.stages import all_stat_keys, score_stages
+from rankings.services.stages import StageSpec, all_stat_keys, score_stages
 from stats.models import Game, TeamGameStat, TeamSeason
 from stats.services.conference_strength import (
     CONFERENCE_STRENGTH_KEY,
@@ -219,6 +218,17 @@ def cutoff_for_week(season: int, season_type: str, week: int) -> datetime | None
         season_id=season, season_type=season_type, week=week, start_date__isnull=False
     ).aggregate(first=Min("start_date"))["first"]
     return cast("datetime | None", first)
+
+
+def cutoffs_by_week(season: int) -> dict[tuple[str, int], datetime]:
+    """Return ``cutoff_for_week`` for every week with a dated game, in one query."""
+    rows = (
+        Game.objects.filter(season_id=season, start_date__isnull=False)
+        .values("season_type", "week")
+        .order_by()
+        .annotate(first=Min("start_date"))
+    )
+    return {(row["season_type"], row["week"]): row["first"] for row in rows}
 
 
 def recency_reference(
@@ -584,7 +594,10 @@ def _formula_as_of(
 
 
 def _staged_as_of(
-    config: RankingConfig, season: int, cutoff: datetime | None
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    specs: list[StageSpec] | None = None,
 ) -> tuple[list[str], list[str], ScoringResult | None, int]:
     """Score a multi-step ranking as of ``cutoff``.
 
@@ -592,7 +605,7 @@ def _staged_as_of(
     what its stage means. If any stat has no game-level source nothing is scored
     and all the unavailable stats are listed.
     """
-    specs = config_specs(config)
+    specs = config_specs(config) if specs is None else specs
     keys = all_stat_keys(specs)
     available, unavailable = split_availability(keys, filtered=config.has_game_filter)
     if unavailable:
@@ -612,6 +625,9 @@ def compute_ranking_as_of(
     *,
     use_cache: bool = True,
     season: int | None = None,
+    versions: tuple[int | None, int | None] | None = None,
+    components: list[ScoringComponent] | None = None,
+    specs: list[StageSpec] | None = None,
 ) -> AsOfRanking:
     """Score ``config`` using only games that kicked off before ``cutoff``.
 
@@ -622,16 +638,18 @@ def compute_ranking_as_of(
     ``season`` overrides the config's own season, so a backtest (E9-06) can
     apply one recipe to earlier seasons.
 
+    A caller that scores one config at many cutoffs passes what it has already
+    read: ``versions`` (``compute.data_versions``), and the saved ``components``
+    or stage ``specs``.
+
     Components with no game-level source are reported in ``unavailable`` and
     left out (a formula ranking is not scored at all if any stat it reads is
     unavailable). The cache key holds the config hash, season, cutoff and latest
     non-status sync run, so a new sync recomputes with no invalidation.
     """
     season = season if season is not None else resolve_season(config)
-    run_id = latest_sync_run_id(season)
-    key = as_of_cache_key(
-        config.config_hash, season, cutoff, run_id, prior_data_version(config, season)
-    )
+    run_id, prior_run_id = versions or data_versions(config, season)
+    key = as_of_cache_key(config.config_hash, season, cutoff, run_id, prior_run_id)
     if use_cache:
         hit = cache.get(key)
         if isinstance(hit, AsOfRanking):
@@ -641,13 +659,13 @@ def compute_ranking_as_of(
     games_counted = 0
     if config.is_algebraic or config.is_staged:
         available_keys, unavailable, result, games_counted = (
-            _staged_as_of(config, season, cutoff)
+            _staged_as_of(config, season, cutoff, specs)
             if config.is_staged
             else _formula_as_of(config, season, cutoff)
         )
         usable: list[ScoringComponent] = []
     else:
-        components = config_components(config)
+        components = config_components(config) if components is None else components
         available_keys, unavailable = split_availability(
             [c.key for c in components], filtered=config.has_game_filter
         )

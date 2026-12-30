@@ -36,6 +36,13 @@ once, however many games and models it locks
 `predictions/tests/test_lock_inputs.py`). A new input to a pick should be read
 through `LockInputs` if games share it, keyed by the moment it was read for.
 
+## Compare page trajectory
+
+The trajectory reads the recipe, week cutoffs and data version once
+(`rankings/services/weekly_ranks.py`), so with scores cached its queries do not
+grow with the number of poll weeks. An uncached week still reads the box scores
+before its own cutoff. Guarded by `rankings/tests/test_weekly_ranks.py`.
+
 ## Time budgets
 
 | Budget | Test | Result (2026-12-08, CI-class sandbox) |

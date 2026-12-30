@@ -445,16 +445,24 @@ class PointsRanking:
 
 
 def compute_points_ranking(
-    config: RankingConfig, cutoff: datetime | None = None, *, use_cache: bool = True
+    config: RankingConfig,
+    cutoff: datetime | None = None,
+    *,
+    use_cache: bool = True,
+    rules: tuple[RuleSpec, ...] | None = None,
+    versions: tuple[int | None, int | None] | None = None,
 ) -> PointsRanking:
     """Score a saved game-points ranking, from cache while its data is unchanged.
 
     The key holds the config hash, season, cutoff and latest non-status sync run,
     so a new sync or an edited scheme recomputes with nothing to invalidate.
+    A caller that scores one config at many cutoffs passes the saved ``rules``
+    and ``versions`` (``compute.data_versions``) it has already read.
     """
     season = resolve_season(config)
-    rules = tuple(config_rules(config))
-    key = cache_key(config.config_hash, season, cutoff, latest_sync_run_id(season))
+    rules = tuple(config_rules(config)) if rules is None else rules
+    run_id = versions[0] if versions else latest_sync_run_id(season)
+    key = cache_key(config.config_hash, season, cutoff, run_id)
     if use_cache:
         hit = cache.get(key)
         if isinstance(hit, PointsRanking):
