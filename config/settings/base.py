@@ -697,6 +697,13 @@ LOG_SQL_REQUESTED = env.get_bool(
 # What is actually on: the dev settings turn this on when it was requested.
 LOG_SQL = False
 
+DEBUG_TOOLBAR_REQUESTED = env.get_bool(
+    "DEBUG_TOOLBAR",
+    default=True,
+    description="Show django-debug-toolbar on pages. Only the development "
+    "settings honour it; elsewhere the toolbar is never installed.",
+)
+
 SLOW_REQUEST_SECONDS = env.get_int(
     "SLOW_REQUEST_SECONDS",
     default=2,

@@ -48,6 +48,8 @@ These are already set for you:
 | `SYNC_ENABLED` | `false`, so the scheduler spends no CFBD calls until you say so |
 | `APP_BASE_URL` | `https://<codespace>-8000.app.github.dev` (see below) |
 
+Pages carry the [debug toolbar](debug-toolbar.md) on the right edge.
+
 Terminal aliases: `cfbup`, `cfbweb`, `cfbworker`, `cfbscheduler`, `cfbresetdb`, `cfbseed`, `dj`
 (manage.py), `djt` (pytest), `pcr` (pre-commit run), `npmw` (Vite watch).
 

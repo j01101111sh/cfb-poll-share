@@ -15,7 +15,11 @@
 name: cfb-dev
 
 x-dev-app: &dev-app
-  build: .
+  build:
+    context: .
+    args:
+      # Adds the debug toolbar and other dev server packages (pyproject.toml).
+      DEV_GROUP: devserver
   # A local tag, so the build never overwrites a pulled release image.
   image: cfb-poll-share:dev
   restart: "no"

@@ -21,3 +21,7 @@ urlpatterns = [
     path("", include("stats.urls")),
     path("", include("core.urls")),
 ]
+
+# Development only: config.settings.dev is the one module that installs it.
+if "debug_toolbar" in settings.INSTALLED_APPS:
+    urlpatterns.insert(0, path("__debug__/", include("debug_toolbar.urls")))

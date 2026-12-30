@@ -8,6 +8,7 @@ For people changing the code: standards, testing, CI, releases and the project p
 
 ../definition-of-done
 ../testing
+../debug-toolbar
 ../ci
 ../migrations
 ../releasing

@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.14"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy'",
@@ -112,7 +112,6 @@ wheels = [
 name = "cfb-poll-share"
 version = "0.1.0"
 source = { virtual = "." }
-default-groups = ["dev", "e2e"]
 dependencies = [
     { name = "cryptography" },
     { name = "django" },
@@ -133,6 +132,7 @@ dev = [
     { name = "bandit" },
     { name = "diff-cover" },
     { name = "django-coverage-plugin" },
+    { name = "django-debug-toolbar" },
     { name = "django-types" },
     { name = "factory-boy" },
     { name = "honcho" },
@@ -149,6 +149,9 @@ dev = [
     { name = "ty" },
     { name = "types-markdown" },
     { name = "types-pyyaml" },
+]
+devserver = [
+    { name = "django-debug-toolbar" },
 ]
 docs = [
     { name = "furo" },
@@ -182,6 +185,7 @@ dev = [
     { name = "bandit", specifier = ">=1.9.4" },
     { name = "diff-cover", specifier = ">=11.0.5" },
     { name = "django-coverage-plugin", specifier = ">=3.2.2" },
+    { name = "django-debug-toolbar", specifier = ">=9.0.0" },
     { name = "django-types", specifier = ">=0.24.0" },
     { name = "factory-boy", specifier = ">=3.3.3" },
     { name = "honcho", specifier = ">=2.0.0" },
@@ -199,6 +203,7 @@ dev = [
     { name = "types-markdown", specifier = ">=3.11.4.20261128" },
     { name = "types-pyyaml", specifier = ">=6.0.12.20261122" },
 ]
+devserver = [{ name = "django-debug-toolbar", specifier = ">=9.0.0" }]
 docs = [
     { name = "furo", specifier = ">=2025.12.19" },
     { name = "myst-parser", specifier = ">=5.2.0" },
@@ -602,6 +607,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/76/07/c3814563d63b8680f4d5bb8880bb151039e258e7d91a7867b0eaf45165bd/django_coverage_plugin-3.2.2.tar.gz", hash = "sha256:fcc507ee02f3a8f7c1d79b6eba1bafebb4a95b5055801987b715f4f88270c441", size = 30814, upload-time = "2026-04-04T20:43:22.409Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/43/ae/981522be2a8c46eebdd70debcbb2b0e55a8dbd44a3034c727e298b2ba129/django_coverage_plugin-3.2.2-py3-none-any.whl", hash = "sha256:66c9bdb2756762d6bef3510548bb228e1e8465ff1cd2b372775b82624e85e0b4", size = 14463, upload-time = "2026-04-04T20:43:20.849Z" },
+]
+
+[[package]]
+name = "django-debug-toolbar"
+version = "9.0.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "django" },
+    { name = "sqlparse" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/49/90/91043d8e14961dba49968f832437058b3992ac6a630c71456a722a7c1517/django_debug_toolbar-9.0.0.tar.gz", hash = "sha256:d9a4cef937196542421425470d5b2c27227c0639f3820ce8e8823ce6884a3a40", size = 1262158, upload-time = "2026-12-07T23:13:19.89Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/19/18/bfe002ddf93603b176928dfff2480bd7fc73960eea9e8bdb6daefbd6e858/django_debug_toolbar-9.0.0-py3-none-any.whl", hash = "sha256:dd4c46764442f2f0f6df4cc82bd115c49f7c7b5fedbd3173d5cb65f5af34b0b7", size = 445387, upload-time = "2026-12-07T23:13:18.355Z" },
 ]
 
 [[package]]

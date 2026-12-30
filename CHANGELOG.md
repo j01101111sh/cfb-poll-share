@@ -8,6 +8,8 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- django-debug-toolbar on pages of a development server, turned off with
+  `DEBUG_TOOLBAR=false`; see [docs/debug-toolbar.md](docs/debug-toolbar.md) (#884).
 - Delete all notifications at once, or only the ones the current filter shows,
   after a confirm step, and tell staff alerts from member alerts with a label
   and a filter (#847).
