@@ -4,6 +4,7 @@ from importlib.util import find_spec
 
 from config.base_url import dev_trusted_origins
 from config.log_config import build_logging_config
+from config.n_plus_one import with_zeal_middleware
 from config.settings.base import *  # noqa: F403  # settings modules extend base
 from config.settings.base import (
     ALLOWED_HOSTS,
@@ -76,3 +77,10 @@ if DEBUG_TOOLBAR:
         # Start as a small tab, so the panel list does not cover page controls.
         "SHOW_COLLAPSED": True,
     }
+
+# django-zeal warns about N+1 queries in requests and tasks (docs/n-plus-one.md).
+# It is in the same development group as the toolbar, so check for it the same way.
+if find_spec("zeal") is not None:
+    INSTALLED_APPS = [*INSTALLED_APPS, "zeal"]
+    MIDDLEWARE = with_zeal_middleware(MIDDLEWARE)
+    ZEAL_RAISE = False

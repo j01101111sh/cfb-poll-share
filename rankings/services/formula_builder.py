@@ -21,6 +21,7 @@ from rankings.services.builder import (
     to_preview,
 )
 from rankings.services.compute import resolve_season, score_formula_config
+from rankings.services.config_hash import replacing_rows
 from rankings.services.formula import Formula, FormulaError, parse_formula
 
 if TYPE_CHECKING:
@@ -94,7 +95,8 @@ def save_formula_ranking(config: RankingConfig, owner: User) -> RankingConfig:
         config.owner = owner
     config.formula = config.formula.strip()
     config.save()
-    config.components.all().delete()
+    with replacing_rows():
+        config.components.all().delete()
     config.save()
     logger.info("Saved formula ranking %s", config.pk)
     return config

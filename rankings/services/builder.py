@@ -18,6 +18,7 @@ from django.db import transaction
 from rankings.models import RankingComponent, RankingConfig
 from rankings.services.as_of import split_availability
 from rankings.services.compute import resolve_season, score_components
+from rankings.services.config_hash import replacing_rows
 from rankings.services.formula import DEFAULT_PREFIX
 from rankings.services.poll_agreement import PollAgreement, poll_agreement
 from rankings.services.scoring import (
@@ -307,7 +308,8 @@ def save_ranking(
     if config._state.adding:
         config.owner = owner
     config.save()
-    config.components.all().delete()
+    with replacing_rows():
+        config.components.all().delete()
     RankingComponent.objects.bulk_create(
         RankingComponent(config=config, stat=row.stat, weight=row.weight)
         for row in rows

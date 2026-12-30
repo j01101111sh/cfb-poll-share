@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from django.test import Client
+from pytest_django import DjangoAssertNumQueries
 
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
@@ -16,6 +17,7 @@ from rankings.services.builder import (
     parse_rows,
     picker_groups,
     row_errors,
+    save_ranking,
 )
 from rankings.tests.factories import RankingComponentFactory, RankingConfigFactory
 from stats.models import Season, StatDefinition
@@ -33,6 +35,8 @@ pytestmark = [
 ]
 
 SEASON = 2026
+# What saving an existing ranking with one stat costs, whatever it held before.
+RESAVE_QUERIES = 9
 NEW = "/rankings/new/"
 PREVIEW = "/rankings/preview/"
 
@@ -472,3 +476,22 @@ def test_preview_updates_the_strip_and_the_review_summary(client: Client) -> Non
     assert 'id="builder-preview-strip" hx-swap-oob="innerHTML"' in body
     assert 'id="builder-summary" hx-swap-oob="innerHTML"' in body
     assert "Alpha 100%" in body
+
+
+@pytest.mark.parametrize("old_rows", [1, 5])
+def test_resaving_does_not_query_once_per_old_row(
+    django_assert_num_queries: DjangoAssertNumQueries, old_rows: int
+) -> None:
+    """Replacing components costs the same however many there were (#885)."""
+    config = RankingConfigFactory.create()
+    RankingComponentFactory.create_batch(old_rows, config=config)
+    config.refresh_from_db()
+    owner = config.owner
+    assert owner is not None
+    rows = [
+        ComponentRow(
+            stat=StatDefinitionFactory.create(), raw_weight="1", weight=Decimal(1)
+        )
+    ]
+    with django_assert_num_queries(RESAVE_QUERIES):
+        save_ranking(config, owner, rows)
