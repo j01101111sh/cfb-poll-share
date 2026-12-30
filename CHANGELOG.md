@@ -26,7 +26,7 @@ All notable changes to this project are recorded here. The format follows
   (#842).
 - Every app's migration history, including Django's and the task queue's, is
   squashed into one `0001_initial`, with the same schema. A database created by
-  0.1.0 or by an earlier `main` must be reset (drop the
+  0.1.0 or by an older `main` must be reset (drop the
   volumes with `docker compose down -v`) and start again. See
   [docs/migrations.md](docs/migrations.md).
 

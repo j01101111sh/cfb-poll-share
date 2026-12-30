@@ -40,20 +40,22 @@ migration that is not listed in `FOLDED`. When it does:
 
 1. Read the new upstream migration. Note any `RunPython`, `RunSQL` or database
    extension, which a generated file would miss.
-2. If it changes the schema or model state, delete that app's `0001_initial.py`
-   and run `uv run python manage.py makemigrations <label>`. Once the policy
-   above has started, keep `0001_initial` and run the same command to add a
-   `0002` instead. Copy in by hand whatever step 1 found that existing rows need.
+2. If it changes the schema or model state, keep `0001_initial` and run
+   `uv run python manage.py makemigrations <label>`, which writes a `0002` into
+   our package. Copy in by hand whatever step 1 found that existing rows need.
+   The next squash, if there is one, folds it into `0001_initial`. Do not delete
+   `0001_initial` to regenerate it: other apps depend on it.
 3. Add the upstream name to `FOLDED` in that package's `__init__.py`.
 4. Run `uv run python manage.py makemigrations --check --dry-run` and `migrate`
    on an empty database.
 
 ## Resetting a database after a squash
 
-A database created by 0.1.0, or by `main` before #895, must be reset. Django
+A database created by 0.1.0, or by an older `main`, must be reset. Django
 matches migrations by name, so it would treat the new `0001_initial` files as
-already applied and leave the schema incomplete. Drop the volumes and start
-again:
+already applied and leave the schema incomplete. The one exception is a database
+fully migrated on `main` just before #895, which already has the same schema.
+If in doubt, reset. Drop the volumes and start again:
 
 ```
 docker compose -f compose.yaml -f compose.dev.yaml down -v
