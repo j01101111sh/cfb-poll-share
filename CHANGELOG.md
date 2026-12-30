@@ -30,8 +30,8 @@ All notable changes to this project are recorded here. The format follows
   [docs/migrations.md](docs/migrations.md).
 
 ### Fixed
-- The webhooks, data quality and backfill pages, and the stat availability check,
-  no longer run a query for every row or stat (#890).
+- The webhooks and data quality pages, backfill progress and the stat availability
+  check no longer run a query for every row, season or stat (#890).
 
 ## [0.1.0] - 2026-12-18
 
