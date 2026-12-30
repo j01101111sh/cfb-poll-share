@@ -28,6 +28,14 @@ Team and player profiles have their own query assertions in
 `stats/tests/test_team_profile_page.py` and `test_player_profile_page.py`.
 Add a row to the test and to this table when a new list page ships.
 
+## Lock sweep reads
+
+A sweep reads each poll, rating release, game's lines and recipe's box scores
+once, however many games and models it locks
+(`predictions/services/lock_inputs.py`, guarded by
+`predictions/tests/test_lock_inputs.py`). A new input to a pick should be read
+through `LockInputs` if games share it, keyed by the moment it was read for.
+
 ## Time budgets
 
 | Budget | Test | Result (2026-12-08, CI-class sandbox) |
