@@ -21,9 +21,10 @@ Page requests never call CFBD.
 
 import logging
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import cache as memoize
 from typing import cast
 
 from django.core.cache import cache
@@ -172,29 +173,40 @@ def with_game_rates(values: Mapping[str, float]) -> dict[str, float]:
     return combined
 
 
-def is_available(key: str, *, filtered: bool = False) -> bool:
+def is_available(
+    key: str,
+    *,
+    filtered: bool = False,
+    game_keys: Callable[[], frozenset[str]] | None = None,
+) -> bool:
     """Return True if ``key`` can be built from box scores or game results.
 
     Conference strength and the opponent-adjusted stats are read from game
     results with the cutoff applied, so unlike the other game-result stats they
     can be rewound. They cannot follow a game filter (FBS-only or last N), so
-    with ``filtered`` they are unavailable.
+    with ``filtered`` they are unavailable. ``game_keys`` lets a caller that
+    checks many keys read ``game_level_keys`` once.
     """
+    game_keys = game_keys or game_level_keys
     if key == CONFERENCE_STRENGTH_KEY:
         return not filtered
     if key in ADJUSTED_KEYS:
         # The original eight were always offered; the rest need their box
         # scores (or efficiency counts) to have been synced.
         needed = set(required_inputs(key)) - LONG_STANDING_INPUTS
-        return not filtered and (not needed or needed <= game_level_keys())
-    return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
+        return not filtered and (not needed or needed <= game_keys())
+    return stored_inputs(key) - {GAMES_KEY} <= game_keys()
 
 
 def split_availability(
     keys: list[str], *, filtered: bool = False
 ) -> tuple[list[str], list[str]]:
     """Split ``keys`` into ``(available, unavailable)``, keeping their order."""
-    available = [key for key in keys if is_available(key, filtered=filtered)]
+    # Read at most once, and only if some key needs it.
+    game_keys = memoize(game_level_keys)
+    available = [
+        key for key in keys if is_available(key, filtered=filtered, game_keys=game_keys)
+    ]
     return available, [key for key in keys if key not in available]
 
 

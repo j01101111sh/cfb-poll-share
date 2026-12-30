@@ -52,3 +52,12 @@ in production, which lacks zeal.
 
 The query-count tests in [performance.md](performance.md) still cover the main
 list pages.
+
+## Why the tests do not watch the SQL too
+
+A check that failed on any `SELECT` run twice from one line in one call was
+tried once (#890). It flagged about 200 places, most of them intended: one row
+lock per pick, one query per item of a short fixed list, or a sync run once per
+season. An allowlist that long would hide the real cases, so it is not part of
+the tests. When a page or service lists rows, give it a query-count test that
+adds rows and expects the same count.

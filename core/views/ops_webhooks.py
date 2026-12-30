@@ -28,6 +28,13 @@ class OpsWebhooksView(StaffOnlyMixin, TemplateView):
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         """Describe each endpoint without ever revealing its URL or secret."""
         context = super().get_context_data(**kwargs)
+        # The newest delivery of every endpoint, in one query.
+        latest = {
+            delivery.endpoint_id: delivery
+            for delivery in WebhookDelivery.objects.order_by(
+                "endpoint_id", "-created_at", "-pk"
+            ).distinct("endpoint_id")
+        }
         rows = []
         for endpoint in WebhookEndpoint.objects.all():
             rows.append(
@@ -35,7 +42,7 @@ class OpsWebhooksView(StaffOnlyMixin, TemplateView):
                     "endpoint": endpoint,
                     "host": webhook_endpoints.display_host(endpoint),
                     "has_secret": bool(endpoint.secret_encrypted),
-                    "last": WebhookDelivery.objects.filter(endpoint=endpoint).first(),
+                    "last": latest.get(endpoint.pk),
                 }
             )
         context["rows"] = rows
