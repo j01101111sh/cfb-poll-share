@@ -35,16 +35,16 @@ from predictions.models import (
 )
 from predictions.services.audit import record_event
 from predictions.services.lock import lock_model
+from predictions.services.lock_inputs import LockInputs
 from predictions.services.lock_window import lock_deadline
 from predictions.services.margin import MarginParameters, forecast, home_advantage
 from predictions.services.parameters import parameters_for
-from predictions.services.poll_lookup import poll_in_force
 from predictions.services.rating_baselines import baseline_calls
-from predictions.services.team_scores import TeamScores, score_teams_as_of
+from predictions.services.team_scores import TeamScores
 from predictions.services.tracking import tracks_game
 from rankings.services.compute import latest_sync_run_id
-from stats.models import Game, Poll, PollEntry, PollType, TeamSeason
-from stats.services.betting_lines import consensus_line, favorite_for
+from stats.models import Game, Poll, PollType, TeamSeason
+from stats.services.betting_lines import favorite_for
 
 logger = logging.getLogger(__name__)
 
@@ -66,17 +66,18 @@ class PollRanks:
     away: int | None
 
 
-def ranks_in_force(game: Game, poll_type: PollType, as_of: datetime) -> PollRanks:
+def ranks_in_force(
+    game: Game,
+    poll_type: PollType,
+    as_of: datetime,
+    inputs: LockInputs | None = None,
+) -> PollRanks:
     """Return the poll in force and each team's rank in it (None if unranked)."""
-    poll = poll_in_force(game, poll_type, as_of)
+    inputs = inputs or LockInputs()
+    poll = inputs.poll_in_force(game, poll_type, as_of)
     if poll is None:
         return PollRanks(None, None, None)
-    ranks = dict(
-        PollEntry.objects.filter(
-            poll=poll,
-            team_season_id__in=(game.home_team_season_id, game.away_team_season_id),
-        ).values_list("team_season_id", "rank")
-    )
+    ranks = inputs.poll_ranks(poll)
     return PollRanks(
         poll, ranks.get(game.home_team_season_id), ranks.get(game.away_team_season_id)
     )
@@ -126,11 +127,21 @@ def make_pick(
     *,
     now: datetime,
     sync_run_id: int | None,
+    inputs: LockInputs | None = None,
 ) -> Pick:
     """Create the snapshots and the pick (or no_pick) for one game."""
     # Earlier picks for this game were voided (E8-06); this is its next lock.
     lock_number = Pick.objects.filter(model=model, game=game).count() + 1
-    pick = _create_pick(model, game, scores, params, now, sync_run_id, lock_number)
+    pick = _create_pick(
+        model,
+        game,
+        scores,
+        params,
+        now,
+        sync_run_id,
+        lock_number,
+        inputs or LockInputs(),
+    )
     if lock_number > 1:
         record_event(
             model,
@@ -150,6 +161,7 @@ def _create_pick(
     now: datetime,
     sync_run_id: int | None,
     lock_number: int,
+    inputs: LockInputs,
 ) -> Pick:
     """Create the snapshots and the pick (or no_pick) for one lock of a game."""
     home_snap = _snapshot(
@@ -167,7 +179,7 @@ def _create_pick(
         "sync_run_id": sync_run_id,
         "locked_deadline": lock_deadline(game),
     }
-    line = consensus_line(game, now)
+    line = inputs.consensus_line(game, now)
     if line is not None:
         spread: Decimal | None = line.spread
         favorite = favorite_for(spread)
@@ -182,7 +194,7 @@ def _create_pick(
             line_fetched_at=line.fetched_at,
         )
     for poll_type, prefix in ((PollType.AP, "ap"), (PollType.CFP, "cfp")):
-        ranks = ranks_in_force(game, poll_type, now)
+        ranks = ranks_in_force(game, poll_type, now, inputs)
         fields.update(
             {
                 f"{prefix}_poll": ranks.poll,
@@ -190,7 +202,7 @@ def _create_pick(
                 f"away_{prefix}_rank": ranks.away,
             }
         )
-    fields["baseline_calls"] = baseline_calls(game, now)
+    fields["baseline_calls"] = baseline_calls(game, now, inputs)
     if home_snap.score is None or away_snap.score is None:
         return Pick.objects.create(
             model=model,
@@ -299,11 +311,13 @@ def generate_picks(
     now: datetime | None = None,
     before: datetime | None = None,
     clock: Callable[[], datetime] | None = None,
+    inputs: LockInputs | None = None,
 ) -> PickRunSummary:
     """Make a pick for every game ``model`` tracks and has not picked.
 
     ``now`` is the moment whose data the picks use; it defaults to the current
-    time. Games are scored per season with one data load each. Running again
+    time. Games are scored per season with one data load each. ``inputs`` holds
+    what the run has read; a sweep passes one for all its models. Running again
     only fills in games that have no pick yet, so it is safe to repeat.
 
     Each pick is written in its own transaction that rereads the game and
@@ -312,6 +326,7 @@ def generate_picks(
     ``now``; the sweep passes the real clock.
     """
     moment = now or timezone.now()
+    inputs = inputs or LockInputs()
     recheck = clock if clock is not None else (lambda: moment)
     games = eligible_games(model, moment, before)
     made = no_picks = skipped = 0
@@ -322,8 +337,9 @@ def generate_picks(
         params = parameters_for(model, season)
         # The parameters are stored; from here on the model is frozen.
         lock_model(model)
-        scores = score_teams_as_of(model, season, moment)
+        scores = inputs.team_scores(model, season, moment)
         run_id = latest_sync_run_id(season)
+        inputs.load_lines(season_games, moment)
         for game in season_games:
             try:
                 with transaction.atomic():
@@ -333,7 +349,13 @@ def generate_picks(
                         logger.info("Game %s is no longer lockable", game.pk)
                         continue
                     pick = make_pick(
-                        model, fresh, scores, params, now=moment, sync_run_id=run_id
+                        model,
+                        fresh,
+                        scores,
+                        params,
+                        now=moment,
+                        sync_run_id=run_id,
+                        inputs=inputs,
                     )
             except IntegrityError:
                 # A concurrent run made this pick first.

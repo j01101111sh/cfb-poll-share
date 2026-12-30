@@ -273,6 +273,13 @@ INSTALLED_APPS = [
     "forum",
 ]
 
+# Django's own apps and the task queue get one migration each, kept in this project.
+# Upstream migrations are ignored, so fold them in on upgrade (docs/migrations.md).
+MIGRATION_MODULES = {
+    app: f"core.upstream_migrations.{app}.migrations"
+    for app in ("admin", "auth", "contenttypes", "django_tasks_database")
+}
+
 # Set before the first migration, because Django cannot swap it afterwards.
 # Refer to it through this setting or get_user_model(), never auth.User.
 AUTH_USER_MODEL = "accounts.User"
@@ -696,6 +703,13 @@ LOG_SQL_REQUESTED = env.get_bool(
 )
 # What is actually on: the dev settings turn this on when it was requested.
 LOG_SQL = False
+
+DEBUG_TOOLBAR_REQUESTED = env.get_bool(
+    "DEBUG_TOOLBAR",
+    default=True,
+    description="Show django-debug-toolbar on pages. Only the development "
+    "settings honour it; elsewhere the toolbar is never installed.",
+)
 
 SLOW_REQUEST_SECONDS = env.get_int(
     "SLOW_REQUEST_SECONDS",

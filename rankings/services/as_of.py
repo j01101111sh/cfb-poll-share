@@ -21,9 +21,10 @@ Page requests never call CFBD.
 
 import logging
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
+from functools import cache as memoize
 from typing import cast
 
 from django.core.cache import cache
@@ -47,8 +48,7 @@ from rankings.services.compute import (
     CACHE_TIMEOUT_SECONDS,
     cohort_team_ids,
     config_components,
-    latest_sync_run_id,
-    prior_data_version,
+    data_versions,
     resolve_season,
     team_scope,
 )
@@ -68,7 +68,7 @@ from rankings.services.scoring import (
     score_teams,
 )
 from rankings.services.stage_config import config_specs
-from rankings.services.stages import all_stat_keys, score_stages
+from rankings.services.stages import StageSpec, all_stat_keys, score_stages
 from stats.models import Game, TeamGameStat, TeamSeason
 from stats.services.conference_strength import (
     CONFERENCE_STRENGTH_KEY,
@@ -82,11 +82,19 @@ from stats.services.derived_team_stats import (
 )
 from stats.services.game_efficiency import EFFICIENCY_KEYS, GAME_RATE_EXPRESSIONS
 from stats.services.game_stat_sources import TEAM_GAME_STATS
-from stats.services.opponent_adjusted import ADJUSTED_KEYS, adjusted_team_stats
+from stats.services.opponent_adjusted import (
+    ADJUSTED_KEYS,
+    adjusted_team_stats,
+    required_inputs,
+)
 
 logger = logging.getLogger(__name__)
 
 CACHE_KEY_VERSION = 1
+# Yards inputs of the first adjusted stats, which need no availability check.
+LONG_STANDING_INPUTS = frozenset(
+    {"team.total_yards", "team.passing_yards", "team.rushing_yards"}
+)
 # Not a box-score stat: the number of games counted for the team.
 GAMES_KEY = "team.games"
 
@@ -164,24 +172,40 @@ def with_game_rates(values: Mapping[str, float]) -> dict[str, float]:
     return combined
 
 
-def is_available(key: str, *, filtered: bool = False) -> bool:
+def is_available(
+    key: str,
+    *,
+    filtered: bool = False,
+    game_keys: Callable[[], frozenset[str]] | None = None,
+) -> bool:
     """Return True if ``key`` can be built from box scores or game results.
 
     Conference strength and the opponent-adjusted stats are read from game
     results with the cutoff applied, so unlike the other game-result stats they
     can be rewound. They cannot follow a game filter (FBS-only or last N), so
-    with ``filtered`` they are unavailable.
+    with ``filtered`` they are unavailable. ``game_keys`` lets a caller that
+    checks many keys read ``game_level_keys`` once.
     """
-    if key == CONFERENCE_STRENGTH_KEY or key in ADJUSTED_KEYS:
+    game_keys = game_keys or game_level_keys
+    if key == CONFERENCE_STRENGTH_KEY:
         return not filtered
-    return stored_inputs(key) - {GAMES_KEY} <= game_level_keys()
+    if key in ADJUSTED_KEYS:
+        # The original eight were always offered; the rest need their box
+        # scores (or efficiency counts) to have been synced.
+        needed = set(required_inputs(key)) - LONG_STANDING_INPUTS
+        return not filtered and (not needed or needed <= game_keys())
+    return stored_inputs(key) - {GAMES_KEY} <= game_keys()
 
 
 def split_availability(
     keys: list[str], *, filtered: bool = False
 ) -> tuple[list[str], list[str]]:
     """Split ``keys`` into ``(available, unavailable)``, keeping their order."""
-    available = [key for key in keys if is_available(key, filtered=filtered)]
+    # Read at most once, and only if some key needs it.
+    game_keys = memoize(game_level_keys)
+    available = [
+        key for key in keys if is_available(key, filtered=filtered, game_keys=game_keys)
+    ]
     return available, [key for key in keys if key not in available]
 
 
@@ -194,6 +218,17 @@ def cutoff_for_week(season: int, season_type: str, week: int) -> datetime | None
         season_id=season, season_type=season_type, week=week, start_date__isnull=False
     ).aggregate(first=Min("start_date"))["first"]
     return cast("datetime | None", first)
+
+
+def cutoffs_by_week(season: int) -> dict[tuple[str, int], datetime]:
+    """Return ``cutoff_for_week`` for every week with a dated game, in one query."""
+    rows = (
+        Game.objects.filter(season_id=season, start_date__isnull=False)
+        .values("season_type", "week")
+        .order_by()
+        .annotate(first=Min("start_date"))
+    )
+    return {(row["season_type"], row["week"]): row["first"] for row in rows}
 
 
 def recency_reference(
@@ -316,7 +351,10 @@ def _adjusted_stats(
 ) -> None:
     """Add each team's opponent-adjusted stats to ``totals``, from games before ``cutoff``."""
     adjusted = adjusted_team_stats(
-        season, sorted(set(stat_keys) & ADJUSTED_KEYS), before=cutoff
+        season,
+        sorted(set(stat_keys) & ADJUSTED_KEYS),
+        before=cutoff,
+        options=config.adjust_options,
     )
     cohort = TeamSeason.objects.filter(
         team_scope(config, "", team_ids), season_id=season, pk__in=adjusted.keys()
@@ -556,7 +594,10 @@ def _formula_as_of(
 
 
 def _staged_as_of(
-    config: RankingConfig, season: int, cutoff: datetime | None
+    config: RankingConfig,
+    season: int,
+    cutoff: datetime | None,
+    specs: list[StageSpec] | None = None,
 ) -> tuple[list[str], list[str], ScoringResult | None, int]:
     """Score a multi-step ranking as of ``cutoff``.
 
@@ -564,7 +605,7 @@ def _staged_as_of(
     what its stage means. If any stat has no game-level source nothing is scored
     and all the unavailable stats are listed.
     """
-    specs = config_specs(config)
+    specs = config_specs(config) if specs is None else specs
     keys = all_stat_keys(specs)
     available, unavailable = split_availability(keys, filtered=config.has_game_filter)
     if unavailable:
@@ -584,6 +625,9 @@ def compute_ranking_as_of(
     *,
     use_cache: bool = True,
     season: int | None = None,
+    versions: tuple[int | None, int | None] | None = None,
+    components: list[ScoringComponent] | None = None,
+    specs: list[StageSpec] | None = None,
 ) -> AsOfRanking:
     """Score ``config`` using only games that kicked off before ``cutoff``.
 
@@ -594,16 +638,18 @@ def compute_ranking_as_of(
     ``season`` overrides the config's own season, so a backtest (E9-06) can
     apply one recipe to earlier seasons.
 
+    A caller that scores one config at many cutoffs passes what it has already
+    read: ``versions`` (``compute.data_versions``), and the saved ``components``
+    or stage ``specs``.
+
     Components with no game-level source are reported in ``unavailable`` and
     left out (a formula ranking is not scored at all if any stat it reads is
     unavailable). The cache key holds the config hash, season, cutoff and latest
     non-status sync run, so a new sync recomputes with no invalidation.
     """
     season = season if season is not None else resolve_season(config)
-    run_id = latest_sync_run_id(season)
-    key = as_of_cache_key(
-        config.config_hash, season, cutoff, run_id, prior_data_version(config, season)
-    )
+    run_id, prior_run_id = versions or data_versions(config, season)
+    key = as_of_cache_key(config.config_hash, season, cutoff, run_id, prior_run_id)
     if use_cache:
         hit = cache.get(key)
         if isinstance(hit, AsOfRanking):
@@ -613,13 +659,13 @@ def compute_ranking_as_of(
     games_counted = 0
     if config.is_algebraic or config.is_staged:
         available_keys, unavailable, result, games_counted = (
-            _staged_as_of(config, season, cutoff)
+            _staged_as_of(config, season, cutoff, specs)
             if config.is_staged
             else _formula_as_of(config, season, cutoff)
         )
         usable: list[ScoringComponent] = []
     else:
-        components = config_components(config)
+        components = config_components(config) if components is None else components
         available_keys, unavailable = split_availability(
             [c.key for c in components], filtered=config.has_game_filter
         )

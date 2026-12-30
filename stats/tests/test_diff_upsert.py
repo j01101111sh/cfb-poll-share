@@ -105,3 +105,13 @@ def test_upsert_log_names_the_scope_when_one_is_set(
         "Conference upsert: 1 inserted, 0 updated, 0 unchanged [season 2023, conferences]",
         "Conference upsert: 0 inserted, 0 updated, 1 unchanged",
     ]
+
+
+def test_counts_name_the_rows_written() -> None:
+    """``changed`` holds the inserted and updated instances only."""
+    ConferenceFactory.create(cfbd_id=2, name="Old")
+    incoming = [_conference(1, "New"), _conference(2, "Renamed")]
+    counts = diff_upsert(
+        Conference.objects.all(), incoming, key_fields=["cfbd_id"], update_fields=FIELDS
+    )
+    assert counts.changed == (incoming[0], incoming[1])

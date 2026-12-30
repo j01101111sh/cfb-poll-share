@@ -180,6 +180,14 @@
                                 {{ config.get_missing_policy_display }}
                             </dd>
                         </div>
+                        {% if config.adjust_summary %}
+                            <div>
+                                <dt class="text-xs text-ink-muted">Opponent adjustment</dt>
+                                <dd>
+                                    {{ config.adjust_summary|capfirst }}
+                                </dd>
+                            </div>
+                        {% endif %}
                     {% endif %}
                 </dl>
                 <ul class="flex flex-col gap-1">

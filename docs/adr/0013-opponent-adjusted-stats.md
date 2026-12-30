@@ -1,6 +1,6 @@
 # 0013. Opponent-adjusted stats
 
-- Status: Accepted
+- Status: Superseded by 0017
 - Date: 2026-12-12
 - Issue: #501
 - Deciders: `j01101111sh`

@@ -5,6 +5,7 @@ from decimal import Decimal
 
 import pytest
 from django.core.cache import cache
+from pytest_django import DjangoAssertNumQueries
 
 from rankings.services.as_of import (
     build_as_of_matrix,
@@ -159,3 +160,13 @@ def test_cached_per_config_week_and_data_version() -> None:
     assert not compute_ranking_as_of(fixture.config, week_start(3)).from_cache
     SyncRunFactory.create(season=SEASON)
     assert not compute_ranking_as_of(fixture.config, cutoff).from_cache
+
+
+def test_availability_reads_the_stored_keys_once(
+    django_assert_num_queries: DjangoAssertNumQueries,
+) -> None:
+    """Checking many stats costs the same one read as checking one."""
+    keys = ["team.total_yards", "team.total_yards_per_game", "team.total_yards_allowed"]
+
+    with django_assert_num_queries(1):
+        split_availability(keys)

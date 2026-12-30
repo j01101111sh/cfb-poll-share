@@ -18,6 +18,7 @@ or about other rankings, so they have no recipe (docs/recipe-json.md).
 import json
 import logging
 from collections.abc import Callable, Mapping, Sequence
+from dataclasses import fields
 from decimal import Decimal
 from functools import partial
 from typing import TYPE_CHECKING, Any, Final
@@ -29,7 +30,14 @@ from rankings.forms.formula_ranking import FormulaRankingForm
 from rankings.forms.points_ranking import PointsRankingForm
 from rankings.forms.ranking_builder import RankingBuilderForm
 from rankings.forms.stage_ranking import StageRankingForm
-from rankings.models import Mode, PointsRule, RankingConfig, RuleKind, Visibility
+from rankings.models import (
+    Mode,
+    OpponentGroup,
+    PointsRule,
+    RankingConfig,
+    RuleKind,
+    Visibility,
+)
 from rankings.services.builder import (
     ComponentRow,
     parse_rows,
@@ -44,11 +52,20 @@ from rankings.services.points_scheme import (
 from rankings.services.points_scheme import (
     MAX_RULES,
     game_stats,
+    named_conferences,
     parse_rule_rows,
     save_points_ranking,
 )
 from rankings.services.points_scheme import (
     row_errors as rule_errors,
+)
+from rankings.services.rule_conditions import RuleConditions
+from rankings.services.rule_inputs import (
+    CLOSE_LOSS,
+    CONFERENCE_PREFIX,
+    RECORD_WINNING,
+    condition_inputs,
+    parse_conditions,
 )
 from rankings.services.stage_builder import (
     MAX_TERMS,
@@ -95,6 +112,7 @@ _PRIOR_OPTIONS: Final = (
     "prior_decay_games",
     "recency_half_life_weeks",
 )
+_ADJUST_OPTIONS: Final = ("adjust_penalty", "adjust_home_field")
 _FILTER_OPTIONS: Final = ("fbs_opponents_only", "last_n_games", "last_n_reach_back")
 # The options each kind's editor offers, and so the only ones a recipe may carry.
 _OPTIONS: Final = {
@@ -104,15 +122,23 @@ _OPTIONS: Final = {
         "missing_policy",
         *_PRIOR_OPTIONS,
         *_FILTER_OPTIONS,
+        *_ADJUST_OPTIONS,
     ),
     KIND_FORMULA_RANKING: (
         *_SCOPE_OPTIONS,
         "missing_policy",
         *_PRIOR_OPTIONS,
         *_FILTER_OPTIONS,
+        *_ADJUST_OPTIONS,
     ),
     KIND_POINTS: (*_SCOPE_OPTIONS, "aggregation"),
-    KIND_STAGES: (*_SCOPE_OPTIONS, "normalization", "missing_policy", "stage_pass"),
+    KIND_STAGES: (
+        *_SCOPE_OPTIONS,
+        "normalization",
+        "missing_policy",
+        "stage_pass",
+        *_ADJUST_OPTIONS,
+    ),
 }
 # The body key each kind needs.
 _BODY_KEY: Final = {
@@ -121,7 +147,9 @@ _BODY_KEY: Final = {
     KIND_POINTS: "rules",
     KIND_STAGES: "stages",
 }
-_BOOLEAN_OPTIONS: Final = frozenset({"fbs_opponents_only", "last_n_reach_back"})
+_BOOLEAN_OPTIONS: Final = frozenset(
+    {"fbs_opponents_only", "last_n_reach_back", "adjust_home_field"}
+)
 
 
 class RecipeError(ValueError):
@@ -194,7 +222,13 @@ def recipe_document(config: RankingConfig) -> dict[str, Any]:
         "version": FORMAT_VERSION,
         "kind": kind,
         "title": config.title,
-        "options": {name: _option_value(config, name) for name in _OPTIONS[kind]},
+        # The adjustment options are written only when set, so a recipe that
+        # does not use them still imports on an older instance.
+        "options": {
+            name: _option_value(config, name)
+            for name in _OPTIONS[kind]
+            if name not in _ADJUST_OPTIONS or getattr(config, name)
+        },
     }
     if kind == KIND_WEIGHTED:
         document["components"] = [
@@ -204,7 +238,10 @@ def recipe_document(config: RankingConfig) -> dict[str, Any]:
     elif kind == KIND_FORMULA_RANKING:
         document["formula"] = config.formula
     elif kind == KIND_POINTS:
-        document["rules"] = [_rule_json(rule) for rule in config.points_rules.all()]
+        document["rules"] = [
+            _rule_json(rule)
+            for rule in config.points_rules.select_related("opponent_conference")
+        ]
     else:
         document["stages"] = _stages_json(config)
     return document
@@ -220,7 +257,73 @@ def _rule_json(rule: PointsRule) -> dict[str, Any]:
     for name in ("threshold", "margin_min", "margin_max"):
         if getattr(rule, name) is not None:
             entry[name] = getattr(rule, name)
+    if rule.tier is not None:
+        entry["tier"] = rule.tier
+    conditions = RuleConditions.from_rule(rule)
+    if values := conditions.as_dict():
+        # A primary key means nothing on another instance: name the conference.
+        if conditions.conference is not None:
+            values["conference"] = conditions.conference_name
+        entry["conditions"] = values
     return entry
+
+
+def _condition_cells(
+    entry: Mapping[str, Any],
+    where: str,
+    conferences: Mapping[int, str],
+    problems: list[str],
+) -> dict[str, str]:
+    """Return a rule's tier and conditions as the builder's boxes.
+
+    Import is strict: a condition the builder would ignore (a misspelt value, a
+    rank with no poll) is reported, so a recipe never scores differently from
+    what it says.
+    """
+    names = [f.name for f in fields(RuleConditions) if f.compare]
+    raw = _mapping(entry.get("conditions", {}), f"{where}.conditions", names, problems)
+    given: dict[str, str] = {}
+    for name, value in raw.items():
+        if name == "winning_record":
+            if not isinstance(value, bool):
+                problems.append(f"{where}.conditions.{name}: use true or false.")
+            elif value:
+                given[name] = RECORD_WINNING
+        elif name == "conference":
+            found = {n.lower(): pk for pk, n in conferences.items()}
+            pk = found.get(str(value).lower())
+            if pk is None:
+                problems.append(f"{where}: unknown conference {value!r}.")
+            else:
+                given[name] = str(pk)
+        elif text := _text(value, f"{where}.conditions.{name}", problems):
+            given[name] = text
+    group = given.get("group", "")
+    if group == OpponentGroup.CONFERENCE:
+        group = f"{CONFERENCE_PREFIX}{given.get('conference', '')}"
+    cells = condition_inputs(None, RuleConditions())
+    cells.update(
+        rule_tier=_text(entry.get("tier"), f"{where}.tier", problems),
+        rule_result=given.get("result", ""),
+        rule_record=given.get("winning_record", ""),
+        rule_opponent=group,
+        rule_level=given.get("level", ""),
+        rule_poll=given.get("poll", ""),
+        rule_rank=given.get("rank", ""),
+        rule_strength=given.get("strength", ""),
+        rule_strength_level=given.get("strength_level", ""),
+        rule_venue=given.get("venue", ""),
+    )
+    if "close_loss" in given:
+        cells.update(rule_close=CLOSE_LOSS, rule_close_margin=given["close_loss"])
+    _tier, parsed, _errors = parse_conditions(
+        cells, str(entry.get("kind")), conferences
+    )
+    kept = parsed.as_dict()
+    for name in given:
+        if name not in kept:
+            problems.append(f"{where}.conditions.{name}: not a usable value here.")
+    return cells
 
 
 def _stages_json(config: RankingConfig) -> list[dict[str, Any]]:
@@ -437,7 +540,10 @@ def _rule_lists(
         "threshold",
         "margin_min",
         "margin_max",
+        "tier",
+        "conditions",
     )
+    conferences = named_conferences()
     for index, raw in enumerate(_items(document, "rules", MAX_RULES, problems), 1):
         where = f"rules[{index}]"
         entry = _mapping(raw, where, allowed, problems)
@@ -459,6 +565,7 @@ def _rule_lists(
             "rule_min": _text(entry.get("margin_min"), f"{where}.margin_min", problems),
             "rule_max": _text(entry.get("margin_max"), f"{where}.margin_max", problems),
             "rule_points": _text(entry.get("points"), f"{where}.points", problems),
+            **_condition_cells(entry, where, conferences, problems),
         }
         for name, cell in cells.items():
             lists[name].append(cell)

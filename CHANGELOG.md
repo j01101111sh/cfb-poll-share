@@ -8,6 +8,10 @@ All notable changes to this project are recorded here. The format follows
 ## [Unreleased]
 
 ### Added
+- N+1 queries fail the tests, and a development server warns about them in pages
+  and tasks (django-zeal); see [docs/n-plus-one.md](docs/n-plus-one.md) (#885).
+- django-debug-toolbar on pages of a development server, turned off with
+  `DEBUG_TOOLBAR=false`; see [docs/debug-toolbar.md](docs/debug-toolbar.md) (#884).
 - Delete all notifications at once, or only the ones the current filter shows,
   after a confirm step, and tell staff alerts from member alerts with a label
   and a filter (#847).
@@ -20,10 +24,15 @@ All notable changes to this project are recorded here. The format follows
 - The weighted ranking builder is four steps (Basics, Stats, Games & timing,
   Review) with a share bar, a one-line preview and a bar that always has Save
   (#842).
-- Every app's migration history is squashed into one `0001_initial`, with the
-  same schema. A database created by 0.1.0 will not migrate: reset it (drop the
+- Every app's migration history, including Django's and the task queue's, is
+  squashed into one `0001_initial`, with the same schema. A database created by
+  0.1.0 or by an older `main` must be reset (drop the
   volumes with `docker compose down -v`) and start again. See
   [docs/migrations.md](docs/migrations.md).
+
+### Fixed
+- The webhooks and data quality pages, backfill progress and the stat availability
+  check no longer run a query for every row, season or stat (#890).
 
 ## [0.1.0] - 2026-12-18
 

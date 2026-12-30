@@ -15,6 +15,7 @@ so a pick locked at ``as_of`` can never see a later line (no lookahead).
 
 import logging
 import statistics
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -76,10 +77,16 @@ def favorite_for(spread: Decimal | None) -> Favorite | None:
 
 def lines_as_of(game: Game, as_of: datetime) -> list[BettingLine]:
     """Return each provider's latest line for ``game`` fetched at or before ``as_of``."""
-    latest: dict[str, BettingLine] = {}
-    rows = BettingLine.objects.filter(game=game, fetched_at__lte=as_of).order_by(
-        "fetched_at", "pk"
+    return latest_by_provider(
+        BettingLine.objects.filter(game=game, fetched_at__lte=as_of).order_by(
+            "fetched_at", "pk"
+        )
     )
+
+
+def latest_by_provider(rows: Iterable[BettingLine]) -> list[BettingLine]:
+    """Return each provider's latest row from ``rows``, given oldest first."""
+    latest: dict[str, BettingLine] = {}
     for row in rows:
         latest[row.provider] = row  # later fetches overwrite earlier ones
     return sorted(latest.values(), key=lambda row: row.provider)
@@ -95,7 +102,11 @@ def consensus_line(game: Game, as_of: datetime) -> ConsensusLine | None:
 
     Returns None when no line had been fetched by then.
     """
-    rows = lines_as_of(game, as_of)
+    return consensus_of(lines_as_of(game, as_of))
+
+
+def consensus_of(rows: list[BettingLine]) -> ConsensusLine | None:
+    """Return the consensus of each provider's latest line, or None with no rows."""
     if not rows:
         return None
     for row in rows:

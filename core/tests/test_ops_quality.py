@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 from django.test import Client
+from pytest_django import DjangoAssertNumQueries
 
 from accounts.tests.factories import UserFactory
 from accounts.tests.factories.user import DEFAULT_PASSWORD
@@ -144,3 +145,21 @@ def test_non_staff_get_404(client: Client, who: str) -> None:
     response = client.get(URL)
     # Anonymous visitors are sent to sign in; signed-in non-staff get a 404.
     assert response.status_code == (302 if who == "anonymous" else 404)
+
+
+def test_link_queries_do_not_grow_with_findings(
+    django_assert_num_queries: DjangoAssertNumQueries,
+) -> None:
+    """Every finding's game is looked up in one query, and linked to its own."""
+    run = _checked_run(**{CHECK: 4})
+    games = GameFactory.create_batch(4, completed=True)
+    for game in games:
+        DataQualityFindingFactory.create(sync_run=run, subject=f"Game {game.cfbd_id}")
+
+    # The count, the findings and the games.
+    with django_assert_num_queries(3):
+        rows = build_check_detail(CHECK, run, 1).rows
+
+    assert {row.finding.subject: row.links[0][1] for row in rows} == {
+        f"Game {game.cfbd_id}": f"/games/{game.pk}/" for game in games
+    }

@@ -30,6 +30,7 @@ from rankings.services.game_points import (
     score_game_points,
     standardize,
 )
+from rankings.services.rule_conditions import RuleConditions
 from rankings.services.scoring import (
     ScoringComponent,
     ScoringOptions,
@@ -69,6 +70,16 @@ def prior_fields(prior: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
+def adjust_fields(adjust: dict[str, Any] | None) -> dict[str, Any]:
+    """Return the ``RankingConfig`` fields for a snapshot's frozen adjustment."""
+    if adjust is None:
+        return {}
+    return {
+        "adjust_penalty": Decimal(adjust["penalty"]),
+        "adjust_home_field": adjust["home_field"],
+    }
+
+
 def snapshot_components(snapshot: dict[str, Any]) -> list[ScoringComponent]:
     """Return the scoring components stored in a recipe snapshot."""
     return [
@@ -102,11 +113,17 @@ def _score_points_as_of(
             threshold=item["threshold"],
             margin_min=item["margin_min"],
             margin_max=item["margin_max"],
+            tier=item.get("tier"),
+            conditions=RuleConditions.from_dict(item.get("conditions", {})),
         )
         for item in snapshot["rules"]
     ]
     games, _count = load_team_games(
-        cohort, season, {r.stat_key for r in rules if r.stat_key}, cutoff
+        cohort,
+        season,
+        {r.stat_key for r in rules if r.stat_key},
+        cutoff,
+        conditions=[r.conditions for r in rules],
     )
     result = standardize(score_game_points(games, rules, cohort.aggregation))
     return TeamScores(
@@ -194,6 +211,7 @@ def score_teams_as_of(
         missing_policy=snapshot["missing_policy"],
         **prior_fields(snapshot.get("prior")),
         recency_half_life_weeks=snapshot.get("recency_half_life_weeks"),
+        **adjust_fields(snapshot.get("adjust")),
         **GameFilter.from_snapshot(snapshot.get("game_filter")).config_fields(),
     )
     if snapshot.get("mode") == Mode.STAGED:

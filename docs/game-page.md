@@ -16,4 +16,9 @@ game. It reads only the warehouse and never calls CFBD.
   visitors see the game but are told to sign in for threads; hidden threads
   are staff-only, as everywhere in the forum.
 
-The page is public. Only the forum thread page links to it so far (#544); stats, picks and linking from schedules and logs are follow-ups.
+The page is public. Game lists link to it by the game's name: the forum thread
+page, the weekly slate, the home page's upcoming games, a model's game log,
+upcoming picks, preview, best upsets, biggest misses and simulation table, the
+team and player game logs, and the ops missed locks and data-quality panels
+(#870). Table cells use `stats.services.game_links.game_link`. Stats and model
+picks on the page are follow-ups.

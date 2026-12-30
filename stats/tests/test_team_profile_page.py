@@ -153,7 +153,7 @@ def test_game_log_splits_and_trend() -> None:
     assert profile.game_log is not None
     values = [[c.value for c in row] for row in profile.game_log.rows]
     assert values[0][3] == "W 30-10"
-    assert str(values[1][1]).startswith("at ")
+    assert ">at " in str(values[1][1])
     assert values[1][4] == "200"
     assert {s.label for s in profile.splits} == {"Venue", "Opponent", "Result"}
     assert profile.trend is not None
@@ -368,3 +368,16 @@ def test_page_shows_the_medians(client: Client) -> None:
     html = squash(client.get(team_path(team.team)).content.decode())
     assert "FBS median 900" in html
     assert "Big Test median 900" in html
+
+
+def test_game_log_links_each_game_to_its_game_page() -> None:
+    """The opponent cell links the game, also one with no kickoff time."""
+    team = _team_with_season()
+    stat = StatDefinition.objects.get(key=YARDS)
+    games = [_game(team, stat, week=w, points=(30, 10), yards=400) for w in (1, 2)]
+    Game.objects.filter(pk=games[1].pk).update(start_date=None, start_time_tbd=True)
+    profile = build_team_profile(team.team_id, {})
+    assert profile.game_log is not None
+    cells = " ".join(str(row[1].value) for row in profile.game_log.rows)
+    for game in games:
+        assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in cells

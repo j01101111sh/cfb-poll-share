@@ -253,7 +253,7 @@
                             <li>
                                 <span class="font-semibold">{{ row.model }}</span>
                                 <span class="text-ink-muted">
-                                    {{ row.game }},
+                                    <a href="{{ row.game_url }}" class="link-tap">{{ row.game }}</a>,
                                     {% if row.kickoff %}
                                         kickoff {{ row.kickoff|date:"M j, H:i T" }}
                                     {% else %}

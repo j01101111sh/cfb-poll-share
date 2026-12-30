@@ -19,6 +19,7 @@ from django.db import transaction
 from rankings.models import ManualRankingEntry, Mode, RankingConfig
 from rankings.models.manual_ranking_entry import MAX_NOTE_LENGTH
 from rankings.services.compute import cohort_filter, resolve_season
+from rankings.services.config_hash import replacing_rows
 from stats.models import Team, TeamSeason
 
 if TYPE_CHECKING:
@@ -165,7 +166,8 @@ def save_manual_ranking(
             config.owner = owner
             config.mode = Mode.MANUAL
         config.save()
-        config.manual_entries.all().delete()
+        with replacing_rows():
+            config.manual_entries.all().delete()
         ManualRankingEntry.objects.bulk_create(
             ManualRankingEntry(
                 config=config, team=row.team, position=position, note=row.note

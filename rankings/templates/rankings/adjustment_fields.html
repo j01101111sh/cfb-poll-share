@@ -1,0 +1,31 @@
+{% comment %}
+The opponent-adjustment options of the weighted and formula builders.
+
+Context: form (has adjust_penalty, adjust_home_field).
+{% endcomment %}
+<section aria-labelledby="adjust-title" class="flex flex-col gap-3">
+    <h2 id="adjust-title" class="text-xl font-semibold">Opponent adjustment</h2>
+    <p class="max-w-prose text-sm text-ink-muted">
+        Applies only to the opponent-adjusted stats. Leaderboards always use the standard settings.
+    </p>
+    <div class="grid gap-3 sm:grid-cols-2">
+        {% with field=form.adjust_penalty %}
+            <div class="flex flex-col gap-1">
+                <label for="{{ field.id_for_label }}" class="text-sm font-semibold">{{ field.label }}</label>
+                {{ field }}
+                <p class="text-xs text-ink-muted">{{ field.help_text }}</p>
+                {% for error in field.errors %}<p class="text-sm text-danger" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+        {% endwith %}
+        {% with field=form.adjust_home_field %}
+            <div class="flex flex-col gap-1">
+                <label for="{{ field.id_for_label }}"
+                       class="flex min-h-tap items-center gap-2 text-sm font-semibold">
+                    {{ field }}
+                    {{ field.label }}
+                </label>
+                <p class="text-xs text-ink-muted">{{ field.help_text }}</p>
+            </div>
+        {% endwith %}
+    </div>
+</section>

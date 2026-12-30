@@ -32,6 +32,7 @@ from predictions.models import (
     PredictiveModel,
 )
 from predictions.services.audit import record_event
+from predictions.services.lock_inputs import LockInputs
 from predictions.services.lock_window import lock_deadline, lock_lead
 from predictions.services.picks import generate_picks
 from predictions.services.schedule_changes import void_stale_picks
@@ -148,9 +149,13 @@ def run_lock_sweep(
     # Void first, so a postponed game can be locked again in this same sweep.
     voided = void_stale_picks(clock())
     models = list(PredictiveModel.objects.filter(retired_at__isnull=True))
+    # Polls, ratings, lines and scores are read once for all models and games.
+    inputs = LockInputs()
     for model in models:
         try:
-            summary = generate_picks(model, now=moment, before=before, clock=clock)
+            summary = generate_picks(
+                model, now=moment, before=before, clock=clock, inputs=inputs
+            )
             picks += summary.picks
             no_picks += summary.no_picks
             # Judged at the real time, after any picks, never earlier.

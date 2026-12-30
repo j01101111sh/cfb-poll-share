@@ -4,11 +4,12 @@ from typing import Any
 
 from django import forms
 
+from rankings.forms.adjustment import ADJUST_FIELDS, AdjustmentFormMixin
 from rankings.models import RankingConfig
 from stats.models import Season
 
 
-class StageRankingForm(forms.ModelForm[RankingConfig]):
+class StageRankingForm(AdjustmentFormMixin):
     """Title, season, cohort, options and visibility of a multi-step ranking.
 
     The mode is not a field: it is set when the ranking is created and never
@@ -27,6 +28,7 @@ class StageRankingForm(forms.ModelForm[RankingConfig]):
             "normalization",
             "missing_policy",
             "stage_pass",
+            *ADJUST_FIELDS,
             "visibility",
         )
 
