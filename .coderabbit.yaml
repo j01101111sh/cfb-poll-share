@@ -1,0 +1,53 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit is an advisory reviewer (docs/ci.md): it comments, and never
+# blocks a merge or changes a branch.
+language: en-US
+tone_instructions: >-
+  Be terse. Report correctness bugs and broken project rules. Skip praise and
+  anything ruff, ty or pre-commit already enforce.
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  # Keep CodeRabbit out of pull request descriptions.
+  high_level_summary: false
+  poem: false
+  auto_review:
+    enabled: true
+    # Draft pull requests wait until they are marked ready. Only pull requests
+    # against the default branch (main) are reviewed.
+    drafts: false
+  path_instructions:
+    - path: "**"
+      instructions: >-
+        Check the change against the project rules in CLAUDE.md and
+        docs/definition-of-done.md, in particular:
+        model-integrity (no information from after kickoff may reach a pick or
+        baseline, locked models are immutable, and such a change needs a
+        no-lookahead test);
+        quota-impact (page requests never call CFBD; only background syncs call
+        it, through the single client);
+        every ty or noqa suppression names its rule and gives a reason on the
+        same line;
+        every function and method has a docstring, tests included.
+  # No features that write to the branch.
+  finishing_touches:
+    docstrings:
+      enabled: false
+    unit_tests:
+      enabled: false
+    autofix:
+      enabled: false
+    simplify:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - CLAUDE.md
+      - docs/definition-of-done.md

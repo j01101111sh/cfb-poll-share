@@ -65,6 +65,20 @@ Results appear under **Security → Code scanning**. Its checks,
 are not required. Keep GitHub's "Default setup" for code scanning turned
 off, because GitHub rejects results from both setups.
 
+## Automated review (CodeRabbit)
+
+[CodeRabbit](https://www.coderabbit.ai/) reviews pull requests against `main`
+and comments on them. It skips drafts until they are marked ready. It reads
+the code of the pull request, `.coderabbit.yaml`, `CLAUDE.md` and
+[definition-of-done.md](definition-of-done.md), and checks the change against
+the project rules.
+
+Its review is advisory. Its check is not required, it never blocks a merge or
+turns on auto-merge, and the settings that would let it push commits are off.
+
+Installing the CodeRabbit GitHub App is a step for the repository owner. Give
+it access to this repository only.
+
 ## Publishing images
 
 A second workflow, `.github/workflows/publish.yml`, builds the image for
