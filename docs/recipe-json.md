@@ -55,7 +55,7 @@ Checks, all strict:
 |---|---|---|
 | `weighted` | `components`: `{stat, weight}` | scope, `normalization`, `missing_policy`, prior-season and recency options, game filters |
 | `formula` | `formula`: text | scope, `missing_policy`, prior-season and recency options, game filters |
-| `points` | `rules`: `{kind, points, stat?, comparison?, threshold?, margin_min?, margin_max?}` | scope, `aggregation` |
+| `points` | `rules`: `{kind, points, stat?, comparison?, threshold?, margin_min?, margin_max?, tier?, conditions?}` (a named conference is written by name) | scope, `aggregation` |
 | `stages` | `stages`: `{name, kind, formula?, terms?}`; a term is `{stat, weight}` or, in a `combine` stage, `{stage, weight}` naming an earlier stage | scope, `normalization`, `missing_policy`, `stage_pass` |
 
 Scope is `season` (a year, or `null` for the current season), `cohort` and

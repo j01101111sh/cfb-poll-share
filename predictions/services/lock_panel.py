@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from django.conf import settings
+from django.urls import reverse
 
 from core.models import ScheduleState
 from predictions.models import LockSweepRun, MissedLock
@@ -25,6 +26,7 @@ class MissedLockRow:
 
     model: str
     game: str
+    game_url: str
     kickoff: datetime | None
     deadline: datetime
 
@@ -62,6 +64,7 @@ def build_lock_panel(now: datetime) -> LockPanel:
         MissedLockRow(
             model=missed.model.name,
             game=str(missed.game),
+            game_url=reverse("stats:game-page", args=[missed.game_id]),
             kickoff=missed.game.start_date,
             deadline=missed.deadline,
         )

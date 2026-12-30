@@ -22,4 +22,6 @@ Accepted decisions are not edited; a newer decision supersedes an older one.
 ../adr/0014-notifications
 ../adr/0015-outgoing-webhooks
 ../adr/0016-human-bracket-entries-and-pool
+../adr/0017-tunable-opponent-adjustment
+../adr/0018-squashed-upstream-migrations
 ```

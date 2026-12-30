@@ -3,18 +3,47 @@
 import hashlib
 import json
 import logging
+from collections import defaultdict
+from collections.abc import Generator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from decimal import Decimal
 
 from rankings.models.ranking_config import RankingConfig
 from rankings.services.formula import FormulaError, parse_formula
 from rankings.services.game_filter import GameFilter
 from rankings.services.prior_blend import canonical_prior
+from rankings.services.rule_conditions import RuleConditions
+from stats.services.opponent_adjusted_options import DEFAULT_OPTIONS
 
 logger = logging.getLogger(__name__)
 
 # Bump when scoring changes in a way the options cannot show, so old hashes
 # stop matching results computed by the new code.
 HASH_VERSION = 1
+
+_rows_being_replaced: ContextVar[bool] = ContextVar(
+    "rows_being_replaced", default=False
+)
+
+
+@contextmanager
+def replacing_rows() -> Generator[None]:
+    """Skip the per-row hash refresh while a config's rows are replaced.
+
+    Deleting rows sends a signal for each, and each one would recompute the hash.
+    The caller must save the config afterwards, which computes it once.
+    """
+    token = _rows_being_replaced.set(True)
+    try:
+        yield
+    finally:
+        _rows_being_replaced.reset(token)
+
+
+def rows_being_replaced() -> bool:
+    """Return whether the caller will refresh the hash itself."""
+    return _rows_being_replaced.get()
 
 
 def _weight_text(weight: Decimal) -> str:
@@ -23,22 +52,43 @@ def _weight_text(weight: Decimal) -> str:
 
 
 def points_rules_payload(config: RankingConfig) -> list[list[object]]:
-    """Return a game-points ranking's rules as sorted, JSON-ready lists."""
-    return sorted(
-        (
-            [
-                rule.kind,
-                rule.stat.key if rule.stat else "",
-                rule.comparison,
-                rule.threshold,
-                rule.margin_min,
-                rule.margin_max,
-                _weight_text(rule.points),
-            ]
-            for rule in config.points_rules.select_related("stat")
-        ),
-        key=str,
-    )
+    """Return a game-points ranking's rules as sorted, JSON-ready lists.
+
+    A rule with no conditions and no tier is written as it was before those
+    existed, so older rankings keep their hash. A tiered rule also carries its
+    place in the tier, because the first matching rule wins.
+    """
+    payload: list[list[object]] = []
+    seen: defaultdict[int, int] = defaultdict(int)
+    for rule in config.points_rules.select_related("stat", "opponent_conference"):
+        entry: list[object] = [
+            rule.kind,
+            rule.stat.key if rule.stat else "",
+            rule.comparison,
+            rule.threshold,
+            rule.margin_min,
+            rule.margin_max,
+            _weight_text(rule.points),
+        ]
+        conditions = RuleConditions.from_rule(rule).as_dict()
+        if conditions:
+            entry.append(conditions)
+        if rule.tier is not None:
+            entry.append(["tier", rule.tier, seen[rule.tier]])
+            seen[rule.tier] += 1
+        payload.append(entry)
+    return sorted(payload, key=str)
+
+
+def canonical_adjust(config: RankingConfig) -> dict[str, object] | None:
+    """Return the non-default adjustment options in one form, or None."""
+    options = config.adjust_options
+    if options == DEFAULT_OPTIONS:
+        return None
+    return {
+        "penalty": _weight_text(Decimal(str(options.ridge))),
+        "home_field": options.home_field,
+    }
 
 
 def stages_payload(config: RankingConfig) -> list[list[object]]:
@@ -125,6 +175,9 @@ def compute_config_hash(config: RankingConfig) -> str:
         # Only rankings that weight recent games carry this key, so every other
         # ranking keeps its hash.
         payload["recency"] = int(config.recency_half_life_weeks)
+    if (adjust := canonical_adjust(config)) is not None:
+        # Only rankings that change the adjustment carry this key (ADR 0017).
+        payload["adjust"] = adjust
     if (games := GameFilter.from_config(config).canonical()) is not None:
         # Only rankings with a game filter carry this key, so every other
         # ranking keeps its hash (docs/game-filters.md).

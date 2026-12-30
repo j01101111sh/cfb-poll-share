@@ -89,14 +89,26 @@ runs it with `--check`.
 | `player.tackles` | Total tackles | count | 0 | 400 | key override |
 | `player.tackles_for_loss` | Tackles for loss | count | 0 | 50 | key override |
 | `player.yards_per_punt` | Yards per punt | yards | 0 | 100 | key override |
+| `team.adj_first_downs_against` | Adjusted first downs against | count | 0 | 10,000 | unit default |
+| `team.adj_first_downs_for` | Adjusted first downs for | count | 0 | 10,000 | unit default |
 | `team.adj_passing_yards_against` | Adjusted passing yards against | yards | -1,000 | 25,000 | unit default |
 | `team.adj_passing_yards_for` | Adjusted passing yards for | yards | -1,000 | 25,000 | unit default |
 | `team.adj_points_against` | Adjusted points against | points | 0 | 3,000 | unit default |
 | `team.adj_points_for` | Adjusted points for | points | 0 | 3,000 | unit default |
+| `team.adj_ppa_against` | Adjusted PPA per play against | ppa | -5 | 5 | unit default |
+| `team.adj_ppa_for` | Adjusted PPA per play for | ppa | -5 | 5 | unit default |
 | `team.adj_rushing_yards_against` | Adjusted rushing yards against | yards | -1,000 | 25,000 | unit default |
 | `team.adj_rushing_yards_for` | Adjusted rushing yards for | yards | -1,000 | 25,000 | unit default |
+| `team.adj_sacks` | Adjusted sacks made | count | 0 | 10,000 | unit default |
+| `team.adj_sacks_allowed` | Adjusted sacks allowed | count | 0 | 10,000 | unit default |
+| `team.adj_success_rate_against` | Adjusted success rate against | fraction | 0 | 1 | unit default |
+| `team.adj_success_rate_for` | Adjusted success rate for | fraction | 0 | 1 | unit default |
+| `team.adj_turnovers_forced` | Adjusted turnovers forced | count | 0 | 10,000 | unit default |
+| `team.adj_turnovers_lost` | Adjusted turnovers lost | count | 0 | 10,000 | unit default |
 | `team.adj_yards_against` | Adjusted total yards against | yards | -1,000 | 25,000 | unit default |
 | `team.adj_yards_for` | Adjusted total yards for | yards | -1,000 | 25,000 | unit default |
+| `team.adj_yards_per_play_against` | Adjusted yards per play against | yards | -1,000 | 25,000 | unit default |
+| `team.adj_yards_per_play_for` | Adjusted yards per play for | yards | -1,000 | 25,000 | unit default |
 | `team.conference_strength` | Conference strength | fraction | 0 | 1 | unit default |
 | `team.def_avg_field_position` | Average opponent starting field position | yards | 45 | 90 | key override |
 | `team.def_avg_predicted_points` | Average predicted points of starting field position allowed | ppa | -3 | 5 | key override |

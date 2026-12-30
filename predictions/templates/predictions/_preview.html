@@ -38,7 +38,8 @@ Include with:
                     {% for row in preview.rows %}
                         <tr class="border-t border-line">
                             <td class="px-3 py-2">
-                                {{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}
+                                <a href="{% url 'stats:game-page' row.game.pk %}"
+                                   class="link-tap">{{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}</a>
                                 {% if row.game.neutral_site %}<span class="text-xs text-ink-muted">(neutral)</span>{% endif %}
                             </td>
                             {% if row.reason %}

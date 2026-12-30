@@ -6,6 +6,7 @@ from typing import Any
 
 from django.forms import BaseForm, BoundField
 
+from rankings.forms.adjustment import ADJUST_FIELDS
 from rankings.forms.game_filter import GAME_FILTER_FIELDS
 from rankings.forms.prior_season import PRIOR_FIELDS
 from rankings.services.builder import ComponentRow
@@ -23,7 +24,7 @@ BUILDER_STEPS: tuple[tuple[str, str], ...] = (
     (REVIEW, "Review"),
 )
 
-_GAMES_FIELDS = frozenset((*PRIOR_FIELDS, *GAME_FILTER_FIELDS))
+_GAMES_FIELDS = frozenset((*PRIOR_FIELDS, *GAME_FILTER_FIELDS, *ADJUST_FIELDS))
 # Share bar width in SVG user units.
 _BAR_WIDTH = 100.0
 

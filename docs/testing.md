@@ -108,6 +108,11 @@ while frozen.
 - `core.tests.support.clock.frozen_clock(at)`: a context manager for any aware
   instant. Naive datetimes are refused.
 
+## N+1 queries
+
+Every test fails when application code repeats a lazy query within one call.
+[N+1 queries](n-plus-one.md) says how to read the error.
+
 ## Tasks
 
 The test settings run tasks with Django's `ImmediateBackend`, so `enqueue()`

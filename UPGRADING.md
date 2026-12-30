@@ -15,7 +15,15 @@ docker compose exec web printenv APP_VERSION APP_COMMIT
 Release notes and tags are on the
 [releases page](https://github.com/j01101111sh/cfb-poll-share/releases).
 
+## From 0.1.0
+
+There is no upgrade path from 0.1.0: the migration history was rewritten. Reset
+the database (`docker compose down -v`, which deletes all data) and start again.
+See [docs/migrations.md](docs/migrations.md).
+
 ## Upgrade
+
+The steps below apply to every other upgrade.
 
 1. **Read the release notes** for every version between yours and the target.
 2. **Back up first.** Migrations run on their own and cannot be undone

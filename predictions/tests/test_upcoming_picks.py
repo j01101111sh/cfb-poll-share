@@ -147,3 +147,15 @@ def test_unknown_model_is_404(client: Client) -> None:
     assert (
         client.get(reverse("predictions:upcoming", args=["nope-v1"])).status_code == 404
     )
+
+
+def test_page_links_each_game_to_its_game_page(client: Client) -> None:
+    """A game with a time still to be decided links to its page like any other."""
+    fixture, model = world()
+    game = upcoming(fixture, start_time_tbd=True)
+    with frozen_clock(EARLY):
+        _login(client, model.owner)
+        page = client.get(reverse("predictions:upcoming", args=[model.slug]))
+    assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in (
+        page.content.decode()
+    )

@@ -24,10 +24,10 @@ import logging
 from datetime import datetime
 from typing import Final
 
-from predictions.services.poll_lookup import poll_in_force
+from predictions.services.lock_inputs import LockInputs
 from rankings.services.bcs import computer_share, share
-from stats.models import Game, PollEntry, PollType, RatingSystem
-from stats.services.ratings import SYSTEM_ORDER, RatingSnapshot, release_before
+from stats.models import Game, PollType, RatingSystem
+from stats.services.ratings import SYSTEM_ORDER, RatingSnapshot
 
 logger = logging.getLogger(__name__)
 
@@ -44,11 +44,13 @@ def baseline_label(key: str) -> str:
     return str(RatingSystem(key).label)
 
 
-def _snapshots(game: Game, lock_at: datetime) -> dict[str, RatingSnapshot]:
+def _snapshots(
+    game: Game, lock_at: datetime, inputs: LockInputs
+) -> dict[str, RatingSnapshot]:
     """Return each system's snapshot stored before ``lock_at`` (missing ones left out)."""
     found: dict[str, RatingSnapshot] = {}
     for system in SYSTEM_ORDER:
-        snapshot = release_before(game.season_id, system, lock_at)
+        snapshot = inputs.release_before(game.season_id, system, lock_at)
         if snapshot is not None and snapshot.entries:
             found[system] = snapshot
     return found
@@ -61,21 +63,6 @@ def _rating_call(snapshot: RatingSnapshot, home_id: int, away_id: int) -> bool |
     if home is None or away is None or home.value == away.value:
         return None
     return home.value > away.value
-
-
-def _poll_ranks(
-    game: Game, poll_type: PollType, lock_at: datetime
-) -> dict[int, int] | None:
-    """Return ``{team season id: rank}`` of the poll in force, None with no poll."""
-    poll = poll_in_force(game, poll_type, lock_at)
-    if poll is None:
-        return None
-    return dict(
-        PollEntry.objects.filter(
-            poll=poll,
-            team_season_id__in=(game.home_team_season_id, game.away_team_season_id),
-        ).values_list("team_season_id", "rank")
-    )
 
 
 def _bcs_score(
@@ -98,13 +85,16 @@ def _bcs_score(
 
 
 def _bcs_call(
-    game: Game, lock_at: datetime, snapshots: dict[str, RatingSnapshot]
+    game: Game,
+    lock_at: datetime,
+    snapshots: dict[str, RatingSnapshot],
+    inputs: LockInputs,
 ) -> bool | None:
     """Return the BCS-style call: True for home, False for away, None for a tie."""
     polls = [
-        ranks
+        inputs.poll_ranks(poll)
         for poll_type in (PollType.AP, PollType.COACHES)
-        if (ranks := _poll_ranks(game, poll_type, lock_at)) is not None
+        if (poll := inputs.poll_in_force(game, poll_type, lock_at)) is not None
     ]
     home = _bcs_score(game.home_team_season_id, polls, snapshots)
     away = _bcs_score(game.away_team_season_id, polls, snapshots)
@@ -113,13 +103,17 @@ def _bcs_call(
     return home > away
 
 
-def baseline_calls(game: Game, lock_at: datetime) -> dict[str, bool]:
+def baseline_calls(
+    game: Game, lock_at: datetime, inputs: LockInputs | None = None
+) -> dict[str, bool]:
     """Return each rating and BCS-style call for ``game`` known before ``lock_at``.
 
     The value is True when the baseline favors the home team. A baseline with no
-    call is left out of the result, never stored as a guess.
+    call is left out of the result, never stored as a guess. Pass the run's
+    ``inputs`` when calling for more than one game.
     """
-    snapshots = _snapshots(game, lock_at)
+    inputs = inputs or LockInputs()
+    snapshots = _snapshots(game, lock_at, inputs)
     calls: dict[str, bool] = {}
     for system, snapshot in snapshots.items():
         call = _rating_call(
@@ -127,7 +121,7 @@ def baseline_calls(game: Game, lock_at: datetime) -> dict[str, bool]:
         )
         if call is not None:
             calls[system] = call
-    bcs = _bcs_call(game, lock_at, snapshots)
+    bcs = _bcs_call(game, lock_at, snapshots, inputs)
     if bcs is not None:
         calls[BCS_KEY] = bcs
     return calls

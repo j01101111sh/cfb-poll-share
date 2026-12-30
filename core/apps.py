@@ -41,3 +41,9 @@ class CoreConfig(AppConfig):
         connect_signals()
         task_started.connect(log_task_started, dispatch_uid="core.log_task_started")
         task_finished.connect(log_task_finished, dispatch_uid="core.log_task_finished")
+        # Only development and test settings install zeal; production never
+        # imports it.
+        if "zeal" in settings.INSTALLED_APPS:
+            from core.services.task_n_plus_one import connect_task_signals
+
+            connect_task_signals()

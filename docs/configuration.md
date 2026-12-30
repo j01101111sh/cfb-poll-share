@@ -34,6 +34,7 @@ Read once when a process starts. Change one and restart.
 | `DATABASE_URL` | url (secret) | *(secret)* | yes | no | PostgreSQL connection URL, for example postgres://user:password@host:5432/name. Required in production. |
 | `DATA_DIR` | str | `/data` | no | no | Directory for data the app writes itself, such as generated secret keys. Mount a persistent volume here. |
 | `DB_WAIT_SECONDS` | int | `60` | no | no | Seconds a container waits for PostgreSQL at startup before it exits with an error. |
+| `DEBUG_TOOLBAR` | bool | `true` | no | no | Show django-debug-toolbar on pages. Only the development settings honour it; elsewhere the toolbar is never installed. |
 | `DEFAULT_FROM_EMAIL` | str | `webmaster@localhost` | no | no | Sender address on outgoing email. Only used when EMAIL_URL is set. |
 | `DEV_SEED_RELEASE` | str | empty | no | no | GitHub release (owner/repo@tag) holding per-season CFBD snapshots named cfbd-<season>.tar.gz. When set, `seed_dev_data` with no source seeds from it, and falls back to the committed sample if it cannot be fetched. Development only. |
 | `DEV_SEED_TOKEN` | str (secret) | empty | no | no | GitHub token that can read the DEV_SEED_RELEASE repository (fine-grained, Contents read-only). Development only. |

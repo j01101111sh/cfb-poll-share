@@ -29,7 +29,8 @@ shown in the viewer's time zone and are stored in UTC.
                         {% for row in upcoming.rows %}
                             <tr class="border-t border-line">
                                 <td class="px-3 py-2">
-                                    {{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}
+                                    <a href="{% url 'stats:game-page' row.game.pk %}"
+                                       class="link-tap">{{ row.game.away_team_season.team }} at {{ row.game.home_team_season.team }}</a>
                                     {% if row.game.neutral_site %}<span class="text-xs text-ink-muted">(neutral)</span>{% endif %}
                                     <div class="text-xs text-ink-muted">
                                         Kickoff

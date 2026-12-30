@@ -80,6 +80,18 @@ OPPONENT_ADJUSTED_KEYS: Final = frozenset(
         "team.adj_passing_yards_against",
         "team.adj_rushing_yards_for",
         "team.adj_rushing_yards_against",
+        "team.adj_yards_per_play_for",
+        "team.adj_yards_per_play_against",
+        "team.adj_success_rate_for",
+        "team.adj_success_rate_against",
+        "team.adj_ppa_for",
+        "team.adj_ppa_against",
+        "team.adj_turnovers_lost",
+        "team.adj_turnovers_forced",
+        "team.adj_sacks",
+        "team.adj_sacks_allowed",
+        "team.adj_first_downs_for",
+        "team.adj_first_downs_against",
     }
 )
 

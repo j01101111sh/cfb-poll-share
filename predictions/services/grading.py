@@ -1,7 +1,7 @@
 """Grade every pick on a finished game, idempotently (E9-02).
 
-``grade_game`` writes one :class:`GradeResult` per model and game, upserting by
-that pair, so grading the same score twice leaves identical rows. When the
+``grade_game`` writes one :class:`GradeResult` per model and game, bulk upserting
+by that pair, so grading the same score twice leaves identical rows. When the
 final score differs from the one last graded, the game is re-graded in place
 and a :class:`GradeAuditEvent` records the correction. The season and weekly
 summaries are refreshed after each game (E9-05), so a re-grade replaces the old
@@ -26,7 +26,7 @@ from predictions.models import (
     Pick,
     PickStatus,
 )
-from predictions.services.audit import record_event
+from predictions.services.audit import record_events
 from predictions.services.metrics import (
     CLOSE_GAME_SPREAD,
     GradedPick,
@@ -119,11 +119,13 @@ def _graded_fields(pick: Pick, game: Game, score_hash: str) -> dict[str, Any]:
     }
 
 
-def _result_fields(pick: Pick, game: Game, score_hash: str) -> dict[str, Any]:
+def _result_fields(
+    pick: Pick, game: Game, score_hash: str, *, missed_lock: bool
+) -> dict[str, Any]:
     """Return a pick's result fields, or its exclusion if it cannot be graded."""
     if pick.status == PickStatus.NO_PICK:
         return _excluded(ExclusionReason.NO_PICK, score_hash, game)
-    if MissedLock.objects.filter(model_id=pick.model_id, game=game).exists():
+    if missed_lock:
         return _excluded(ExclusionReason.MISSED_LOCK, score_hash, game)
     if pick.voided_at is not None:  # a schedule change voided it (E8-06)
         return _excluded(ExclusionReason.PICK_VOIDED, score_hash, game)
@@ -150,33 +152,48 @@ _RESET: dict[str, Any] = {
     "baseline_won": {},
 }
 
+# What a conflicting row has overwritten: everything but its model and game.
+_UPSERT_FIELDS: list[str] = [
+    "pick",
+    "exclusion_reason",
+    "score_hash",
+    "home_points",
+    "away_points",
+    *_RESET,
+]
+
 
 def grade_picks(game: Game, score_hash: str) -> int:
     """Upsert a result for each pick and missed lock on ``game``; return the count."""
-    count = 0
-    picks = Pick.objects.filter(game=game)
+    missed = set(
+        MissedLock.objects.filter(game=game).values_list("model_id", flat=True)
+    )
     # A re-locked game has a voided pick and a live one per model; the newest
     # pick is the one that counts, so the older ones get no result of their own.
-    seen: set[int] = set()
-    for pick in picks.order_by("model_id", "-created_at", "-pk"):
-        if pick.model_id in seen:
+    results: dict[int, GradeResult] = {}
+    for pick in Pick.objects.filter(game=game).order_by(
+        "model_id", "-created_at", "-pk"
+    ):
+        if pick.model_id in results:
             continue
-        seen.add(pick.model_id)
-        fields = _RESET | _result_fields(pick, game, score_hash)
-        GradeResult.objects.update_or_create(
-            model_id=pick.model_id,
-            game=game,
-            defaults={"pick": pick, **fields},
+        fields = _RESET | _result_fields(
+            pick, game, score_hash, missed_lock=pick.model_id in missed
         )
-        count += 1
-    picked_models = picks.values("model_id")
-    for lock in MissedLock.objects.filter(game=game).exclude(model__in=picked_models):
+        results[pick.model_id] = GradeResult(
+            model_id=pick.model_id, game=game, pick=pick, **fields
+        )
+    for model_id in sorted(missed - results.keys()):
         fields = _RESET | _excluded(ExclusionReason.MISSED_LOCK, score_hash, game)
-        GradeResult.objects.update_or_create(
-            model_id=lock.model_id, game=game, defaults={"pick": None, **fields}
+        results[model_id] = GradeResult(
+            model_id=model_id, game=game, pick=None, **fields
         )
-        count += 1
-    return count
+    GradeResult.objects.bulk_create(
+        list(results.values()),
+        update_conflicts=True,
+        unique_fields=["model", "game"],
+        update_fields=_UPSERT_FIELDS,
+    )
+    return len(results)
 
 
 def mark_result_voided(pick: Pick) -> None:
@@ -209,8 +226,11 @@ def grade_game(game: Game, score_hash: str, *, refresh: bool = True) -> None:
     if refresh:
         refresh_game(game)
     now = timezone.now()
-    GradedScore.objects.update_or_create(
-        game=game, defaults={"score_hash": score_hash, "graded_at": now}
+    GradedScore.objects.bulk_create(
+        [GradedScore(game=game, score_hash=score_hash, graded_at=now)],
+        update_conflicts=True,
+        unique_fields=["game"],
+        update_fields=["score_hash", "graded_at"],
     )
     if previous is not None and previous.score_hash != score_hash:
         GradeAuditEvent.objects.create(
@@ -228,16 +248,15 @@ def grade_game(game: Game, score_hash: str, *, refresh: bool = True) -> None:
             .values_list("model_id", flat=True)
             .distinct()
         )
-        for model_id in regraded:
-            record_event(
-                model_id,
-                AuditEventKind.REGRADED,
-                game=game,
-                detail={
-                    "previous_score_hash": previous.score_hash,
-                    "new_score_hash": score_hash,
-                },
-            )
+        record_events(
+            regraded,
+            AuditEventKind.REGRADED,
+            game=game,
+            detail={
+                "previous_score_hash": previous.score_hash,
+                "new_score_hash": score_hash,
+            },
+        )
         logger.info(
             "Game %s re-graded after a score change; %s results updated",
             game.pk,

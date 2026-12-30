@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 import pytest
+from django.template.loader import render_to_string
 from django.test import Client
 from django.urls import reverse
 from django.utils import timezone
@@ -314,3 +315,18 @@ def test_fork_anonymous_and_get(client: Client) -> None:
     assert model.owner is not None
     _owner_client(client, model.owner)
     assert client.get(reverse("predictions:fork", args=[model.slug])).status_code == 405
+
+
+def test_preview_links_each_game_to_its_game_page() -> None:
+    """The preview partial links the matchup, also with a time to be decided."""
+    fixture = _world()
+    game = _upcoming(fixture, "Alpha", "Charlie")
+    Game.objects.filter(pk=game.pk).update(start_time_tbd=True)
+    snapshot = snapshot_config(fixture.config)
+    model = PredictiveModel(
+        hfa_points=2.5, config_snapshot=snapshot, config_hash=hash_snapshot(snapshot)
+    )
+    html = render_to_string(
+        "predictions/_preview.html", {"preview": preview_picks(model, now=NOW)}
+    )
+    assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in html

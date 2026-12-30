@@ -30,6 +30,7 @@ from rankings.services.ranking_results import (
     choose_week,
     poll_weeks,
 )
+from rankings.services.weekly_ranks import team_ranks_by_week
 
 logger = logging.getLogger(__name__)
 
@@ -172,29 +173,18 @@ def _side(user: User, config: RankingConfig, requested: str) -> Side:
 
 
 def _trajectory(
-    user: User, config: RankingConfig, season: int, team_season_id: int
+    side: Side, weeks: tuple[PollWeek, ...], team_season_id: int
 ) -> list[int | None]:
-    """Return the team's rank in ``config`` at each of the season's poll weeks."""
-    weeks = poll_weeks(season)
-    if config.is_manual:
+    """Return the team's rank in ``side``'s ranking at each of ``weeks``."""
+    if side.config.is_manual:
         # One fixed order: the same place at every week, so draw it only where it applies.
-        side = _side(user, config, "")
         return [
             side.ranks.get(team_season_id)
             if side.week and w.key == side.week.key
             else None
             for w in weeks
         ]
-    series: list[int | None] = []
-    for week in weeks:
-        results = build_results(config, week.key)
-        series.append(
-            next(
-                (r.rank for r in results.rows if r.team_season_id == team_season_id),
-                None,
-            )
-        )
-    return series
+    return team_ranks_by_week(side.config, weeks, team_season_id)
 
 
 def build_comparison(
@@ -209,8 +199,9 @@ def build_comparison(
     """Compare ``config_a`` at ``week_a`` with ``config_b`` at ``week_b``.
 
     ``team_season_id`` picks the team drawn in the trajectory chart; the default
-    is the team the two sides disagree on most. The chart builds each side once
-    per poll week, which is slow, so it is only built when ``trajectory`` is True.
+    is the team the two sides disagree on most. The chart scores each side once
+    per poll week, which is slow with nothing cached, so it is only built when
+    ``trajectory`` is True.
 
     Raises:
         PermissionDenied: If ``user`` may not open either ranking.
@@ -235,7 +226,7 @@ def build_comparison(
         chosen = gaps[0].team_season_id
     chart = table = None
     if chosen is not None and trajectory:
-        chart, table = _chart(user, a, b, season, chosen, names[chosen])
+        chart, table = _chart(a, b, season, chosen, names[chosen])
     return Comparison(
         season=season,
         a=a,
@@ -252,12 +243,12 @@ def build_comparison(
 
 
 def _chart(
-    user: User, a: Side, b: Side, season: int, team_season_id: int, team: str
+    a: Side, b: Side, season: int, team_season_id: int, team: str
 ) -> tuple[dict[str, Any], Table]:
     """Return the chart payload and its table for one team's rank across weeks."""
     weeks = poll_weeks(season)
-    series_a = _trajectory(user, a.config, season, team_season_id)
-    series_b = _trajectory(user, b.config, season, team_season_id)
+    series_a = _trajectory(a, weeks, team_season_id)
+    series_b = _trajectory(b, weeks, team_season_id)
     # Two lines of the same ranking would share a legend entry, so name the side.
     name_a, name_b = a.config.title, b.config.title
     if a.config.pk == b.config.pk:

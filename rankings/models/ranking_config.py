@@ -10,6 +10,13 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.models import Q
 
+from stats.services.opponent_adjusted_options import (
+    MAX_RIDGE_GAMES,
+    MIN_RIDGE_GAMES,
+    RIDGE_GAMES,
+    AdjustOptions,
+)
+
 if TYPE_CHECKING:
     from django.db.models.manager import RelatedManager
 
@@ -209,6 +216,24 @@ class RankingConfig(models.Model):
         "counts half as much as one played today. Leave blank to count every "
         "game of the season equally.",
     )
+    # Weighted, formula and multi-step rankings only: how the opponent-adjusted
+    # stats are solved (ADR 0017). Blank and off are the leaderboard defaults.
+    adjust_penalty = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[
+            MinValueValidator(Decimal(str(MIN_RIDGE_GAMES))),
+            MaxValueValidator(Decimal(str(MAX_RIDGE_GAMES))),
+        ],
+        help_text="How strongly a team with few games is pulled toward average, "
+        "from 0.5 to 20 games. Leave blank for the standard 4.",
+    )
+    adjust_home_field = models.BooleanField(
+        default=False,
+        help_text="Allow for home-field advantage, fitted from the season's games.",
+    )
     # Weighted, formula and multi-step rankings only: limit which games feed the
     # stats (docs/game-filters.md).
     fbs_opponents_only = models.BooleanField(
@@ -359,6 +384,26 @@ class RankingConfig(models.Model):
     def has_recency(self) -> bool:
         """Return whether recent games of this season count for more."""
         return self.recency_half_life_weeks is not None
+
+    @property
+    def adjust_options(self) -> AdjustOptions:
+        """Return how this ranking's opponent-adjusted stats are solved."""
+        penalty = self.adjust_penalty
+        return AdjustOptions(
+            ridge=RIDGE_GAMES if penalty is None else float(penalty),
+            home_field=self.adjust_home_field,
+        )
+
+    @property
+    def adjust_summary(self) -> str:
+        """Return the non-default adjustment options in words, or blank."""
+        options = self.adjust_options
+        words = []
+        if options.ridge != RIDGE_GAMES:
+            words.append(f"penalty {options.ridge:g} games")
+        if options.home_field:
+            words.append("home-field term on")
+        return ", ".join(words)
 
     @property
     def has_prior(self) -> bool:

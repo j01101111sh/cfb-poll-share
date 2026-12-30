@@ -9,6 +9,9 @@
 ARG PYTHON_VERSION=3.14
 ARG NODE_VERSION=24
 ARG UV_VERSION=0.11.32
+# A dependency group to add to the runtime ones. Empty for the release image;
+# compose.dev.yaml sets it to `devserver`.
+ARG DEV_GROUP=""
 
 FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv
 
@@ -42,11 +45,14 @@ ENV UV_COMPILE_BYTECODE=1 \
 
 WORKDIR /src
 
+ARG DEV_GROUP
+
 # --frozen installs exactly what uv.lock pins and fails if it is stale.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv sync --frozen --no-dev --no-default-groups --no-install-project
+    uv sync --frozen --no-dev --no-default-groups --no-install-project \
+        ${DEV_GROUP:+--group "${DEV_GROUP}"}
 
 
 # --- runtime: the image that ships -------------------------------------------

@@ -4,7 +4,7 @@
  * It marks the document as scripted, so templates can style progressive
  * enhancements with `html.js` (Tailwind's `in-[.js]:` variant) without an
  * inline script, and wires the base layout's toasts, copy buttons, the
- * data table's row drawers and the search box.
+ * data table's row drawers, the dropdown menus and the search box.
  */
 
 import "htmx.org";
@@ -14,6 +14,7 @@ import { initCheckAll } from "./check-all.ts";
 import { initCopyButtons } from "./copy.ts";
 import { initFilterSync } from "./filter-sync.ts";
 import { initFormulaBuilder } from "./formula-builder.ts";
+import { initMenus } from "./menu.ts";
 import { initPriorFields } from "./prior-fields.ts";
 import { initBuilderFocus, initRankingBuilder } from "./ranking-builder.ts";
 import { initReorderLists } from "./reorder-list.ts";
@@ -48,3 +49,4 @@ initFilterSync();
 initPriorFields();
 initReorderLists();
 initShareImages();
+initMenus();

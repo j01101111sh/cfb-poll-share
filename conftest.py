@@ -18,6 +18,7 @@ from config.runtime_settings import RUNTIME_SETTINGS
 from core.tests.support.cfbd_fixtures import JSONValue, load_cfbd_fixture
 from core.tests.support.clock import DEFAULT_FROZEN_AT, frozen_clock
 from core.tests.support.layout import FRONTEND_MANIFEST
+from core.tests.support.n_plus_one import fail_on_n_plus_one
 from core.tests.support.task_backends import (
     DUMMY_BACKEND,
     default_backend,
@@ -90,6 +91,13 @@ def clear_cache() -> Generator[None]:
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture(autouse=True)
+def no_n_plus_one() -> Generator[None]:
+    """Fail the test when application code repeats a lazy query (django-zeal)."""
+    with fail_on_n_plus_one():
+        yield
 
 
 @pytest.fixture

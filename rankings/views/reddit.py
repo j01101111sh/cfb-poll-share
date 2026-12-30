@@ -6,6 +6,7 @@ from urllib.parse import urlencode
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.core.exceptions import PermissionDenied
 from django.http import Http404, HttpRequest, HttpResponse
+from django.utils.functional import cached_property
 from django.views.generic import TemplateView
 
 from core.services.export_limit import (
@@ -28,6 +29,7 @@ class RankingRedditView(LoginRequiredMixin, TemplateView):
 
     template_name = "rankings/reddit.html"
 
+    @cached_property
     def _config(self) -> RankingConfig:
         """Return the ranking named in the URL, if the viewer may open it."""
         try:
@@ -42,7 +44,7 @@ class RankingRedditView(LoginRequiredMixin, TemplateView):
         self, request: HttpRequest, *args: object, **kwargs: object
     ) -> HttpResponse:
         """Render the page, or the file when ``download`` is set."""
-        config = self._config()
+        config = self._config
         if request.GET.get("download", "") != "":
             return self._download(request, config)
         return super().get(request, *args, **kwargs)
@@ -72,7 +74,7 @@ class RankingRedditView(LoginRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs: object) -> dict[str, Any]:
         """Add the post text and the links back to the ranking."""
         context = super().get_context_data(**kwargs)
-        config = self._config()
+        config = self._config
         week = self.request.GET.get("week", "")
         poll = self.request.GET.get("poll", "")
         post = reddit_post(config, week, poll)

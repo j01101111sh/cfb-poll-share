@@ -6,6 +6,7 @@ import pytest
 from django.db import IntegrityError, connection
 from django.test import Client
 from django.test.utils import CaptureQueriesContext
+from django.urls import reverse
 
 from accounts.models import User
 from accounts.tests.factories import UserFactory
@@ -240,3 +241,12 @@ def test_home_query_count_is_bounded(client: Client) -> None:
     with CaptureQueriesContext(connection) as many:
         client.get("/")
     assert len(many) == len(few)
+
+
+def test_home_links_pinned_games_to_their_game_page(client: Client) -> None:
+    """A pinned team's upcoming game links to its page, time decided or not."""
+    user = _login(client)
+    game = GameFactory.create(start_date=SOON, start_time_tbd=True)
+    FavoriteFactory.create(user=user, team=game.home_team_season.team)
+    html = client.get("/").content.decode()
+    assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in html

@@ -24,6 +24,7 @@ from predictions.tests.factories import (
     PickFactory,
     PredictiveModelFactory,
 )
+from stats.models import Game
 from stats.tests.factories import GameFactory
 
 pytestmark = [
@@ -227,3 +228,20 @@ def test_unknown_slug_is_404_and_bad_filters_are_ignored() -> None:
     )
     url = reverse("predictions:game-log", args=[model.slug])
     assert client.get(url, {"week": "zzz", "outcome": "bogus"}).status_code == 200
+
+
+def test_each_game_links_to_its_game_page() -> None:
+    """Graded and excluded rows link the matchup, with or without a kickoff."""
+    model = PredictiveModelFactory.create()
+    graded = _graded(model)
+    excluded = _excluded(model, ExclusionReason.MISSED_LOCK)
+    Game.objects.filter(pk=graded.game_id).update(start_date=None, start_time_tbd=True)
+    log = _log(model)
+    for table, game_id in (
+        (log.graded_table, graded.game_id),
+        (log.excluded_table, excluded.game_id),
+    ):
+        [row] = table.rows
+        assert f'href="{reverse("stats:game-page", args=[game_id])}"' in str(
+            row[1].value
+        )

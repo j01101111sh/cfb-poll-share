@@ -4,7 +4,9 @@ from urllib.parse import urlsplit
 
 import httpx
 import pytest
+from django.db import connection
 from django.test import Client
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from accounts.models import DeliveryStatus, WebhookDelivery, WebhookEndpoint
@@ -229,3 +231,30 @@ def test_the_dashboard_links_to_the_page() -> None:
     """Staff can find the page from the operations dashboard."""
     page = _client(staff=True).get(reverse("core:ops-dashboard"))
     assert reverse("core:ops-webhooks") in page.content.decode()
+
+
+def test_list_queries_do_not_grow_with_endpoints() -> None:
+    """The last delivery of every endpoint comes from one query."""
+    client = _client(is_staff=True)
+    newest = []
+
+    def add_endpoint() -> None:
+        """Add an endpoint with an older and a newer delivery."""
+        endpoint = WebhookEndpointFactory.create()
+        WebhookDeliveryFactory.create(endpoint=endpoint)
+        newest.append(WebhookDeliveryFactory.create(endpoint=endpoint))
+
+    add_endpoint()
+    # The first request after signing in also saves the session.
+    client.get(reverse("core:ops-webhooks"))
+    with CaptureQueriesContext(connection) as one:
+        client.get(reverse("core:ops-webhooks"))
+    add_endpoint()
+    add_endpoint()
+    with CaptureQueriesContext(connection) as three:
+        response = client.get(reverse("core:ops-webhooks"))
+
+    assert len(three) == len(one)
+    assert {row["last"].pk for row in response.context["rows"]} == {
+        delivery.pk for delivery in newest
+    }

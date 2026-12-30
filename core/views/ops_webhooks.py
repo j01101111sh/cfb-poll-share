@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.http import HttpRequest, HttpResponse, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.views import View
 from django.views.generic import FormView, TemplateView
 
@@ -27,6 +28,13 @@ class OpsWebhooksView(StaffOnlyMixin, TemplateView):
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         """Describe each endpoint without ever revealing its URL or secret."""
         context = super().get_context_data(**kwargs)
+        # The newest delivery of every endpoint, in one query.
+        latest = {
+            delivery.endpoint_id: delivery
+            for delivery in WebhookDelivery.objects.order_by(
+                "endpoint_id", "-created_at", "-pk"
+            ).distinct("endpoint_id")
+        }
         rows = []
         for endpoint in WebhookEndpoint.objects.all():
             rows.append(
@@ -34,7 +42,7 @@ class OpsWebhooksView(StaffOnlyMixin, TemplateView):
                     "endpoint": endpoint,
                     "host": webhook_endpoints.display_host(endpoint),
                     "has_secret": bool(endpoint.secret_encrypted),
-                    "last": WebhookDelivery.objects.filter(endpoint=endpoint).first(),
+                    "last": latest.get(endpoint.pk),
                 }
             )
         context["rows"] = rows
@@ -47,6 +55,7 @@ class OpsWebhookFormView(StaffOnlyMixin, FormView[WebhookEndpointForm]):
     form_class = WebhookEndpointForm
     template_name = "core/ops_webhook_form.html"
 
+    @cached_property
     def _endpoint(self) -> WebhookEndpoint | None:
         """Return the endpoint being edited, or ``None`` when adding."""
         pk = self.kwargs.get("pk")
@@ -56,14 +65,14 @@ class OpsWebhookFormView(StaffOnlyMixin, FormView[WebhookEndpointForm]):
     def get_form_kwargs(self) -> dict[str, Any]:
         """Pass the endpoint being edited to the form."""
         kwargs = super().get_form_kwargs()
-        kwargs["endpoint"] = self._endpoint()
+        kwargs["endpoint"] = self._endpoint
         return kwargs
 
     @override
     def get_context_data(self, **kwargs: Any) -> dict[str, Any]:
         """Add the endpoint and its recent deliveries for the edit page."""
         context = super().get_context_data(**kwargs)
-        endpoint = self._endpoint()
+        endpoint = self._endpoint
         context["endpoint"] = endpoint
         context["deliveries"] = (
             WebhookDelivery.objects.filter(endpoint=endpoint)[:RECENT_DELIVERIES]
@@ -79,7 +88,7 @@ class OpsWebhookFormView(StaffOnlyMixin, FormView[WebhookEndpointForm]):
         assert isinstance(self.request.user, User)  # nosec B101  # StaffOnlyMixin
         try:
             webhook_endpoints.save_endpoint(
-                endpoint=self._endpoint(),
+                endpoint=self._endpoint,
                 name=data["name"],
                 provider=data["provider"],
                 url=data["url"],

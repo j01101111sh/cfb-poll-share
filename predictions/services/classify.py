@@ -16,6 +16,7 @@ from predictions.services.audit import record_event
 from predictions.services.margin import DEFAULT_HFA
 from rankings.models import Normalization, RankingConfig
 from rankings.services.access import require_edit
+from rankings.services.config_hash import canonical_adjust
 from rankings.services.formula import parse_formula
 from rankings.services.game_filter import GameFilter
 from rankings.services.game_points import config_rules
@@ -32,6 +33,40 @@ BASE_SLUG_LENGTH = 40
 
 # Tries at finding a free slug before giving up (each retry adds new randomness).
 SLUG_ATTEMPTS = 5
+
+
+def _rules_snapshot(config: RankingConfig) -> list[dict[str, Any]]:
+    """Copy a game-points ranking's rules by value.
+
+    Rules with no tier are sorted by content, since their order changes nothing.
+    Tiered rules follow, in tier order then rule order, which scoring relies on.
+    Only rules with conditions or a tier carry those keys, so older recipes keep
+    their hash.
+    """
+    additive: list[dict[str, Any]] = []
+    tiered: list[tuple[int, dict[str, Any]]] = []
+    for spec in config_rules(config):
+        entry: dict[str, Any] = {
+            "kind": spec.kind,
+            "stat": spec.stat_key,
+            "comparison": spec.comparison,
+            "threshold": spec.threshold,
+            "margin_min": spec.margin_min,
+            "margin_max": spec.margin_max,
+            "points": spec.points,
+            "description": spec.description,
+        }
+        if conditions := spec.conditions.as_dict():
+            entry["conditions"] = conditions
+        if spec.tier is None:
+            additive.append(entry)
+        else:
+            entry["tier"] = spec.tier
+            tiered.append((spec.tier, entry))
+    additive.sort(key=lambda rule: json.dumps(rule, sort_keys=True))
+    # A stable sort keeps the rule order inside each tier.
+    tiered.sort(key=lambda pair: pair[0])
+    return additive + [entry for _, entry in tiered]
 
 
 def snapshot_config(config: RankingConfig) -> dict[str, Any]:
@@ -80,6 +115,9 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         # Frozen with the model like the prior-season setting, so it cannot
         # change after locking (docs/recency-weighting.md).
         snapshot["recency_half_life_weeks"] = int(config.recency_half_life_weeks)
+    if (adjust := canonical_adjust(config)) is not None:
+        # Frozen with the model, so a later edit never changes its scores.
+        snapshot["adjust"] = adjust
     if (games := GameFilter.from_config(config).canonical()) is not None:
         # Only recipes with a game filter carry this key. It is frozen with the
         # model and read back at every cutoff (docs/game-filters.md).
@@ -90,22 +128,7 @@ def snapshot_config(config: RankingConfig) -> dict[str, Any]:
         # copied by value, with their wording, so the model never changes.
         snapshot["mode"] = config.mode
         snapshot["aggregation"] = config.aggregation
-        snapshot["rules"] = sorted(
-            (
-                {
-                    "kind": spec.kind,
-                    "stat": spec.stat_key,
-                    "comparison": spec.comparison,
-                    "threshold": spec.threshold,
-                    "margin_min": spec.margin_min,
-                    "margin_max": spec.margin_max,
-                    "points": spec.points,
-                    "description": spec.description,
-                }
-                for spec in config_rules(config)
-            ),
-            key=lambda rule: json.dumps(rule, sort_keys=True),
-        )
+        snapshot["rules"] = _rules_snapshot(config)
         # The margin model expects z-score composites; scores are standardized.
         snapshot["normalization"] = Normalization.ZSCORE
     if config.is_staged:

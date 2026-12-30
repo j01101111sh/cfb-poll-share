@@ -128,6 +128,14 @@ def prior_data_version(config: RankingConfig, season: int) -> int | None:
     return latest_sync_run_id(season - 1) or 0
 
 
+def data_versions(config: RankingConfig, season: int) -> tuple[int | None, int | None]:
+    """Return the sync run ids a cache key holds: the season's and the prior one's.
+
+    A caller that scores one config many times reads them once and passes them on.
+    """
+    return latest_sync_run_id(season), prior_data_version(config, season)
+
+
 def cohort_filter(config: RankingConfig, prefix: str = "team_season__") -> Q:
     """Return the filter that selects the config's cohort.
 
@@ -211,7 +219,9 @@ def stored_values(
     wanted_adjusted = ADJUSTED_KEYS & set(stat_keys)
     if wanted_adjusted:
         # Solved per season from every game, then matched to the cohort.
-        adjusted = adjusted_team_stats(season, sorted(wanted_adjusted))
+        adjusted = adjusted_team_stats(
+            season, sorted(wanted_adjusted), options=config.adjust_options
+        )
         cohort = TeamSeason.objects.filter(
             team_scope(config, "", team_ids), season_id=season, pk__in=adjusted.keys()
         ).values_list("team_id", "pk")

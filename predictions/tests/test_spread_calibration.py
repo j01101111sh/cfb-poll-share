@@ -17,6 +17,7 @@ from predictions.tests.factories import (
     ModelSeasonSummaryFactory,
     PredictiveModelFactory,
 )
+from stats.models import Game
 from stats.tests.factories import GameFactory
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("recorded_manifest")]
@@ -195,3 +196,13 @@ def test_page_permissions(who: str, status: int) -> None:
         "anon": Client,
     }
     assert clients[who]().get(url).status_code == status
+
+
+def test_upsets_and_misses_link_each_game_to_its_game_page() -> None:
+    """The game in a call row links to its page, also with no kickoff time."""
+    model = _model()
+    _result(model, margin=20, spread="-10", actual=-3, probability=0.95)
+    game = Game.objects.get()
+    Game.objects.filter(pk=game.pk).update(start_date=None, start_time_tbd=True)
+    [row] = build_spread_calibration(model).misses.rows
+    assert f'href="{reverse("stats:game-page", args=[game.pk])}"' in str(row[0].value)
