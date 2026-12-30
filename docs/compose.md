@@ -132,6 +132,9 @@ The override:
   as `postgres:postgres` with database `cfb`, which is exactly what
   `uv run pytest` connects to by default (see [testing.md](testing.md)).
 
+The dev image also holds the [debug toolbar](debug-toolbar.md). Add `--build`
+once if your `cfb-poll-share:dev` image is older than the toolbar.
+
 `db_worker` never reloads, so restart it after changing task code:
 `docker compose -f compose.yaml -f compose.dev.yaml restart worker`.
 
