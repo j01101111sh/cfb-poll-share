@@ -38,3 +38,4 @@ change a decision, write a new ADR, mark the old one
 | [0015](0015-outgoing-webhooks.md) | Outgoing webhooks | Accepted | #499 |
 | [0016](0016-human-bracket-entries-and-pool.md) | Human bracket entries and a bracket pool | Accepted | #503 |
 | [0017](0017-tunable-opponent-adjustment.md) | Tunable opponent adjustment | Accepted | #869 |
+| [0018](0018-squashed-upstream-migrations.md) | One squashed migration per app, upstream apps included | Accepted | #895 |
