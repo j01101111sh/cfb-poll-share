@@ -13,6 +13,7 @@ from predictions.services.lock_inputs import LockInputs
 from predictions.services.lock_sweep import run_lock_sweep
 from predictions.tests.factories import PredictiveModelFactory
 from predictions.tests.support_locks import KICKOFF, LEAD, upcoming, world
+from rankings.tests.support_results import week_start
 from stats.models import PollType, RatingSystem
 from stats.tests.factories import (
     BettingLineFactory,
@@ -84,7 +85,7 @@ def test_shared_inputs_are_read_once_per_sweep(games: int, models: int) -> None:
 
 def test_an_earlier_moment_never_sees_what_a_later_one_read() -> None:
     """Asked about a later moment first, the cache still answers for the earlier one."""
-    fixture, _model = world()
+    fixture, model = world()
     season = fixture.teams["Alpha"].season
     game = upcoming(fixture)
     early = KICKOFF - timedelta(days=2)
@@ -109,4 +110,8 @@ def test_an_earlier_moment_never_sees_what_a_later_one_read() -> None:
     assert inputs.poll_in_force(game, PollType.AP, early) is None
     assert inputs.release_before(game.season_id, RatingSystem.SP, early) is None
     assert inputs.consensus_line(game, early) is None
+    after_week_1 = inputs.team_scores(model, game.season_id, late)
+    before_week_1 = inputs.team_scores(model, game.season_id, week_start(1))
+    assert after_week_1.scores
+    assert not before_week_1.scores
     assert not Pick.objects.exists()

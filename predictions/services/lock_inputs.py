@@ -5,10 +5,10 @@ the same recipe read the same box scores. A ``LockInputs`` keeps what it has
 read for the length of one run, so each of these is read once however many games
 and models there are.
 
-No lookahead: nothing here is cached without the moment it was read for. Lines,
-ratings and team scores are keyed by that moment. Poll releases are kept whole
-and filtered again for each moment asked. A lookup for an earlier moment can
-therefore never be answered with what a later one saw.
+No lookahead: lines, ratings and team scores are keyed by the moment they were
+read for. Poll releases are kept whole and filtered again for each moment asked,
+and a release's entries are read only once that filter has picked it. A lookup
+for an earlier moment can therefore never be answered with what a later one saw.
 
 Make a new one for each run. A sync can add rows at any time, so a kept
 instance would go stale.
