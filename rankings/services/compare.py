@@ -199,8 +199,9 @@ def build_comparison(
     """Compare ``config_a`` at ``week_a`` with ``config_b`` at ``week_b``.
 
     ``team_season_id`` picks the team drawn in the trajectory chart; the default
-    is the team the two sides disagree on most. The chart builds each side once
-    per poll week, which is slow, so it is only built when ``trajectory`` is True.
+    is the team the two sides disagree on most. The chart scores each side once
+    per poll week, which is slow with nothing cached, so it is only built when
+    ``trajectory`` is True.
 
     Raises:
         PermissionDenied: If ``user`` may not open either ranking.
