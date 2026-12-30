@@ -258,3 +258,35 @@ def test_bad_payloads_store_nothing(payload: JSONValue) -> None:
     assert parse_polls(payload) == []
     assert _run(FakeClient(payload)) == SyncResult()
     assert Poll.objects.count() == 0
+
+
+def _poll_queries(weeks: range) -> int:
+    """Return the queries to store one AP poll for each of ``weeks``."""
+    ranks: list[JSONValue] = [
+        {"rank": 1, "teamId": 1001},
+        {"rank": 2, "teamId": 1002},
+    ]
+    payload: list[JSONValue] = [
+        {
+            "week": week,
+            "seasonType": "regular",
+            "polls": [{"poll": "AP Top 25", "ranks": ranks}],
+        }
+        for week in weeks
+    ]
+    context = SyncContext(
+        run=SyncRunFactory.create(season=2025),
+        client=FakeClient(payload),  # ty: ignore[invalid-argument-type]  # test double for CfbdClient
+        season=2025,
+        week=None,
+    )
+    with CaptureQueriesContext(connection) as queries:
+        result = sync_polls(context)
+    assert result.weeks == set(weeks)
+    assert result.rows_upserted == 3 * len(weeks)
+    return len(queries)
+
+
+def test_queries_do_not_grow_with_polls() -> None:
+    """Storing one new poll or several costs the same (#888)."""
+    assert _poll_queries(range(1, 2)) == _poll_queries(range(2, 8))

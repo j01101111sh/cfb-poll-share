@@ -1,9 +1,13 @@
 """Tests for season and weekly result summaries (E9-05)."""
 
+from datetime import timedelta
 from typing import Any
 
 import pytest
 from django.core.management import call_command
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from predictions.models import (
     ExclusionReason,
@@ -176,3 +180,37 @@ def test_voiding_a_graded_pick_updates_the_summary() -> None:
     mark_result_voided(pick)
     summary = ModelSeasonSummary.objects.get()
     assert (summary.graded, summary.excluded) == (0, 1)
+
+
+def _summary_queries(models: int) -> tuple[int, int]:
+    """Return the queries to refresh a game, then rebuild, for ``models`` models."""
+    game = GameFactory.create()
+    for model in PredictiveModelFactory.create_batch(models):
+        _result(model, game, su_correct=True)
+    with CaptureQueriesContext(connection) as refresh:
+        assert result_summaries.refresh_game(game) == models
+    with CaptureQueriesContext(connection) as rebuild:
+        result_summaries.rebuild(season=game.season_id)
+    return len(refresh), len(rebuild)
+
+
+def test_summary_queries_do_not_grow_with_models() -> None:
+    """A refresh and a rebuild cost the same for one model or several (#888)."""
+    assert _summary_queries(1) == _summary_queries(4)
+
+
+def test_refresh_rewrites_the_rows_and_advances_updated_at() -> None:
+    """An upsert onto a stored summary moves its ``updated_at`` on."""
+    model = PredictiveModelFactory.create()
+    game = GameFactory.create()
+    _result(model, game, su_correct=True)
+    result_summaries.refresh_game(game)
+    before = timezone.now() - timedelta(days=1)
+    ModelWeekSummary.objects.update(updated_at=before, graded=9)
+    ModelSeasonSummary.objects.update(updated_at=before, graded=9)
+    result_summaries.refresh_game(game)
+    week = ModelWeekSummary.objects.get()
+    season = ModelSeasonSummary.objects.get()
+    assert (week.graded, season.graded) == (1, 1)
+    assert week.updated_at > before
+    assert season.updated_at > before

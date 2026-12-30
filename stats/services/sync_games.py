@@ -202,19 +202,34 @@ def _resolve_team_seasons(
             name.lower(): pk
             for name, pk in Conference.objects.values_list("name", "pk")
         }
+        missing_ids = [side.team_id for side in missing]
+        # ignore_conflicts leaves a row that already exists as it is; the ids
+        # are read back because it returns none.
+        Team.objects.bulk_create(
+            [Team(cfbd_id=side.team_id, school=side.school) for side in missing],
+            ignore_conflicts=True,
+        )
+        teams = dict(
+            Team.objects.filter(cfbd_id__in=missing_ids).values_list("cfbd_id", "pk")
+        )
+        TeamSeason.objects.bulk_create(
+            [
+                TeamSeason(
+                    team_id=teams[side.team_id],
+                    season_id=season_year,
+                    classification=side.classification,
+                    conference_id=conferences.get(side.conference.lower()),
+                )
+                for side in missing
+            ],
+            ignore_conflicts=True,
+        )
+        stored.update(
+            TeamSeason.objects.filter(
+                season_id=season_year, team__cfbd_id__in=missing_ids
+            ).values_list("team__cfbd_id", "pk")
+        )
         for side in missing:
-            team, _ = Team.objects.get_or_create(
-                cfbd_id=side.team_id, defaults={"school": side.school}
-            )
-            team_season, _ = TeamSeason.objects.get_or_create(
-                team=team,
-                season_id=season_year,
-                defaults={
-                    "classification": side.classification,
-                    "conference_id": conferences.get(side.conference.lower()),
-                },
-            )
-            stored[side.team_id] = team_season.pk
             logger.info(
                 "Created %s team season for %s from /games",
                 side.classification,
