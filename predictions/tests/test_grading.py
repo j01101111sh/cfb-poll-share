@@ -3,12 +3,16 @@
 from decimal import Decimal
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 
 from predictions.models import (
+    AuditEventKind,
     ExclusionReason,
     GradeAuditEvent,
     GradedScore,
     GradeResult,
+    ModelAuditEvent,
     NoPickReason,
     PickStatus,
 )
@@ -250,3 +254,29 @@ def test_games_with_only_exclusions_are_selected() -> None:
     MissedLockFactory.create(game=lock_game)
     needed = games_needing_grading(no_pick_game.season_id, [1])
     assert needed == sorted([no_pick_game.pk, lock_game.pk])
+
+
+def _grading_queries(models: int) -> tuple[int, int]:
+    """Return the queries to grade, then re-grade, a game with ``models`` of each row.
+
+    Each count of ``models`` gives that many picks and that many missed locks.
+    """
+    game = _final(30, 20)
+    PickFactory.create_batch(models, game=game)
+    MissedLockFactory.create_batch(models, game=game)
+    with CaptureQueriesContext(connection) as first:
+        _grade(game)
+    Game.objects.filter(pk=game.pk).update(home_points=10)
+    with CaptureQueriesContext(connection) as again:
+        _grade(game)
+    assert GradeResult.objects.filter(game=game, su_correct=False).count() == models
+    assert (
+        ModelAuditEvent.objects.filter(game=game, kind=AuditEventKind.REGRADED).count()
+        == 2 * models
+    )
+    return len(first), len(again)
+
+
+def test_grading_queries_do_not_grow_with_models() -> None:
+    """Grading and re-grading cost the same for one model or several (#888)."""
+    assert _grading_queries(1) == _grading_queries(4)

@@ -15,6 +15,7 @@ may sync after polls or move.
 import logging
 from dataclasses import dataclass
 from datetime import datetime
+from typing import cast
 
 from django.db import transaction
 from django.db.models import Min
@@ -175,33 +176,67 @@ def _first_kickoffs(season: int) -> dict[tuple[str, int], datetime]:
     return {(row["season_type"], row["week"]): row["first"] for row in rows}
 
 
+_PollKey = tuple[str, int, str]  # season type, week, poll type
+
+
+def _season_polls(season: int) -> dict[_PollKey, Poll]:
+    """Return the stored polls of ``season`` by their natural key."""
+    return {
+        (poll.season_type, poll.week, poll.poll_type): poll
+        for poll in Poll.objects.filter(season_id=season)
+    }
+
+
+def _store_headers(
+    season: int, records: list[PollRecord]
+) -> tuple[list[Poll], set[int]]:
+    """Create or re-pin the poll of each record; return them and the changed ids.
+
+    ``first_seen_at`` of a stored poll is deliberately left alone.
+    """
+    kickoffs = _first_kickoffs(season)
+    keys = [(r.season_type.value, r.week, r.poll_type.value) for r in records]
+    stored = _season_polls(season)
+    new = [key for key in keys if key not in stored]
+    moved: list[Poll] = []
+    for season_type, week, poll_type in keys:
+        poll = stored.get((season_type, week, poll_type))
+        available = kickoffs.get((season_type, week))
+        if poll is not None and poll.available_from != available:
+            poll.available_from = available
+            moved.append(poll)
+    if moved:
+        Poll.objects.bulk_update(moved, ["available_from"])
+    if new:
+        now = timezone.now()
+        Poll.objects.bulk_create(
+            [
+                Poll(
+                    season_id=season,
+                    season_type=season_type,
+                    week=week,
+                    poll_type=poll_type,
+                    first_seen_at=now,
+                    available_from=kickoffs.get((season_type, week)),
+                )
+                for season_type, week, poll_type in new
+            ],
+            ignore_conflicts=True,
+        )
+        stored = _season_polls(season)  # ignore_conflicts returns no ids
+    changed = {poll.pk for poll in moved} | {stored[key].pk for key in new}
+    return [stored[key] for key in keys], changed
+
+
 def _store(context: SyncContext, records: list[PollRecord]) -> SyncResult:
     """Store the polls and entries, returning what changed."""
     year = context.season
     by_id, by_name = _team_season_ids(year)
-    kickoffs = _first_kickoffs(year)
-    written = 0
-    weeks: set[int] = set()
     with transaction.atomic():
         Season.objects.get_or_create(year=year)
-        now = timezone.now()
-        for record in records:
-            available = kickoffs.get((record.season_type.value, record.week))
-            poll, created = Poll.objects.get_or_create(
-                season_id=year,
-                season_type=record.season_type,
-                week=record.week,
-                poll_type=record.poll_type,
-                defaults={"first_seen_at": now, "available_from": available},
-            )
-            changed = created
-            if not created and poll.available_from != available:
-                # first_seen_at is deliberately left alone.
-                poll.available_from = available
-                poll.save(update_fields=["available_from"])
-                changed = True
-
-            entries: list[PollEntry] = []
+        polls, changed = _store_headers(year, records)
+        entries: list[PollEntry] = []
+        for poll, record in zip(polls, records, strict=True):
             for rank in record.ranks:
                 team_season_id = (
                     by_id.get(rank.team_id) if rank.team_id is not None else None
@@ -225,24 +260,29 @@ def _store(context: SyncContext, records: list[PollRecord]) -> SyncResult:
                         first_place_votes=rank.first_place_votes,
                     )
                 )
-            entries = unique_by_key(entries, ["poll_id", "team_season_id"])
-            counts = diff_upsert(
-                PollEntry.objects.filter(poll=poll),
-                entries,
-                key_fields=["poll", "team_season"],
-                update_fields=["rank", "points", "first_place_votes"],
+        entries = unique_by_key(entries, ["poll_id", "team_season_id"])
+        counts = diff_upsert(
+            PollEntry.objects.filter(poll__in=polls),
+            entries,
+            key_fields=["poll", "team_season"],
+            update_fields=["rank", "points", "first_place_votes"],
+        )
+        stored = set(
+            PollEntry.objects.filter(poll__in=polls).values_list(
+                "poll_id", "team_season_id"
             )
-            stored = set(
-                PollEntry.objects.filter(poll=poll).values_list(
-                    "team_season_id", flat=True
-                )
-            )
-            if stored - {e.team_season_id for e in entries}:
+        )
+        dropped = {
+            poll_id
+            for poll_id, _ in stored - {(e.poll_id, e.team_season_id) for e in entries}
+        }
+        for poll in polls:
+            if poll.pk in dropped:
                 # Never deleted: a poll that lost a team is worth a human look.
                 logger.warning("%s lists teams the feed no longer ranks", poll)
-            written += counts.written + int(changed)
-            if changed or counts.written:
-                weeks.add(record.week)
+        written = counts.written + len(changed)
+        changed |= {cast(PollEntry, entry).poll_id for entry in counts.changed}
+        weeks = {poll.week for poll in polls if poll.pk in changed}
     return SyncResult(rows_upserted=written, weeks=frozenset(weeks))
 
 

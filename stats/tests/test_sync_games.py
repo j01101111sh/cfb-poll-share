@@ -446,3 +446,33 @@ def test_skipped_games_still_count_as_in_the_feed() -> None:
     other.refresh_from_db()
     assert old.missing_from_feed is False
     assert other.missing_from_feed is True
+
+
+def _new_team_queries(first_id: int, games: int) -> int:
+    """Return the queries to sync ``games`` games between teams not yet stored."""
+    body: list[JSONValue] = [
+        _lower_division_game(first_id + n, "fbs", "fcs") for n in range(games)
+    ]
+    with CaptureQueriesContext(connection) as queries:
+        _run(FakeClient({"regular": body}), week=1)
+    assert Game.objects.filter(cfbd_id__gte=first_id).count() == games
+    return len(queries)
+
+
+def test_queries_do_not_grow_with_new_teams() -> None:
+    """Creating teams and their seasons costs the same for two or twelve (#888)."""
+    SeasonFactory.create(year=2025)
+    # The first run also pays for one-off lookups, so it is not compared.
+    _new_team_queries(7100, 1)
+    assert _new_team_queries(7200, 1) == _new_team_queries(7300, 6)
+
+
+def test_a_stored_team_without_a_team_season_keeps_its_name(
+    cfbd_fixture: Callable[[str], JSONValue],
+) -> None:
+    """Only the missing season row is added; the team is not renamed."""
+    team = TeamFactory.create(cfbd_id=2001, school="Stored Name")
+    _run(FakeClient({"regular": cfbd_fixture("games_divisions")}))
+    team.refresh_from_db()
+    assert team.school == "Stored Name"
+    assert TeamSeason.objects.filter(team=team, season_id=2025).exists()

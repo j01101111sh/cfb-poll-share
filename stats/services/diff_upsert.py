@@ -7,7 +7,7 @@ scope, compares, and upserts the difference.
 
 import logging
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.db import models
 
@@ -23,6 +23,8 @@ class UpsertCounts:
     inserted: int = 0
     updated: int = 0
     unchanged: int = 0
+    # The instances inserted or updated, for callers that need to know which.
+    changed: tuple[models.Model, ...] = field(default=(), compare=False, repr=False)
 
     @property
     def written(self) -> int:
@@ -82,6 +84,7 @@ def diff_upsert[M: models.Model](
         inserted=len(inserted),
         updated=len(updated),
         unchanged=len(incoming) - len(changed),
+        changed=tuple(changed),
     )
     scope = current_scope()
     logger.info(

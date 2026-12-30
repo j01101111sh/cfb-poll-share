@@ -1,6 +1,7 @@
 """Write to, and read from, the append-only model audit log (E8-09)."""
 
 import logging
+from collections.abc import Iterable
 from datetime import datetime
 from typing import Any
 
@@ -46,6 +47,28 @@ def record_event(
     event = ModelAuditEvent.objects.create(**fields)
     logger.info("Audit event %s for model %s: %s", event.pk, event.model_id, kind)
     return event
+
+
+def record_events(
+    model_ids: Iterable[int],
+    kind: AuditEventKind,
+    *,
+    game: Game,
+    detail: dict[str, Any],
+) -> None:
+    """Append the same event to each model's log with one insert.
+
+    As with :func:`record_event`, call it inside the transaction that makes the
+    change.
+    """
+    events = ModelAuditEvent.objects.bulk_create(
+        [
+            ModelAuditEvent(model_id=model_id, kind=kind, game=game, detail=detail)
+            for model_id in model_ids
+        ]
+    )
+    for event in events:
+        logger.info("Audit event %s for model %s: %s", event.pk, event.model_id, kind)
 
 
 def all_picks_locked_before_kickoff(model: PredictiveModel) -> bool:

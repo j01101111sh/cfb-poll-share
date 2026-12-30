@@ -88,31 +88,54 @@ def _week_counts(results: QuerySet[GradeResult]) -> dict[_WeekKey, dict[str, int
     return counts
 
 
-def _upsert_week(key: _WeekKey, values: dict[str, int]) -> None:
-    """Create or replace one week row."""
-    model_id, season_id, season_type, week = key
-    ModelWeekSummary.objects.update_or_create(
-        model_id=model_id,
-        season_id=season_id,
-        season_type=season_type,
-        week=week,
-        defaults=values,
+def _upsert_weeks(counts: dict[_WeekKey, dict[str, int]]) -> None:
+    """Create or replace the week rows with one statement."""
+    ModelWeekSummary.objects.bulk_create(
+        [
+            ModelWeekSummary(
+                model_id=model_id,
+                season_id=season_id,
+                season_type=season_type,
+                week=week,
+                **values,
+            )
+            for (model_id, season_id, season_type, week), values in counts.items()
+        ],
+        update_conflicts=True,
+        unique_fields=["model", "season", "season_type", "week"],
+        update_fields=[*COUNT_FIELDS, "updated_at"],
     )
 
 
-def _roll_up_season(model_id: int, season_id: int) -> None:
-    """Set a season row to the sum of its week rows, or drop it with no weeks."""
-    weeks = ModelWeekSummary.objects.filter(model_id=model_id, season_id=season_id)
-    sums = weeks.aggregate(**{name: Sum(name) for name in COUNT_FIELDS})
-    if not weeks.exists():
-        ModelSeasonSummary.objects.filter(
-            model_id=model_id, season_id=season_id
-        ).delete()
+def _roll_up_seasons(pairs: set[tuple[int, int]]) -> None:
+    """Set each (model, season) row to the sum of its week rows.
+
+    Every pair must have week rows, as the pairs just upserted do.
+    """
+    if not pairs:
         return
-    ModelSeasonSummary.objects.update_or_create(
-        model_id=model_id,
-        season_id=season_id,
-        defaults={name: sums[name] or 0 for name in COUNT_FIELDS},
+    rows = (
+        ModelWeekSummary.objects.filter(
+            model_id__in={model_id for model_id, _ in pairs},
+            season_id__in={season_id for _, season_id in pairs},
+        )
+        .values("model_id", "season_id")
+        .order_by()
+        .annotate(**{f"n_{name}": Sum(name) for name in COUNT_FIELDS})
+    )
+    ModelSeasonSummary.objects.bulk_create(
+        [
+            ModelSeasonSummary(
+                model_id=row["model_id"],
+                season_id=row["season_id"],
+                **{name: row[f"n_{name}"] for name in COUNT_FIELDS},
+            )
+            for row in rows
+            if (row["model_id"], row["season_id"]) in pairs
+        ],
+        update_conflicts=True,
+        unique_fields=["model", "season"],
+        update_fields=[*COUNT_FIELDS, "updated_at"],
     )
 
 
@@ -126,22 +149,19 @@ def refresh_game(game: Game) -> int:
     model_ids = set(
         GradeResult.objects.filter(game=game).values_list("model_id", flat=True)
     )
-    written = 0
     with transaction.atomic():
-        for model_id in model_ids:
-            results = GradeResult.objects.filter(
-                model_id=model_id,
+        counts = _week_counts(
+            GradeResult.objects.filter(
+                model_id__in=model_ids,
                 game__season_id=game.season_id,
                 game__season_type=game.season_type,
                 game__week=game.week,
             )
-            counts = _week_counts(results)
-            key = (model_id, game.season_id, game.season_type, game.week)
-            _upsert_week(key, counts[key])
-            _roll_up_season(model_id, game.season_id)
-            written += 1
-    logger.debug("Refreshed %s week summaries for game %s", written, game.pk)
-    return written
+        )
+        _upsert_weeks(counts)
+        _roll_up_seasons({(key[0], key[1]) for key in counts})
+    logger.debug("Refreshed %s week summaries for game %s", len(counts), game.pk)
+    return len(counts)
 
 
 def rebuild(
@@ -169,10 +189,8 @@ def rebuild(
         stored.delete()
         stored_seasons.delete()
         counts = _week_counts(results)
-        for key, values in counts.items():
-            _upsert_week(key, values)
-        for model_id, season_id in {(k[0], k[1]) for k in counts}:
-            _roll_up_season(model_id, season_id)
+        _upsert_weeks(counts)
+        _roll_up_seasons({(key[0], key[1]) for key in counts})
     logger.info("Rebuilt %s week summaries", len(counts))
     return len(counts)
 
