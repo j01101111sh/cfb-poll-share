@@ -25,6 +25,9 @@ settings module is `config.settings.test` and nothing else needs configuring.
   Running a subset of the tests will usually fail these gates; add `--no-cov`
   while iterating. `__str__` methods are left out of both gates
   (`[tool.coverage.report] exclude_lines`).
+  CI also sends the coverage report to Codecov, which shows it on the pull
+  request. The gates above still decide pass or fail; see
+  [ci.md](ci.md#coverage-on-pull-requests).
 
 ## Parallel runs
 

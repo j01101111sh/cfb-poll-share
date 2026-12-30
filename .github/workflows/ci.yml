@@ -85,6 +85,23 @@ jobs:
       - run: uv run python manage.py generate_config_reference --check
       - run: uv run python manage.py generate_stat_range_reference --check
       - run: uv run pytest
+      # Reporting only (docs/ci.md): the gates inside pytest decide pass or
+      # fail. Runs after a failed pytest too, so a drop below the gates still
+      # shows its numbers. Fork pull requests get no secrets, so they skip it.
+      - name: Upload coverage to Codecov
+        if: >-
+          !cancelled() && hashFiles('coverage.xml') != '' &&
+          !github.event.pull_request.head.repo.fork
+        continue-on-error: true
+        timeout-minutes: 3
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: coverage.xml
+          # Send that one report as it is: no file search, and no plugins that
+          # would generate coverage reports of their own.
+          disable_search: true
+          plugins: noop
 
   frontend:
     name: frontend

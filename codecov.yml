@@ -1,0 +1,20 @@
+# Codecov only reports (docs/ci.md). The coverage gates in pyproject.toml are
+# what pass or fail a build, and coverage.xml already applies its omit list.
+codecov:
+  # Report even when another check on the commit failed.
+  require_ci_to_pass: false
+
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        informational: true
+    patch:
+      default:
+        target: auto
+        informational: true
+
+comment:
+  layout: "condensed_header, diff, files"
+  require_changes: false

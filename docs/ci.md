@@ -38,6 +38,35 @@ The jobs run in parallel. Each has a timeout of 10 minutes (15 for
 - A newer push to a pull request cancels that pull request's older run. Runs
   on `main` are never cancelled, so every merge commit gets a full result.
 
+## Coverage on pull requests
+
+After `pytest`, the `pytest` job sends the `coverage.xml` it wrote to
+[Codecov](https://about.codecov.io/), on pull requests and on pushes to
+`main`. Codecov comments on each pull request with the change in project
+coverage and the coverage of the changed lines (patch coverage), and posts the
+`codecov/project` and `codecov/patch` statuses. `codecov.yml` sets the comment
+layout and keeps both statuses informational, so they always pass.
+
+Codecov decides nothing. The job fails only on the local gates (see
+[testing.md](testing.md)), and no Codecov status is a required check. An
+upload error or a Codecov outage leaves the job's result unchanged.
+
+The report already reflects `[tool.coverage.run]` and `[tool.coverage.report]`
+in `pyproject.toml`, so `codecov.yml` has no ignore list of its own. Codecov
+counts a partly covered branch line as not covered, so its percentage differs
+from the total that `pytest` prints.
+
+The upload needs a repository token:
+
+1. Sign in to Codecov with GitHub and add the repository. Install the Codecov
+   GitHub App so that it can comment on pull requests.
+2. Copy the repository's upload token.
+3. In GitHub, go to **Settings → Secrets and variables → Actions** and add it
+   as `CODECOV_TOKEN`. Add it under **Dependabot** as well, because Dependabot
+   pull requests read only those secrets.
+
+Pull requests from forks receive no secrets, so they skip the upload.
+
 ## Required status checks for `main`
 
 Branch protection is set by a repository admin under **Settings → Branches**
